@@ -473,6 +473,31 @@ describe('Trips integration', () => {
       expect(getTrip).toHaveBeenCalledTimes(2);
     });
 
+    test('waits for the service worker to control the page, so the fetches reach its cache', async () => {
+      const serviceWorker = Object.assign(new EventTarget(), {
+        controller: null as object | null,
+      });
+      Object.defineProperty(navigator, 'serviceWorker', {
+        value: serviceWorker,
+        configurable: true,
+      });
+      try {
+        const getTrip = jest.fn().mockResolvedValue(savedTrip);
+        const listTrips = jest.fn().mockResolvedValue(summaries(1));
+        renderAt('/trips', stubApis({ getTrip, listTrips }));
+
+        await screen.findAllByText(/2 parks/);
+        expect(getTrip).not.toHaveBeenCalled();
+
+        serviceWorker.controller = {};
+        serviceWorker.dispatchEvent(new Event('controllerchange'));
+
+        await waitFor(() => expect(getTrip).toHaveBeenCalledWith('trip-1'));
+      } finally {
+        Reflect.deleteProperty(navigator, 'serviceWorker');
+      }
+    });
+
     test('does not fetch trips while offline', async () => {
       onlineManager.setOnline(false);
       const getTrip = jest.fn().mockResolvedValue(savedTrip);

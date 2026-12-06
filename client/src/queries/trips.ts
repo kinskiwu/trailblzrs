@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi, type Apis } from '../api/ApiProvider';
 import type { TripBody } from '../api/TripsApi';
+import { whenServiceWorkerControlsPage } from '../lib/serviceWorkerControl';
 import { useTripDraft } from '../contexts/TripDraftContext';
 
 const tripQueryOptions = (trips: Apis['trips'], tripId: string) => ({
@@ -31,6 +32,7 @@ export const usePrefetchTrips = (tripIds: string[], enabled: boolean) => {
     if (!enabled || !idsKey) return;
     let cancelled = false;
     const run = async () => {
+      await whenServiceWorkerControlsPage();
       for (const tripId of idsKey.split(',')) {
         if (cancelled) return;
         await queryClient.prefetchQuery({
