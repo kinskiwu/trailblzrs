@@ -14,8 +14,15 @@ const ParksMapView = () => {
     useTripDraft();
 
   if (isError && !data)
-    return <div className='error'>Failed to load parks. Please try again.</div>;
-  if (isPending) return <div className='loader'>Loading...</div>;
+    return (
+      <div
+        className={styles.placeholder}
+        role='alert'
+      >
+        Failed to load parks. Please try again.
+      </div>
+    );
+  if (isPending) return <div className={styles.placeholder}>Loading...</div>;
 
   const selectedIds = parkSelections.map(({ parkId }) => parkId);
   const toggle = (parkId: string) => {
@@ -41,7 +48,9 @@ const ParksMapView = () => {
           />
         </Suspense>
       </MapLoadBoundary>
-      <Pagination />
+      <div className={styles.pages}>
+        <Pagination />
+      </div>
     </>
   );
 };

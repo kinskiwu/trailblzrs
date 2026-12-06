@@ -13,7 +13,9 @@ describe('TabBar', () => {
   test.each(['/map', '/trips'])('shows on %s with that tab current', (path) => {
     renderAt(path);
 
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Main' })).not.toHaveClass(
+      'phoneHidden',
+    );
     expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
       'href',
       path,
@@ -21,11 +23,13 @@ describe('TabBar', () => {
   });
 
   test.each(['/', '/parks', '/plan', '/trips/abc123'])(
-    'is replaced by the screen’s bottom action on %s',
+    'steps aside on phones for the screen’s bottom action on %s',
     (path) => {
       renderAt(path);
 
-      expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass(
+        'phoneHidden',
+      );
     },
   );
 });

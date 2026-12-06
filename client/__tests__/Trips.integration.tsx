@@ -156,7 +156,7 @@ const renderAt = (
 
 const startEditing = async () => {
   fireEvent.click(await screen.findByText('Edit trip'));
-  await screen.findByText('5 parks selected');
+  await screen.findByText('5 parks picked');
 };
 
 describe('Trips integration', () => {
@@ -198,7 +198,7 @@ describe('Trips integration', () => {
     expect(
       await screen.findByText("Couldn't save your trip. Try again."),
     ).toBeInTheDocument();
-    expect(screen.getByText('5 parks selected')).toBeInTheDocument();
+    expect(screen.getByText('5 parks picked')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Retry'));
 
@@ -211,7 +211,9 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', apis);
 
     await startEditing();
-    fireEvent.click((await screen.findAllByText(/Add to Itinerary/i))[0]);
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
+    );
     fireEvent.click(screen.getByText('Save changes'));
 
     await screen.findByText('Your Itinerary');
@@ -228,8 +230,10 @@ describe('Trips integration', () => {
     await startEditing();
     fireEvent.click(screen.getByText('Cancel editing'));
 
-    expect(screen.getByText('0 parks selected')).toBeInTheDocument();
-    expect(screen.getByText('Create Trip')).toBeInTheDocument();
+    expect(screen.getByText('0 parks picked')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Create trip' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
   });
 

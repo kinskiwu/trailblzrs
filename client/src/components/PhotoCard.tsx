@@ -9,6 +9,7 @@ interface PhotoCardProps {
   badge?: ReactNode;
   action?: ReactNode;
   height: number;
+  onOpen?: () => void;
 }
 
 export const GlassPill = ({ children }: { children: ReactNode }) => (
@@ -23,6 +24,7 @@ const PhotoCard = ({
   badge,
   action,
   height,
+  onOpen,
 }: PhotoCardProps) => (
   <div
     className={styles.card}
@@ -39,6 +41,14 @@ const PhotoCard = ({
       <div className={styles.fallback} />
     )}
     <div className={styles.shade} />
+    {onOpen && (
+      <button
+        type='button'
+        className={styles.open}
+        aria-label={`${title} details`}
+        onClick={onOpen}
+      />
+    )}
     {badge != null && <div className={styles.top}>{badge}</div>}
     <div className={styles.bottom}>
       <div className={styles.text}>

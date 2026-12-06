@@ -35,6 +35,12 @@
   white-space: nowrap;
 }
 
+@media (width < 1024px) {
+  .phone-hidden {
+    display: none;
+  }
+}
+
 @media (width >= 1024px) {
   .bar {
     inset: var(--space-4) auto auto 50%;

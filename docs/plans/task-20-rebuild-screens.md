@@ -11,7 +11,9 @@ Four pull requests under issue #124, in order. The plan's Task 20 section and `d
 
 ## Choices
 
-- The tab bar shows on Map and My trips. Explore, Plan and the itinerary end in their own bottom action (tray, "Plan my route", Edit and Share), so it hides there. Explore's header carries Map and My trips buttons so both stay reachable.
+- On phones the tab bar shows on Map and My trips. Explore, Plan and the itinerary end in their own bottom action (tray, "Plan my route", Edit and Share), so it hides there. On desktop it is a top bar everywhere. Explore's header carries Map and My trips buttons so both stay reachable on phones.
+- Explore's search narrows the loaded page by name, city or state: the parks API has no text search. The filter button opens a sheet with state, visit date (native date input, today to +7 days) and sort. Adding a park with no visit date opens that sheet.
+- Tapping a park card opens a detail sheet with the NPS credit, description, activities and link, because the card shows only the name.
 - Explore keeps "Create trip" (save without a route) as a quiet action in the tray beside "Plan trip". In edit mode the tray reads "Save changes" and "Cancel editing" stays.
 - Dark surfaces use `--dark` and `--on-dark` tokens, because `--ink` turns light in dark mode.
 - Class names in CSS Modules are kebab-case; `camelCaseOnly` exposes them to TypeScript as `camelCase`.

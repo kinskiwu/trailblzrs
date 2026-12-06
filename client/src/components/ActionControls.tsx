@@ -1,128 +1,82 @@
-import DatePicker from 'react-datepicker';
-import 'react-datepicker/dist/react-datepicker.css';
 import type { ChangeEvent } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParksFilters, type SortBy } from '../queries/parks';
+import styles from './ActionControls.module.css';
+
+const STATES = [
+  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL',
+  'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT',
+  'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI',
+  'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+]; // prettier-ignore
+
+const MAX_DAYS_AHEAD = 7;
+
+const toDateInputValue = (date: Date) =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
 
 const ActionControls = () => {
   const { visitDate, setVisitDate } = useTripDraft();
-  const {
-    state: selectedState,
-    setState: setSelectedState,
-    sortBy,
-    setSortBy,
-  } = useParksFilters();
+  const { state, setState, sortBy, setSortBy } = useParksFilters();
 
   const today = new Date();
-  const maxDate = new Date();
-  maxDate.setDate(today.getDate() + 7); // Allows selecting up to 7 days ahead
-
-  const states = [
-    'AL',
-    'AK',
-    'AZ',
-    'AR',
-    'CA',
-    'CO',
-    'CT',
-    'DE',
-    'FL',
-    'GA',
-    'HI',
-    'ID',
-    'IL',
-    'IN',
-    'IA',
-    'KS',
-    'KY',
-    'LA',
-    'ME',
-    'MD',
-    'MA',
-    'MI',
-    'MN',
-    'MS',
-    'MO',
-    'MT',
-    'NE',
-    'NV',
-    'NH',
-    'NJ',
-    'NM',
-    'NY',
-    'NC',
-    'ND',
-    'OH',
-    'OK',
-    'OR',
-    'PA',
-    'RI',
-    'SC',
-    'SD',
-    'TN',
-    'TX',
-    'UT',
-    'VT',
-    'VA',
-    'WA',
-    'WV',
-    'WI',
-    'WY',
-  ];
-
-  const handleStateChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const state = e.target.value || null;
-    setSelectedState(state);
-  };
-
-  const handleSortChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    setSortBy(e.target.value as SortBy);
-  };
+  const lastDay = new Date();
+  lastDay.setDate(today.getDate() + MAX_DAYS_AHEAD);
 
   return (
-    <div className='control-container'>
-      <div className='control-group'>
-        <span>📍 By Location</span>
+    <div className={styles.controls}>
+      <label className={styles.field}>
+        <span className={styles.label}>State</span>
         <select
-          value={selectedState || ''}
-          onChange={handleStateChange}
+          value={state ?? ''}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+            setState(e.target.value || null)
+          }
         >
-          <option value=''>All States</option>
-          {states.map((state) => (
+          <option value=''>All states</option>
+          {STATES.map((code) => (
             <option
-              key={state}
-              value={state}
+              key={code}
+              value={code}
             >
-              {state}
+              {code}
             </option>
           ))}
         </select>
-      </div>
+      </label>
 
-      <div className='control-group'>
-        <span>Visit Date:</span>
-        <DatePicker
-          selected={visitDate ? new Date(visitDate) : null}
-          onChange={(date) =>
-            setVisitDate(date ? date.toISOString().split('T')[0] : null)
+      <label className={styles.field}>
+        <span className={styles.label}>Visit date</span>
+        <input
+          type='date'
+          value={visitDate ?? ''}
+          min={toDateInputValue(today)}
+          max={toDateInputValue(lastDay)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            setVisitDate(e.target.value || null)
           }
-          minDate={today}
-          maxDate={maxDate}
-          placeholderText='Select a visit date 📅'
-          dateFormat='yyyy-MM-dd'
         />
-      </div>
+        {!visitDate && (
+          <span className={styles.hint}>Pick a visit date to add parks</span>
+        )}
+      </label>
 
-      <div className='control-group'>
-        <span>Sort by:</span>
+      <label className={styles.field}>
+        <span className={styles.label}>Sort by</span>
         <select
           value={sortBy}
-          onChange={handleSortChange}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+            setSortBy(e.target.value as SortBy)
+          }
         >
           <option value='name'>Name</option>
-          <option value='activities'>🛶 Most Activities</option>
+          <option value='activities'>Most activities</option>
         </select>
-      </div>
+      </label>
     </div>
   );
 };

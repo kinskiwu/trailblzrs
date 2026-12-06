@@ -104,6 +104,7 @@ const renderParksPage = ({
 }: {
   apis: Partial<{
     getParks: Apis['parks']['getParks'];
+    getParksByIds: Apis['parks']['getParksByIds'];
     createTrip: Apis['trips']['createTrip'];
   }>;
   initialSelections?: ParkSelection[];
@@ -121,7 +122,8 @@ const renderParksPage = ({
           ...unusedApis,
           parks: {
             getParks: apis.getParks ?? jest.fn().mockResolvedValue(mockParks),
-            getParksByIds: jest.fn(),
+            getParksByIds:
+              apis.getParksByIds ?? jest.fn().mockResolvedValue([]),
             getAlerts: jest.fn(),
           },
           trips: {
@@ -183,14 +185,18 @@ describe('Parks Page Integration', () => {
   test('renders parks and handles selection successfully', async () => {
     renderParksPage({ apis: {} });
 
-    await screen.findByText(/Explore Parks/i);
-    expect(screen.getByText('0 parks selected')).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Where to?' });
+    expect(screen.getByText('0 parks picked')).toBeInTheDocument();
 
-    const addButtons = await screen.findAllByText(/Add to Itinerary/i);
+    const addButtons = await screen.findAllByRole('button', {
+      name: /^Add .* to trip$/,
+    });
     fireEvent.click(addButtons[0]);
 
-    expect(screen.getByText('1 park selected')).toBeInTheDocument();
-    expect(screen.getByText(/Remove from Itinerary/i)).toBeInTheDocument();
+    expect(screen.getByText('1 park picked')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Remove .* from trip$/ }),
+    ).toBeInTheDocument();
   });
 
   test('displays error when park data fails to load', async () => {
@@ -198,7 +204,9 @@ describe('Parks Page Integration', () => {
     renderParksPage({ apis: { getParks } });
 
     expect(await screen.findByText(/Failed to load parks/)).toBeInTheDocument();
-    expect(screen.queryByText(/Add to Itinerary/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /to trip$/ }),
+    ).not.toBeInTheDocument();
   });
 
   test('creates trip, clears the draft and navigates when "Create Trip" is clicked', async () => {
@@ -208,7 +216,7 @@ describe('Parks Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
-    fireEvent.click(screen.getByText('Create Trip'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
       await screen.findByText('trip new-trip-123 with 0 selections'),
@@ -218,21 +226,21 @@ describe('Parks Page Integration', () => {
     });
   });
 
-  test('"Plan road trip" is enabled at one selected park and opens the planner', async () => {
+  test('"Plan trip" is enabled at one selected park and opens the planner', async () => {
     renderParksPage({
       apis: {},
       initialSelections: fiveSelections.slice(0, 1),
     });
 
-    fireEvent.click(screen.getByText('Plan road trip'));
+    fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
 
     expect(await screen.findByText('plan page')).toBeInTheDocument();
   });
 
-  test('"Plan road trip" is disabled with no selected parks', () => {
+  test('"Plan trip" is disabled with no selected parks', () => {
     renderParksPage({ apis: {} });
 
-    expect(screen.getByText('Plan road trip')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Plan trip' })).toBeDisabled();
   });
 
   test('creating a planned trip sends the route and vehicle', async () => {
@@ -240,7 +248,7 @@ describe('Parks Page Integration', () => {
     renderParksPage({ apis: { createTrip } });
 
     fireEvent.click(screen.getByText('seed plan'));
-    fireEvent.click(await screen.findByText('Create Trip'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create trip' }));
 
     await screen.findByText('trip new-trip-123 with 0 selections');
     expect(createTrip).toHaveBeenCalledWith({
@@ -259,7 +267,7 @@ describe('Parks Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
-    fireEvent.click(screen.getByText('Create Trip'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
       await screen.findByText('Failed to create trip. Please try again.'),
@@ -268,7 +276,7 @@ describe('Parks Page Integration', () => {
       'Error saving trip:',
       'Failed to create trip',
     );
-    expect(screen.getByText('5 parks selected')).toBeInTheDocument();
+    expect(screen.getByText('5 parks picked')).toBeInTheDocument();
   });
 
   test('disables "Create Trip" button while the trip is saving', async () => {
@@ -278,13 +286,12 @@ describe('Parks Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
-    fireEvent.click(screen.getByText('Create Trip'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     const savingButton = await waitFor(() =>
       screen.getByText('Packing your virtual backpack..'),
     );
     expect(savingButton).toBeDisabled();
-    expect(savingButton).toHaveClass('loading');
   });
 
   test('shows the save error when the device is offline', async () => {
@@ -295,7 +302,7 @@ describe('Parks Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
-    fireEvent.click(screen.getByText('Create Trip'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
       await screen.findByText('Failed to create trip. Please try again.'),
@@ -315,11 +322,15 @@ describe('Parks Page Integration', () => {
     const map = await screen.findByTestId('parks-map');
     expect(map).toHaveAttribute('data-parks', mockParks[0].parkId);
     expect(map).toHaveAttribute('data-selected', 'second,first');
-    expect(screen.queryByText(/Add to Itinerary/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /to trip$/ }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'List' }));
 
-    expect(await screen.findByText(/Add to Itinerary/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /^Add .* to trip$/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('parks-map')).not.toBeInTheDocument();
   });
 
@@ -327,11 +338,13 @@ describe('Parks Page Integration', () => {
     renderParksPage({ apis: {}, path: '/map' });
     const toggle = await screen.findByText(`toggle ${mockParks[0].name}`);
 
-    fireEvent.click(toggle);
-    expect(screen.getByText('1 park selected')).toBeInTheDocument();
+    const map = screen.getByTestId('parks-map');
 
     fireEvent.click(toggle);
-    expect(screen.getByText('0 parks selected')).toBeInTheDocument();
+    expect(map).toHaveAttribute('data-selected', mockParks[0].parkId);
+
+    fireEvent.click(toggle);
+    expect(map).toHaveAttribute('data-selected', '');
   });
 
   test('the map cannot add parks until a visit date is set', async () => {
@@ -341,5 +354,53 @@ describe('Parks Page Integration', () => {
       'data-can-add',
       'false',
     );
+  });
+
+  test('adding a park with no visit date opens the filters, which ask for one', async () => {
+    renderParksPage({ apis: {}, initialVisitDate: null });
+
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
+    expect(screen.getByText('Pick a visit date to add parks')).toBeVisible();
+    expect(screen.getByText('0 parks picked')).toBeInTheDocument();
+  });
+
+  test('the tray shows the photos of picked parks, fetched by id', async () => {
+    const getParksByIds = jest.fn().mockResolvedValue(mockParks);
+    renderParksPage({
+      apis: { getParksByIds },
+      initialSelections: [
+        { parkId: mockParks[0].parkId, visitDate: VISIT_DATE },
+      ],
+    });
+
+    const tray = screen.getByRole('region', { name: 'Your trip' });
+    await waitFor(() =>
+      expect(tray.querySelector('img')).toHaveAttribute(
+        'src',
+        mockParks[0].image,
+      ),
+    );
+    expect(getParksByIds).toHaveBeenCalledWith([mockParks[0].parkId]);
+  });
+
+  test('search narrows the parks on the page by name', async () => {
+    renderParksPage({ apis: {} });
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'zzz' },
+    });
+    expect(screen.getByText('No parks match your search.')).toBeVisible();
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'dayton' },
+    });
+    expect(
+      await screen.findAllByRole('button', { name: /^Add .* to trip$/ }),
+    ).toHaveLength(1);
   });
 });

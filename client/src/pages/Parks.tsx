@@ -1,15 +1,45 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import ActionControls from '../components/ActionControls';
+import { Link, useNavigate } from 'react-router';
+import { IconBag, IconMap } from '../components/icons';
 import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
+import ParksSearch from '../components/ParksSearch';
 import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
+import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParksFilters, useParksByIds } from '../queries/parks';
 import { useSaveTrip } from '../queries/trips';
 import styles from './Parks.module.css';
 
 const CREATE_ERROR = 'Failed to create trip. Please try again.';
 const EDIT_ERROR = "Couldn't save your trip. Try again.";
+
+const StateChip = () => {
+  const { state, setState } = useParksFilters();
+
+  return (
+    <div className={styles.chips}>
+      <button
+        type='button'
+        className={styles.chip}
+        aria-pressed={!state}
+        onClick={() => setState(null)}
+      >
+        All
+      </button>
+      {state && (
+        <button
+          type='button'
+          className={styles.chip}
+          aria-pressed
+          onClick={() => setState(null)}
+        >
+          {state}
+        </button>
+      )}
+    </div>
+  );
+};
 
 const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   const {
@@ -22,7 +52,11 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
     stopEditing,
   } = useTripDraft();
   const { mutateAsync: saveTrip, isPending: isSavingTrip } = useSaveTrip();
+  const { data: pickedParks = [] } = useParksByIds(
+    parkSelections.map(({ parkId }) => parkId),
+  );
   const [tripError, setTripError] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleSaveTrip = async () => {
@@ -35,11 +69,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       });
       setCurrentTripId(tripId);
       stopEditing();
-
-      // Clear selections after successful trip creation
       clearParkSelections();
-
-      // Navigate to the trip page
       navigate(`/trips/${tripId}`);
     } catch (err) {
       setTripError(editingTripId ? EDIT_ERROR : CREATE_ERROR);
@@ -47,55 +77,100 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
     }
   };
 
-  return (
-    <div className='parks-page'>
-      <h2 className='page-title'>
-        <span className='icon'>🥾</span> Explore Parks
-      </h2>
-      <ActionControls />
-      <div className='selected-count'>
-        {parkSelections.length} {parkSelections.length === 1 ? 'park' : 'parks'}{' '}
-        selected
+  const search = (
+    <ParksSearch
+      filtersOpen={filtersOpen}
+      onFiltersOpenChange={setFiltersOpen}
+    />
+  );
+
+  if (view === 'map')
+    return (
+      <div className={styles.mapScreen}>
+        <ParksMapView />
+        <div className={styles.overlay}>
+          {search}
+          <ParksViewToggle view={view} />
+        </div>
       </div>
-      {editingTripId && (
-        <button
-          onClick={() => {
-            stopEditing();
-            clearParkSelections();
-            setTripError(null);
-          }}
+    );
+
+  return (
+    <div className={styles.screen}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>Plan your next road trip</p>
+          <h1 className={styles.title}>Where to?</h1>
+        </div>
+        <nav
+          className={styles.shortcuts}
+          aria-label='Shortcuts'
         >
-          Cancel editing
-        </button>
-      )}
-      {tripError && (
-        <div className='error'>
-          <span>{tripError}</span>
-          <button onClick={handleSaveTrip}>Retry</button>
+          <Link
+            to='/map'
+            className={styles.shortcut}
+            aria-label='Map'
+          >
+            <IconMap />
+          </Link>
+          <Link
+            to='/trips'
+            className={styles.shortcut}
+            aria-label='My trips'
+          >
+            <IconBag />
+          </Link>
+        </nav>
+      </header>
+      {search}
+      <StateChip />
+      {editingTripId && (
+        <div
+          className={styles.banner}
+          role='status'
+        >
+          <span>Editing a saved trip</span>
+          <button
+            type='button'
+            onClick={() => {
+              stopEditing();
+              clearParkSelections();
+              setTripError(null);
+            }}
+          >
+            Cancel editing
+          </button>
         </div>
       )}
-      <div className={view === 'map' ? styles.stage : undefined}>
-        <ParksViewToggle view={view} />
-        {view === 'map' ? <ParksMapView /> : <ParksList />}
-      </div>
-      <button
-        onClick={handleSaveTrip}
-        disabled={parkSelections.length < 1 || isSavingTrip}
-        className={`create-trip-button ${isSavingTrip ? 'loading' : ''}`}
-      >
-        {isSavingTrip
-          ? 'Packing your virtual backpack..'
-          : editingTripId
-            ? 'Save changes'
-            : 'Create Trip'}
-      </button>
-      <button
-        onClick={() => navigate('/plan')}
-        disabled={parkSelections.length < 1}
-        className='create-trip-button'
-      >
-        Plan road trip
-      </button>
+      {tripError && (
+        <div
+          className={`${styles.banner} ${styles.error}`}
+          role='alert'
+        >
+          <span>{tripError}</span>
+          <button
+            type='button'
+            onClick={handleSaveTrip}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      <ParksList onNeedVisitDate={() => setFiltersOpen(true)} />
+      <TripTray
+        selected={parkSelections}
+        parks={pickedParks}
+        onPlan={() => navigate('/plan')}
+        onSave={handleSaveTrip}
+        saveLabel={
+          isSavingTrip
+            ? 'Packing your virtual backpack..'
+            : editingTripId
+              ? 'Save changes'
+              : 'Create trip'
+        }
+        isSaving={isSavingTrip}
+      />
     </div>
   );
 };

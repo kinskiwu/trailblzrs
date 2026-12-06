@@ -10,16 +10,18 @@ const TABS: { to: string; label: string; Icon: ComponentType }[] = [
   { to: '/trips', label: 'Trips', Icon: IconBag },
 ];
 
-// These screens end in their own bottom action, which replaces the tab bar.
+// These screens end in their own bottom action, which replaces the tab bar on phones.
 const HAS_BOTTOM_ACTION = /^\/(parks|plan|trips\/[^/]+)?\/?$/;
 
 const TabBar = () => {
   const { pathname } = useLocation();
-  if (HAS_BOTTOM_ACTION.test(pathname)) return null;
-
   return (
     <nav
-      className={styles.bar}
+      className={
+        HAS_BOTTOM_ACTION.test(pathname)
+          ? `${styles.bar} ${styles.phoneHidden}`
+          : styles.bar
+      }
       aria-label='Main'
     >
       {TABS.map(({ to, label, Icon }) => (

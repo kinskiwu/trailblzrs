@@ -101,7 +101,7 @@ describe('client data layer', () => {
     renderAt('/', apis);
     await screen.findByText('Page 1');
 
-    fireEvent.click(screen.getByText('>'));
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     await screen.findByText('Page 2');
 
     expect(getParks.mock.calls).toEqual([
@@ -115,7 +115,8 @@ describe('client data layer', () => {
     renderAt('/?page=3', apis);
     await screen.findByText('Page 3');
 
-    fireEvent.change(screen.getByDisplayValue('All States'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.change(screen.getByLabelText('State'), {
       target: { value: 'CA' },
     });
     await screen.findByText('Page 1');
@@ -195,7 +196,7 @@ describe('client data layer', () => {
     const { apis } = stubApis({ getParks });
     const queryClient = newQueryClient();
     renderAt('/', apis, queryClient);
-    await screen.findAllByText(/Add to Itinerary/i);
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
     await act(async () => {
       await queryClient.refetchQueries({ queryKey: ['parks'] });
@@ -203,7 +204,9 @@ describe('client data layer', () => {
     });
 
     expect(getParks).toHaveBeenCalledTimes(2);
-    expect(screen.getAllByText(/Add to Itinerary/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole('button', { name: /^Add .* to trip$/ }).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText(/Failed to load parks/)).not.toBeInTheDocument();
   });
 

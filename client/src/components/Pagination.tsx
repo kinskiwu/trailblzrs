@@ -1,37 +1,34 @@
 import { useParksFilters } from '../queries/parks';
+import { IconBack } from './icons';
+import styles from './Pagination.module.css';
 
 const Pagination = () => {
   const { page, setPage } = useParksFilters();
 
-  // Moves to next page & fetching new parks
-  const handleNextPage = () => {
-    setPage(page + 1);
-  };
-
-  //  Moves to previous page & fetching new parks
-  const handlePrevPage = () => {
-    if (page > 1) {
-      setPage(page - 1);
-    }
-  };
-
   return (
-    <div className='pagination'>
+    <nav
+      className={styles.pagination}
+      aria-label='Pages'
+    >
       <button
-        className='page-button'
-        onClick={handlePrevPage}
-        disabled={page === 1} // disabled if already on first page
+        type='button'
+        className={styles.step}
+        aria-label='Previous page'
+        onClick={() => setPage(page - 1)}
+        disabled={page === 1}
       >
-        &lt;
+        <IconBack />
       </button>
-      <span className='page-number'>Page {page}</span>
+      <span className={styles.page}>Page {page}</span>
       <button
-        className='page-button'
-        onClick={handleNextPage}
+        type='button'
+        className={`${styles.step} ${styles.next}`}
+        aria-label='Next page'
+        onClick={() => setPage(page + 1)}
       >
-        &gt;
+        <IconBack />
       </button>
-    </div>
+    </nav>
   );
 };
 

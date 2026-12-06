@@ -14,7 +14,7 @@ const ParksViewToggle = ({ view }: { view: ParksView }) => {
   return (
     <nav
       aria-label='Parks view'
-      className={view === 'map' ? styles.floating : styles.inline}
+      className={styles.toggle}
     >
       {VIEWS.map(({ view: option, label, path }) => (
         <Link

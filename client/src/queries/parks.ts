@@ -50,6 +50,17 @@ export const useParkAlerts = (parkIds: string[]) => {
   });
 };
 
+export const filterParks = (parks: Park[], query: string): Park[] => {
+  const needle = query.trim().toLowerCase();
+  return needle
+    ? parks.filter((park) =>
+        [park.name, park.city, park.state].some((field) =>
+          field?.toLowerCase().includes(needle),
+        ),
+      )
+    : parks;
+};
+
 export const sortParks = (parks: Park[], sortBy: SortBy): Park[] =>
   [...parks].sort((a, b) =>
     sortBy === 'activities'
@@ -78,11 +89,13 @@ export const useParksFilters = () => {
   return {
     page: parsePage(params.get('page')),
     state: params.get('state'),
+    query: params.get('q') ?? '',
     sortBy: (params.get('sort') === 'activities'
       ? 'activities'
       : 'name') as SortBy,
     setPage: (page: number) => update({ page: page > 1 ? String(page) : null }),
     setState: (state: string | null) => update({ state, page: null }),
+    setQuery: (query: string) => update({ q: query }),
     setSortBy: (sortBy: SortBy) =>
       update({ sort: sortBy === 'name' ? null : sortBy }),
   };

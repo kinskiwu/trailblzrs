@@ -1,0 +1,58 @@
+import type { Park } from '../types';
+import Sheet from './Sheet';
+import styles from './ParkDetail.module.css';
+
+interface ParkDetailProps {
+  park: Park;
+  selected: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}
+
+const list = (items?: string[]) => items?.slice(0, 5).join(', ') || 'N/A';
+
+const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
+  <Sheet
+    title={park.name ?? 'Park'}
+    onClose={onClose}
+  >
+    {park.image && (
+      <figure className={styles.figure}>
+        <img
+          src={park.image}
+          alt={park.name ?? ''}
+          className={styles.photo}
+        />
+        {park.imageCredit && (
+          <figcaption className={styles.credit}>{park.imageCredit}</figcaption>
+        )}
+      </figure>
+    )}
+    <p className={styles.description}>{park.description}</p>
+    <dl className={styles.facts}>
+      <dt>Location</dt>
+      <dd>{[park.city, park.state].filter(Boolean).join(', ') || 'N/A'}</dd>
+      <dt>Activities</dt>
+      <dd>{list(park.activities)}</dd>
+      <dt>Historical relevance</dt>
+      <dd>{list(park.historicalRelevance)}</dd>
+    </dl>
+    {park.npsLink && (
+      <a
+        href={park.npsLink}
+        className={styles.link}
+      >
+        NPS website
+      </a>
+    )}
+    <button
+      type='button'
+      className={styles.toggle}
+      onClick={onToggle}
+    >
+      {selected ? 'Remove from trip' : 'Add to trip'}
+    </button>
+  </Sheet>
+);
+
+export default ParkDetail;

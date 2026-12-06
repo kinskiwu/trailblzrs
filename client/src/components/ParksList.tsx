@@ -1,27 +1,135 @@
-import ParkCard from './ParkCard';
+import { useState } from 'react';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import {
+  filterParks,
+  sortParks,
+  useParksFilters,
+  useParksPage,
+} from '../queries/parks';
+import type { Park } from '../types';
+import AddButton from './AddButton';
+import { IconPin } from './icons';
+import PhotoCard from './PhotoCard';
+import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
-import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
+import styles from './ParksList.module.css';
 
-const ParksList = () => {
-  const { page, state, sortBy } = useParksFilters();
+const locationOf = (park: Park) =>
+  [park.city, park.state].filter(Boolean).join(', ');
+
+const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
+  const { page, state, sortBy, query } = useParksFilters();
   const { data, isPending, isError } = useParksPage({ page, state });
+  const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
+    useTripDraft();
+  const [detailParkId, setDetailParkId] = useState<string>();
 
   if (isError && !data)
-    return <div className='error'>Failed to load parks. Please try again.</div>;
-
-  return isPending ? (
-    <div className='loader'>Loading...</div>
-  ) : (
-    <>
-      <div className='park-list'>
-        {sortParks(data, sortBy).map((park) => (
-          <ParkCard
-            key={park.parkId}
-            park={park}
-          />
-        ))}
+    return (
+      <div
+        className={styles.message}
+        role='alert'
+      >
+        Failed to load parks. Please try again.
       </div>
+    );
+  if (isPending) return <div className={styles.message}>Loading...</div>;
+
+  const isSelected = (park: Park) =>
+    parkSelections.some(({ parkId }) => parkId === park.parkId);
+  const toggle = (park: Park) => {
+    if (isSelected(park)) removeParkSelection(park.parkId);
+    else if (visitDate) addParkSelection(park.parkId, visitDate);
+    else onNeedVisitDate();
+  };
+
+  const parks = sortParks(filterParks(data, query), sortBy);
+  const [featured, ...more] = parks;
+  const detailPark = parks.find(({ parkId }) => parkId === detailParkId);
+  const nameOf = (park: Park) => park.name ?? park.parkId;
+
+  return (
+    <>
+      {featured ? (
+        <>
+          <h2 className={styles.section}>Featured</h2>
+          <PhotoCard
+            image={featured.image}
+            credit={featured.imageCredit}
+            title={nameOf(featured)}
+            subtitle={
+              <>
+                <IconPin width={14} />
+                {locationOf(featured)}
+              </>
+            }
+            action={
+              <AddButton
+                name={nameOf(featured)}
+                selected={isSelected(featured)}
+                onClick={() => toggle(featured)}
+              />
+            }
+            height={360}
+            onOpen={() => setDetailParkId(featured.parkId)}
+          />
+          {more.length > 0 && (
+            <>
+              <h2 className={styles.section}>More parks</h2>
+              <div className={styles.shelf}>
+                {more.map((park) => (
+                  <article
+                    key={park.parkId}
+                    className={styles.mini}
+                  >
+                    <button
+                      type='button'
+                      className={styles.open}
+                      aria-label={`${nameOf(park)} details`}
+                      onClick={() => setDetailParkId(park.parkId)}
+                    >
+                      {park.image ? (
+                        <img
+                          src={park.image}
+                          alt=''
+                          loading='lazy'
+                          className={styles.photo}
+                        />
+                      ) : (
+                        <span className={styles.photo} />
+                      )}
+                      <b className={styles.name}>{nameOf(park)}</b>
+                      <small className={styles.state}>{park.state}</small>
+                    </button>
+                    <span className={styles.add}>
+                      <AddButton
+                        size='sm'
+                        name={nameOf(park)}
+                        selected={isSelected(park)}
+                        onClick={() => toggle(park)}
+                      />
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <p className={styles.message}>No parks match your search.</p>
+      )}
       <Pagination />
+      {detailPark && (
+        <ParkDetail
+          park={detailPark}
+          selected={isSelected(detailPark)}
+          onToggle={() => {
+            toggle(detailPark);
+            setDetailParkId(undefined);
+          }}
+          onClose={() => setDetailParkId(undefined)}
+        />
+      )}
     </>
   );
 };
