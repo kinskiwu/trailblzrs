@@ -4,6 +4,8 @@ import type { TripDay, TripExtras, TripSummary } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import { v4 as uuidv4 } from 'uuid';
 
+const EXTRA_KEYS = ['route', 'vehicle'] as const;
+
 const SUMMARY_FIELDS =
   'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt';
 
@@ -29,6 +31,13 @@ const summarizeTrip = ({
     ),
     updatedAt: updatedAt.toISOString(),
   };
+};
+
+const unsetOmittedExtras = (extras: TripExtras) => {
+  const omitted = EXTRA_KEYS.filter((key) => extras[key] === undefined);
+  return omitted.length
+    ? { $unset: Object.fromEntries(omitted.map((key) => [key, ''])) }
+    : {};
 };
 
 export class TripsService {
@@ -60,8 +69,7 @@ export class TripsService {
   }
 
   /**
-   * Replaces the details of an existing trip; a route or vehicle is replaced
-   * only when given
+   * Replaces an existing trip; a route or vehicle that is not given is cleared
    * @returns The trip ID, or null when no trip has that ID
    */
   async updateTrip(
@@ -72,7 +80,7 @@ export class TripsService {
     try {
       const trip = await this.tripModel.findOneAndUpdate(
         { tripId },
-        { tripDetails, ...extras },
+        { $set: { tripDetails, ...extras }, ...unsetOmittedExtras(extras) },
         { new: true },
       );
       return trip ? { tripId: trip.tripId } : null;
