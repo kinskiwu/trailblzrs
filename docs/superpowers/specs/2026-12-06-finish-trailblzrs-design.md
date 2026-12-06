@@ -78,7 +78,7 @@ Known costs of CSS Modules, and how this project handles them:
 - Unused classes are not removed automatically: delete a class with the markup that used it.
 - A parent cannot style a child's internals: pass a `className` prop.
 
-UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. It is required for all UI work: the owner installs it before the CSS phase, and the CSS phase uses it.
+UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. It is required for all UI work. The owner installs it before the CSS phase.
 
 TypeScript:
 
@@ -112,7 +112,7 @@ Test-first (red, green, refactor) for every behaviour change. Tests go where a b
 
 ## Design
 
-Work happens in six phases here, in this order. Each phase ends green in CI.
+Work happens in six phases, in this order. Each phase ends green in CI.
 
 ### Phase 0: TypeScript conversion
 
@@ -171,7 +171,7 @@ Work happens in six phases here, in this order. Each phase ends green in CI.
 
 ### Plan phases
 
-The plan (`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`) has seven phases and holds the task detail. Plan Phase 2, the road trip planner, serves goal 6 and has no phase above. It covers park alerts, routing and geocoding, the day planner, the planner screen, the trip map, itinerary extras, car lookup and the explore map.
+The plan (`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`) has seven phases and holds the task detail. Plan Phase 2, the road-trip planner, serves goal 6 and has no phase above. It covers park alerts, routing and geocoding, and the day planner. It also covers the planner screen, trip map, itinerary extras, car lookup and explore map.
 
 | This spec | Plan |
 | --- | --- |
