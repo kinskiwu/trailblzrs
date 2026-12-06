@@ -101,7 +101,7 @@ export class ParksService {
         parks,
       };
     } catch (error) {
-      console.error('Failed to fetch parks:', error);
+      console.error('Failed to fetch parks:', errorMessage(error));
       throw new Error(`Failed to fetch parks: ${errorMessage(error)}`);
     }
   }

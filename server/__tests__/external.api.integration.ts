@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import request from 'supertest';
 import express from 'express';
 import { jest } from '@jest/globals';
@@ -70,6 +71,30 @@ describe('External API Resilience', () => {
       expect(response.status).toBe(500);
       expect(response.body.success).toBe(false);
       expect(response.body.message).toContain('Failed to fetch parks');
+    });
+
+    test('keeps the API key out of the error log', async () => {
+      jest.restoreAllMocks();
+      const apiKey = 'secret-nps-key';
+      const failingClient = {
+        get: async () => {
+          throw Object.assign(
+            new Error('Request failed with status code 429'),
+            {
+              config: { params: { api_key: apiKey } },
+            },
+          );
+        },
+      } as unknown as ConstructorParameters<typeof ParksService>[0];
+
+      await expect(
+        new ParksService(failingClient, apiKey).getParks(),
+      ).rejects.toThrow('Failed to fetch parks');
+
+      const logged = inspect((console.error as jest.Mock).mock.calls, {
+        depth: null,
+      });
+      expect(logged).not.toContain(apiKey);
     });
 
     test('handles timeout error', async () => {
