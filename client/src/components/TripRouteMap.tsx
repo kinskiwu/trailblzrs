@@ -1,15 +1,9 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { onlineManager } from '@tanstack/react-query';
 import { projectToBox } from '../lib/routeOutline';
 import { useParksByIds } from '../queries/parks';
 import type { TripRoute } from '../types';
+import MapLoadBoundary from './MapLoadBoundary';
 import { visitOrder } from './visitOrder';
 import styles from './TripRouteMap.module.css';
 
@@ -22,21 +16,6 @@ const useOnline = () =>
     (onChange) => onlineManager.subscribe(onChange),
     () => onlineManager.isOnline(),
   );
-
-class MapLoadBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
 
 const TripRouteMap = ({ route }: { route: TripRoute }) => {
   const [pickedDay, setPickedDay] = useState<string>();

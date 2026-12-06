@@ -11,7 +11,7 @@ import {
 } from './minivanIcon';
 import styles from './TripMap.module.css';
 
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const FIT_PADDING = { top: 48, right: 48, bottom: 80, left: 48 };
 const ROUTE_LINE_WIDTH = 4;
 
