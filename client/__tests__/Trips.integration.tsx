@@ -160,7 +160,7 @@ describe('Trips integration', () => {
     expect(updateTrip).toHaveBeenCalledTimes(2);
   });
 
-  test('changing the parks of a routed trip saves without the old route', async () => {
+  test('changing the parks of a routed trip saves without the old route or vehicle', async () => {
     const apis = stubApis();
     renderAt('/trips/trip-1', apis);
 
@@ -172,7 +172,7 @@ describe('Trips integration', () => {
     const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
     expect(body.parkSelections).toHaveLength(6);
     expect(body).not.toHaveProperty('route');
-    expect(body.vehicle).toEqual(vehicle);
+    expect(body).not.toHaveProperty('vehicle');
   });
 
   test('Cancel editing returns the Parks page to creating a new trip', async () => {

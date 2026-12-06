@@ -28,7 +28,7 @@ const Parks = () => {
       const tripId = await saveTrip({
         parkSelections,
         ...(plannedRoute && { route: plannedRoute }),
-        ...(vehicle && { vehicle }),
+        ...(plannedRoute && vehicle && { vehicle }),
       });
       setCurrentTripId(tripId);
       stopEditing();
