@@ -659,9 +659,10 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
 
 **Files:**
 - Create: `client/src/lib/exportTrip.ts`, `client/__tests__/exportTrip.test.ts`
+- Modify: `client/src/types.ts` (add `Place`, `PlannedDay`, `TripRoute`), `client/package.json` and lockfile (add `ics`), `client/jest.config.js` (map `nanoid` to its CommonJS build)
 
 **Interfaces:**
-- Consumes: `TripDay` (Task 2), `TripRoute` (Task 10).
+- Consumes: `TripDay` (Task 2), `TripRoute` (Task 10, copied into `client/src/types.ts`).
 - Produces: `toGpx(route: TripRoute, stops: { parkId: string; name: string; lat: number; lon: number }[]): string`, `toIcs(trip: TripDay[], tripId: string): string`.
 
 GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.com/GPX/1/1">`, one `<wpt lat lon>` with `<name>` per stop in visit order (the order of `route.days[].parkIds`), then one `<trk>` with a single `<trkseg>` of `<trkpt>` from `route.geometry`, which is `[lon, lat]`. Names are XML-escaped (`& < > " '`). ICS: `VCALENDAR` with `PRODID:-//Trailblzrs//EN`, one all-day `VEVENT` per day (`DTSTART;VALUE=DATE:20261206`, `DTEND` the next day), `SUMMARY` = park names joined by `, `, `UID` = `<tripId>-<yyyymmdd>@trailblzrs`, CRLF line endings.
