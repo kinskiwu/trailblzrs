@@ -25,7 +25,7 @@ These wait for the owner:
 
 ## Undo
 
-Each PR is rebase-merged, so each branch commit lands on `main` as written. Revert the PR's commits with `git revert <first-sha>^..<last-sha>` on a branch, and open a PR for it.
+Each PR is rebase-merged (`gh pr merge <PR> --rebase --delete-branch`, never `--admin`), so each branch commit lands on `main` as written. Revert the PR's commits with `git revert <first-sha>^..<last-sha>` on a branch, and open a PR for it.
 
 ## Automatic demotion
 
@@ -34,7 +34,3 @@ If any auto-merged PR is reverted, auto-merge stops: every later PR waits for th
 ## Limits
 
 At most three agent PRs open at once (agent-safeguards' default). A session that would open a fourth waits.
-
-## Merge method
-
-PRs merge by rebase: `gh pr merge <PR> --rebase --delete-branch`, never `--admin`. The owner chose "Rebase" on 2026-12-06, following the agent-safeguards kit.

@@ -90,7 +90,7 @@ The kit is `kinskiwu/agent-safeguards` (private, v0.9.0). Its README section "Ad
 
 - [ ] **Step 1:** The owner enables **Settings → Actions → General → Access** on `kinskiwu/agent-safeguards` for repositories owned by `kinskiwu` (a manual step; ask and wait).
 - [ ] **Step 2:** PR 1: the kit's pull request template, `docs/plans/`, `AGENTS.md` (the kit rules and a short project section: stack, `npm test`, and `npm run typecheck` per package once it exists), and the `CLAUDE.md` generated from it.
-- [ ] **Step 3:** PR 2, gate-only: `.agent-safeguards.toml` (work type `fullstack`; `fast` = lint, `full` = lint, `npm test` for each package, and the kit's `instructions-lint`, `gate-change` and `pr-evidence`; see the kit's `docs/work-types.md`) and the four pin files with `OWNER` = `kinskiwu`, `<tag>` = newest kit tag, `<sha>` = that tag's commit. Nothing else in this PR. Typecheck joins `fast` and `full` in a later gate-only PR, opened after Tasks 1 and 2 merge.
+- [ ] **Step 3:** PR 2, gate-only: `.agent-safeguards.toml` (work type `fullstack`; `fast` = lint, `full` = lint, the client's `npm test`, the server's credential-free test suite, and the kit's `instructions-lint`, `gate-change` and `pr-evidence`; see the kit's `docs/work-types.md`) and the four pin files with `OWNER` = `kinskiwu`, `<tag>` = newest kit tag, `<sha>` = that tag's commit. Nothing else in this PR. Typecheck joins `fast` and `full` in a later gate-only PR, opened after Tasks 1 and 2 merge.
 - [ ] **Step 4: Verify.** Both PRs green; the `agentic` workflow's `check` job runs on PR 2.
 - [ ] **Step 5:** The owner requires the `agentic` `check` job on `main` (branch protection; ask and wait).
 
