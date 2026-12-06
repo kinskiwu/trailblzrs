@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import Accordion from '../components/Accordion';
-import ExportButton from '../components/ExportButton';
+import ExportMenu from '../components/ExportMenu';
 import TripRouteMap from '../components/TripRouteMap';
 import TripList from '../components/TripList';
+import { visitOrder } from '../components/visitOrder';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { toExportStops } from '../lib/exportTrip';
+import { useParksByIds } from '../queries/parks';
 import { useTrip } from '../queries/trips';
 
 const Trips = () => {
@@ -20,6 +23,8 @@ const Trips = () => {
 
   const { data, isPending, error } = useTrip(routeTripId ?? null);
   const tripDetails = data?.tripDetails ?? [];
+  const routeParkIds = data?.route ? visitOrder(data.route) : [];
+  const { data: routeParks = [] } = useParksByIds(routeParkIds);
 
   // Calculate trip date range
   const dates = tripDetails.map((d) => new Date(d.date).getTime());
@@ -58,7 +63,14 @@ const Trips = () => {
           Edit trip
         </button>
       )}
-      <ExportButton />
+      {routeTripId && (
+        <ExportMenu
+          tripId={routeTripId}
+          trip={tripDetails}
+          route={data?.route}
+          stops={toExportStops(routeParkIds, routeParks)}
+        />
+      )}
     </div>
   );
 };

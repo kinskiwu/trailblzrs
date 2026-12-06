@@ -294,6 +294,21 @@ describe('Trips integration', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('the itinerary offers the export menu in place of the Google Sheet button', async () => {
+    renderAt('/trips/trip-1', stubApis());
+
+    expect(
+      await screen.findByRole('button', { name: 'Share' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Download GPX' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add to calendar' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Google Sheet/)).not.toBeInTheDocument();
+  });
+
   test('client code never touches localStorage', async () => {
     const spy = jest.spyOn(Storage.prototype, 'setItem');
     renderAt('/trips/trip-1', stubApis());

@@ -426,18 +426,6 @@
   color: var(--medium-accent);
 }
 
-/* Export Button */
-.export-button {
-  background-color: var(--primary-light);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 8px 15px;
-  cursor: pointer;
-  margin-left: auto;
-  display: block;
-}
-
 /* 404 Page */
 .not-found-container {
   display: flex;

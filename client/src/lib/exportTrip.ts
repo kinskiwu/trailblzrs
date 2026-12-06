@@ -1,5 +1,5 @@
 import { createEvents, type DateArray } from 'ics';
-import type { TripDay, TripRoute } from '../types';
+import type { Park, TripDay, TripRoute } from '../types';
 
 export interface ExportStop {
   parkId: string;
@@ -7,6 +7,20 @@ export interface ExportStop {
   lat: number;
   lon: number;
 }
+
+export const toExportStops = (
+  parkIds: string[],
+  parks: Park[],
+): ExportStop[] => {
+  const parksById = new Map(parks.map((park) => [park.parkId, park]));
+  return parkIds.flatMap((parkId) => {
+    const park = parksById.get(parkId);
+    const { latitude, longitude } = park?.geolocation ?? {};
+    return park && typeof latitude === 'number' && typeof longitude === 'number'
+      ? [{ parkId, name: park.name ?? parkId, lat: latitude, lon: longitude }]
+      : [];
+  });
+};
 
 const XML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -16,7 +30,8 @@ const XML_ESCAPES: Record<string, string> = {
   "'": '&apos;',
 };
 
-const escapeXml = (text: string) => text.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
+const escapeXml = (text: string) =>
+  text.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
 
 export function toGpx(route: TripRoute, stops: ExportStop[]): string {
   const stopById = new Map(stops.map((stop) => [stop.parkId, stop]));
@@ -27,7 +42,9 @@ export function toGpx(route: TripRoute, stops: ExportStop[]): string {
       (stop) =>
         `<wpt lat="${stop.lat}" lon="${stop.lon}"><name>${escapeXml(stop.name)}</name></wpt>`,
     );
-  const trackPoints = route.geometry.map(([lon, lat]) => `<trkpt lat="${lat}" lon="${lon}"/>`);
+  const trackPoints = route.geometry.map(
+    ([lon, lat]) => `<trkpt lat="${lat}" lon="${lon}"/>`,
+  );
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -63,6 +80,7 @@ export function toIcs(trip: TripDay[], tripId: string): string {
       };
     }),
   );
-  if (error || !value) throw error ?? new Error('Calendar export produced no output');
+  if (error || !value)
+    throw error ?? new Error('Calendar export produced no output');
   return value;
 }

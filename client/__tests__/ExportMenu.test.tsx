@@ -1,0 +1,146 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import ExportMenu from '../src/components/ExportMenu';
+import { toGpx, toIcs } from '../src/lib/exportTrip';
+import type { TripDay, TripRoute } from '../src/types';
+
+const stops = [{ parkId: 'yose', name: 'Yosemite', lat: 37.86, lon: -119.53 }];
+
+const trip: TripDay[] = [
+  {
+    date: '2026-12-11',
+    parkDetails: [
+      {
+        parkId: 'yose',
+        parkName: 'Yosemite',
+        state: 'CA',
+        npsLink: '',
+        directions: '',
+      },
+    ],
+    forecastDetails: [],
+  },
+  { date: '2026-12-10', parkDetails: [], forecastDetails: [] },
+];
+
+const place = { label: 'Home', lat: 37.77, lon: -122.42 };
+const route: TripRoute = {
+  start: place,
+  end: place,
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [
+    {
+      date: '2026-12-11',
+      parkIds: ['yose'],
+      driveMinutes: 120,
+      distanceMiles: 100,
+      longDrive: false,
+    },
+  ],
+  geometry: [[-119.53, 37.86]],
+};
+
+const TRIP_LINK = `${window.location.origin}/trips/trip-1`;
+
+const setup = (
+  props: Partial<React.ComponentProps<typeof ExportMenu>> = {},
+) => {
+  const download = jest.fn();
+  const clipboard = { writeText: jest.fn().mockResolvedValue(undefined) };
+  const share = jest.fn().mockResolvedValue(undefined);
+  render(
+    <ExportMenu
+      tripId='trip-1'
+      trip={trip}
+      route={route}
+      stops={stops}
+      target={{ share, clipboard }}
+      download={download}
+      {...props}
+    />,
+  );
+  return { share, clipboard, download };
+};
+
+describe('ExportMenu', () => {
+  test('Share uses navigator.share with the trip link', async () => {
+    const { share, clipboard } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({ url: TRIP_LINK }),
+    );
+    expect(clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  test('Share without navigator.share copies the link and shows "Link copied"', async () => {
+    const clipboard = { writeText: jest.fn().mockResolvedValue(undefined) };
+    setup({ target: { clipboard } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(clipboard.writeText).toHaveBeenCalledWith(TRIP_LINK);
+    expect(await screen.findByText('Link copied')).toBeInTheDocument();
+  });
+
+  test('cancelling the share sheet (AbortError) shows no error', async () => {
+    const share = jest
+      .fn()
+      .mockRejectedValue(new DOMException('cancelled', 'AbortError'));
+    setup({ target: { share, clipboard: { writeText: jest.fn() } } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await act(async () => {});
+
+    expect(share).toHaveBeenCalled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('a share failure other than cancelling shows an error', async () => {
+    const share = jest.fn().mockRejectedValue(new Error('boom'));
+    setup({ target: { share, clipboard: { writeText: jest.fn() } } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't share the trip link",
+    );
+  });
+
+  test('Download GPX is hidden when the trip has no route', () => {
+    setup({ route: undefined });
+
+    expect(
+      screen.queryByRole('button', { name: 'Download GPX' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add to calendar' }),
+    ).toBeInTheDocument();
+  });
+
+  test('Download GPX saves trailblzrs-<startDate>.gpx with the GPX document', async () => {
+    const { download } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download GPX' }));
+
+    expect(download).toHaveBeenCalledWith({
+      name: 'trailblzrs-2026-12-10.gpx',
+      type: 'application/gpx+xml',
+      content: toGpx(route, stops),
+    });
+  });
+
+  test('Add to calendar saves trailblzrs-<startDate>.ics with the calendar', async () => {
+    const { download } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to calendar' }));
+
+    expect(download).toHaveBeenCalledWith({
+      name: 'trailblzrs-2026-12-10.ics',
+      type: 'text/calendar',
+      content: toIcs(trip, 'trip-1'),
+    });
+  });
+});
