@@ -89,3 +89,11 @@ export interface FuelPrices {
   premium: number;
   diesel: number;
 }
+
+export interface PlannedDay {
+  date: string;
+  parkIds: string[];
+  driveMinutes: number;
+  distanceMiles: number;
+  longDrive: boolean;
+}
