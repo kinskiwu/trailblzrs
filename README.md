@@ -66,7 +66,7 @@ Start the client and server together from the repo root, then open [http://local
 npm run dev
 ```
 
-Run the tests in each package with `npm test`. The server integration tests call NPS, NWS and MongoDB, so they need the `.env` above.
+Run the tests in each package with `npm test`. The server tests need `NPS_API_KEY` and `MONGODB_URI` set in `server/.env`.
 
 ## Project structure
 
@@ -91,8 +91,8 @@ Full request and response shapes: [API design](docs/Trailblzrs-Api-Design.md).
 ## Design notes
 
 - **Each trip keeps what you saw.** Park details and forecasts are embedded in the saved trip, so it shows exactly what was there when you planned it.
-- **Parks are cached in MongoDB.** Parks fetched from the NPS API are stored, so repeat browsing does not call NPS again.
-- **No Google APIs, free keys only.** NPS today; Geoapify for place search once the planner lands. Maps, routing and exports use free, open services.
+- **Parks are stored in MongoDB.** Each NPS fetch upserts the parks, and trips are built from the stored records.
+- **No Google APIs.** Park data comes from NPS and forecasts from NWS.
 
 ## Roadmap
 
