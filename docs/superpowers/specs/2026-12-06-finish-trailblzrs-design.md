@@ -20,7 +20,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - Any Google API. Maps use MapLibre + OpenFreeMap + OSRM; export uses GPX and calendar files and a shareable trip link: free, no keys.
 - Hotels or overnight stops. No free hotel API with good coverage.
 - Native iOS or Android apps.
-- A UI framework migration (Tailwind, component library).
+- A UI framework migration (Tailwind, CSS-in-JS, component library). See "Styling" under Approaches considered.
 - Chasing a coverage percentage.
 
 ## Anti-goals
@@ -34,7 +34,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - The NWS forecast covers about 7 days. The date picker already caps start dates at today + 7; keep it. A planned trip may run past the forecast window; those days show "Forecast available within 7 days of your visit".
 - NWS `/forecast` periods no longer contain `relativeHumidity` (checked 2026-12-06). Humidity comes from the grid endpoint: `points.properties.forecastGridData`, then `properties.relativeHumidity.values`, an hourly series of `{ validTime: "<ISO>/PT1H", value }`.
 - `/forecast` periods also carry `probabilityOfPrecipitation.value` and `icon`, at no extra request cost.
-- Stack stays React 19 + Vite 6 + plain CSS on the client, Express 4 + Mongoose 8 on the server.
+- Stack stays React 19 + Vite 6 + plain CSS on the client, Express 4 + Mongoose 8 on the server. Component styles are CSS Modules, which Vite supports with no plugin.
 - Client server data goes through TanStack Query with an in-memory cache. No query-cache persister: persisters write to browser storage. Offline trips come from the service worker's cache (Phase 4).
 - Existing integration tests and the CI workflow (`.github/workflows/integration_tests.yml`) must keep passing.
 
@@ -63,6 +63,21 @@ Export:
 
 1. **GPX route file, `.ics` calendar file, and the trip link through the Web Share API** (chosen). All client-side, no keys. GPX is the common route format for navigation and mapping apps; on phones, `navigator.share` opens the native share sheet with the trip link.
 2. Spreadsheet export (CSV). Not chosen: on the road a route and a calendar entry are what get used.
+
+Styling:
+
+1. **CSS Modules over plain CSS and design tokens** (chosen). Each component gets a co-located `<Name>.module.css`. Vite treats any file ending in `.module.css` as a CSS module with no plugin or dependency (vite.dev/guide/features#css-modules). Class names are scoped per file, which removes the collisions of one global `App.css`. Rules stay plain CSS, so DevTools shows them as written, and dev sourcemaps point at the source file. There is no runtime cost. Colours, spacing, type, radius and shadow come from the `tokens.css` custom properties, and dark mode overrides those tokens under `prefers-color-scheme`. Plain CSS is the format agents write most reliably, and Stylelint catches unknown tokens and stray hex colours.
+2. Tailwind CSS v4. Used by about half of State of CSS 2026 respondents, and its `@theme` config is CSS-first. Not chosen: the tokens already exist as CSS custom properties, the sketch's frosted pills and photo gradients need many arbitrary values, and long utility strings in JSX are harder to review than named classes.
+3. Runtime CSS-in-JS (styled-components, Emotion). Not chosen: styled-components entered maintenance mode in March 2025 and its maintainer advises against CSS-in-JS for new projects; styles are built at runtime in the browser.
+4. Zero-runtime CSS-in-JS (vanilla-extract, Panda CSS, StyleX). Not chosen: each adds a build plugin and TypeScript-authored styles for little gain over CSS Modules, and each is used by 3% or fewer of State of CSS 2026 respondents.
+5. Global plain CSS, as today. Not chosen: one shared namespace across every screen makes a rule's reach hard to know and dead rules hard to delete.
+
+Known costs of CSS Modules, and how this project handles them:
+- Hashed class names in DevTools: readable names in dev via `css.modules.generateScopedName`.
+- Kebab-case classes are awkward as `styles['park-card']`: `css.modules.localsConvention: 'camelCaseOnly'` exposes them as `styles.parkCard`.
+- A mistyped `styles.x` is `undefined`, with no error: screens are checked against the sketch in Task 20's screenshot step.
+- Unused classes are not removed automatically: delete a class with the markup that used it.
+- A parent cannot style a child's internals: pass a `className` prop.
 
 UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. The owner installs it before the CSS phase.
 
@@ -144,6 +159,10 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 ### Phase 5: CSS revamp (with `ui-ux-pro-max`)
 
 - Design tokens as CSS custom properties: colour, spacing scale, type scale, radius, shadow. One neutral palette with one nature-toned accent; light and dark via `prefers-color-scheme`.
+- Each component and page styles itself in a co-located `<Name>.module.css` that reads only tokens through `var()`. `App.css` is deleted; global rules live only in `styles/tokens.css` and `styles/base.css`.
+- `base.css` sits in `@layer base`, so any component rule beats the reset without a specificity fight.
+- Stylelint (`stylelint-config-standard`) lints all client CSS in `npm run lint`: `color-no-hex` everywhere except `tokens.css`, and `no-unknown-custom-properties` with `tokens.css` as a reference file, so a mistyped token fails lint.
+- In dev, CSS sourcemaps are on and class names are readable.
 - Mobile first, single column below 640px; bottom action bar for "Create trip" on phones; safe-area insets (`env(safe-area-inset-*)`) for notched iPhones.
 - Tap targets at least 44 by 44 px; visible focus states; colour contrast at WCAG AA.
 - Replace emoji icons with inline SVG icons.

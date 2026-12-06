@@ -25,7 +25,7 @@
 - Vehicle: the user picks their actual car (year, make, model, trim) from fueleconomy.gov; MPG comes from that record and the default gas price from fueleconomy.gov's national average for the car's fuel type. Default car: 2025 Toyota Sienna 2WD (fueleconomy.gov id `48904`, 36 mpg combined), 7 passengers. Default daily drive limit: 6 hours.
 - Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it.", day ratings "Great day", "Okay day", "Rough day".
 - Tap targets at least 44 by 44 px; WCAG AA contrast.
-- No accounts, Tailwind or component libraries.
+- No accounts, Tailwind, CSS-in-JS or component libraries. Component styles are co-located CSS Modules that use tokens; hex colours appear only in `tokens.css`.
 - Server data on the client: TanStack Query hooks only, no hand-built caches or fetch effects. No query persister.
 
 ## Review Focus
@@ -79,7 +79,7 @@ Client (`client/src`):
 - `components/TripList.tsx`: saved trips on bare `/trips` (new).
 - `components/icons.tsx`: inline SVG icons (new, Task 20).
 - `components/TabBar.tsx`, `TripTray.tsx`, `PhotoCard.tsx`, `CarImage.tsx` and `assets/cars/<bodyType>.svg`: the sketch's shared pieces (new, Task 20).
-- `styles/tokens.css`, `styles/base.css` replace `index.css`; `App.css` rewritten (Tasks 19 and 20).
+- `styles/tokens.css`, `styles/base.css` replace `index.css` (Task 19). Each component and page gets a co-located `<Name>.module.css`, and `App.css` is deleted (Task 20).
 
 ---
 
@@ -755,7 +755,9 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 ### Task 20: Rebuild the screens to the sketch
 
 **Files:**
-- Modify: `client/src/App.css` (rewrite against tokens), `client/src/App.tsx` (routes and tab bar), every component in `client/src/components/` and every page in `client/src/pages/`
+- Modify: `client/src/App.tsx` (routes and tab bar), every component in `client/src/components/` and every page in `client/src/pages/`, `client/src/styles/base.css` (`@layer base`), `client/vite.config.ts` (CSS options), root `package.json` (Stylelint and `lint` script)
+- Delete: `client/src/App.css`
+- Create: `<Name>.module.css` beside each component and page, `.stylelintrc.json` at the repo root
 - Create: `client/src/lib/distance.ts`, `client/__tests__/distance.test.ts`, `client/src/components/icons.tsx`, `client/src/components/TabBar.tsx`, `client/src/components/TripTray.tsx`, `client/src/components/PhotoCard.tsx`, `client/src/components/CarImage.tsx`, `client/src/assets/cars/{minivan,suv,pickup,van,wagon,hatchback,sedan,coupe}.svg`
 
 **Interfaces:**
@@ -766,17 +768,24 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 - Produces: `<PhotoCard image credit title subtitle badge? action? height />` photo with bottom gradient `rgba(0,0,0,0)→rgba(0,0,0,.65)`, white text, frosted-glass pills (`backdrop-filter: blur(14px)`, white 22% fill).
 - Produces: `<CarImage bodyType={BodyType} />` small side-view image from `assets/cars`, 92 by 44 px in the car card.
 
+- [ ] **Step 1: Styling setup.**
+  - `client/vite.config.ts`: `css.devSourcemap: true` (Vite 6's name; Vite 8 calls it `dev.sourcemap`), `css.modules.localsConvention: 'camelCaseOnly'`, and `css.modules.generateScopedName` giving file-and-class names in dev and the default hash in build.
+  - `base.css`: wrap its rules in `@layer base`.
+  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node 22.22.2 or later: check the Node version the `check` job lints on, and pin the newest Stylelint it supports if lower. `.stylelintrc.json` extends `stylelint-config-standard`, turns on `color-no-hex` and `no-unknown-custom-properties` (with `client/src/styles/tokens.css` in `referenceFiles`), and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`.
+  - Root `lint` script: `eslint ... && stylelint "client/src/**/*.css"`.
+  - `client/src/vite-env.d.ts` and `vite/client` in `tsconfig.json` already type `*.module.css`, and `client/jest.config.js` already maps it through `identity-obj-proxy`; neither changes.
+
 Screen by screen (match the sketch; copy as written there):
-- [ ] **Step 1: Explore (`/`).** Greeting header, pill search with dark filter button, chips (All, Sunny this week, Near me), "Featured" hero `PhotoCard` (360 px, weather pill, heart, add/check button), "Near your route" horizontal mini cards (160 by 190 px photos), `TripTray` docked at the bottom. "Near me" sorts parks nearest first with `sortByDistance` and is hidden when location is denied; the filter sheet's sort offers Name and Nearest (no sort by state). `client/src/lib/distance.ts` produces `distanceMiles(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number` (haversine, Earth radius 3958.8 mi) and `sortByDistance(parks: Park[], origin: { lat: number; lon: number }): Park[]` (parks without coordinates last; a park's point is `{ lat: geolocation.latitude, lon: geolocation.longitude }`). Its tests, the only ones in this task besides updated copy: `test('distanceMiles: San Francisco (37.7749, -122.4194) to Los Angeles (34.0522, -118.2437) is 347.4 mi to one decimal', ...)` and `test('sortByDistance orders nearest first and puts parks without coordinates last', ...)`.
-- [ ] **Step 2: Map (`/map`, Task 23's `ParksMap`).** Full-bleed map, search and List/Map segmented control floating on top; picked parks as 46 px circular photo pins with an orange ring and their order number; other parks as small dark dots; tapping a pin raises the peek card (photo, name, weather, alerts count, drive time from the previous stop, add button). Map attribution stays visible.
-- [ ] **Step 3: Plan (`/plan`).** Back button and title; "Route" grouped card (start with "Current" location action, leave-on date), Round trip / One-way segmented control, daily-drive slider; "Your car" card with `CarImage`, name, class and trim, "Change"; three spec tiles (combined mpg, fuel type, US average gas price); travelers stepper; dark estimate card (big total cost, then gallons, per person, days and parks); full-width "Plan my route" button docked at the bottom.
-- [ ] **Step 4: Itinerary (`/trips/:tripId`).** 300 px cover photo (first park's image) under a transparent status bar, frosted back and share buttons, trip title and dates over the photo; content sheet with 28 px top radius overlapping the cover; stats strip (miles, driving hours, fuel); route map (Task 12); day pills; timeline: dashed drive legs with car icon and "time · miles", stop cards with 72 px photo, day label and weather row; alert notes in `--alert-soft`; weather swap tips in `--accent-soft`; dark bottom tray with Edit and Share trip (Task 17 menu).
-- [ ] **Step 5: Trips (`/trips`).** Title with count and add button; Upcoming / Past chips; full-width photo trip cards (210 px; the third and later at 150 px) with "In <n> days" and car pills; offline note.
-- [ ] **Step 6:** Draw the eight `assets/cars/*.svg` side views in the sketch's style (flat-shaded silver body, dark glass, tyres with grey rims, soft ground shadow, transparent background, `viewBox="0 0 120 56"`). The minivan is the one in the sketch.
-- [ ] **Step 7:** Park photos use the NPS image already stored per park, `loading="lazy"`, `alt` = park name, and the NPS credit (`imageCredit`, Task 7) shown on park detail. Parks without an image get a neutral `--line` background with the park name.
-- [ ] **Step 8:** Replace every emoji in JSX with an icon from `icons.tsx` or plain text. Desktop (1024 px+): content max width 1200 px, Explore cards in a 3-column grid, the tab bar becomes a top bar.
-- [ ] **Step 9: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass. Update existing tests that query by emoji or old copy to query by role and name. Screenshot each screen at 375, 390 and 1280 px next to the sketch and attach them to the PR.
-- [ ] **Step 10: Commit** `style(client): rebuild screens to the approved sketch`.
+- [ ] **Step 2: Explore (`/`).** Greeting header, pill search with dark filter button, chips (All, Sunny this week, Near me), "Featured" hero `PhotoCard` (360 px, weather pill, heart, add/check button), "Near your route" horizontal mini cards (160 by 190 px photos), `TripTray` docked at the bottom. "Near me" sorts parks nearest first with `sortByDistance` and is hidden when location is denied; the filter sheet's sort offers Name and Nearest (no sort by state). `client/src/lib/distance.ts` produces `distanceMiles(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number` (haversine, Earth radius 3958.8 mi) and `sortByDistance(parks: Park[], origin: { lat: number; lon: number }): Park[]` (parks without coordinates last; a park's point is `{ lat: geolocation.latitude, lon: geolocation.longitude }`). Its tests, the only ones in this task besides updated copy: `test('distanceMiles: San Francisco (37.7749, -122.4194) to Los Angeles (34.0522, -118.2437) is 347.4 mi to one decimal', ...)` and `test('sortByDistance orders nearest first and puts parks without coordinates last', ...)`.
+- [ ] **Step 3: Map (`/map`, Task 23's `ParksMap`).** Full-bleed map, search and List/Map segmented control floating on top; picked parks as 46 px circular photo pins with an orange ring and their order number; other parks as small dark dots; tapping a pin raises the peek card (photo, name, weather, alerts count, drive time from the previous stop, add button). Map attribution stays visible.
+- [ ] **Step 4: Plan (`/plan`).** Back button and title; "Route" grouped card (start with "Current" location action, leave-on date), Round trip / One-way segmented control, daily-drive slider; "Your car" card with `CarImage`, name, class and trim, "Change"; three spec tiles (combined mpg, fuel type, US average gas price); travelers stepper; dark estimate card (big total cost, then gallons, per person, days and parks); full-width "Plan my route" button docked at the bottom.
+- [ ] **Step 5: Itinerary (`/trips/:tripId`).** 300 px cover photo (first park's image) under a transparent status bar, frosted back and share buttons, trip title and dates over the photo; content sheet with 28 px top radius overlapping the cover; stats strip (miles, driving hours, fuel); route map (Task 12); day pills; timeline: dashed drive legs with car icon and "time · miles", stop cards with 72 px photo, day label and weather row; alert notes in `--alert-soft`; weather swap tips in `--accent-soft`; dark bottom tray with Edit and Share trip (Task 17 menu).
+- [ ] **Step 6: Trips (`/trips`).** Title with count and add button; Upcoming / Past chips; full-width photo trip cards (210 px; the third and later at 150 px) with "In <n> days" and car pills; offline note.
+- [ ] **Step 7:** Draw the eight `assets/cars/*.svg` side views in the sketch's style (flat-shaded silver body, dark glass, tyres with grey rims, soft ground shadow, transparent background, `viewBox="0 0 120 56"`). The minivan is the one in the sketch.
+- [ ] **Step 8:** Park photos use the NPS image already stored per park, `loading="lazy"`, `alt` = park name, and the NPS credit (`imageCredit`, Task 7) shown on park detail. Parks without an image get a neutral `--line` background with the park name.
+- [ ] **Step 9:** Replace every emoji in JSX with an icon from `icons.tsx` or plain text. Desktop (1024 px+): content max width 1200 px, Explore cards in a 3-column grid, the tab bar becomes a top bar.
+- [ ] **Step 10: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass. Update existing tests that query by emoji or old copy to query by role and name. Screenshot each screen at 375, 390 and 1280 px next to the sketch and attach them to the PR. `npm run lint` passes, including Stylelint.
+- [ ] **Step 11: Commit** `style(client): rebuild screens to the approved sketch`.
 
 ### Task 21: Accessibility and UX audit, README
 
