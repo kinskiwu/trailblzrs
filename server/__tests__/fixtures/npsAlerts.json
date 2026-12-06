@@ -1,0 +1,27 @@
+{
+  "total": "2",
+  "limit": "50",
+  "start": "0",
+  "data": [
+    {
+      "id": "A1B2C3D4-0001",
+      "url": "https://www.nps.gov/yose/planyourvisit/conditions.htm",
+      "title": "Tioga Road closed for the season",
+      "parkCode": "yose",
+      "description": "Tioga Road (Highway 120) is closed to vehicles until spring.",
+      "category": "Park Closure",
+      "relatedRoadEvents": [],
+      "lastIndexedDate": "2026-12-01 09:30:00.0"
+    },
+    {
+      "id": "A1B2C3D4-0002",
+      "url": "",
+      "title": "Chains required on Wawona Road",
+      "parkCode": "yose",
+      "description": "Carry tire chains from November through April.",
+      "category": "Caution",
+      "relatedRoadEvents": [],
+      "lastIndexedDate": "2026-12-03 14:05:00.0"
+    }
+  ]
+}

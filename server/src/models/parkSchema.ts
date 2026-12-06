@@ -9,7 +9,10 @@ const parkSchema = new Schema(
       unique: true,
       index: true,
     },
+    parkCode: { type: String },
     image: { type: String },
+    imageCredit: { type: String },
+    imageAlt: { type: String },
     name: {
       type: String,
       trim: true,

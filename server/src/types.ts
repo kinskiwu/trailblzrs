@@ -27,6 +27,15 @@ export interface TripDay {
   forecastDetails: (Forecast & { parkId: string })[];
 }
 
+export interface ParkAlert {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  url: string;
+  lastIndexedDate: string;
+}
+
 export type ApiResponse<T> =
   | { success: true; data: T }
   | { success: false; message: string; details?: string };

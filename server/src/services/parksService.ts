@@ -1,11 +1,15 @@
 import axios from 'axios';
 import { getEnv } from '../config/dotenvConfig.js';
 import { Park } from '../models/parkSchema.js';
+import type { ParkAlert } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 
 getEnv();
 
 const BASE_URL = 'https://developer.nps.gov/api/v1/parks';
+const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
+const ALERTS_CACHE_TTL_MS = 15 * 60 * 1000;
+const NPS_TIMEOUT_MS = 8000;
 const npsApiKey = process.env.NPS_API_KEY;
 
 if (!npsApiKey) {
@@ -24,17 +28,41 @@ interface NpsPark {
   directionsUrl?: string;
   latitude: string;
   longitude: string;
-  images?: { url: string }[];
+  images?: { url: string; credit?: string; altText?: string }[];
   addresses?: { city?: string; stateCode?: string }[];
   activities?: { name: string }[];
   topics?: { name: string }[];
 }
 
+interface NpsAlert extends ParkAlert {
+  parkCode: string;
+}
+
+export class ParkNotFoundError extends Error {
+  constructor(parkId: string) {
+    super(`Park ${parkId} not found`);
+  }
+}
+
+const parkCodeOf = (park: {
+  parkCode?: string | null;
+  npsLink?: string | null;
+}) => park.parkCode || park.npsLink?.split('/').filter(Boolean).pop();
+
 export class ParksService {
+  private alertsCache = new Map<
+    string,
+    { alerts: ParkAlert[]; expiresAt: number }
+  >();
+
   constructor(
     private apiClient: Pick<typeof axios, 'get'> = axios,
     private apiKey = API_KEY,
-    private parkModel: typeof Park = Park,
+    private parkModel: Pick<
+      typeof Park,
+      'findOneAndUpdate' | 'find' | 'findOne'
+    > = Park,
+    private now: () => number = Date.now,
   ) {}
 
   /**
@@ -74,7 +102,10 @@ export class ParksService {
       // Transform NPS API response
       const parks = data.data.map((park) => ({
         parkId: park.id,
+        parkCode: park.parkCode,
         image: park.images?.length ? park.images[0].url : '',
+        imageCredit: park.images?.[0]?.credit || '',
+        imageAlt: park.images?.[0]?.altText || '',
         name: park.fullName,
         city: park.addresses?.[0]?.city || '',
         state: park.addresses?.[0]?.stateCode || '',
@@ -117,6 +148,54 @@ export class ParksService {
     } catch (error) {
       console.error('Error fetching parks from database:', error);
       throw new Error('Failed to fetch parks');
+    }
+  }
+
+  /**
+   * Fetches current NPS alerts for a stored park, cached for 15 minutes.
+   * An NPS failure yields an empty list so callers still render.
+   * @throws {ParkNotFoundError} when the park is not in the database
+   */
+  async getAlerts(parkId: string): Promise<ParkAlert[]> {
+    const cached = this.alertsCache.get(parkId);
+    if (cached && cached.expiresAt > this.now()) {
+      return cached.alerts;
+    }
+
+    const park = await this.parkModel.findOne({ parkId });
+    if (!park) {
+      throw new ParkNotFoundError(parkId);
+    }
+
+    try {
+      const { data } = await this.apiClient.get<{ data: NpsAlert[] }>(
+        ALERTS_URL,
+        {
+          params: { parkCode: parkCodeOf(park) },
+          headers: { 'X-Api-Key': this.apiKey },
+          timeout: NPS_TIMEOUT_MS,
+        },
+      );
+      const alerts = data.data.map(
+        ({ id, title, description, category, url, lastIndexedDate }) => ({
+          id,
+          title,
+          description,
+          category,
+          url,
+          lastIndexedDate,
+        }),
+      );
+      this.alertsCache.set(parkId, {
+        alerts,
+        expiresAt: this.now() + ALERTS_CACHE_TTL_MS,
+      });
+      return alerts;
+    } catch (error) {
+      console.warn(
+        `NPS alerts unavailable for ${parkId}: ${errorMessage(error)}`,
+      );
+      return [];
     }
   }
 }
