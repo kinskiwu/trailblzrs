@@ -446,7 +446,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('plan screen: "Use my location" fills the start via reverse geocode', async () => { /* navigator.geolocation stubbed */ });
   test('plan screen: denied location shows the place search', async () => {});
   test('plan screen: Plan shows total miles, per-day drive time and miles, and the fuel estimate for the chosen car', async () => {});
-  test('plan screen: daysNeeded 16 shows "This trip needs 16 days; the limit is 14. Remove a park or raise the daily drive limit."', async () => {});
+  test('plan screen: daysNeeded 16 shows "This trip needs 16 days; the limit is 14. Remove a park or raise the daily drive limit." and disables "Use this plan"', async () => {});
   test('plan screen: 503 shows the unavailable copy and a "Pick dates by hand" link back to /parks', async () => {});
   test('plan screen: vehicle lookup failure falls back to a manual mpg field', async () => {});
   test('plan screen: "Use this plan" fills selections with planned dates and returns to /parks', async () => {});
@@ -616,7 +616,7 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
   });
   ```
 - [ ] **Step 2:** Run `cd client && npm test -- Trips`. Expected: FAIL.
-- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and calls `updateTrip`; otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" instead of "<n>/5". The Accordion shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
+- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and calls `updateTrip`; otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" ("1 park selected" at one) instead of "<n>/5". The Accordion shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `Parks.integration` tests, with their `0/5` and `1/5` counter checks updated to the new copy.
 - [ ] **Step 5: Commit** `feat(client): edit trips and saved trip list`.
 
@@ -658,7 +658,7 @@ GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.c
 - Modify: `client/src/pages/Trips.tsx`
 
 **Interfaces:**
-- Consumes: `toGpx`, `toIcs` (Task 16); `Park.geolocation` for stop coordinates.
+- Consumes: `toGpx`, `toIcs` (Task 16); `Park.geolocation` for stop coordinates, mapped to `{ lat: latitude, lon: longitude }`.
 - Produces: `<ExportMenu tripId={string} trip={TripDay[]} route?={TripRoute} stops={{ parkId: string; name: string; lat: number; lon: number }[]} />` with buttons "Share", "Download GPX" (only when `route` is set), "Add to calendar". File names `trailblzrs-<startDate>.gpx` and `.ics`.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -726,17 +726,17 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 
 **Files:**
 - Modify: `client/src/App.css` (rewrite against tokens), `client/src/App.tsx` (routes and tab bar), every component in `client/src/components/` and every page in `client/src/pages/`
-- Create: `client/src/components/icons.tsx`, `client/src/components/TabBar.tsx`, `client/src/components/TripTray.tsx`, `client/src/components/PhotoCard.tsx`, `client/src/components/CarImage.tsx`, `client/src/assets/cars/{minivan,suv,pickup,van,wagon,hatchback,sedan,coupe}.svg`
+- Create: `client/src/lib/distance.ts`, `client/__tests__/distance.test.ts`, `client/src/components/icons.tsx`, `client/src/components/TabBar.tsx`, `client/src/components/TripTray.tsx`, `client/src/components/PhotoCard.tsx`, `client/src/components/CarImage.tsx`, `client/src/assets/cars/{minivan,suv,pickup,van,wagon,hatchback,sedan,coupe}.svg`
 
 **Interfaces:**
 - Produces: `icons.tsx` line icons (1.8 px stroke, `currentColor`, `aria-hidden` by default): `IconSearch`, `IconSliders`, `IconPlus`, `IconCheck`, `IconPin`, `IconCalendar`, `IconSun`, `IconDrop`, `IconWind`, `IconRain`, `IconAlert`, `IconShare`, `IconEdit`, `IconNavigate`, `IconHome`, `IconMap`, `IconRoute`, `IconBag`, `IconBack`, `IconHeart`, `IconCloudOff`, `IconCar`, `IconUsers`, `IconFuel`, `IconClock`, `IconSwap`.
 - Produces: `<TabBar />` floating dark pill (Home `/`, Map `/map`, Plan `/plan`, Trips `/trips`), active tab white circle; hidden on screens that show a bottom action instead.
-- Produces: `<TripTray selected={ParkSelection[]} parks={Park[]} />` dark floating tray on Explore: up to 3 stacked park photo avatars, "<n> parks picked", and "Plan trip" (enabled at 1+).
+- Produces: `<TripTray selected={ParkSelection[]} parks={Park[]} />` dark floating tray on Explore: up to 3 stacked park photo avatars, "<n> parks picked" ("1 park picked" at one), and "Plan trip" (enabled at 1+).
 - Produces: `<PhotoCard image credit title subtitle badge? action? height />` photo with bottom gradient `rgba(0,0,0,0)→rgba(0,0,0,.65)`, white text, frosted-glass pills (`backdrop-filter: blur(14px)`, white 22% fill).
 - Produces: `<CarImage bodyType={BodyType} />` small side-view image from `assets/cars`, 92 by 44 px in the car card.
 
 Screen by screen (match the sketch; copy as written there):
-- [ ] **Step 1: Explore (`/`).** Greeting header, pill search with dark filter button, chips (All, Sunny this week, Near me), "Featured" hero `PhotoCard` (360 px, weather pill, heart, add/check button), "Near your route" horizontal mini cards (160 by 190 px photos), `TripTray` docked at the bottom. "Near me" sorts parks nearest first with `sortByDistance` and is hidden when location is denied; the filter sheet's sort offers Name and Nearest (no sort by state). `client/src/lib/distance.ts` produces `distanceMiles(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number` (haversine, Earth radius 3958.8 mi) and `sortByDistance(parks: Park[], origin: { lat: number; lon: number }): Park[]` (parks without coordinates last). Its tests, the only ones in this task besides updated copy: `test('distanceMiles: San Francisco (37.7749, -122.4194) to Los Angeles (34.0522, -118.2437) is 347.4 mi to one decimal', ...)` and `test('sortByDistance orders nearest first and puts parks without coordinates last', ...)`.
+- [ ] **Step 1: Explore (`/`).** Greeting header, pill search with dark filter button, chips (All, Sunny this week, Near me), "Featured" hero `PhotoCard` (360 px, weather pill, heart, add/check button), "Near your route" horizontal mini cards (160 by 190 px photos), `TripTray` docked at the bottom. "Near me" sorts parks nearest first with `sortByDistance` and is hidden when location is denied; the filter sheet's sort offers Name and Nearest (no sort by state). `client/src/lib/distance.ts` produces `distanceMiles(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number` (haversine, Earth radius 3958.8 mi) and `sortByDistance(parks: Park[], origin: { lat: number; lon: number }): Park[]` (parks without coordinates last; a park's point is `{ lat: geolocation.latitude, lon: geolocation.longitude }`). Its tests, the only ones in this task besides updated copy: `test('distanceMiles: San Francisco (37.7749, -122.4194) to Los Angeles (34.0522, -118.2437) is 347.4 mi to one decimal', ...)` and `test('sortByDistance orders nearest first and puts parks without coordinates last', ...)`.
 - [ ] **Step 2: Map (`/map`, Task 23's `ParksMap`).** Full-bleed map, search and List/Map segmented control floating on top; picked parks as 46 px circular photo pins with an orange ring and their order number; other parks as small dark dots; tapping a pin raises the peek card (photo, name, weather, alerts count, drive time from the previous stop, add button). Map attribution stays visible.
 - [ ] **Step 3: Plan (`/plan`).** Back button and title; "Route" grouped card (start with "Current" location action, leave-on date), Round trip / One-way segmented control, daily-drive slider; "Your car" card with `CarImage`, name, class and trim, "Change"; three spec tiles (combined mpg, fuel type, US average gas price); travelers stepper; dark estimate card (big total cost, then gallons, per person, days and parks); full-width "Plan my route" button docked at the bottom.
 - [ ] **Step 4: Itinerary (`/trips/:tripId`).** 300 px cover photo (first park's image) under a transparent status bar, frosted back and share buttons, trip title and dates over the photo; content sheet with 28 px top radius overlapping the cover; stats strip (miles, driving hours, fuel); route map (Task 12); day pills; timeline: dashed drive legs with car icon and "time · miles", stop cards with 72 px photo, day label and weather row; alert notes in `--alert-soft`; weather swap tips in `--accent-soft`; dark bottom tray with Edit and Share trip (Task 17 menu).

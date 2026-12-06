@@ -115,7 +115,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - `TripsContext` gains `updateTrip(tripId, parkSelections)`.
 - All trip data and settings live in MongoDB; the client never uses `localStorage`, `sessionStorage` or IndexedDB (owner's decision). Bare `/trips` lists trips from `GET /api/trips`.
 - "Edit trip" on the itinerary loads the trip's selections into `ParksContext` and returns to the parks page in edit mode; saving calls PUT instead of POST.
-- Itinerary shows high and low, feels like, rain chance, the day rating and the NWS icon; humidity and wind sit under "Details". A park with a `null` forecast shows "Forecast unavailable".
+- Itinerary shows high and low, feels like, rain chance, the day rating and the NWS icon; humidity and wind sit under "Details". A park with a `null` forecast shows "Forecast available within 7 days of your visit".
 - The parks list sorts by name or nearest first (straight-line distance from the browser's location; hidden when location is denied).
 
 ### Phase 3: Export

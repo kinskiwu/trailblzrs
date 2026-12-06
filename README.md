@@ -96,7 +96,7 @@ Trailblzrs plans road trips to US National Parks. Pick the parks you want to see
 
 - **Park and forecast data are embedded in each trip.** Park details and forecasts change over time, so a saved trip keeps exactly what was shown when it was planned.
 - **Parks are cached in MongoDB.** Parks fetched from the NPS API are stored, so repeat browsing does not call NPS again.
-- **No Google APIs and no paid keys beyond NPS.** Maps, routing and exports use free, open services.
+- **No Google APIs and free keys only (NPS today; Geoapify for place search once the planner lands).** The planned maps, routing and exports use free, open services.
 
 ## 🗺️ Roadmap
 
