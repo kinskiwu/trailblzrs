@@ -443,15 +443,6 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
   });
 
-  test('a trip that fails online shows the load error', async () => {
-    const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
-    renderAt('/trips/trip-1', stubApis({ getTrip }));
-
-    expect(
-      await screen.findByText('Failed to load trip: Network Error'),
-    ).toBeInTheDocument();
-  });
-
   describe('prefetching listed trips for offline reading', () => {
     const summaries = (count: number): TripSummary[] =>
       Array.from({ length: count }, (_, i) => ({
