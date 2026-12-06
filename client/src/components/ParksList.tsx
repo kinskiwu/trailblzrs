@@ -116,7 +116,9 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
           )}
         </>
       ) : (
-        <p className={styles.message}>No parks match your search.</p>
+        <p className={styles.message}>
+          {query.trim() ? 'No parks match your search.' : 'No parks found.'}
+        </p>
       )}
       <Pagination />
       {detailPark && (
