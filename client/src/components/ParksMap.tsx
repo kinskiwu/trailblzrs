@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Map, {
-  AttributionControl,
-  type MapRef,
-} from 'react-map-gl/maplibre';
+import Map, { AttributionControl, type MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { extentOf } from '../lib/routeOutline';
 import { useParkAlerts } from '../queries/parks';
@@ -28,6 +25,11 @@ const fitPaddingFor = (containerHeight: number) => {
   };
 };
 const MAX_FIT_ZOOM = 9;
+
+const fitOptionsFor = (containerHeight: number) => ({
+  padding: fitPaddingFor(containerHeight),
+  maxZoom: MAX_FIT_ZOOM,
+});
 const UNITED_STATES_VIEW = { longitude: -98.5, latitude: 39.8, zoom: 3 };
 
 interface ParksMapProps {
@@ -85,8 +87,7 @@ const ParksMap = ({
     const map = mapRef.current;
     if (boundsKey && map)
       map.fitBounds(bounds, {
-        padding: fitPaddingFor(map.getContainer().clientHeight),
-        maxZoom: MAX_FIT_ZOOM,
+        ...fitOptionsFor(map.getContainer().clientHeight),
         duration: 0,
       });
     // bounds is rebuilt every render; boundsKey is its value
@@ -102,7 +103,7 @@ const ParksMap = ({
           pins.length
             ? {
                 bounds,
-                fitBoundsOptions: { maxZoom: MAX_FIT_ZOOM },
+                fitBoundsOptions: fitOptionsFor(window.innerHeight),
               }
             : UNITED_STATES_VIEW
         }

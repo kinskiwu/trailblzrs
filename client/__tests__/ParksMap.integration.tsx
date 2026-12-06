@@ -12,19 +12,31 @@ jest.mock('../src/components/TripMap', () => ({
 
 const mockFitBounds = jest.fn();
 let mockContainerHeight = 800;
+let mockInitialViewState: {
+  fitBoundsOptions: { padding: Record<string, number>; maxZoom: number };
+};
 
 jest.mock('react-map-gl/maplibre', () => {
   const { createElement, forwardRef, useImperativeHandle } =
     jest.requireActual('react');
   return {
     __esModule: true,
-    default: forwardRef(({ children }: { children: unknown }, ref: unknown) => {
-      useImperativeHandle(ref as never, () => ({
-        fitBounds: mockFitBounds,
-        getContainer: () => ({ clientHeight: mockContainerHeight }),
-      }));
-      return createElement('div', null, children);
-    }),
+    default: forwardRef(
+      (
+        {
+          children,
+          initialViewState,
+        }: { children: unknown; initialViewState: typeof mockInitialViewState },
+        ref: unknown,
+      ) => {
+        mockInitialViewState = initialViewState;
+        useImperativeHandle(ref as never, () => ({
+          fitBounds: mockFitBounds,
+          getContainer: () => ({ clientHeight: mockContainerHeight }),
+        }));
+        return createElement('div', null, children);
+      },
+    ),
     Marker: ({ children }: { children: unknown }) =>
       createElement('div', null, children),
     AttributionControl: () => null,
@@ -87,6 +99,28 @@ describe('ParksMap fit padding', () => {
   beforeEach(() => {
     mockFitBounds.mockClear();
     mockContainerHeight = 800;
+    window.innerHeight = 800;
+  });
+
+  test('the first view is padded too, so no pin sits on the screen edge', () => {
+    renderMap({});
+
+    expect(mockInitialViewState.fitBoundsOptions.padding).toEqual({
+      top: 160,
+      right: 48,
+      bottom: 220,
+      left: 48,
+    });
+  });
+
+  test('the first view shrinks the top and bottom padding on a short screen', () => {
+    window.innerHeight = 380;
+
+    renderMap({});
+
+    const { padding } = mockInitialViewState.fitBoundsOptions;
+    expect(padding.top).toBeCloseTo(96);
+    expect(padding.bottom).toBeCloseTo(132);
   });
 
   test('keeps clear of the search bar and the tray on a tall map', () => {
