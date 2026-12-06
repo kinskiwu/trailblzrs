@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './Sheet.module.css';
 
 interface SheetProps {
@@ -24,7 +25,7 @@ const Sheet = ({ title, onClose, children }: SheetProps) => {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, []);
 
-  return (
+  return createPortal(
     <div className={styles.overlay}>
       <div
         className={styles.backdrop}
@@ -51,7 +52,8 @@ const Sheet = ({ title, onClose, children }: SheetProps) => {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
