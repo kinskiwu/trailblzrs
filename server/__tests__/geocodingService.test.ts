@@ -45,6 +45,7 @@ describe('GeocodingService', () => {
     });
     const [url, config] = get.mock.calls[0];
     expect(url).toBe('https://api.geoapify.com/v1/geocode/autocomplete');
+    expect(config?.timeout).toBeGreaterThan(0);
     expect(config?.params).toEqual({
       text: 'denver',
       limit: 5,
@@ -104,6 +105,25 @@ describe('GeocodingService', () => {
     await expect(service.reverse(1, 2)).rejects.toBeInstanceOf(
       GeocodingUnavailableError,
     );
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  test('search throws on a response without results and does not cache it', async () => {
+    const { get, service } = serviceFor({ data: { statusCode: 200 } });
+
+    await expect(service.search('denver')).rejects.toBeInstanceOf(
+      GeocodingUnavailableError,
+    );
+    await expect(service.search('denver')).rejects.toBeInstanceOf(
+      GeocodingUnavailableError,
+    );
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  test('search returns no places for a blank query without calling Geoapify', async () => {
+    const { get, service } = serviceFor({ data: autocomplete });
+
+    expect(await service.search('   ')).toEqual([]);
     expect(get).not.toHaveBeenCalled();
   });
 });

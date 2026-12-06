@@ -52,6 +52,7 @@ describe('RoutingService.optimize', () => {
       geometries: 'geojson',
     });
     expect(config?.headers).toMatchObject({ 'User-Agent': 'Trailblzrs/1.0' });
+    expect(config?.timeout).toBeGreaterThan(0);
   });
 
   test('optimize maps waypoint_index to order and legs to durationSec/distanceM', async () => {

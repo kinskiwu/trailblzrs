@@ -11,6 +11,7 @@ const GEOAPIFY_MIN_INTERVAL_MS = 200;
 const SEARCH_RESULT_LIMIT = 5;
 const SEARCH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const SEARCH_CACHE_MAX_ENTRIES = 500;
+const REQUEST_TIMEOUT_MS = 8000;
 const USER_AGENT = 'Trailblzrs/1.0';
 
 interface GeoapifyResult {
@@ -39,7 +40,7 @@ export class GeocodingService {
     private apiClient: Pick<typeof axios, 'get'> = axios,
     private apiKey: string | undefined = process.env.GEOAPIFY_API_KEY,
     private throttle: Throttle = createThrottle(GEOAPIFY_MIN_INTERVAL_MS),
-    // Geoapify allows storing results without a time limit if attribution is kept.
+    // Geoapify FAQ (geoapify.com/geocoding-api): results may be stored if attribution is kept.
     private searchCache: SearchCache = new LRUCache<string, Place[]>({
       max: SEARCH_CACHE_MAX_ENTRIES,
       ttl: SEARCH_CACHE_TTL_MS,
@@ -47,12 +48,15 @@ export class GeocodingService {
   ) {}
 
   async search(query: string): Promise<Place[]> {
-    const cacheKey = query.trim().toLowerCase();
+    const text = query.trim();
+    if (!text) return [];
+
+    const cacheKey = text.toLowerCase();
     const cached = this.searchCache.get(cacheKey);
     if (cached) return cached;
 
     const results = await this.request('autocomplete', {
-      text: query,
+      text,
       limit: SEARCH_RESULT_LIMIT,
       filter: 'countrycode:us',
     });
@@ -77,6 +81,7 @@ export class GeocodingService {
       throw new GeocodingUnavailableError('GEOAPIFY_API_KEY is not set');
     }
     const { apiKey } = this;
+    let results: GeoapifyResult[] | undefined;
     try {
       const response = await this.throttle(() =>
         this.apiClient.get<{ results: GeoapifyResult[] }>(
@@ -84,10 +89,11 @@ export class GeocodingService {
           {
             params: { ...params, format: 'json', apiKey },
             headers: { 'User-Agent': USER_AGENT },
+            timeout: REQUEST_TIMEOUT_MS,
           },
         ),
       );
-      return response.data.results ?? [];
+      results = response.data.results;
     } catch (err) {
       // axios errors embed the request URL, which carries the key.
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
@@ -95,5 +101,10 @@ export class GeocodingService {
         status ? `Geoapify answered HTTP ${status}` : 'Geoapify request failed',
       );
     }
+
+    if (!Array.isArray(results)) {
+      throw new GeocodingUnavailableError('Geoapify response had no results');
+    }
+    return results;
   }
 }

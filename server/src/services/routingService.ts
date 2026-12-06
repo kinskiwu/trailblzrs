@@ -8,6 +8,7 @@ getEnv();
 
 const DEFAULT_OSRM_URL = 'https://router.project-osrm.org';
 const OSRM_MIN_INTERVAL_MS = 1000;
+const REQUEST_TIMEOUT_MS = 8000;
 const USER_AGENT = 'Trailblzrs/1.0';
 
 interface OsrmTripResponse {
@@ -29,7 +30,7 @@ export class RoutingUnavailableError extends Error {
 export class RoutingService {
   constructor(
     private apiClient: Pick<typeof axios, 'get'> = axios,
-    private baseUrl = process.env.OSRM_URL ?? DEFAULT_OSRM_URL,
+    private baseUrl = process.env.OSRM_URL || DEFAULT_OSRM_URL,
     private throttle: Throttle = createThrottle(OSRM_MIN_INTERVAL_MS),
   ) {}
 
@@ -52,7 +53,11 @@ export class RoutingService {
       const response = await this.throttle(() =>
         this.apiClient.get<OsrmTripResponse>(
           `${this.baseUrl}/trip/v1/driving/${coordinates}`,
-          { params, headers: { 'User-Agent': USER_AGENT } },
+          {
+            params,
+            headers: { 'User-Agent': USER_AGENT },
+            timeout: REQUEST_TIMEOUT_MS,
+          },
         ),
       );
       body = response.data;
