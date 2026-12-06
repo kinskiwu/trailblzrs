@@ -66,7 +66,7 @@ Start the client and server together from the repo root, then open [http://local
 npm run dev
 ```
 
-Run the tests in each package with `npm test`. The server tests need `NPS_API_KEY` and `MONGODB_URI` set in `server/.env`.
+Run the tests in each package with `npm test`. The server tests mock MongoDB but need `NPS_API_KEY` set in `server/.env`.
 
 ## Project structure
 
