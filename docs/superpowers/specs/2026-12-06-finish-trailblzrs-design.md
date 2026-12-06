@@ -154,7 +154,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - Add `vite-plugin-pwa`. Manifest: name, short name, theme colour, `display: standalone`, icons 192, 512 and maskable 512, plus `apple-touch-icon` and iOS meta tags in `index.html`.
 - Precache the app shell, with SPA navigation fallback to `index.html`. Runtime caching: NPS park images CacheFirst with an entry cap; trip API responses NetworkFirst. After the trip list loads online, the app fetches each listed trip once so it is cached for offline reading. Offline, the itinerary says it is showing the last copy loaded on this device.
 - Update prompt when a new version is deployed.
-- Trip queries use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker instead of pausing.
+- Trip queries, the parks query and the save mutation use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker instead of pausing. The trip and parks queries set `retry: false`, so a failed request shows its error once instead of retrying or pausing on "Loading...".
 
 ### Phase 5: CSS revamp (with `ui-ux-pro-max`)
 
