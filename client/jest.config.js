@@ -6,6 +6,7 @@ export default {
     '^.+\\.(ts|tsx|js|jsx)$': 'babel-jest', // Use Babel to transform TS, TSX, JS and JSX files
   },
   moduleNameMapper: {
+    '^nanoid$': '<rootDir>/node_modules/nanoid/index.cjs', // jsdom resolves nanoid's browser ESM build, which Jest cannot load
     '\\.(css|less)$': 'identity-obj-proxy', // Mock CSS imports
   },
 };

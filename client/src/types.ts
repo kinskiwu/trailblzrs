@@ -44,3 +44,26 @@ export interface Park {
   directions?: string;
   geolocation?: { latitude?: number | null; longitude?: number | null };
 }
+
+export interface Place {
+  label: string;
+  lat: number;
+  lon: number;
+}
+
+export interface PlannedDay {
+  date: string;
+  parkIds: string[];
+  driveMinutes: number;
+  distanceMiles: number;
+  longDrive: boolean;
+}
+
+export interface TripRoute {
+  start: Place;
+  end: Place;
+  roundTrip: boolean;
+  maxDriveHours: number;
+  days: PlannedDay[];
+  geometry: [number, number][];
+}
