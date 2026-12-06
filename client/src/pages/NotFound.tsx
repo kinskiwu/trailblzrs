@@ -1,20 +1,17 @@
 import { Link } from 'react-router';
+import styles from './NotFound.module.css';
 
-const NotFound = () => {
-  return (
-    <div className='not-found-container'>
-      <h2 className='not-found-title'>404 - Page Not Found</h2>
-      <p className='not-found-text'>
-        Oops! The page you&apos;re looking for does not exist.
-      </p>
-      <Link
-        to='/'
-        className='not-found-link'
-      >
-        Back to Home Page
-      </Link>
-    </div>
-  );
-};
+const NotFound = () => (
+  <div className={styles.screen}>
+    <h1 className={styles.title}>Page not found</h1>
+    <p>The page you are looking for does not exist.</p>
+    <Link
+      to='/'
+      className={styles.link}
+    >
+      Back to Explore
+    </Link>
+  </div>
+);
 
 export default NotFound;

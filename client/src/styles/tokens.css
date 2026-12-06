@@ -44,20 +44,6 @@
   --text-caption-sm: 12px;
   --tracking-title: -0.03em;
   --weight-heavy: 800;
-
-  /* Old palette, read by App.css until Task 20 rewrites it. */
-  --primary-dark: #2d4e38;
-  --primary: #397754;
-  --primary-light: #5b9a78;
-  --sunny-yellow: #e6a700;
-  --earth-clay: #c4815c;
-  --white: #fff;
-  --off-white: #f8f9f2;
-  --light-accent: #dde7c7;
-  --medium-accent: #bfd0ae;
-  --danger: #d63230;
-  --warning: #e6a700;
-  --success: #397754;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -75,10 +61,5 @@
     --accent-soft-ink: #ffb38f;
     --track: #2a2e2b;
     --dark: #232725;
-    --primary-dark: var(--ink);
-    --white: var(--surface);
-    --off-white: var(--bg);
-    --light-accent: var(--line);
-    --medium-accent: #4a504c;
   }
 }

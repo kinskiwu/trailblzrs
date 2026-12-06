@@ -1,16 +1,9 @@
-import './App.css';
-import type { ReactNode } from 'react';
 import TabBar from './components/TabBar';
 import Parks from './pages/Parks';
 import Plan from './pages/Plan';
 import Trips from './pages/Trips';
 import NotFound from './pages/NotFound';
 import { Routes, Route } from 'react-router';
-
-// Trips and NotFound keep their old layout until their rebuild PRs.
-const Legacy = ({ children }: { children: ReactNode }) => (
-  <div className='app main-content legacy'>{children}</div>
-);
 
 function App() {
   return (
@@ -35,19 +28,11 @@ function App() {
           />
           <Route
             path='/trips/:tripId?'
-            element={
-              <Legacy>
-                <Trips />
-              </Legacy>
-            }
+            element={<Trips />}
           />
           <Route
             path='*'
-            element={
-              <Legacy>
-                <NotFound />
-              </Legacy>
-            }
+            element={<NotFound />}
           />
         </Routes>
       </main>

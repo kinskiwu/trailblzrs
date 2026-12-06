@@ -48,7 +48,6 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - Both Jest configs and the CI workflow match only `.js` and `.jsx` test files.
 - Server Jest runs natively as ESM (`--experimental-vm-modules`) and its tests mock with `jest.unstable_mockModule` plus dynamic `import()` (`server/__tests__/setup.js`).
 - `ExportButton` is a stub with no handler.
-- `App.css` (557 lines) and `index.css` are hand-written, desktop-first, with emoji as icons.
 - Root `package.json` `start:server` points at `dist/index.js`, which nothing builds.
 
 ## Approaches considered
@@ -66,7 +65,7 @@ Export:
 
 Styling:
 
-1. **CSS Modules over plain CSS and design tokens** (chosen). Each component gets a co-located `<Name>.module.css`. Vite treats any file ending in `.module.css` as a CSS module with no plugin or dependency (vite.dev/guide/features#css-modules). Class names are scoped per file, which removes the collisions of one global `App.css`. Rules stay plain CSS, so DevTools shows them as written, and dev sourcemaps point at the source file. There is no runtime cost. Colours, spacing, type, radius and shadow come from the `tokens.css` custom properties, and dark mode overrides those tokens under `prefers-color-scheme`. Plain CSS is the format agents write most reliably, and Stylelint catches unknown tokens and stray hex colours.
+1. **CSS Modules over plain CSS and design tokens** (chosen). Each component gets a co-located `<Name>.module.css`. Vite treats any file ending in `.module.css` as a CSS module with no plugin or dependency (vite.dev/guide/features#css-modules). Class names are scoped per file, which removes collisions between files. Rules stay plain CSS, so DevTools shows them as written, and dev sourcemaps point at the source file. There is no runtime cost. Colours, spacing, type, radius and shadow come from the `tokens.css` custom properties, and dark mode overrides those tokens under `prefers-color-scheme`. Plain CSS is the format agents write most reliably, and Stylelint catches unknown tokens and stray hex colours.
 2. Tailwind CSS v4. Used by about half of the State of CSS 2026 respondents who answered its styling-tools question (2026.stateofcss.com/en-US/other-tools), and its `@theme` config is CSS-first. Not chosen: the tokens already exist as CSS custom properties, the sketch's frosted pills and photo gradients need many arbitrary values, and long utility strings in JSX are harder to review than named classes.
 3. Runtime CSS-in-JS (styled-components, Emotion). Not chosen: styled-components entered maintenance mode in March 2025 and its maintainer advises against CSS-in-JS for new projects (opencollective.com/styled-components/updates/thank-you); styles are built at runtime in the browser.
 4. Zero-runtime CSS-in-JS (vanilla-extract, Panda CSS, StyleX). Not chosen: each adds a build plugin and TypeScript-authored styles for little gain over CSS Modules, and each is used by 3% or fewer of State of CSS 2026 respondents.
@@ -159,7 +158,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 ### Phase 5: CSS revamp (with `ui-ux-pro-max`)
 
 - Design tokens as CSS custom properties: colour, spacing scale, type scale, radius, shadow. One neutral palette with one nature-toned accent; light and dark via `prefers-color-scheme`.
-- Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. `App.css` is deleted; global rules live only in `styles/tokens.css` and `styles/base.css`.
+- Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. Global rules live only in `styles/tokens.css` and `styles/base.css`.
 - `base.css` sits in `@layer base`, so any component rule beats the reset without a specificity fight.
 - Stylelint (`stylelint-config-standard`) lints all client CSS in `npm run lint`: `color-no-hex` everywhere except `tokens.css`, and `no-unknown-custom-properties` with `tokens.css` as a reference file, so a mistyped token fails lint.
 - In dev, CSS sourcemaps are on and class names are readable.

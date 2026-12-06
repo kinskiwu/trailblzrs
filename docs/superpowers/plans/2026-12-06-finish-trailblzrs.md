@@ -25,7 +25,7 @@
 - Vehicle: the user picks their actual car (year, make, model, trim) from fueleconomy.gov; MPG comes from that record and the default gas price from fueleconomy.gov's national average for the car's fuel type. Default car: 2025 Toyota Sienna 2WD (fueleconomy.gov id `48904`, 36 mpg combined), 7 passengers. Default daily drive limit: 6 hours.
 - Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it.", day ratings "Great day", "Okay day", "Rough day".
 - Tap targets at least 44 by 44 px; WCAG AA contrast.
-- No accounts, Tailwind, CSS-in-JS or component libraries. Component styles are co-located CSS Modules, starting in Task 11; styles that exist before Task 20 stay in `App.css` until Task 20 moves them. Colours, spacing, type, radius and shadow come from tokens; one-off effects such as photo gradients and blur may be literal. No client CSS file except `tokens.css` holds a hex colour.
+- No accounts, Tailwind, CSS-in-JS or component libraries. Component styles are co-located CSS Modules, starting in Task 11. Colours, spacing, type, radius and shadow come from tokens; one-off effects such as photo gradients and blur may be literal. No client CSS file except `tokens.css` holds a hex colour.
 - Server data on the client: TanStack Query hooks only, no hand-built caches or fetch effects. No query persister.
 
 ## Review Focus
@@ -79,7 +79,7 @@ Client (`client/src`):
 - `components/TripList.tsx`: saved trips on bare `/trips` (new).
 - `components/icons.tsx`: inline SVG icons (new, Task 20).
 - `components/TabBar.tsx`, `TripTray.tsx`, `PhotoCard.tsx`, `CarImage.tsx` and `assets/cars/<bodyType>.svg`: the sketch's shared pieces (new, Task 20).
-- `styles/tokens.css`, `styles/base.css` replace `index.css` (Task 19). Each component and page gets a co-located `<Name>.module.css` (Task 11 already added three), and `App.css` is deleted (Task 20).
+- `styles/tokens.css`, `styles/base.css` replace `index.css` (Task 19). Each component and page gets a co-located `<Name>.module.css` (Task 11 already added three).
 
 ---
 
@@ -510,7 +510,7 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 
 **Files:**
 - Create: `client/src/lib/weatherSwaps.ts`, `client/__tests__/weatherSwaps.test.ts`, `client/src/lib/dayRating.ts`, `client/__tests__/dayRating.test.ts`
-- Modify: `client/src/components/Accordion.tsx`, `client/src/pages/Trips.tsx`, `client/src/api/ParksApi.ts` (alerts call), `client/src/queries/parks.ts` (alerts hook)
+- Modify: `client/src/pages/Trips.tsx`, `client/src/api/ParksApi.ts` (alerts call), `client/src/queries/parks.ts` (alerts hook)
 
 **Interfaces:**
 - Consumes: `GET /api/parks/:parkId/alerts` (Task 7) through a per-park query hook (`useQueries`), `TripDay` with `precipitationChance` (Task 3).
@@ -619,7 +619,7 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
 ### Task 15: Edit trips and list saved trips
 
 **Files:**
-- Modify: `client/src/api/TripsApi.ts`, `client/src/queries/trips.ts`, `client/src/contexts/TripDraftContext.tsx`, `client/src/pages/Trips.tsx`, `client/src/pages/Parks.tsx`, `client/src/components/Accordion.tsx`
+- Modify: `client/src/api/TripsApi.ts`, `client/src/queries/trips.ts`, `client/src/contexts/TripDraftContext.tsx`, `client/src/pages/Trips.tsx`, `client/src/pages/Parks.tsx`
 - Create: `client/src/components/TripList.tsx`, `client/__tests__/Trips.integration.tsx`
 
 **Interfaces:**
@@ -647,7 +647,7 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
   });
   ```
 - [ ] **Step 2:** Run `cd client && npm test -- Trips`. Expected: FAIL.
-- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and saves through `useSaveTrip()` (PUT); otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" ("1 park selected" at one) instead of "<n>/5". The Accordion shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
+- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and saves through `useSaveTrip()` (PUT); otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" ("1 park selected" at one) instead of "<n>/5". The itinerary shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `Parks.integration` tests, with their `0/5` and `1/5` counter checks updated to the new copy.
 - [ ] **Step 5: Commit** `feat(client): edit trips and saved trip list`.
 
@@ -758,11 +758,10 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 
 **Owner decisions on the sketch's six gaps** (issue #33, "Approve all six"; `docs/decisions/2026-12-06-sketch-gaps.md`): there is no "Sunny this week" chip and no Explore weather, so no forecast list is needed; picked-park tray photos come from `useParksByIds`; the map stays as Task 23 built it and there is no "Near me", so no `distance.ts` and no Nearest sort; the hero card has no heart; My trips shows each trip's date range instead of a name, and the car pill uses the vehicle stored on the trip; the greeting is "Where to?" with no name. Where the steps below and the sketch show otherwise, these decisions win.
 
-**Delivery:** four pull requests, each under its own child issue of #124: 20a shared pieces, Stylelint and decisions; 20b Explore and Map; 20c Plan; 20d Itinerary and My trips, with `App.css` deleted.
+**Delivery:** four pull requests, each under its own child issue of #124: 20a shared pieces, Stylelint and decisions; 20b Explore and Map; 20c Plan; 20d Itinerary and My trips.
 
 **Files:**
 - Modify: `client/src/App.tsx` (routes and tab bar), every component in `client/src/components/` and every page in `client/src/pages/`, `client/src/styles/base.css` (`@layer base`) and `client/src/styles/tokens.css` (Stylelint notation), `client/vite.config.ts` (CSS options), root `package.json` (Stylelint and `lint` script)
-- Delete: `client/src/App.css`
 - Create: `<Name>.module.css` beside each component and page that lacks one (Task 11 added `Plan`, `CarPicker` and `StartPointPicker`), and `.stylelintrc.json` at the repo root
 - Create: `client/src/lib/tripLabel.ts`, `client/__tests__/tripLabel.test.ts`, `client/src/components/icons.tsx`, `client/src/components/TabBar.tsx`, `client/src/components/TripTray.tsx`, `client/src/components/PhotoCard.tsx`, `client/src/components/CarImage.tsx`, `client/src/assets/cars/{minivan,suv,pickup,van,wagon,hatchback,sedan,coupe}.svg`
 
@@ -777,7 +776,7 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 - [ ] **Step 1: Styling setup.**
   - `client/vite.config.ts`: `css.devSourcemap: true` (Vite 6's name; Vite 8 calls it `dev.sourcemap`, vite.dev/config/shared-options), `css.modules.localsConvention: 'camelCaseOnly'`, and `css.modules.generateScopedName` giving file-and-class names in dev and the default hash in build.
   - `base.css`: wrap its rules in `@layer base`.
-  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0`; the `check` job runs on `ubuntu-26.04`, which ships Node 24.22.3. `.stylelintrc.json` extends `stylelint-config-standard`; sets the top-level `referenceFiles` to `["client/src/styles/tokens.css"]`; turns on `color-no-hex` and `no-unknown-custom-properties`; sets `property-no-vendor-prefix` to `[true, { "ignoreProperties": ["-webkit-text-size-adjust"] }]`, because iOS Safari supports only the prefixed property; sets `ignoreFiles` to `["client/src/App.css"]` until Step 9 deletes it; sets `selector-pseudo-class-no-unknown` to ignore `:global`, which the map modules use for MapLibre's own classes; and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`. Class names in modules are kebab-case; `camelCaseOnly` exposes them as camelCase.
+  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0`; the `check` job runs on `ubuntu-26.04`, which ships Node 24.22.3. `.stylelintrc.json` extends `stylelint-config-standard`; sets the top-level `referenceFiles` to `["client/src/styles/tokens.css"]`; turns on `color-no-hex` and `no-unknown-custom-properties`; sets `property-no-vendor-prefix` to `[true, { "ignoreProperties": ["-webkit-text-size-adjust"] }]`, because iOS Safari supports only the prefixed property; sets `selector-pseudo-class-no-unknown` to ignore `:global`, which the map modules use for MapLibre's own classes; and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`. Class names in modules are kebab-case; `camelCaseOnly` exposes them as camelCase.
   - Run `npx stylelint "client/src/**/*.css" --fix` once. It rewrites Task 19's `tokens.css` to the standard config's notation (`#fff`, `rgb(17 20 18 / 4%)`, blank-line rules for custom properties); after it, lint passes with no errors. New CSS uses the same notation, so the PhotoCard gradient ends at `rgb(0 0 0 / 65%)`.
   - Root `lint` script: `eslint ... && stylelint "client/src/**/*.css"`.
   - `client/src/vite-env.d.ts` and `vite/client` in `tsconfig.json` already type `*.module.css`, and `client/jest.config.js` already maps it through `identity-obj-proxy`; neither changes.
@@ -790,7 +789,7 @@ Screen by screen (match the sketch; copy as written there):
 - [ ] **Step 6: Trips (`/trips`).** Title with count and add button; Upcoming / Past chips; full-width photo trip cards (210 px; the third and later at 150 px) titled with the date range ("Dec 7 – 12"), with "In <n> days" and, when the trip stores a vehicle, a car pill with its name; offline note. The photo is the first park's, the pill and the miles come from the trip loaded with `useTrip`. Tests: `test('formatDateRange shows "Dec 7 – 12" within a month and "Dec 28 – Jan 3" across months', ...)`, `test('daysUntil counts whole days from today and is negative for past trips', ...)` and a My trips test that a card shows the date range and the stored vehicle's name.
 - [ ] **Step 7:** Draw the eight `assets/cars/*.svg` side views in the sketch's style (flat-shaded silver body, dark glass, tyres with grey rims, soft ground shadow, transparent background, `viewBox="0 0 120 56"`). The minivan is the one in the sketch.
 - [ ] **Step 8:** Park photos use the NPS image already stored per park, `loading="lazy"`, `alt` = park name, and the NPS credit (`imageCredit`, Task 7) shown on park detail. Parks without an image get a neutral `--line` background with the park name.
-- [ ] **Step 9:** Replace every emoji in JSX with an icon from `icons.tsx` or plain text. Desktop (1024 px+): content max width 1200 px, Explore cards in a 3-column grid, the tab bar becomes a top bar. Delete `client/src/App.css`, its import on line 1 of `App.tsx`, and its `ignoreFiles` entry in `.stylelintrc.json`.
+- [ ] **Step 9:** Replace every emoji in JSX with an icon from `icons.tsx` or plain text. Desktop (1024 px+): content max width 1200 px, Explore cards in a 3-column grid, the tab bar becomes a top bar.
 - [ ] **Step 10: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass. Update existing tests that query by emoji or old copy to query by role and name. Screenshot each screen at 375, 390 and 1280 px next to the sketch and attach them to the PR. `npm run lint` passes, including Stylelint.
 - [ ] **Step 11: Commit** `style(client): rebuild screens to the approved sketch`.
 
