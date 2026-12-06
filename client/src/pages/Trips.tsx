@@ -7,6 +7,7 @@ import TripList from '../components/TripList';
 import { visitOrder } from '../components/visitOrder';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
+import { isNetworkError } from '../lib/isNetworkError';
 import { useIsOnline } from '../lib/useIsOnline';
 import { useParksByIds } from '../queries/parks';
 import { useTrip } from '../queries/trips';
@@ -40,7 +41,7 @@ const Trips = () => {
   if (!routeTripId) return <TripList />;
 
   if (error && !data) {
-    return online ? (
+    return online && !isNetworkError(error) ? (
       <div className='error'>Failed to load trip: {error.message}</div>
     ) : (
       <div>

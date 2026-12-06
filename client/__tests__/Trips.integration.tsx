@@ -89,6 +89,9 @@ const savedTrip: Trip = {
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
 
+const axiosFailure = (message: string, response?: { status: number }) =>
+  Object.assign(new Error(message), { isAxiosError: true, response });
+
 const routedTrip: Trip = {
   ...savedTrip,
   route: {
@@ -411,6 +414,33 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
     expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+  });
+
+  test('a trip whose request got no response says it was never opened here, even while the browser reports online', async () => {
+    const getTrip = jest.fn().mockRejectedValue(axiosFailure('Network Error'));
+    renderAt('/trips/trip-1', stubApis({ getTrip }));
+
+    expect(
+      await screen.findByText(
+        "This trip hasn't been opened on this device yet. Connect to load it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+  });
+
+  test('a trip the server rejected shows the load error', async () => {
+    const getTrip = jest
+      .fn()
+      .mockRejectedValue(
+        axiosFailure('Request failed with status code 500', { status: 500 }),
+      );
+    renderAt('/trips/trip-1', stubApis({ getTrip }));
+
+    expect(
+      await screen.findByText(
+        'Failed to load trip: Request failed with status code 500',
+      ),
+    ).toBeInTheDocument();
   });
 
   test('a trip that fails online shows the load error', async () => {
