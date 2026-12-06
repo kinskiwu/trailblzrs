@@ -5,7 +5,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 ## Commands
 
 - Lint: `npm run lint` at the repo root.
-- Test: `npm test` in `client/` and in `server/`. The server tests need `NPS_API_KEY` in the server's environment file, because `server/src/services/parksService.js` reads it at import; no server test reads `MONGODB_URI`. Only `__tests__/api.infrastructure.integration.js` runs without the key.
+- Test: `npm test` in `client/` and in `server/`. The server tests need `NPS_API_KEY` in the server's environment file, because the server's `parksService` module reads it at import; no server test reads `MONGODB_URI`. Only `__tests__/api.infrastructure.integration.js` runs without the key.
 - Typecheck: `npm run typecheck` in `client/` and in `server/`, once the TypeScript conversion adds it.
 - This repo has no `just check`. Where the kit rules below say `just check`, run lint and the tests above.
 
