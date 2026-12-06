@@ -9,6 +9,7 @@ interface SheetProps {
 }
 
 const Sheet = ({ title, onClose, children }: SheetProps) => {
+  const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -17,16 +18,28 @@ const Sheet = ({ title, onClose, children }: SheetProps) => {
   });
 
   useEffect(() => {
+    const opener = document.activeElement;
+    const pageBehind = [...document.body.children].filter(
+      (element) => element !== overlayRef.current,
+    );
+    pageBehind.forEach((element) => element.setAttribute('inert', ''));
     sheetRef.current?.focus();
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onCloseRef.current();
     };
     document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      pageBehind.forEach((element) => element.removeAttribute('inert'));
+      if (opener instanceof HTMLElement) opener.focus();
+    };
   }, []);
 
   return createPortal(
-    <div className={styles.overlay}>
+    <div
+      ref={overlayRef}
+      className={styles.overlay}
+    >
       <div
         className={styles.backdrop}
         onClick={onClose}
