@@ -65,4 +65,4 @@ jobs:
         env:
           NPS_API_KEY: ${{ secrets.NPS_API_KEY }}
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
-        run: npm test -- --testMatch="**/__tests__/**/*.integration.?(js)"
+        run: npm test -- --testMatch="**/__tests__/**/*.integration.?(js|ts)"
