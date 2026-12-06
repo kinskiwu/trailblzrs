@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { ApiResponse, Park } from '../types';
+import type { ApiResponse, Park, ParkAlert } from '../types';
 
 export interface ParksPageQuery {
   page: number;
@@ -27,5 +27,13 @@ export class ParksApi {
     );
     if (!data.success) throw new Error(data.message);
     return data.data.parks;
+  }
+
+  async getAlerts(parkId: string): Promise<ParkAlert[]> {
+    const { data } = await this.http.get<ApiResponse<{ alerts: ParkAlert[] }>>(
+      `/api/parks/${encodeURIComponent(parkId)}/alerts`,
+    );
+    if (!data.success) throw new Error(data.message);
+    return data.data.alerts;
   }
 }

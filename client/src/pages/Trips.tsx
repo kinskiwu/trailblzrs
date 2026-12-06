@@ -71,7 +71,10 @@ const Trips = () => {
         </div>
       )}
       {data?.route && <TripRouteMap route={data.route} />}
-      <Accordion tripDetails={tripDetails} />
+      <Accordion
+        tripDetails={tripDetails}
+        driveDays={data?.route?.days}
+      />
       {data && (
         <button
           onClick={() => {

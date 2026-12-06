@@ -5,6 +5,7 @@ import CarPicker from '../components/CarPicker';
 import StartPointPicker from '../components/StartPointPicker';
 import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { formatDriveTime } from '../lib/formatDriveTime';
 import {
   DEFAULT_PASSENGERS,
   estimateFuel,
@@ -21,7 +22,6 @@ const MAX_START_DAYS_AHEAD = 7;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
 const DEFAULT_DRIVE_HOURS = 6;
-const MINUTES_PER_HOUR = 60;
 const MANUAL_VEHICLE_ID = 0;
 
 const ROUTING_UNAVAILABLE =
@@ -40,13 +40,6 @@ const isoDate = (daysFromToday: number) => {
   const date = new Date();
   date.setDate(date.getDate() + daysFromToday);
   return date.toLocaleDateString('en-CA');
-};
-
-const formatDriveTime = (minutes: number) => {
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  const rest = Math.round(minutes % MINUTES_PER_HOUR);
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 };
 
 const toNumber = (event: ChangeEvent<HTMLInputElement>) =>

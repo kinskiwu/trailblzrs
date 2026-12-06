@@ -75,7 +75,11 @@ const renderMap = (route: TripRoute = ROUTE) => {
     ]);
   const apis: Apis = {
     ...unusedApis,
-    parks: { getParks: jest.fn(), getParksByIds },
+    parks: {
+      getParks: jest.fn(),
+      getParksByIds,
+      getAlerts: jest.fn().mockResolvedValue([]),
+    },
     trips: {
       getTrip: jest.fn(),
       listTrips: jest.fn(),

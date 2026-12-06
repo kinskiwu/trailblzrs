@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { useApi } from '../api/ApiProvider';
 import type { ParksPageQuery } from '../api/ParksApi';
-import type { Park } from '../types';
+import type { Park, ParkAlert } from '../types';
 
 export type SortBy = 'name' | 'activities';
 
@@ -28,6 +28,25 @@ export const useParksByIds = (parkIds: string[]) => {
     staleTime: PARKS_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
+  });
+};
+
+export const useParkAlerts = (parkIds: string[]) => {
+  const { parks } = useApi();
+  return useQueries({
+    queries: parkIds.map((parkId) => ({
+      queryKey: ['parks', parkId, 'alerts'],
+      queryFn: () => parks.getAlerts(parkId),
+      staleTime: PARKS_STALE_MS,
+      networkMode: 'offlineFirst' as const,
+      retry: false,
+    })),
+    combine: (results) =>
+      new Map<string, ParkAlert[]>(
+        results.flatMap(({ data }, index) =>
+          data ? [[parkIds[index], data] as [string, ParkAlert[]]] : [],
+        ),
+      ),
   });
 };
 

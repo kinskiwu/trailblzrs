@@ -16,6 +16,7 @@ import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type {
   Forecast,
+  ParkAlert,
   ParkSelection,
   Trip,
   TripRoute,
@@ -24,6 +25,11 @@ import type {
 } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
+
+jest.mock('../src/components/TripMap', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 const NULL_FORECAST: Forecast = {
   high: null,
@@ -108,11 +114,16 @@ const routedTrip: Trip = {
   },
 };
 
-const stubApis = (trips: Partial<Apis['trips']> = {}): Apis => ({
+const stubApis = (
+  trips: Partial<Apis['trips']> = {},
+  parks: Partial<Apis['parks']> = {},
+): Apis => ({
   ...unusedApis,
   parks: {
     getParks: jest.fn().mockResolvedValue(mockParks),
     getParksByIds: jest.fn().mockResolvedValue([]),
+    getAlerts: jest.fn().mockResolvedValue([]),
+    ...parks,
   },
   trips: {
     getTrip: jest.fn().mockResolvedValue(savedTrip),
@@ -528,6 +539,133 @@ describe('Trips integration', () => {
       await screen.findAllByText(/2 parks/);
       expect(getTrip).not.toHaveBeenCalled();
     });
+  });
+
+  const tripWithForecasts = (
+    forecasts: Record<string, Partial<Forecast>>,
+    overrides: Partial<Trip> = {},
+  ): Trip => ({
+    ...savedTrip,
+    tripDetails: savedTrip.tripDetails.map((day) => ({
+      ...day,
+      forecastDetails: day.forecastDetails.map((forecast) => ({
+        ...forecast,
+        ...forecasts[forecast.parkId],
+      })),
+    })),
+    ...overrides,
+  });
+
+  const renderTrip = (trip: Trip, parks: Partial<Apis['parks']> = {}) =>
+    renderAt(
+      '/trips/trip-1',
+      stubApis({ getTrip: jest.fn().mockResolvedValue(trip) }, parks),
+    );
+
+  const alert = (id: string, title: string): ParkAlert => ({
+    id,
+    title,
+    description: `${title} details`,
+    category: 'Information',
+    url: `https://www.nps.gov/alerts/${id}`,
+    lastIndexedDate: '2026-12-06',
+  });
+
+  test('itinerary shows each park\'s alerts collapsed under "Alerts (n)"', async () => {
+    const getAlerts = jest.fn(async (parkId: string) =>
+      parkId === 'a'
+        ? [alert('1', 'Tioga Road closed'), alert('2', 'Bear activity')]
+        : [],
+    );
+    renderTrip(savedTrip, { getAlerts });
+
+    const summary = await screen.findByText('Alerts (2)');
+    expect(screen.getAllByText(/^Alerts \(/)).toHaveLength(1);
+    expect(screen.getByText('Tioga Road closed')).not.toBeVisible();
+
+    fireEvent.click(summary);
+
+    expect(screen.getByText('Tioga Road closed')).toBeVisible();
+    expect(getAlerts).toHaveBeenCalledWith('a');
+  });
+
+  test('itinerary renders when the alerts call fails', async () => {
+    renderTrip(savedTrip, {
+      getAlerts: jest.fn().mockRejectedValue(new Error('NPS down')),
+    });
+
+    expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
+    expect(await screen.findByText('Park a')).toBeInTheDocument();
+    expect(screen.queryByText(/^Alerts \(/)).not.toBeInTheDocument();
+  });
+
+  test('a stop shows high and low, feels like, rain chance and rating, with humidity and wind under Details', async () => {
+    renderTrip(
+      tripWithForecasts({
+        a: {
+          high: 90,
+          low: 60,
+          humidity: 70,
+          windSpeed: '5 to 10 mph',
+          precipitationChance: 10,
+        },
+      }),
+    );
+
+    expect(await screen.findByText('90° / 60°')).toBeInTheDocument();
+    expect(screen.getByText('Feels 106°')).toBeInTheDocument();
+    expect(screen.getByText('Rain: 10%')).toBeInTheDocument();
+    expect(screen.getByText('Rough day')).toBeInTheDocument();
+    expect(screen.getByText('Humidity: 70%')).not.toBeVisible();
+    expect(screen.getByText('Wind: 5 to 10 mph')).not.toBeVisible();
+
+    fireEvent.click(screen.getByText('Details'));
+
+    expect(screen.getByText('Humidity: 70%')).toBeVisible();
+  });
+
+  test('a rainy day suggests a drier adjacent day and has no apply action', async () => {
+    renderTrip(
+      tripWithForecasts({
+        a: { precipitationChance: 10 },
+        b: { precipitationChance: 10 },
+        c: { precipitationChance: 70 },
+      }),
+    );
+
+    fireEvent.click(await screen.findByText('Day 2: 2026-12-11'));
+
+    expect(
+      await screen.findByText(
+        'Rain likely on 2026-12-11. Park c looks drier on 2026-12-10.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /swap|apply|move/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("a trip with a route shows each day's drive time and miles", async () => {
+    const withDays: Trip = {
+      ...savedTrip,
+      route: {
+        ...route,
+        days: [
+          {
+            date: '2026-12-10',
+            parkIds: ['a', 'b'],
+            driveMinutes: 150,
+            distanceMiles: 141.4,
+            longDrive: false,
+          },
+        ],
+      },
+    };
+    renderTrip(withDays);
+
+    expect(
+      await screen.findByText('Drive: 2 h 30 min, 141 mi'),
+    ).toBeInTheDocument();
   });
 
   test('client code never touches localStorage', async () => {

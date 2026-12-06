@@ -21,6 +21,15 @@ export interface ParkDetails {
   directions: string;
 }
 
+export interface ParkAlert {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  url: string;
+  lastIndexedDate: string;
+}
+
 export interface TripDay {
   date: string;
   parkDetails: ParkDetails[];
