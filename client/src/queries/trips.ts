@@ -20,6 +20,12 @@ export const useTrip = (tripId: string | null) => {
   });
 };
 
+// Reads the copy `usePrefetchTrips` loads; the card never fetches, so the prefetch keeps its one-at-a-time order.
+export const useCachedTrip = (tripId: string) => {
+  const { trips } = useApi();
+  return useQuery({ ...tripQueryOptions(trips, tripId), enabled: false });
+};
+
 const MAX_PREFETCHED_TRIPS = 10;
 
 // Each fetch passes through the service worker, which keeps the response for offline reading.

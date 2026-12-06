@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -65,7 +65,7 @@ const park = (parkId: string, name: string, latitude: number | null): Park => ({
   geolocation: { latitude, longitude: latitude === null ? null : -115 },
 });
 
-const renderMap = (route: TripRoute = ROUTE) => {
+const renderMap = (route: TripRoute = ROUTE, activeDay?: string) => {
   const getParksByIds = jest
     .fn()
     .mockResolvedValue([
@@ -90,17 +90,21 @@ const renderMap = (route: TripRoute = ROUTE) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const tree = (shown: TripRoute) => (
+  const tree = (shown: TripRoute, shownDay?: string) => (
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
-        <TripRouteMap route={shown} />
+        <TripRouteMap
+          route={shown}
+          activeDay={shownDay}
+        />
       </ApiProvider>
     </QueryClientProvider>
   );
-  const view = render(tree(route));
+  const view = render(tree(route, activeDay));
   return {
     getParksByIds,
-    rerender: (shown: TripRoute) => view.rerender(tree(shown)),
+    rerender: (shown: TripRoute, shownDay?: string) =>
+      view.rerender(tree(shown, shownDay)),
   };
 };
 
@@ -116,32 +120,34 @@ describe('TripRouteMap', () => {
     expect(map).toHaveAttribute('data-parks', 'yose,zion');
   });
 
-  test('tapping a day highlights it on the map and tapping it again clears it', async () => {
-    renderMap();
+  test('the active day is highlighted on the map and cleared when it is unset', async () => {
+    const view = renderMap(ROUTE, '2026-12-08');
     const map = await screen.findByTestId('trip-map');
-    const day2 = screen.getByRole('button', { name: /Day 2/ });
-
-    fireEvent.click(day2);
     expect(map).toHaveAttribute('data-active-day', '2026-12-08');
-    expect(day2).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(day2);
-    expect(map).toHaveAttribute('data-active-day', '');
+    view.rerender(ROUTE, undefined);
+
+    expect(screen.getByTestId('trip-map')).toHaveAttribute(
+      'data-active-day',
+      '',
+    );
   });
 
   test('a day that is not in the route any more is no longer highlighted', async () => {
-    const view = renderMap();
+    const view = renderMap(ROUTE, '2026-12-08');
     const map = await screen.findByTestId('trip-map');
-    fireEvent.click(screen.getByRole('button', { name: /Day 2/ }));
     expect(map).toHaveAttribute('data-active-day', '2026-12-08');
 
-    view.rerender({
-      ...ROUTE,
-      days: ROUTE.days.map((day) => ({
-        ...day,
-        date: day.date.replace('12-0', '12-1'),
-      })),
-    });
+    view.rerender(
+      {
+        ...ROUTE,
+        days: ROUTE.days.map((day) => ({
+          ...day,
+          date: day.date.replace('12-0', '12-1'),
+        })),
+      },
+      '2026-12-08',
+    );
 
     expect(screen.getByTestId('trip-map')).toHaveAttribute(
       'data-active-day',

@@ -153,7 +153,7 @@ describe('client data layer', () => {
       getTrip: jest.fn().mockResolvedValue({ tripDetails: [day] }),
     });
     renderAt('/trips/abc', withoutRoute.apis);
-    await screen.findByText('Your Itinerary');
+    await screen.findByRole('heading', { name: 'Mar 10' });
 
     expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
   });
@@ -167,7 +167,7 @@ describe('client data layer', () => {
     const { apis } = stubApis({ getTrip });
     const queryClient = newQueryClient();
     renderAt('/trips/abc', apis, queryClient);
-    await screen.findByText('Your Itinerary');
+    await screen.findByRole('heading', { name: 'Mar 10' });
 
     await act(async () => {
       await queryClient.refetchQueries({ queryKey: ['trips'] });
@@ -175,7 +175,7 @@ describe('client data layer', () => {
     });
 
     expect(getTrip).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Your Itinerary')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mar 10' })).toBeInTheDocument();
     expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
   });
 

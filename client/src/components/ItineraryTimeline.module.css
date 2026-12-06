@@ -1,0 +1,165 @@
+.timeline {
+  margin-top: var(--space-4);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.day {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-4);
+}
+
+.day + .day {
+  margin-top: var(--space-3);
+}
+
+.leg {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-left: 21px;
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+  border-left: 2px dashed var(--muted);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.leg svg {
+  width: 16px;
+  height: 16px;
+}
+
+.stop {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-sm);
+  background: var(--line);
+  object-fit: cover;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--text-body);
+}
+
+.meta {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-caption-sm);
+}
+
+.weather,
+.no-forecast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 10px;
+  align-items: center;
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.no-forecast {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.weather-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
+}
+
+.rating {
+  font-weight: var(--weight-heavy);
+}
+
+.details {
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+.details summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-top: var(--space-2);
+  padding: 9px var(--space-3);
+  border-radius: var(--r-sm);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.note svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+.alert {
+  display: block;
+  background: var(--alert-soft);
+  color: var(--alert-ink);
+}
+
+.alert summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.alert-list {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.alert-list li + li {
+  margin-top: var(--space-2);
+}
+
+.alert-list a {
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.tip {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}

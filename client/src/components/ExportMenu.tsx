@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toGpx, toIcs, type ExportStop } from '../lib/exportTrip';
+import {
+  shareTrip,
+  type ShareNotice,
+  type ShareTarget,
+} from '../lib/shareTrip';
 import type { TripDay, TripRoute } from '../types';
+import { IconShare } from './icons';
 import styles from './ExportMenu.module.css';
 
 export interface ExportFile {
   name: string;
   type: string;
   content: string;
-}
-
-interface ShareTarget {
-  share?: Navigator['share'];
-  clipboard: Pick<Clipboard, 'writeText'>;
 }
 
 interface ExportMenuProps {
@@ -21,9 +22,8 @@ interface ExportMenuProps {
   stops: ExportStop[];
   target?: ShareTarget;
   download?: (file: ExportFile) => void;
+  leading?: ReactNode;
 }
-
-type Notice = { kind: 'status' | 'alert'; text: string };
 
 const downloadFile = ({ name, type, content }: ExportFile) => {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -34,9 +34,6 @@ const downloadFile = ({ name, type, content }: ExportFile) => {
   setTimeout(() => URL.revokeObjectURL(url));
 };
 
-const isCancelled = (error: unknown) =>
-  error instanceof DOMException && error.name === 'AbortError';
-
 const ExportMenu = ({
   tripId,
   trip,
@@ -44,8 +41,9 @@ const ExportMenu = ({
   stops,
   target = navigator,
   download = downloadFile,
+  leading,
 }: ExportMenuProps) => {
-  const [notice, setNotice] = useState<Notice>();
+  const [notice, setNotice] = useState<ShareNotice>();
   const startDate = trip.map((day) => day.date).sort()[0];
 
   const save = (file: ExportFile) => {
@@ -54,49 +52,51 @@ const ExportMenu = ({
   };
 
   const share = async () => {
-    const url = `${window.location.origin}/trips/${tripId}`;
     setNotice(undefined);
-    try {
-      if (target.share) {
-        await target.share({ title: 'Trailblzrs trip', url });
-      } else {
-        await target.clipboard.writeText(url);
-        setNotice({ kind: 'status', text: 'Link copied' });
-      }
-    } catch (error) {
-      if (!isCancelled(error)) {
-        setNotice({ kind: 'alert', text: "Couldn't share the trip link." });
-      }
-    }
+    setNotice(await shareTrip(tripId, target));
   };
 
   return (
     <div className={styles.menu}>
-      <button onClick={share}>Share</button>
-      {route && (
+      {leading}
+      <button
+        type='button'
+        className={styles.primary}
+        onClick={share}
+      >
+        <IconShare />
+        Share
+      </button>
+      <div className={styles.secondaries}>
+        {route && (
+          <button
+            type='button'
+            className={styles.secondary}
+            onClick={() =>
+              save({
+                name: `trailblzrs-${startDate}.gpx`,
+                type: 'application/gpx+xml',
+                content: toGpx(route, stops),
+              })
+            }
+          >
+            Download GPX
+          </button>
+        )}
         <button
+          type='button'
+          className={styles.secondary}
           onClick={() =>
             save({
-              name: `trailblzrs-${startDate}.gpx`,
-              type: 'application/gpx+xml',
-              content: toGpx(route, stops),
+              name: `trailblzrs-${startDate}.ics`,
+              type: 'text/calendar',
+              content: toIcs(trip, tripId),
             })
           }
         >
-          Download GPX
+          Add to calendar
         </button>
-      )}
-      <button
-        onClick={() =>
-          save({
-            name: `trailblzrs-${startDate}.ics`,
-            type: 'text/calendar',
-            content: toIcs(trip, tripId),
-          })
-        }
-      >
-        Add to calendar
-      </button>
+      </div>
       {notice && (
         <p
           role={notice.kind}

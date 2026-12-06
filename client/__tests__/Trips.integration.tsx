@@ -24,6 +24,7 @@ import type {
   VehicleSettings,
 } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
+import { formatDateRange } from '../src/lib/tripLabel';
 import { unusedApis } from './support/unusedApis';
 
 jest.mock('../src/components/TripMap', () => ({
@@ -154,8 +155,32 @@ const renderAt = (
     </QueryClientProvider>,
   );
 
+const TRIP_TITLE = 'Dec 10 – 11';
+
+const findItineraryTitle = () =>
+  screen.findByRole('heading', { name: TRIP_TITLE });
+
+const inDays = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString('en-CA');
+};
+
+const summary = (
+  tripId: string,
+  startDate: string,
+  endDate: string,
+  parkCount: number,
+): TripSummary => ({
+  tripId,
+  startDate,
+  endDate,
+  parkCount,
+  updatedAt: '2026-12-02T00:00:00.000Z',
+});
+
 const startEditing = async () => {
-  fireEvent.click(await screen.findByText('Edit trip'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
   await screen.findByText('5 parks picked');
 };
 
@@ -176,7 +201,7 @@ describe('Trips integration', () => {
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));
 
-    expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
+    expect(await findItineraryTitle()).toBeInTheDocument();
     expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
       parkSelections,
       route,
@@ -202,7 +227,7 @@ describe('Trips integration', () => {
 
     fireEvent.click(screen.getByText('Retry'));
 
-    expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
+    expect(await findItineraryTitle()).toBeInTheDocument();
     expect(updateTrip).toHaveBeenCalledTimes(2);
   });
 
@@ -216,7 +241,7 @@ describe('Trips integration', () => {
     );
     fireEvent.click(screen.getByText('Save changes'));
 
-    await screen.findByText('Your Itinerary');
+    await findItineraryTitle();
     const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
     expect(body.parkSelections).toHaveLength(6);
     expect(body).not.toHaveProperty('route');
@@ -252,22 +277,11 @@ describe('Trips integration', () => {
     expect(screen.queryByText('Retry')).not.toBeInTheDocument();
   });
 
-  test('bare /trips lists trips from GET /api/trips newest first and links to each', async () => {
+  test('bare /trips lists upcoming trips soonest first with the date range, and Past lists the rest', async () => {
     const summaries: TripSummary[] = [
-      {
-        tripId: 'newer',
-        startDate: '2026-12-10',
-        endDate: '2026-12-12',
-        parkCount: 3,
-        updatedAt: '2026-12-05T00:00:00.000Z',
-      },
-      {
-        tripId: 'older',
-        startDate: '2026-11-01',
-        endDate: '2026-11-01',
-        parkCount: 1,
-        updatedAt: '2026-11-02T00:00:00.000Z',
-      },
+      summary('later', inDays(10), inDays(12), 3),
+      summary('sooner', inDays(2), inDays(2), 1),
+      summary('done', inDays(-9), inDays(-7), 2),
     ];
     renderAt(
       '/trips',
@@ -279,11 +293,59 @@ describe('Trips integration', () => {
     );
 
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/trips/newer',
-      '/trips/older',
+      '/trips/sooner',
+      '/trips/later',
     ]);
-    expect(links[0]).toHaveTextContent('3 parks');
-    expect(links[1]).toHaveTextContent('1 park');
+    expect(links[0]).toHaveTextContent('1 park');
+    expect(links[1]).toHaveTextContent('3 parks');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Past' }));
+
+    expect(
+      within(screen.getByRole('list'))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/trips/done']);
+  });
+
+  test('a trip card shows the date range, days until it starts, the stored vehicle and the first park photo', async () => {
+    const start = inDays(3);
+    const trip: Trip = {
+      ...savedTrip,
+      tripId: 'soon',
+      tripDetails: [dayOf('2026-12-10')].map((day) => ({
+        ...day,
+        date: start,
+      })),
+    };
+    const parks = [
+      { ...mockParks[0], parkId: 'a', image: 'https://img.test/a.jpg' },
+    ];
+    renderAt(
+      '/trips',
+      stubApis(
+        {
+          listTrips: jest
+            .fn()
+            .mockResolvedValue([summary('soon', start, inDays(5), 2)]),
+          getTrip: jest.fn().mockResolvedValue(trip),
+        },
+        { getParksByIds: jest.fn().mockResolvedValue(parks) },
+      ),
+    );
+
+    const card = await screen.findByRole('link', {
+      name: new RegExp(formatDateRange(start, inDays(5))),
+    });
+
+    expect(card).toHaveTextContent('In 3 days');
+    expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(card.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://img.test/a.jpg',
+      ),
+    );
   });
 
   test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {
@@ -334,13 +396,15 @@ describe('Trips integration', () => {
       stubApis({ getTrip: jest.fn().mockResolvedValue(trip) }),
     );
 
-    expect((await screen.findAllByText('Rain: 20%')).length).toBe(2);
+    expect((await screen.findAllByText('20% rain')).length).toBe(2);
     expect(screen.getAllByAltText('Mostly Sunny')[0]).toHaveAttribute(
       'src',
       forecast.icon,
     );
     expect(
-      screen.queryByText('Forecast available within 7 days of your visit'),
+      within(screen.getByRole('article', { name: 'Park a' })).queryByText(
+        'Forecast available within 7 days of your visit',
+      ),
     ).not.toBeInTheDocument();
   });
 
@@ -407,13 +471,15 @@ describe('Trips integration', () => {
         'Offline: showing the last copy loaded on this device',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('Your Itinerary')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: TRIP_TITLE }),
+    ).toBeInTheDocument();
   });
 
   test('a trip that loads online shows no offline note', async () => {
     renderAt('/trips/trip-1', stubApis());
 
-    await screen.findByText('Your Itinerary');
+    await findItineraryTitle();
     expect(screen.queryByText(/^Offline:/)).not.toBeInTheDocument();
   });
 
@@ -460,13 +526,9 @@ describe('Trips integration', () => {
 
   describe('prefetching listed trips for offline reading', () => {
     const summaries = (count: number): TripSummary[] =>
-      Array.from({ length: count }, (_, i) => ({
-        tripId: `trip-${i + 1}`,
-        startDate: '2026-12-10',
-        endDate: '2026-12-11',
-        parkCount: 2,
-        updatedAt: '2026-12-02T00:00:00.000Z',
-      }));
+      Array.from({ length: count }, (_, i) =>
+        summary(`trip-${i + 1}`, inDays(3), inDays(4), 2),
+      );
 
     test('fetches each listed trip once, one at a time, at most 10', async () => {
       const pending: Array<() => void> = [];
@@ -583,11 +645,11 @@ describe('Trips integration', () => {
     );
     renderTrip(savedTrip, { getAlerts });
 
-    const summary = await screen.findByText('Alerts (2)');
+    const alertsToggle = await screen.findByText('Alerts (2)');
     expect(screen.getAllByText(/^Alerts \(/)).toHaveLength(1);
     expect(screen.getByText('Tioga Road closed')).not.toBeVisible();
 
-    fireEvent.click(summary);
+    fireEvent.click(alertsToggle);
 
     expect(screen.getByText('Tioga Road closed')).toBeVisible();
     expect(getAlerts).toHaveBeenCalledWith('a');
@@ -598,7 +660,7 @@ describe('Trips integration', () => {
       getAlerts: jest.fn().mockRejectedValue(new Error('NPS down')),
     });
 
-    expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
+    expect(await findItineraryTitle()).toBeInTheDocument();
     expect(await screen.findByText('Park a')).toBeInTheDocument();
     expect(screen.queryByText(/^Alerts \(/)).not.toBeInTheDocument();
   });
@@ -618,12 +680,16 @@ describe('Trips integration', () => {
 
     expect(await screen.findByText('90° / 60°')).toBeInTheDocument();
     expect(screen.getByText('Feels 106°')).toBeInTheDocument();
-    expect(screen.getByText('Rain: 10%')).toBeInTheDocument();
+    expect(screen.getByText('10% rain')).toBeInTheDocument();
     expect(screen.getByText('Rough day')).toBeInTheDocument();
     expect(screen.getByText('Humidity: 70%')).not.toBeVisible();
     expect(screen.getByText('Wind: 5 to 10 mph')).not.toBeVisible();
 
-    fireEvent.click(screen.getByText('Details'));
+    fireEvent.click(
+      within(screen.getByRole('article', { name: 'Park a' })).getByText(
+        'Details',
+      ),
+    );
 
     expect(screen.getByText('Humidity: 70%')).toBeVisible();
   });
@@ -637,11 +703,9 @@ describe('Trips integration', () => {
       }),
     );
 
-    fireEvent.click(await screen.findByText('Day 2: 2026-12-11'));
-
     expect(
       await screen.findByText(
-        'Rain likely on 2026-12-11. Park c looks drier on 2026-12-10.',
+        'Rain likely on Fri, Dec 11. Park c looks drier on Thu, Dec 10.',
       ),
     ).toBeInTheDocument();
     expect(
@@ -668,8 +732,71 @@ describe('Trips integration', () => {
     renderTrip(withDays);
 
     expect(
-      await screen.findByText('Drive: 2 h 30 min, 141 mi'),
+      await screen.findByText('2 h 30 min · 141 mi from Denver, CO'),
     ).toBeInTheDocument();
+  });
+
+  test('the cover shows the first park photo, the date range and where the trip starts', async () => {
+    const parks = [
+      {
+        ...mockParks[0],
+        parkId: 'a',
+        name: 'Park a',
+        image: 'https://img.test/a.jpg',
+      },
+    ];
+    renderAt(
+      '/trips/trip-1',
+      stubApis(
+        { getTrip: jest.fn().mockResolvedValue(routedTrip) },
+        { getParksByIds: jest.fn().mockResolvedValue(parks) },
+      ),
+    );
+
+    expect(await screen.findByRole('img', { name: 'Park a' })).toHaveAttribute(
+      'src',
+      'https://img.test/a.jpg',
+    );
+    expect(screen.getByText('5 parks · from Denver, CO')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to My trips' }),
+    ).toHaveAttribute('href', '/trips');
+  });
+
+  test('the stats strip shows miles, driving time and fuel cost from the stored vehicle', async () => {
+    renderTrip(routedTrip);
+
+    const stats = await screen.findByRole('group', { name: 'Trip totals' });
+
+    expect(within(stats).getByText('40')).toBeInTheDocument();
+    expect(within(stats).getByText('miles')).toBeInTheDocument();
+    expect(within(stats).getByText('1 h')).toBeInTheDocument();
+    expect(within(stats).getByText('$4')).toBeInTheDocument();
+    expect(within(stats).getByText('fuel')).toBeInTheDocument();
+  });
+
+  test('a trip whose route has no planned days has no stats strip', async () => {
+    renderTrip(savedTrip);
+
+    await findItineraryTitle();
+
+    expect(
+      screen.queryByRole('group', { name: 'Trip totals' }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('each day has a pill that toggles on and off', async () => {
+    renderTrip(savedTrip);
+
+    const thursday = await screen.findByRole('button', { name: 'Thu 10' });
+    expect(screen.getByRole('button', { name: 'Fri 11' })).toBeInTheDocument();
+    expect(thursday).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(thursday);
+    expect(thursday).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(thursday);
+    expect(thursday).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('client code never touches localStorage', async () => {
@@ -678,7 +805,7 @@ describe('Trips integration', () => {
 
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));
-    await screen.findByText('Your Itinerary');
+    await findItineraryTitle();
 
     expect(spy).not.toHaveBeenCalled();
   });

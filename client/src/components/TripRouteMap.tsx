@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { useIsOnline } from '../lib/useIsOnline';
 import { projectToBox } from '../lib/routeOutline';
 import { useParksByIds } from '../queries/parks';
@@ -11,8 +11,12 @@ const TripMap = lazy(() => import('./TripMap'));
 
 const OUTLINE_BOX = { width: 320, height: 200, padding: 16 };
 
-const TripRouteMap = ({ route }: { route: TripRoute }) => {
-  const [pickedDay, setPickedDay] = useState<string>();
+interface TripRouteMapProps {
+  route: TripRoute;
+  activeDay?: string;
+}
+
+const TripRouteMap = ({ route, activeDay: pickedDay }: TripRouteMapProps) => {
   const online = useIsOnline();
   const parkIds = visitOrder(route);
   const { data: storedParks = [] } = useParksByIds(parkIds);
@@ -95,21 +99,6 @@ const TripRouteMap = ({ route }: { route: TripRoute }) => {
       ) : (
         outline
       )}
-      <div className={styles.days}>
-        {route.days.map((day, index) => (
-          <button
-            key={day.date}
-            type='button'
-            aria-pressed={activeDay === day.date}
-            className={styles.day}
-            onClick={() =>
-              setPickedDay(activeDay === day.date ? undefined : day.date)
-            }
-          >
-            Day {index + 1}
-          </button>
-        ))}
-      </div>
     </section>
   );
 };

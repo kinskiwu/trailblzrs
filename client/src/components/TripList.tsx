@@ -1,40 +1,118 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePrefetchTrips, useTripList } from '../queries/trips';
+import type { TripSummary } from '../types';
+import { IconCloudOff, IconPlus } from './icons';
+import TripCard from './TripCard';
+import styles from './TripList.module.css';
+
+type Filter = 'upcoming' | 'past';
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'past', label: 'Past' },
+];
+
+const FULL_CARD_COUNT = 2;
+const FULL_CARD_HEIGHT = 210;
+const COMPACT_CARD_HEIGHT = 150;
+
+const byStartDate = (a: TripSummary, b: TripSummary) =>
+  a.startDate.localeCompare(b.startDate);
+
+const tripsFor = (trips: TripSummary[], filter: Filter) => {
+  const past = filter === 'past';
+  const shown = trips.filter((trip) => isPastTrip(trip.endDate) === past);
+  return past ? shown.sort(byStartDate).reverse() : shown.sort(byStartDate);
+};
 
 const TripList = () => {
   const { data, isPending, error } = useTripList();
-  usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], useIsOnline());
+  const online = useIsOnline();
+  const [filter, setFilter] = useState<Filter>('upcoming');
+  usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], online);
 
   if (error && !data) {
-    return <div className='error'>Failed to load trips: {error.message}</div>;
-  }
-  if (isPending) return <div>Loading...</div>;
-
-  if (!data.length) {
     return (
-      <div>
-        <p>No trips yet</p>
-        <Link to='/parks'>Pick some parks</Link>
-      </div>
+      <p className={`${styles.message} ${styles.error}`}>
+        Failed to load trips: {error.message}
+      </p>
     );
   }
+  if (isPending) return <p className={styles.message}>Loading...</p>;
+
+  const shown = tripsFor(data, filter);
 
   return (
-    <div>
-      <h2 className='page-title'>
-        <span className='icon'>📋</span> Your Trips
-      </h2>
-      <ul>
-        {data.map((trip) => (
+    <div className={styles.screen}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>
+            {data.length} {data.length === 1 ? 'trip' : 'trips'}
+          </p>
+          <h1 className={styles.title}>My trips</h1>
+        </div>
+        <Link
+          to='/'
+          className={styles.add}
+          aria-label='New trip'
+        >
+          <IconPlus />
+        </Link>
+      </header>
+
+      {data.length > 0 && (
+        <div
+          className={styles.chips}
+          role='group'
+          aria-label='Show trips'
+        >
+          {FILTERS.map(({ value, label }) => (
+            <button
+              key={value}
+              type='button'
+              className={styles.chip}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {data.length === 0 && (
+        <div className={styles.empty}>
+          <p>No trips yet</p>
+          <Link to='/parks'>Pick some parks</Link>
+        </div>
+      )}
+      {data.length > 0 && shown.length === 0 && (
+        <p className={styles.empty}>No {filter} trips.</p>
+      )}
+      <ul className={styles.list}>
+        {shown.map((trip, index) => (
           <li key={trip.tripId}>
-            <Link to={`/trips/${trip.tripId}`}>
-              {trip.startDate} to {trip.endDate}: {trip.parkCount}{' '}
-              {trip.parkCount === 1 ? 'park' : 'parks'}
-            </Link>
+            <TripCard
+              summary={trip}
+              height={
+                index < FULL_CARD_COUNT ? FULL_CARD_HEIGHT : COMPACT_CARD_HEIGHT
+              }
+            />
           </li>
         ))}
       </ul>
+      {!online && (
+        <p
+          role='status'
+          className={styles.offline}
+        >
+          <IconCloudOff />
+          Offline: showing the last copy loaded on this device
+        </p>
+      )}
     </div>
   );
 };

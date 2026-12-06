@@ -1,0 +1,241 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import ExportMenu from '../components/ExportMenu';
+import { GlassPill } from '../components/PhotoCard';
+import ItineraryTimeline from '../components/ItineraryTimeline';
+import TripRouteMap from '../components/TripRouteMap';
+import {
+  IconBack,
+  IconCloudOff,
+  IconEdit,
+  IconShare,
+} from '../components/icons';
+import { visitOrder } from '../components/visitOrder';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import { toExportStops } from '../lib/exportTrip';
+import { formatDriveTime } from '../lib/formatDriveTime';
+import { isNetworkError } from '../lib/isNetworkError';
+import { shareTrip, type ShareNotice } from '../lib/shareTrip';
+import { dayAnchor, formatDateRange, formatWeekday } from '../lib/tripLabel';
+import { tripTotals } from '../lib/tripTotals';
+import { useIsOnline } from '../lib/useIsOnline';
+import { useParksByIds } from '../queries/parks';
+import { useTrip } from '../queries/trips';
+import type { TripDay } from '../types';
+import styles from './Itinerary.module.css';
+
+const uniqueParkIds = (tripDetails: TripDay[]) => [
+  ...new Set(
+    tripDetails.flatMap((day) => day.parkDetails.map((park) => park.parkId)),
+  ),
+];
+
+const Itinerary = ({ tripId }: { tripId: string }) => {
+  const navigate = useNavigate();
+  const { setCurrentTripId, startEditing } = useTripDraft();
+  const online = useIsOnline();
+  const [activeDay, setActiveDay] = useState<string>();
+  const [shareNotice, setShareNotice] = useState<ShareNotice>();
+
+  useEffect(() => {
+    setCurrentTripId(tripId);
+  }, [tripId, setCurrentTripId]);
+
+  const { data, isPending, error } = useTrip(tripId);
+  const tripDetails = data?.tripDetails ?? [];
+  const parkIds = data?.route
+    ? visitOrder(data.route)
+    : uniqueParkIds(tripDetails);
+  const {
+    data: tripParks = [],
+    isLoading: loadingParks,
+    isError: parksFailed,
+  } = useParksByIds(parkIds);
+
+  if (error && !data) {
+    return online && !isNetworkError(error) ? (
+      <p className={`${styles.message} ${styles.error}`}>
+        Failed to load trip: {error.message}
+      </p>
+    ) : (
+      <p className={styles.message}>
+        This trip hasn&apos;t been opened on this device yet. Connect to load
+        it.
+      </p>
+    );
+  }
+  if (isPending) return <p className={styles.message}>Loading...</p>;
+
+  const parks = new Map(tripParks.map((park) => [park.parkId, park]));
+  const coverPark = parks.get(parkIds[0]);
+  const dates = tripDetails.map((day) => day.date).sort();
+  const title = dates.length
+    ? formatDateRange(dates[0], dates[dates.length - 1])
+    : 'Your itinerary';
+  const parkCount = uniqueParkIds(tripDetails).length;
+  const totals = data?.route?.days.length
+    ? tripTotals(data.route, data.vehicle)
+    : undefined;
+
+  const pickDay = (date: string) => {
+    const next = activeDay === date ? undefined : date;
+    setActiveDay(next);
+    if (next) {
+      document
+        .getElementById(dayAnchor(next))
+        ?.scrollIntoView({ block: 'start' });
+    }
+  };
+
+  return (
+    <div className={styles.screen}>
+      <header className={styles.cover}>
+        {coverPark?.image && (
+          <img
+            className={styles.coverImage}
+            src={coverPark.image}
+            alt={coverPark.name ?? ''}
+          />
+        )}
+        <div className={styles.bar}>
+          <Link
+            to='/trips'
+            className={styles.coverAction}
+            aria-label='Back to My trips'
+          >
+            <GlassPill>
+              <IconBack />
+            </GlassPill>
+          </Link>
+          <button
+            type='button'
+            className={styles.coverAction}
+            aria-label='Share trip link'
+            onClick={async () => setShareNotice(await shareTrip(tripId))}
+          >
+            <GlassPill>
+              <IconShare />
+            </GlassPill>
+          </button>
+        </div>
+        <div className={styles.title}>
+          <h1>{title}</h1>
+          <p>
+            {`${parkCount} ${parkCount === 1 ? 'park' : 'parks'}`}
+            {data?.route && ` · from ${data.route.start.label}`}
+          </p>
+        </div>
+      </header>
+
+      <div className={styles.sheet}>
+        {!online && (
+          <p
+            role='status'
+            className={styles.note}
+          >
+            <IconCloudOff />
+            Offline: showing the last copy loaded on this device
+          </p>
+        )}
+        {shareNotice && (
+          <p
+            role={shareNotice.kind}
+            className={styles.note}
+          >
+            {shareNotice.text}
+          </p>
+        )}
+        <div className={styles.overview}>
+          {totals && (
+            <div
+              role='group'
+              aria-label='Trip totals'
+              className={styles.stats}
+            >
+              <div>
+                <b>{Math.round(totals.miles).toLocaleString('en-US')}</b>
+                <small>miles</small>
+              </div>
+              <div>
+                <b>{formatDriveTime(totals.driveMinutes)}</b>
+                <small>driving</small>
+              </div>
+              {totals.fuelCost != null && (
+                <div>
+                  <b>{`$${Math.round(totals.fuelCost)}`}</b>
+                  <small>fuel</small>
+                </div>
+              )}
+            </div>
+          )}
+          {data?.route && (
+            <TripRouteMap
+              route={data.route}
+              activeDay={activeDay}
+            />
+          )}
+          {tripDetails.length > 1 && (
+            <div
+              role='group'
+              aria-label='Days'
+              className={styles.days}
+            >
+              {tripDetails.map(({ date }) => (
+                <button
+                  key={date}
+                  type='button'
+                  className={styles.dayPill}
+                  aria-pressed={activeDay === date}
+                  aria-label={`${formatWeekday(date)} ${Number(date.slice(8, 10))}`}
+                  onClick={() => pickDay(date)}
+                >
+                  {formatWeekday(date)}
+                  <b>{Number(date.slice(8, 10))}</b>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <ItineraryTimeline
+          tripDetails={tripDetails}
+          driveDays={data?.route?.days}
+          startLabel={data?.route?.start.label}
+          parks={parks}
+        />
+      </div>
+
+      <div className={styles.dock}>
+        <section
+          className={styles.tray}
+          aria-label='Trip actions'
+        >
+          {tripDetails.length > 0 && (
+            <ExportMenu
+              tripId={tripId}
+              trip={tripDetails}
+              route={loadingParks || parksFailed ? undefined : data?.route}
+              stops={toExportStops(parkIds, tripParks)}
+              leading={
+                data && (
+                  <button
+                    type='button'
+                    className={styles.edit}
+                    onClick={() => {
+                      startEditing(data);
+                      navigate('/parks');
+                    }}
+                  >
+                    <IconEdit />
+                    Edit
+                  </button>
+                )
+              }
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  );
+};
+
+export default Itinerary;

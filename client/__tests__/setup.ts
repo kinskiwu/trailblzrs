@@ -6,6 +6,9 @@ import { TextEncoder, TextDecoder } from 'util';
 global.TextEncoder = TextEncoder as typeof global.TextEncoder;
 global.TextDecoder = TextDecoder as typeof global.TextDecoder;
 
+// jsdom does not implement scrolling
+Element.prototype.scrollIntoView = jest.fn();
+
 // Clean up the DOM after each test to avoid side effects
 afterEach(() => cleanup());
 
