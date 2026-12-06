@@ -366,8 +366,9 @@ Defaults the caller passes: `maxDriveMinutes` 360 (6 h), `visitMinutes` 180, `da
 day = new day(startDate)
 for each leg i (arriving at parkIds[i], or home for the final round-trip leg):
   drive = round(leg.durationSec / 60)
+  visits = day.parks + (1 unless home leg)
   if day has parks and (day.drive + drive > maxDriveMinutes
-                        or day.drive + drive + (day.parks + 1) * visitMinutes > dayMinutes):
+                        or day.drive + drive + visits * visitMinutes > dayMinutes):
     close day; day = new day(next date)
   add drive and miles (distanceM / 1609.344, 1 decimal) to day; add park unless home leg
   if drive > maxDriveMinutes: day.longDrive = true

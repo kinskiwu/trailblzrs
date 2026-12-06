@@ -1,6 +1,6 @@
 import type { Leg, PlannedDay } from '../types.js';
 
-const METRES_PER_MILE = 1609.344;
+export const METRES_PER_MILE = 1609.344;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface DayPlanInput {
@@ -53,12 +53,11 @@ export const planDays = ({
   legs.forEach((leg, index) => {
     const driveMinutes = Math.round(leg.durationSec / 60);
     const parkId = parkIds[index];
+    const visitsAfterLeg = day.parkIds.length + (parkId === undefined ? 0 : 1);
     const dayIsFull =
       day.parkIds.length > 0 &&
       (day.driveMinutes + driveMinutes > maxDriveMinutes ||
-        day.driveMinutes +
-          driveMinutes +
-          (day.parkIds.length + 1) * visitMinutes >
+        day.driveMinutes + driveMinutes + visitsAfterLeg * visitMinutes >
           dayMinutes);
 
     if (dayIsFull) {

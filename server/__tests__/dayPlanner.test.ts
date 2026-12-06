@@ -1,7 +1,5 @@
-import { planDays } from '../src/services/dayPlanner.js';
+import { METRES_PER_MILE, planDays } from '../src/services/dayPlanner.js';
 import type { Leg } from '../src/types.js';
-
-const METRES_PER_MILE = 1609.344;
 
 const leg = (minutes: number, distanceM = 1000): Leg => ({
   durationSec: minutes * 60,
@@ -63,6 +61,28 @@ test('the round-trip home leg adds drive to the last day without a park', () => 
   expect(days).toHaveLength(1);
   expect(days[0]?.parkIds).toEqual(['a', 'b']);
   expect(days[0]?.driveMinutes).toBe(105);
+});
+
+test('a home leg that fits keeps the last park day without an extra day', () => {
+  const { days, daysNeeded } = planDays({
+    ...defaults,
+    parkIds: ['a', 'b', 'c'],
+    legs: [leg(30), leg(30), leg(30), leg(30)],
+  });
+
+  expect(daysNeeded).toBe(1);
+  expect(days[0]?.driveMinutes).toBe(120);
+});
+
+test('a home leg longer than maxDriveMinutes gets its own parkless day flagged longDrive', () => {
+  const { days } = planDays({
+    ...defaults,
+    parkIds: ['a'],
+    legs: [leg(60), leg(400)],
+  });
+
+  expect(days.map((day) => day.parkIds)).toEqual([['a'], []]);
+  expect(days[1]?.longDrive).toBe(true);
 });
 
 test('dates advance one calendar day per day across a month end', () => {
