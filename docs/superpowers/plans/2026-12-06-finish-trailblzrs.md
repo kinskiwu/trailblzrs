@@ -771,7 +771,7 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 - [ ] **Step 1: Styling setup.**
   - `client/vite.config.ts`: `css.devSourcemap: true` (Vite 6's name; Vite 8 calls it `dev.sourcemap`), `css.modules.localsConvention: 'camelCaseOnly'`, and `css.modules.generateScopedName` giving file-and-class names in dev and the default hash in build.
   - `base.css`: wrap its rules in `@layer base`.
-  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node 22.22.2 or later: check the Node version the `check` job lints on, and pin the newest Stylelint it supports if lower. `.stylelintrc.json` extends `stylelint-config-standard`, turns on `color-no-hex` and `no-unknown-custom-properties` (with `client/src/styles/tokens.css` in `referenceFiles`), and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`.
+  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0`; the `check` job runs on `ubuntu-26.04`, which ships Node 24.22.3. `.stylelintrc.json` extends `stylelint-config-standard`, turns on `color-no-hex` and `no-unknown-custom-properties` (with `client/src/styles/tokens.css` in `referenceFiles`), and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`.
   - Root `lint` script: `eslint ... && stylelint "client/src/**/*.css"`.
   - `client/src/vite-env.d.ts` and `vite/client` in `tsconfig.json` already type `*.module.css`, and `client/jest.config.js` already maps it through `identity-obj-proxy`; neither changes.
 
