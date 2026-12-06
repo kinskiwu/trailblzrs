@@ -64,6 +64,15 @@ describe('toGpx', () => {
 
     const waypointNames = [...doc.querySelectorAll('wpt > name')].map((n) => n.textContent);
     expect(waypointNames).toEqual(['Yosemite', 'Sequoia', 'Death Valley']);
+    const waypointCoordinates = [...doc.querySelectorAll('wpt')].map((w) => [
+      w.getAttribute('lat'),
+      w.getAttribute('lon'),
+    ]);
+    expect(waypointCoordinates).toEqual([
+      ['37.8', '-119.5'],
+      ['36.5', '-118.5'],
+      ['36.2', '-116.8'],
+    ]);
     expect(doc.querySelectorAll('trk')).toHaveLength(1);
     expect(doc.querySelectorAll('trkseg')).toHaveLength(1);
     expect(doc.querySelectorAll('trkpt')).toHaveLength(3);

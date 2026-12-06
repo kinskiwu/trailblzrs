@@ -18,8 +18,6 @@ const XML_ESCAPES: Record<string, string> = {
 
 const escapeXml = (text: string) => text.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
 
-// gpx-builder was checked and rejected: it fixes the creator attribute, needs an
-// internal deep import and pulls in xmlbuilder2 for a few lines of markup.
 export function toGpx(route: TripRoute, stops: ExportStop[]): string {
   const stopById = new Map(stops.map((stop) => [stop.parkId, stop]));
   const waypoints = route.days
