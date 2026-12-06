@@ -1,18 +1,20 @@
 import ParkCard from './ParkCard';
 import Pagination from './Pagination';
-import { useParks } from '../contexts/ParksContext';
+import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
 
 const ParksList = () => {
-  const { parks, parksLoading, parksError } = useParks();
+  const { page, state, sortBy } = useParksFilters();
+  const { data, isPending, isError } = useParksPage({ page, state });
 
-  if (parksError) return <div className='error'>{parksError}</div>;
+  if (isError)
+    return <div className='error'>Failed to load parks. Please try again.</div>;
 
-  return parksLoading ? (
+  return isPending ? (
     <div className='loader'>Loading...</div>
   ) : (
     <>
       <div className='park-list'>
-        {parks.map((park) => (
+        {sortParks(data, sortBy).map((park) => (
           <ParkCard
             key={park.parkId}
             park={park}

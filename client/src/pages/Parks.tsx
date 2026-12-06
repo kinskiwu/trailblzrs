@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import ActionControls from '../components/ActionControls';
 import ParksList from '../components/ParksList';
-import { useParks } from '../contexts/ParksContext';
-import { useTrips } from '../contexts/TripsContext';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import { useSaveTrip } from '../queries/trips';
 
 const Parks = () => {
-  const { parkSelections, removeParkSelection } = useParks();
-  const { createTrip, loading: isCreatingTrip, setCurrentTripId } = useTrips();
+  const { parkSelections, clearParkSelections, setCurrentTripId } =
+    useTripDraft();
+  const { mutateAsync: createTrip, isPending: isCreatingTrip } = useSaveTrip();
   const [tripError, setTripError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -18,13 +19,11 @@ const Parks = () => {
     }
 
     try {
-      const tripId = await createTrip(parkSelections);
+      const tripId = await createTrip({ parkSelections });
       setCurrentTripId(tripId);
 
       // Clear selections after successful trip creation
-      parkSelections.forEach((selection) => {
-        removeParkSelection(selection.parkId);
-      });
+      clearParkSelections();
 
       // Navigate to the trip page
       navigate(`/trips/${tripId}`);

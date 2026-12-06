@@ -7,10 +7,34 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/plus-jakarta-sans/800.css';
 import './styles/tokens.css';
 import './styles/base.css';
+import { BrowserRouter } from 'react-router';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import App from './App';
+import { ApiProvider } from './api/ApiProvider';
+import { ParksApi } from './api/ParksApi';
+import { TripsApi } from './api/TripsApi';
+import { TripDraftProvider } from './contexts/TripDraftContext';
+
+// Query v5 starts online and hears only later online and offline events.
+onlineManager.setOnline(navigator.onLine);
+
+const queryClient = new QueryClient();
+const apis = { parks: new ParksApi(), trips: new TripsApi() };
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <QueryClientProvider client={queryClient}>
+      <ApiProvider apis={apis}>
+        <TripDraftProvider>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>
   </StrictMode>,
 );

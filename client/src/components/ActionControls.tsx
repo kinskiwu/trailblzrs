@@ -1,17 +1,17 @@
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import type { ChangeEvent } from 'react';
-import { useParks, type SortBy } from '../contexts/ParksContext';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParksFilters, type SortBy } from '../queries/parks';
 
 const ActionControls = () => {
+  const { visitDate, setVisitDate } = useTripDraft();
   const {
-    visitDate,
-    setVisitDate,
-    selectedState,
-    setSelectedState,
+    state: selectedState,
+    setState: setSelectedState,
     sortBy,
     setSortBy,
-  } = useParks();
+  } = useParksFilters();
 
   const today = new Date();
   const maxDate = new Date();

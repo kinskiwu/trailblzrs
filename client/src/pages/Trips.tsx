@@ -2,46 +2,27 @@ import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import Accordion from '../components/Accordion';
 import ExportButton from '../components/ExportButton';
-import { useTrips } from '../contexts/TripsContext';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import { useTrip } from '../queries/trips';
 
 const Trips = () => {
-  const { tripId } = useParams();
+  const { tripId: routeTripId } = useParams();
   const navigate = useNavigate();
-  const {
-    getTrip,
-    loading,
-    error,
-    tripsCache,
-    currentTripId,
-    setCurrentTripId,
-  } = useTrips();
+  const { currentTripId, setCurrentTripId } = useTripDraft();
 
   useEffect(() => {
-    // If there's a tripId in the URL, update the context
-    if (tripId) {
-      setCurrentTripId(tripId);
+    // If there's a tripId in the URL, update the draft
+    if (routeTripId) {
+      setCurrentTripId(routeTripId);
     }
-    // If there's no tripId in the URL but there is one in context, redirect
+    // If there's no tripId in the URL but there is one in the draft, redirect
     else if (currentTripId) {
       navigate(`/trips/${currentTripId}`);
     }
-  }, [tripId, currentTripId, navigate, setCurrentTripId]);
+  }, [routeTripId, currentTripId, navigate, setCurrentTripId]);
 
-  // Load trip data if needed
-  useEffect(() => {
-    const id = tripId || currentTripId;
-    if (id && !tripsCache[id]) {
-      getTrip(id).catch((err: unknown) => {
-        console.error('Error loading trip:', err);
-      });
-    }
-  }, [tripId, currentTripId, getTrip, tripsCache]);
-
-  // Use either the URL tripId or the context's currentTripId
-  const activeTrip = tripId || currentTripId;
-
-  // Get trip details from cache
-  const tripDetails = activeTrip ? tripsCache[activeTrip] || [] : [];
+  const activeTrip = routeTripId ?? currentTripId;
+  const { data: tripDetails = [], isPending, error } = useTrip(activeTrip);
 
   // Calculate trip date range
   const dates = tripDetails.map((d) => new Date(d.date).getTime());
@@ -56,11 +37,11 @@ const Trips = () => {
     );
   }
 
-  if (error && !tripDetails.length) {
-    return <div className='error'>{error}</div>;
+  if (error) {
+    return <div className='error'>Failed to load trip: {error.message}</div>;
   }
 
-  return loading && !tripDetails.length ? (
+  return isPending ? (
     <div>Loading...</div>
   ) : (
     <div>

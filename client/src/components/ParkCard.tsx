@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { useParks } from '../contexts/ParksContext';
+import { useTripDraft } from '../contexts/TripDraftContext';
 import type { Park } from '../types';
 
 const ParkCard = ({ park }: { park: Park }) => {
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
-    useParks();
+    useTripDraft();
 
   const isSelected = parkSelections.some((p) => p.parkId === park.parkId);
 

@@ -1,17 +1,17 @@
-import { useParks } from '../contexts/ParksContext';
+import { useParksFilters } from '../queries/parks';
 
 const Pagination = () => {
-  const { currentPage, fetchParks, parksError } = useParks();
+  const { page, setPage } = useParksFilters();
 
   // Moves to next page & fetching new parks
   const handleNextPage = () => {
-    fetchParks(currentPage + 1);
+    setPage(page + 1);
   };
 
   //  Moves to previous page & fetching new parks
   const handlePrevPage = () => {
-    if (currentPage > 1) {
-      fetchParks(currentPage - 1);
+    if (page > 1) {
+      setPage(page - 1);
     }
   };
 
@@ -20,15 +20,14 @@ const Pagination = () => {
       <button
         className='page-button'
         onClick={handlePrevPage}
-        disabled={currentPage === 1} // disabled if already on first page
+        disabled={page === 1} // disabled if already on first page
       >
         &lt;
       </button>
-      <span className='page-number'>Page {currentPage}</span>
+      <span className='page-number'>Page {page}</span>
       <button
         className='page-button'
         onClick={handleNextPage}
-        disabled={!!parksError} // Disable if error exists
       >
         &gt;
       </button>
