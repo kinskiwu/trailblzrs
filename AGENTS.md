@@ -22,7 +22,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 - Server: services and controllers are classes that take their dependencies through the constructor. A service defaults each one to the real model or HTTP client, as `TripsService(tripModel = Trip)` and `ForecastService(apiClient = axios)` do, and the routers in `server/src/routes/` build the real instances. New server logic takes the same shape, or is a pure function that takes its dependencies as arguments.
 - Client: shared state lives in the providers in `client/src/contexts/`, read through `useParks()` and `useTrips()`.
 - Work test first: write a failing test through those seams, passing stubs where the real model, HTTP client or provider goes, then make it pass.
-- Give each unit one responsibility, and type each dependency as the narrowest interface it uses, such as `Pick<typeof axios, 'get'>`.
+- Write clean code and follow SOLID: give each unit one responsibility, and type each dependency as the narrowest interface it uses, such as `Pick<typeof axios, 'get'>`.
 - Before writing a helper, script or tool, search for a reputable, maintained package or one the repo already has, and use it. Write your own only when none fits, and say in the PR what you checked.
 
 # agent-safeguards rules
