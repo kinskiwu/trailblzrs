@@ -260,7 +260,7 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
 
 **Files:**
 - Modify: `server/src/app.ts`
-- Test: `server/__tests__/app.test.ts`
+- Test: `server/__tests__/app.integration.ts` (the server CI job runs only `*.integration.ts`)
 
 **Interfaces:**
 - Consumes: `createApp` (Task 1).
