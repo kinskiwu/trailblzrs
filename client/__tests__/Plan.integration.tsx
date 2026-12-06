@@ -314,6 +314,7 @@ describe('Plan screen', () => {
 
     fireEvent.change(slider, { target: { value: '9' } });
     expect(screen.getByText('9 h')).toBeInTheDocument();
+    expect(slider.style.getPropertyValue('--fill')).toMatch(/^72\.7/);
     await planRoute();
 
     await waitFor(() =>

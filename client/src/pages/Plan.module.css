@@ -73,6 +73,7 @@
 }
 
 .group .field {
+  padding-block: var(--space-1);
   border-radius: 0;
 }
 
