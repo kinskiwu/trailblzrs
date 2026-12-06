@@ -9,7 +9,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "types": ["vite/client", "jest", "@testing-library/jest-dom"]
+    "types": ["vite/client", "vite-plugin-pwa/react", "jest", "@testing-library/jest-dom"]
   },
   "include": ["src", "__tests__", "__mocks__", "vite.config.ts"]
 }

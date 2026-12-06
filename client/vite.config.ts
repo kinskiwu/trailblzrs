@@ -1,9 +1,69 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+const THEME_COLOR = '#f6f6f3';
+const THIRTY_DAYS_IN_SECONDS = 30 * 24 * 60 * 60;
+
+const isTripRequest = ({ url }: { url: URL }) =>
+  url.pathname === '/api/trips' || url.pathname.startsWith('/api/trips/');
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['icons/apple-touch-icon.png'],
+      manifest: {
+        name: 'Trailblzrs',
+        short_name: 'Trailblzrs',
+        display: 'standalone',
+        start_url: '/',
+        theme_color: THEME_COLOR,
+        background_color: THEME_COLOR,
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html}', '**/*-latin-[0-9]*.woff2'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/www\.nps\.gov\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'nps-images',
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: THIRTY_DAYS_IN_SECONDS,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: isTripRequest,
+            handler: 'NetworkFirst',
+            method: 'GET',
+            options: {
+              cacheName: 'trips',
+              networkTimeoutSeconds: 4,
+              expiration: { maxEntries: 50 },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   server: {
     proxy: {
       '/api': {

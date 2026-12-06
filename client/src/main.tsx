@@ -19,6 +19,7 @@ import { ParksApi } from './api/ParksApi';
 import { PlanApi } from './api/PlanApi';
 import { TripsApi } from './api/TripsApi';
 import { VehiclesApi } from './api/VehiclesApi';
+import UpdatePrompt from './components/UpdatePrompt';
 import { TripDraftProvider } from './contexts/TripDraftContext';
 
 // Query v5 starts online and hears only later online and offline events.
@@ -39,6 +40,7 @@ createRoot(document.getElementById('root')!).render(
         <TripDraftProvider>
           <BrowserRouter>
             <App />
+            <UpdatePrompt />
           </BrowserRouter>
         </TripDraftProvider>
       </ApiProvider>
