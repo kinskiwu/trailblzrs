@@ -409,7 +409,7 @@
   border-radius: 6px;
   padding: 10px 15px;
   margin-bottom: 10px;
-  background-color: white;
+  background-color: var(--white);
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
