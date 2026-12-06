@@ -177,6 +177,7 @@ const planRoute = async () => {
 
 const pickCar = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+  await screen.findByRole('option', { name: '2023' });
   fireEvent.change(await screen.findByLabelText('Year'), {
     target: { value: '2023' },
   });
@@ -342,6 +343,45 @@ describe('Plan screen', () => {
     await planRoute();
 
     expect(await screen.findByText('12.0 gal')).toBeInTheDocument();
+  });
+
+  test('an emptied passengers field hides the estimate and disables "Use this plan"', async () => {
+    renderPlan();
+    await screen.findByText('36 mpg');
+    await planRoute();
+    await screen.findByText('8.3 gal');
+
+    fireEvent.change(screen.getByLabelText('Passengers'), {
+      target: { value: '' },
+    });
+
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+    expect(screen.queryByText('8.3 gal')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Use this plan' }),
+    ).toBeDisabled();
+  });
+
+  test('an electric car shows no fuel estimate', async () => {
+    renderPlan(
+      stubApis({
+        vehicles: {
+          getVehicle: jest
+            .fn()
+            .mockResolvedValue({ ...SIENNA, fuelType: 'Electricity' }),
+        },
+      }),
+    );
+    await screen.findByText('Electricity');
+    await planRoute();
+
+    expect(
+      await screen.findByText('Total distance: 300 mi'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No fuel estimate for Electricity cars.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/gal$/)).not.toBeInTheDocument();
   });
 
   test('"Use this plan" fills selections with planned dates and returns to /parks', async () => {

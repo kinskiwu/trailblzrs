@@ -80,7 +80,7 @@ const StartPointPicker = ({
         <>
           <ul className={styles.results}>
             {places.map((place) => (
-              <li key={`${place.lat},${place.lon}`}>
+              <li key={`${place.label},${place.lat},${place.lon}`}>
                 <button
                   type='button'
                   onClick={() => choose(place)}

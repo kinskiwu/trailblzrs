@@ -51,7 +51,7 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
   const [year, setYear] = useState('');
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
-  const years = useVehicleYears();
+  const years = useVehicleYears(isOpen);
   const makes = useVehicleMakes(year);
   const models = useVehicleModels(year, make);
   const trims = useVehicleOptions(year, make, model);

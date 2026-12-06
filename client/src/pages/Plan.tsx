@@ -4,7 +4,12 @@ import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
 import StartPointPicker from '../components/StartPointPicker';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { estimateFuel } from '../lib/fuel';
+import {
+  DEFAULT_PASSENGERS,
+  estimateFuel,
+  hasGallonPrice,
+  isUsableVehicle,
+} from '../lib/fuel';
 import { usePlanTrip } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { PlanRequest, Place, VehicleSettings } from '../types';
@@ -26,7 +31,7 @@ const MANUAL_VEHICLE: VehicleSettings = {
   label: 'Your car',
   mpg: 0,
   fuelType: '',
-  passengers: 7,
+  passengers: DEFAULT_PASSENGERS,
   pricePerGallon: 0,
 };
 
@@ -93,6 +98,8 @@ const Plan = () => {
     request !== null &&
     maxDriveHours >= MIN_DRIVE_HOURS &&
     maxDriveHours <= MAX_DRIVE_HOURS &&
+    startDate >= isoDate(0) &&
+    startDate <= isoDate(MAX_START_DAYS_AHEAD) &&
     !planTrip.isPending;
 
   const result =
@@ -102,8 +109,11 @@ const Plan = () => {
       : null;
   const totalMiles =
     result?.route.days.reduce((sum, day) => sum + day.distanceMiles, 0) ?? 0;
+  const vehicleIsUsable = vehicle !== null && isUsableVehicle(vehicle);
+  const fuelIsEstimable =
+    vehicle !== null && (isManualVehicle || hasGallonPrice(vehicle.fuelType));
   const fuel =
-    result && vehicle && vehicle.mpg > 0
+    result && vehicle && vehicleIsUsable && fuelIsEstimable
       ? estimateFuel({
           miles: totalMiles,
           mpg: vehicle.mpg,
@@ -276,6 +286,9 @@ const Plan = () => {
                 </span>
               </p>
             )}
+            {vehicle && !fuelIsEstimable && (
+              <p>No fuel estimate for {vehicle.fuelType} cars.</p>
+            )}
             {exceedsLimit && (
               <p role='alert'>
                 This trip needs {result.daysNeeded} days; the limit is{' '}
@@ -285,7 +298,7 @@ const Plan = () => {
             <button
               type='button'
               className={styles.primary}
-              disabled={exceedsLimit}
+              disabled={exceedsLimit || !vehicleIsUsable}
               onClick={acceptPlan}
             >
               Use this plan

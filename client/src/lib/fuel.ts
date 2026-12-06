@@ -1,4 +1,4 @@
-import type { FuelPrices } from '../types';
+import type { FuelPrices, VehicleSettings } from '../types';
 
 export const DEFAULT_VEHICLE_ID = 48904; // 2025 Toyota Sienna 2WD, fueleconomy.gov
 export const DEFAULT_PASSENGERS = 7;
@@ -29,13 +29,43 @@ export function estimateFuel({
   };
 }
 
+const PRICE_KEY_BY_FUEL_WORD: [string, keyof FuelPrices][] = [
+  ['diesel', 'diesel'],
+  ['premium', 'premium'],
+  ['midgrade', 'midgrade'],
+  ['regular', 'regular'],
+  ['gasoline', 'regular'],
+  ['e85', 'regular'],
+];
+
+const priceKeyFor = (fuelType: string): keyof FuelPrices | null => {
+  const type = fuelType.toLowerCase();
+  return (
+    PRICE_KEY_BY_FUEL_WORD.find(([word]) => type.includes(word))?.[1] ?? null
+  );
+};
+
+export const hasGallonPrice = (fuelType: string) =>
+  priceKeyFor(fuelType) !== null;
+
 export function pricePerGallonFor(
   fuelType: string,
   prices: FuelPrices,
 ): number {
-  const type = fuelType.toLowerCase();
-  if (type.includes('diesel')) return prices.diesel;
-  if (type.includes('premium')) return prices.premium;
-  if (type.includes('midgrade')) return prices.midgrade;
-  return prices.regular;
+  const key = priceKeyFor(fuelType);
+  return key ? prices[key] : 0;
 }
+
+// Same bounds as the server's vehicle validation.
+export const isUsableVehicle = ({
+  mpg,
+  passengers,
+  pricePerGallon,
+}: Pick<VehicleSettings, 'mpg' | 'passengers' | 'pricePerGallon'>) =>
+  mpg >= 5 &&
+  mpg <= 150 &&
+  Number.isInteger(passengers) &&
+  passengers >= 1 &&
+  passengers <= 15 &&
+  pricePerGallon >= 0 &&
+  pricePerGallon <= 20;

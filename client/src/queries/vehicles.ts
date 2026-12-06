@@ -103,9 +103,9 @@ const useMenu = <T>(
     ...lookupOptions,
   });
 
-export const useVehicleYears = () => {
+export const useVehicleYears = (enabled: boolean) => {
   const { vehicles } = useApi();
-  return useMenu(['years'], true, () => vehicles.getYears());
+  return useMenu(['years'], enabled, () => vehicles.getYears());
 };
 
 export const useVehicleMakes = (year: string) => {
