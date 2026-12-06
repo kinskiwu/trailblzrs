@@ -86,6 +86,7 @@ The kit is `kinskiwu/agent-safeguards` (private, v0.9.0). Its README section "Ad
 **Files:**
 - Create: `.agent-safeguards.toml`, `.github/workflows/agentic.yml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `renovate.json` (from the kit's `templates/repo/`)
 - Modify: `.github/pull_request_template.md` (kit template)
+- Modify: `docs/decisions/2026-12-06-agent-auto-merge.md`, `docs/superpowers/plans/session-prompt.md` (rebase merges)
 - Create: `AGENTS.md` (merge in `AGENTS.kit.md`), `CLAUDE.md` (generated from it), `docs/plans/`
 
 - [ ] **Step 1:** The owner enables **Settings → Actions → General → Access** on `kinskiwu/agent-safeguards` for repositories owned by `kinskiwu` (a manual step; ask and wait).

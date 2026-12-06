@@ -7,14 +7,14 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 ## Commands
 
 - Lint: `npm run lint` at the repo root.
-- Test: `npm test` in `client/` and in `server/`. The server integration tests call NPS, NWS and MongoDB, so they need `NPS_API_KEY` and `MONGODB_URI` in the server's environment file.
+- Test: `npm test` in `client/` and in `server/`. The server integration tests call NPS, NWS and MongoDB, so they need `NPS_API_KEY` and `MONGODB_URI` in the server's environment file. Only `__tests__/api.infrastructure.integration.js` runs without them.
 - Typecheck: `npm run typecheck` in `client/` and in `server/`, once the TypeScript conversion adds it.
 - This repo has no `just check`. Where the kit rules below say `just check`, run lint and the tests above.
 
 ## Project rules
 
 - The plan is `docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`, its design is `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md`, and decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
-- Task PRs from that plan merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says. That record overrides the rule below that a PR merges only when the owner says so.
+- Task PRs from that plan merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says. That record overrides the rule below that a PR merges only when the owner says so, except for the PRs it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
 - Client code never uses `localStorage`, `sessionStorage` or IndexedDB.
 - Use no Google APIs. API keys stay in the server's environment file and never reach the client or a log.
