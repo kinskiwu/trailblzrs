@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
@@ -104,8 +104,6 @@ const Plan = () => {
       : null;
   const canPlan =
     request !== null &&
-    maxDriveHours >= MIN_DRIVE_HOURS &&
-    maxDriveHours <= MAX_DRIVE_HOURS &&
     startDate >= isoDate(0) &&
     startDate <= isoDate(MAX_START_DAYS_AHEAD) &&
     !planTrip.isPending;
@@ -130,6 +128,10 @@ const Plan = () => {
         })
       : null;
   const exceedsLimit = result !== null && result.daysNeeded > MAX_TRIP_DAYS;
+
+  const driveFillPercent =
+    ((maxDriveHours - MIN_DRIVE_HOURS) / (MAX_DRIVE_HOURS - MIN_DRIVE_HOURS)) *
+    100;
 
   const goBack = () =>
     locationKey === FIRST_ENTRY_KEY ? navigate('/') : navigate(-1);
@@ -232,6 +234,7 @@ const Plan = () => {
               min={MIN_DRIVE_HOURS}
               max={MAX_DRIVE_HOURS}
               step={1}
+              style={{ '--fill': `${driveFillPercent}%` } as CSSProperties}
               onChange={(event) => setMaxDriveHours(toNumber(event))}
             />
           </div>
@@ -241,7 +244,6 @@ const Plan = () => {
               <h2 className={styles.label}>Your car</h2>
               {isManualVehicle ? (
                 <div className={styles.card}>
-                  <strong>Your car</strong>
                   <small>
                     The car lookup is down. Enter your miles per gallon.
                   </small>
@@ -258,7 +260,7 @@ const Plan = () => {
                   {isManualVehicle ? (
                     <input
                       type='number'
-                      aria-label='Miles per gallon'
+                      aria-label='Combined miles per gallon'
                       min={1}
                       value={vehicle.mpg || ''}
                       onChange={(event) =>
@@ -274,7 +276,7 @@ const Plan = () => {
                   <b>{vehicle.fuelType || 'Regular'}</b>
                 </div>
                 <div className={styles.spec}>
-                  <small>Gas per gallon</small>
+                  <small>Gas price</small>
                   <span className={styles.price}>
                     $
                     <input
@@ -382,7 +384,7 @@ const Plan = () => {
                 >
                   <div className={styles.estimateHead}>
                     <small>
-                      Estimated fuel &middot;{' '}
+                      Estimated fuel &middot; {Math.round(totalMiles)} mi{' '}
                       {result.route.roundTrip ? 'round trip' : 'one way'}
                     </small>
                     <IconFuel />

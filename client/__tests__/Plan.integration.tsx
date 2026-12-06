@@ -378,6 +378,7 @@ describe('Plan screen', () => {
   test('the Current button fills the start via reverse geocode', async () => {
     const apis = stubApis();
     renderPlan(apis);
+    expect(await screen.findByText('Current')).toBeInTheDocument();
 
     await locateStart();
 
@@ -424,7 +425,7 @@ describe('Plan screen', () => {
     expect(screen.getByText('Day 1: 4 h 30 min, 210 mi')).toBeInTheDocument();
     expect(screen.getByText('Day 2: 2 h 30 min, 90 mi')).toBeInTheDocument();
     const estimate = screen.getByRole('region', { name: 'Fuel estimate' });
-    expect(estimate).toHaveTextContent(/round trip/);
+    expect(estimate).toHaveTextContent('Estimated fuel · 300 mi round trip');
     expect(within(estimate).getByText('$30.33')).toBeInTheDocument();
     expect(within(estimate).getByText('8.3 gal')).toBeInTheDocument();
     expect(within(estimate).getByText('$4.33')).toBeInTheDocument();
@@ -491,6 +492,24 @@ describe('Plan screen', () => {
     ).toHaveAttribute('href', '/parks');
   });
 
+  test('a failed plan request shows the generic error and no result', async () => {
+    renderPlan(
+      stubApis({
+        plan: { plan: jest.fn().mockRejectedValue(new Error('boom')) },
+      }),
+    );
+
+    await planRoute();
+
+    expect(
+      await screen.findByText('Could not plan the route. Try again.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Pick dates by hand' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Total distance/)).not.toBeInTheDocument();
+  });
+
   test('vehicle lookup failure falls back to a manual mpg field', async () => {
     renderPlan(
       stubApis({
@@ -500,9 +519,12 @@ describe('Plan screen', () => {
       }),
     );
 
-    fireEvent.change(await screen.findByLabelText('Miles per gallon'), {
-      target: { value: '25' },
-    });
+    fireEvent.change(
+      await screen.findByLabelText('Combined miles per gallon'),
+      {
+        target: { value: '25' },
+      },
+    );
     await planRoute();
 
     expect(await screen.findByText('12.0 gal')).toBeInTheDocument();
