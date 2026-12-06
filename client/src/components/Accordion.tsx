@@ -3,7 +3,9 @@ import ParkSummary from './ParkSummary';
 import type { TripDay } from '../types';
 
 const Accordion = ({ tripDetails }: { tripDetails: TripDay[] }) => {
-  const [activeDay, setActiveDay] = useState<string | null>(tripDetails[0]?.date || null);
+  const [activeDay, setActiveDay] = useState<string | null>(
+    tripDetails[0]?.date || null,
+  );
 
   const handleDayClick = (date: string) => {
     setActiveDay(activeDay === date ? null : date);

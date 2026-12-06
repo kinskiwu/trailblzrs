@@ -42,5 +42,5 @@ export interface Park {
   historicalRelevance: string[];
   npsLink?: string;
   directions?: string;
-  geolocation?: { latitude?: number; longitude?: number };
+  geolocation?: { latitude?: number | null; longitude?: number | null };
 }

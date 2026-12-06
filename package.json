@@ -15,7 +15,7 @@
     "start:server": "cd server && npm run build && npm start",
     "start:client": "cd client && npm run preview",
     "lint": "eslint \"{client,server}/**/*.{js,jsx,ts,tsx}\"",
-    "format": "prettier --write \"{client,server}/**/*.{js,jsx,ts,json,md}\""
+    "format": "prettier --write \"{client,server}/**/*.{js,jsx,ts,tsx,json,md}\""
   },
   "keywords": [],
   "author": "Kinski Wu",
