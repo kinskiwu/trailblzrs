@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
-import { usePrefetchTrips, useTripList } from '../queries/trips';
+import {
+  MAX_PREFETCHED_TRIPS,
+  usePrefetchTrips,
+  useTripList,
+} from '../queries/trips';
 import type { TripSummary } from '../types';
 import { IconCloudOff, IconPlus } from './icons';
 import TripCard from './TripCard';
@@ -44,6 +48,9 @@ const TripList = () => {
   if (isPending) return <p className={styles.message}>Loading...</p>;
 
   const shown = tripsFor(data, filter);
+  const prefetchedIds = new Set(
+    data.slice(0, MAX_PREFETCHED_TRIPS).map((trip) => trip.tripId),
+  );
 
   return (
     <div className={styles.screen}>
@@ -97,6 +104,7 @@ const TripList = () => {
           <li key={trip.tripId}>
             <TripCard
               summary={trip}
+              fetchIfMissing={!prefetchedIds.has(trip.tripId)}
               height={
                 index < FULL_CARD_COUNT ? FULL_CARD_HEIGHT : COMPACT_CARD_HEIGHT
               }

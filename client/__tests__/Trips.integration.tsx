@@ -530,29 +530,64 @@ describe('Trips integration', () => {
         summary(`trip-${i + 1}`, inDays(3), inDays(4), 2),
       );
 
-    test('fetches each listed trip once, one at a time, at most 10', async () => {
-      const pending: Array<() => void> = [];
+    test('prefetches the first 10 listed trips once, one at a time', async () => {
+      const pending = new Map<string, () => void>();
       const getTrip = jest.fn(
         (tripId: string) =>
           new Promise<Trip>((resolve) => {
-            pending.push(() => resolve({ ...savedTrip, tripId }));
+            pending.set(tripId, () => resolve({ ...savedTrip, tripId }));
           }),
       );
+      const settle = (tripId: string) => pending.get(tripId)!();
       const listTrips = jest.fn().mockResolvedValue(summaries(12));
       renderAt('/trips', stubApis({ getTrip, listTrips }));
+      const prefetched = () =>
+        getTrip.mock.calls.filter(([tripId]) => Number(tripId.slice(5)) <= 10);
 
-      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(1));
-      expect(getTrip).toHaveBeenLastCalledWith('trip-1');
+      await waitFor(() => expect(prefetched()).toHaveLength(1));
+      expect(prefetched()[0][0]).toBe('trip-1');
 
       for (let done = 1; done < 10; done += 1) {
-        pending.shift()!();
-        await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(done + 1));
-        expect(getTrip).toHaveBeenLastCalledWith(`trip-${done + 1}`);
+        settle(`trip-${done}`);
+        await waitFor(() => expect(prefetched()).toHaveLength(done + 1));
+        expect(prefetched()[done][0]).toBe(`trip-${done + 1}`);
       }
 
-      pending.shift()!();
-      await waitFor(() => expect(pending).toHaveLength(0));
-      expect(getTrip).toHaveBeenCalledTimes(10);
+      settle('trip-10');
+      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(12));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(prefetched()).toHaveLength(10);
+      expect(getTrip).toHaveBeenCalledTimes(12);
+    });
+
+    test('a card beyond the prefetched ten loads its own trip and shows its photo and vehicle', async () => {
+      const listed = summaries(11);
+      listed[10] = summary('trip-11', inDays(20), inDays(21), 2);
+      const parks = [
+        { ...mockParks[0], parkId: 'a', image: 'https://img.test/a.jpg' },
+      ];
+      renderAt(
+        '/trips',
+        stubApis(
+          { listTrips: jest.fn().mockResolvedValue(listed) },
+          { getParksByIds: jest.fn().mockResolvedValue(parks) },
+        ),
+      );
+
+      const cards = await screen.findAllByRole('link', {
+        name: /Dec|Jan|Feb|Mar/,
+      });
+      const card = cards.find(
+        (link) => link.getAttribute('href') === '/trips/trip-11',
+      )!;
+
+      expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(card.querySelector('img')).toHaveAttribute(
+          'src',
+          'https://img.test/a.jpg',
+        ),
+      );
     });
 
     test('does not fetch a listed trip again when the list is shown again', async () => {

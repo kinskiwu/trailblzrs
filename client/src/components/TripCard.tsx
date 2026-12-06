@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { formatDateRange, startsInLabel } from '../lib/tripLabel';
 import { tripTotals } from '../lib/tripTotals';
 import { useParksByIds } from '../queries/parks';
-import { useCachedTrip } from '../queries/trips';
+import { useTrip } from '../queries/trips';
 import type { TripSummary } from '../types';
 import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
@@ -11,10 +11,11 @@ import styles from './TripCard.module.css';
 interface TripCardProps {
   summary: TripSummary;
   height: number;
+  fetchIfMissing: boolean;
 }
 
-const TripCard = ({ summary, height }: TripCardProps) => {
-  const { data: trip } = useCachedTrip(summary.tripId);
+const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
+  const { data: trip } = useTrip(summary.tripId, fetchIfMissing);
   const firstParkId = trip?.tripDetails[0]?.parkDetails[0]?.parkId;
   const { data: parks = [] } = useParksByIds(firstParkId ? [firstParkId] : []);
 
