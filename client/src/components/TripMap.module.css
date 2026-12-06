@@ -6,8 +6,8 @@
 }
 
 .stop,
-.activeStop,
-.dimStop {
+.active-stop,
+.dim-stop {
   display: grid;
   place-items: center;
   min-width: 28px;
@@ -20,31 +20,31 @@
   border: 2px solid var(--surface);
 }
 
-.activeStop {
+.active-stop {
   background: var(--accent);
   color: var(--ink);
   transform: scale(1.25);
 }
 
-.dimStop {
+.dim-stop {
   opacity: 0.45;
 }
 
 .minivan {
   width: 40px;
   height: 24px;
-  filter: drop-shadow(0 1px 2px rgba(17, 20, 18, 0.4));
+  filter: drop-shadow(0 1px 2px rgb(17 20 18 / 40%));
 }
 
-.minivanBody {
+.minivan-body {
   fill: var(--accent);
 }
 
-.minivanWindow {
+.minivan-window {
   fill: var(--surface);
 }
 
-.minivanWheel {
+.minivan-wheel {
   fill: var(--ink);
   stroke: var(--surface);
   stroke-width: 1;

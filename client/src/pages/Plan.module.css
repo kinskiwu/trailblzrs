@@ -24,14 +24,14 @@
   font: inherit;
 }
 
-.tripType {
+.trip-type {
   display: flex;
   gap: var(--space-4);
   border: 0;
   padding: 0;
 }
 
-.tripType label {
+.trip-type label {
   display: flex;
   align-items: center;
   gap: var(--space-2);

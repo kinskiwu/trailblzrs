@@ -9,7 +9,16 @@ const isTripRequest = ({ url }: { url: URL }) =>
   url.pathname === '/api/trips' || url.pathname.startsWith('/api/trips/');
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  css: {
+    devSourcemap: true,
+    modules: {
+      localsConvention: 'camelCaseOnly',
+      ...(command === 'serve' && {
+        generateScopedName: '[name]__[local]',
+      }),
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -74,4 +83,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

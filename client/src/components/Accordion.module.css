@@ -37,7 +37,7 @@
   cursor: pointer;
 }
 
-.alertList {
+.alert-list {
   margin: 0 0 var(--space-2);
   padding: var(--space-3);
   border-radius: var(--r-md);
@@ -46,7 +46,7 @@
   font-size: var(--text-caption);
 }
 
-.alertList li + li {
+.alert-list li + li {
   margin-top: var(--space-2);
 }
 
@@ -59,7 +59,7 @@
   font-size: var(--text-caption);
 }
 
-.alertList a {
+.alert-list a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

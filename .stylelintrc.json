@@ -1,0 +1,29 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "referenceFiles": ["client/src/styles/tokens.css"],
+  "ignoreFiles": ["client/src/App.css"],
+  "rules": {
+    "color-no-hex": true,
+    "no-unknown-custom-properties": true,
+    "property-no-vendor-prefix": [
+      true,
+      {
+        "ignoreProperties": ["-webkit-text-size-adjust"]
+      }
+    ],
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": ["global"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["client/src/styles/tokens.css"],
+      "rules": {
+        "color-no-hex": null
+      }
+    }
+  ]
+}

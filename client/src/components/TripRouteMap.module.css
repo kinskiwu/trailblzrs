@@ -50,22 +50,22 @@
   height: auto;
 }
 
-.outlineLine {
+.outline-line {
   fill: none;
   stroke: var(--accent);
   stroke-width: 3;
   stroke-linejoin: round;
 }
 
-.outlineStop {
+.outline-stop {
   fill: var(--ink);
 }
 
-.outlineActiveStop {
+.outline-active-stop {
   fill: var(--accent-ink);
 }
 
-.stopList {
+.stop-list {
   margin: 0;
   padding: 0;
   list-style: none;

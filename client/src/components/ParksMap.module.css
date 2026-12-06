@@ -5,6 +5,7 @@
 
 .map {
   --attribution-clearance: 56px;
+
   position: relative;
   height: 60vh;
   min-height: 360px;
@@ -38,14 +39,14 @@
   box-shadow: var(--shadow);
 }
 
-.selectedFace {
+.selected-face {
   min-width: 28px;
   height: 28px;
   background: var(--accent);
   color: var(--ink);
 }
 
-.openFace {
+.open-face {
   transform: scale(1.25);
 }
 
@@ -70,7 +71,7 @@
   object-fit: cover;
 }
 
-.cardBody {
+.card-body {
   display: grid;
   gap: var(--space-1);
   align-content: start;
@@ -78,20 +79,20 @@
   padding-right: var(--space-8);
 }
 
-.cardTitle {
+.card-title {
   margin: 0;
   font-size: var(--text-body);
   font-weight: var(--weight-heavy);
   color: var(--ink);
 }
 
-.cardState {
+.card-state {
   margin: 0;
   font-size: var(--text-caption);
   color: var(--muted);
 }
 
-.cardAction {
+.card-action {
   justify-self: start;
   padding: 0 var(--space-4);
   border: 0;
@@ -103,7 +104,7 @@
   cursor: pointer;
 }
 
-.cardAction:disabled {
+.card-action:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
