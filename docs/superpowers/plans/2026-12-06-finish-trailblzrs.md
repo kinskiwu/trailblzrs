@@ -244,7 +244,7 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
 
 **Interfaces:**
 - Consumes: `validateParkSelections`, `buildTripDetails` (Task 4).
-- Produces: `TripsService.updateTrip(tripId: string, tripDetails: TripDay[]): Promise<{ tripId: string } | null>` (`findOneAndUpdate` without upsert; `null` when absent). `PUT /api/trips/:tripId` with body `{ parkSelections }` returns 200 `{ success: true, data: { tripId } }`, 404 when absent, 400 on invalid input.
+- Produces: `TripsService.updateTrip(tripId: string, tripDetails: TripDay[], extras?: TripExtras): Promise<{ tripId: string } | null>` (`findOneAndUpdate` without upsert; `null` when absent). A PUT replaces the whole trip: a stored `route` or `vehicle` that the body omits is cleared. `PUT /api/trips/:tripId` with body `{ parkSelections, route?, vehicle? }` returns 200 `{ success: true, data: { tripId } }`, 404 when absent, 400 on invalid input.
 
 - [ ] **Step 1: Write the failing tests** in `trips.integration.ts`, following the file's existing prototype-mocking pattern:
   ```ts

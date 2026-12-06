@@ -48,6 +48,18 @@ describe('TripsService.updateTrip', () => {
     );
   });
 
+  test('a PUT with only a route clears just the vehicle', async () => {
+    const { findOneAndUpdate, service } = stubTripModel();
+
+    await service.updateTrip('trip-1', tripDetails, { route });
+
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { tripId: 'trip-1' },
+      { $set: { tripDetails, route }, $unset: { vehicle: '' } },
+      { new: true },
+    );
+  });
+
   test('a PUT with only a vehicle clears just the route', async () => {
     const { findOneAndUpdate, service } = stubTripModel();
 

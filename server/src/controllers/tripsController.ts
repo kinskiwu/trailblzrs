@@ -57,7 +57,7 @@ export class TripsController {
   }
 
   /**
-   * Replaces the park selections of an existing trip
+   * Replaces an existing trip; a route or vehicle the body omits is cleared
    */
   async updateTrip(req: Request, res: Response, next: NextFunction) {
     const built = await this.tripDetailsFromBody(req, 'update');
