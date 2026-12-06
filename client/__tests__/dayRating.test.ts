@@ -13,7 +13,7 @@ const forecast = (overrides: Partial<Forecast>): Forecast => ({
 });
 
 describe('feelsLikeF', () => {
-  // Expected values from the NWS heat index and wind chill charts (weather.gov).
+  // Expected values are the NWS heat index and wind chill formulas, rounded.
   test.each([
     ['heat index at 90F and 70%', { high: 90, humidity: 70 }, 106],
     ['heat index at 90F and 50%', { high: 90, humidity: 50 }, 95],

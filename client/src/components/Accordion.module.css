@@ -58,3 +58,9 @@
   color: var(--accent-ink);
   font-size: var(--text-caption);
 }
+
+.alertList a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
