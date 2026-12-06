@@ -1,17 +1,46 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useApi } from '../api/ApiProvider';
+import { useApi, type Apis } from '../api/ApiProvider';
 import type { TripBody } from '../api/TripsApi';
 import { useTripDraft } from '../contexts/TripDraftContext';
+
+const tripQueryOptions = (trips: Apis['trips'], tripId: string) => ({
+  queryKey: ['trips', tripId],
+  queryFn: () => trips.getTrip(tripId),
+  networkMode: 'offlineFirst' as const,
+  retry: false,
+});
 
 export const useTrip = (tripId: string | null) => {
   const { trips } = useApi();
   return useQuery({
-    queryKey: ['trips', tripId],
-    queryFn: () => trips.getTrip(tripId as string),
+    ...tripQueryOptions(trips, tripId as string),
     enabled: tripId !== null,
-    networkMode: 'offlineFirst',
-    retry: false,
   });
+};
+
+const MAX_PREFETCHED_TRIPS = 10;
+
+// Each fetch passes through the service worker, which keeps the response for offline reading.
+export const usePrefetchTrips = (tripIds: string[], enabled: boolean) => {
+  const { trips } = useApi();
+  const queryClient = useQueryClient();
+  const idsKey = tripIds.slice(0, MAX_PREFETCHED_TRIPS).join();
+
+  useEffect(() => {
+    if (!enabled || !idsKey) return;
+    let cancelled = false;
+    const run = async () => {
+      for (const tripId of idsKey.split(',')) {
+        if (cancelled) return;
+        await queryClient.prefetchQuery(tripQueryOptions(trips, tripId));
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [idsKey, enabled, queryClient, trips]);
 };
 
 export const useTripList = () => {

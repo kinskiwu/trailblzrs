@@ -7,6 +7,7 @@ import TripList from '../components/TripList';
 import { visitOrder } from '../components/visitOrder';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
+import { useIsOnline } from '../lib/useIsOnline';
 import { useParksByIds } from '../queries/parks';
 import { useTrip } from '../queries/trips';
 
@@ -14,6 +15,7 @@ const Trips = () => {
   const { tripId: routeTripId } = useParams();
   const navigate = useNavigate();
   const { setCurrentTripId, startEditing } = useTripDraft();
+  const online = useIsOnline();
 
   useEffect(() => {
     if (routeTripId) {
@@ -35,13 +37,25 @@ const Trips = () => {
   if (!routeTripId) return <TripList />;
 
   if (error && !data) {
-    return <div className='error'>Failed to load trip: {error.message}</div>;
+    return online ? (
+      <div className='error'>Failed to load trip: {error.message}</div>
+    ) : (
+      <div>
+        This trip hasn&apos;t been opened on this device yet. Connect to load
+        it.
+      </div>
+    );
   }
 
   return isPending ? (
     <div>Loading...</div>
   ) : (
     <div>
+      {!online && (
+        <p role='status'>
+          Offline: showing the last copy loaded on this device
+        </p>
+      )}
       <h2 className='page-title'>
         <span className='icon'>🗓️</span> Your Itinerary
       </h2>

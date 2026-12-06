@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
-import { useTripList } from '../queries/trips';
+import { useIsOnline } from '../lib/useIsOnline';
+import { usePrefetchTrips, useTripList } from '../queries/trips';
 
 const TripList = () => {
   const { data, isPending, error } = useTripList();
+  usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], useIsOnline());
 
   if (error && !data) {
     return <div className='error'>Failed to load trips: {error.message}</div>;

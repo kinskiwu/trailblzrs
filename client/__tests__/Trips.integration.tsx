@@ -1,5 +1,15 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
@@ -121,7 +131,10 @@ describe('Trips integration', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    jest.restoreAllMocks();
+  });
 
   test('edit trip: Edit loads selections, Save calls PUT with the route and returns to the itinerary', async () => {
     const apis = stubApis();
@@ -345,6 +358,94 @@ describe('Trips integration', () => {
     expect(
       await screen.findByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
+  });
+
+  test('a trip that loads offline says it is the last copy loaded on this device', async () => {
+    onlineManager.setOnline(false);
+    renderAt('/trips/trip-1', stubApis());
+
+    expect(
+      await screen.findByText(
+        'Offline: showing the last copy loaded on this device',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Your Itinerary')).toBeInTheDocument();
+  });
+
+  test('a trip that loads online shows no offline note', async () => {
+    renderAt('/trips/trip-1', stubApis());
+
+    await screen.findByText('Your Itinerary');
+    expect(screen.queryByText(/^Offline:/)).not.toBeInTheDocument();
+  });
+
+  test('a trip never opened on this device says so offline, not an error or a spinner', async () => {
+    onlineManager.setOnline(false);
+    const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
+    renderAt('/trips/trip-1', stubApis({ getTrip }));
+
+    expect(
+      await screen.findByText(
+        "This trip hasn't been opened on this device yet. Connect to load it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+  });
+
+  test('a trip that fails online shows the load error', async () => {
+    const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
+    renderAt('/trips/trip-1', stubApis({ getTrip }));
+
+    expect(
+      await screen.findByText('Failed to load trip: Network Error'),
+    ).toBeInTheDocument();
+  });
+
+  describe('prefetching listed trips for offline reading', () => {
+    const summaries = (count: number): TripSummary[] =>
+      Array.from({ length: count }, (_, i) => ({
+        tripId: `trip-${i + 1}`,
+        startDate: '2026-12-10',
+        endDate: '2026-12-11',
+        parkCount: 2,
+        updatedAt: '2026-12-02T00:00:00.000Z',
+      }));
+
+    test('fetches each listed trip once, one at a time, at most 10', async () => {
+      const pending: Array<() => void> = [];
+      const getTrip = jest.fn(
+        (tripId: string) =>
+          new Promise<Trip>((resolve) => {
+            pending.push(() => resolve({ ...savedTrip, tripId }));
+          }),
+      );
+      const listTrips = jest.fn().mockResolvedValue(summaries(12));
+      renderAt('/trips', stubApis({ getTrip, listTrips }));
+
+      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(1));
+      expect(getTrip).toHaveBeenLastCalledWith('trip-1');
+
+      for (let done = 1; done < 10; done += 1) {
+        pending.shift()!();
+        await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(done + 1));
+        expect(getTrip).toHaveBeenLastCalledWith(`trip-${done + 1}`);
+      }
+
+      pending.shift()!();
+      await waitFor(() => expect(pending).toHaveLength(0));
+      expect(getTrip).toHaveBeenCalledTimes(10);
+    });
+
+    test('does not fetch trips while offline', async () => {
+      onlineManager.setOnline(false);
+      const getTrip = jest.fn().mockResolvedValue(savedTrip);
+      const listTrips = jest.fn().mockResolvedValue(summaries(2));
+      renderAt('/trips', stubApis({ getTrip, listTrips }));
+
+      await screen.findAllByText(/2 parks/);
+      expect(getTrip).not.toHaveBeenCalled();
+    });
   });
 
   test('client code never touches localStorage', async () => {
