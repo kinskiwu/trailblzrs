@@ -44,7 +44,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - No `PUT /api/trips/:tripId`. `TripsService.createTrip` already upserts by `tripId`, so an update can reuse it.
 - Server and client both require at least 5 parks per trip (`tripsController.createTrip`, `Parks.jsx`). This design drops the minimum to 1: a road trip can be one park.
 - Parks sort by name or by state today. This design replaces sort by state with nearest first.
-- `TripsContext` keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip (the route is `/trips/:tripId?`), but bare `/trips` loses it, and there is no list of past trips.
+- `TripDraftProvider` keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip (the route is `/trips/:tripId?`), but bare `/trips` loses it, and there is no list of past trips.
 - Both Jest configs and the CI workflow match only `.js` and `.jsx` test files.
 - Server Jest runs natively as ESM (`--experimental-vm-modules`) and its tests mock with `jest.unstable_mockModule` plus dynamic `import()` (`server/__tests__/setup.js`).
 - `ExportButton` is a stub with no handler.
