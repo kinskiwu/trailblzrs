@@ -25,7 +25,7 @@
 - Vehicle: the user picks their actual car (year, make, model, trim) from fueleconomy.gov; MPG comes from that record and the default gas price from fueleconomy.gov's national average for the car's fuel type. Default car: 2025 Toyota Sienna 2WD (fueleconomy.gov id `48904`, 36 mpg combined), 7 passengers. Default daily drive limit: 6 hours.
 - Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it.", day ratings "Great day", "Okay day", "Rough day".
 - Tap targets at least 44 by 44 px; WCAG AA contrast.
-- No accounts, Tailwind, CSS-in-JS or component libraries. Component styles are co-located CSS Modules, starting in Task 20; until then, new styles go in `App.css`. Colours, spacing, type, radius and shadow come from tokens; one-off effects such as photo gradients and blur may be literal. No client CSS file except `tokens.css` holds a hex colour.
+- No accounts, Tailwind, CSS-in-JS or component libraries. Component styles are co-located CSS Modules, starting in Task 11; styles that exist before Task 20 stay in `App.css` until Task 20 moves them. Colours, spacing, type, radius and shadow come from tokens; one-off effects such as photo gradients and blur may be literal. No client CSS file except `tokens.css` holds a hex colour.
 - Server data on the client: TanStack Query hooks only, no hand-built caches or fetch effects. No query persister.
 
 ## Review Focus
