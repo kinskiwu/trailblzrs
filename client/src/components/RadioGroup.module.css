@@ -12,7 +12,7 @@
 }
 
 .option:has(:focus-visible) {
-  outline: 2px solid var(--accent-ink);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 

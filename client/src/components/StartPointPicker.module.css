@@ -54,7 +54,7 @@
 .location {
   padding: 0 var(--space-2);
   background: none;
-  color: var(--accent-ink);
+  color: var(--accent-text);
   font-size: var(--text-caption);
   font-weight: 700;
 }
@@ -94,5 +94,5 @@
 .attribution a {
   display: inline;
   min-height: 0;
-  color: var(--accent-ink);
+  color: var(--accent-text);
 }

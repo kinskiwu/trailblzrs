@@ -9,6 +9,7 @@
   --surface: #fff;
   --accent: #ff6b2c;
   --accent-ink: #b8460f;
+  --accent-text: #b8460f;
   --accent-soft: #fff0e8;
   --alert: #be3752;
   --alert-soft: #fdecef;
@@ -54,6 +55,7 @@
     --line: #2a2e2b;
     --bg: #0e100f;
     --surface: #1a1d1b;
+    --accent-text: #ff9a6b;
     --accent-soft: #3a2418;
     --alert: #ff8fa3;
     --alert-soft: #3a1e25;
