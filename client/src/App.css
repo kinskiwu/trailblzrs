@@ -34,16 +34,6 @@
   margin-right: 10px;
 }
 
-/* Pagination */
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 20px 0;
-  gap: 5px;
-  width: 100%;
-}
-
 /* Accordion */
 .accordion-container {
   border: 1px solid var(--medium-accent);
