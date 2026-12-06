@@ -124,6 +124,13 @@
   font-size: var(--text-caption-sm);
 }
 
+.peek-alerts {
+  margin-top: var(--space-1);
+  color: var(--alert-ink);
+  font-size: var(--text-caption-sm);
+  font-weight: var(--weight-heavy);
+}
+
 .close {
   position: absolute;
   top: 0;

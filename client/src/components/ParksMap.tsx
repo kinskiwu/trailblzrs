@@ -6,6 +6,7 @@ import Map, {
 } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { extentOf } from '../lib/routeOutline';
+import { useParkAlerts } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import { MAP_STYLE } from './TripMap';
@@ -68,6 +69,9 @@ const ParksMap = ({
     ? selectedIds.includes(openPark.parkId)
     : false;
 
+  const alertCount =
+    useParkAlerts(openPark ? [openPark.parkId] : []).get(openPark?.parkId ?? '')
+      ?.length ?? 0;
   const { minLon, maxLon, minLat, maxLat } = extentOf(
     pins.map(({ lon, lat }): [number, number] => [lon, lat]),
   );
@@ -177,6 +181,11 @@ const ParksMap = ({
             <h3 className={styles.peekTitle}>{nameOf(openPark)}</h3>
             {openPark.state && (
               <p className={styles.peekState}>{openPark.state}</p>
+            )}
+            {alertCount > 0 && (
+              <p className={styles.peekAlerts}>
+                {alertCount} {alertCount === 1 ? 'alert' : 'alerts'}
+              </p>
             )}
             {!isOpenParkSelected && !canAdd && (
               <p className={styles.peekState}>Pick a visit date to add parks</p>
