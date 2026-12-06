@@ -32,18 +32,18 @@ const PhotoCard = ({
       <img
         className={styles.image}
         src={image}
-        alt={title}
+        alt=''
         loading='lazy'
       />
     ) : (
-      <div className={styles.fallback}>{title}</div>
+      <div className={styles.fallback} />
     )}
     <div className={styles.shade} />
-    {badge && <div className={styles.top}>{badge}</div>}
+    {badge != null && <div className={styles.top}>{badge}</div>}
     <div className={styles.bottom}>
       <div className={styles.text}>
         <h3 className={styles.title}>{title}</h3>
-        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        {subtitle != null && <p className={styles.subtitle}>{subtitle}</p>}
         {credit && <small className={styles.credit}>{credit}</small>}
       </div>
       {action}
