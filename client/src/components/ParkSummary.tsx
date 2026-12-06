@@ -1,4 +1,12 @@
-const ParkSummary = ({ park, forecast, index }) => {
+import type { Forecast, ParkDetails } from '../types';
+
+interface ParkSummaryProps {
+  park: ParkDetails;
+  forecast?: Forecast;
+  index: number;
+}
+
+const ParkSummary = ({ park, forecast, index }: ParkSummaryProps) => {
   return (
     <div className='park-summary'>
       #{index + 1} {park.parkName} <span className='summary-separator'>|</span>

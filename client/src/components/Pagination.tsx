@@ -28,7 +28,7 @@ const Pagination = () => {
       <button
         className='page-button'
         onClick={handleNextPage}
-        disabled={parksError} // Disable if error exists
+        disabled={!!parksError} // Disable if error exists
       >
         &gt;
       </button>

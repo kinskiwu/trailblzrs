@@ -1,6 +1,7 @@
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { useParks } from '../contexts/ParksContext';
+import type { ChangeEvent } from 'react';
+import { useParks, type SortBy } from '../contexts/ParksContext';
 
 const ActionControls = () => {
   const {
@@ -69,13 +70,13 @@ const ActionControls = () => {
     'WY',
   ];
 
-  const handleStateChange = (e) => {
+  const handleStateChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const state = e.target.value || null;
     setSelectedState(state);
   };
 
-  const handleSortChange = (e) => {
-    setSortBy(e.target.value);
+  const handleSortChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    setSortBy(e.target.value as SortBy);
   };
 
   return (
@@ -102,7 +103,9 @@ const ActionControls = () => {
         <span>Visit Date:</span>
         <DatePicker
           selected={visitDate ? new Date(visitDate) : null}
-          onChange={(date) => setVisitDate(date.toISOString().split('T')[0])}
+          onChange={(date) =>
+            setVisitDate(date ? date.toISOString().split('T')[0] : null)
+          }
           minDate={today}
           maxDate={maxDate}
           placeholderText='Select a visit date 📅'

@@ -8,7 +8,7 @@ import { useTrips } from '../contexts/TripsContext';
 const Parks = () => {
   const { parkSelections, removeParkSelection } = useParks();
   const { createTrip, loading: isCreatingTrip, setCurrentTripId } = useTrips();
-  const [tripError, setTripError] = useState(null);
+  const [tripError, setTripError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const handleCreateTrip = async () => {
@@ -30,7 +30,7 @@ const Parks = () => {
       navigate(`/trips/${tripId}`);
     } catch (err) {
       setTripError('Failed to create trip. Please try again.');
-      console.error('Error creating trip:', err.message);
+      console.error('Error creating trip:', (err as Error).message);
     }
   };
 

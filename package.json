@@ -14,7 +14,7 @@
     "start": "npm run start:server & npm run start:client",
     "start:server": "cd server && npm run build && npm start",
     "start:client": "cd client && npm run preview",
-    "lint": "eslint \"{client,server}/**/*.{js,jsx,ts}\"",
+    "lint": "eslint \"{client,server}/**/*.{js,jsx,ts,tsx}\"",
     "format": "prettier --write \"{client,server}/**/*.{js,jsx,ts,json,md}\""
   },
   "keywords": [],

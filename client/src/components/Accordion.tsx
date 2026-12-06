@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import ParkSummary from './ParkSummary';
+import type { TripDay } from '../types';
 
-const Accordion = ({ tripDetails }) => {
-  const [activeDay, setActiveDay] = useState(tripDetails[0]?.date || null);
+const Accordion = ({ tripDetails }: { tripDetails: TripDay[] }) => {
+  const [activeDay, setActiveDay] = useState<string | null>(tripDetails[0]?.date || null);
 
-  const handleDayClick = (date) => {
+  const handleDayClick = (date: string) => {
     setActiveDay(activeDay === date ? null : date);
   };
 

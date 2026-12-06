@@ -10,7 +10,7 @@ export default [
 
   // For client
   {
-    files: ["client/**/*.{js,jsx}"],
+    files: ["client/**/*.{js,jsx,ts,tsx}"],
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser, // Use browser-specific globals
@@ -40,11 +40,17 @@ export default [
     },
   },
 
+  // TypeScript rules for client
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ["client/**/*.{ts,tsx}"],
+  })),
+
   // Config for test files
   {
     files: [
-      "client/__tests__/**/*.{js,jsx}",
-      "client/__mocks__/**/*.{js,jsx}"
+      "client/__tests__/**/*.{js,jsx,ts,tsx}",
+      "client/__mocks__/**/*.{js,jsx,ts,tsx}"
     ],
     languageOptions: {
       globals: {
@@ -59,6 +65,9 @@ export default [
         test: "readonly",
         it: "readonly"
       },
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off", // Tests load jest-mocked modules lazily with require
     },
   },
 

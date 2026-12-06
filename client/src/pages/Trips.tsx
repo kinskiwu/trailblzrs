@@ -31,7 +31,7 @@ const Trips = () => {
   useEffect(() => {
     const id = tripId || currentTripId;
     if (id && !tripsCache[id]) {
-      getTrip(id).catch((err) => {
+      getTrip(id).catch((err: unknown) => {
         console.error('Error loading trip:', err);
       });
     }
@@ -44,7 +44,7 @@ const Trips = () => {
   const tripDetails = activeTrip ? tripsCache[activeTrip] || [] : [];
 
   // Calculate trip date range
-  const dates = tripDetails.map((d) => new Date(d.date));
+  const dates = tripDetails.map((d) => new Date(d.date).getTime());
   const startDate = dates.length ? new Date(Math.min(...dates)) : null;
   const endDate = dates.length ? new Date(Math.max(...dates)) : null;
 
@@ -75,7 +75,7 @@ const Trips = () => {
         </div>
       )}
       <Accordion tripDetails={tripDetails} />
-      <ExportButton tripId={activeTrip} />
+      <ExportButton />
     </div>
   );
 };

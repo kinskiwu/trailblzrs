@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParks } from '../contexts/ParksContext';
+import type { Park } from '../types';
 
-const ParkCard = ({ park }) => {
+const ParkCard = ({ park }: { park: Park }) => {
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
     useParks();
@@ -21,7 +22,7 @@ const ParkCard = ({ park }) => {
   };
 
   // Helper func to render info rows
-  const renderInfoRow = (label, content) => {
+  const renderInfoRow = (label: string, content: ReactNode) => {
     return (
       <div className='info-row'>
         <div className='info-label'>{label}:</div>

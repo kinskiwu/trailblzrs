@@ -1,18 +1,33 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import axios from 'axios';
+import type { ParkSelection, TripDay } from '../types';
 
-const TripsContext = createContext();
+export interface TripsContextValue {
+  getTrip: (tripId: string) => Promise<TripDay[]>;
+  createTrip: (parkSelections: ParkSelection[]) => Promise<string>;
+  loading: boolean;
+  error: string | null;
+  tripsCache: Record<string, TripDay[]>;
+  currentTripId: string | null;
+  setCurrentTripId: (tripId: string | null) => void;
+}
 
-export const useTrips = () => useContext(TripsContext);
+const TripsContext = createContext<TripsContextValue | null>(null);
 
-const TripsProvider = ({ children }) => {
-  const [tripsCache, setTripsCache] = useState({}); // Cache trips by ID
-  const [currentTripId, setCurrentTripId] = useState(null); // Track current trip ID
+export const useTrips = (): TripsContextValue => {
+  const value = useContext(TripsContext);
+  if (!value) throw new Error('useTrips must be used within a TripsProvider');
+  return value;
+};
+
+const TripsProvider = ({ children }: { children: ReactNode }) => {
+  const [tripsCache, setTripsCache] = useState<Record<string, TripDay[]>>({}); // Cache trips by ID
+  const [currentTripId, setCurrentTripId] = useState<string | null>(null); // Track current trip ID
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Get trip by ID (from cache or API)
-  const getTrip = async (tripId) => {
+  const getTrip = async (tripId: string) => {
     // Return from cache if available
     if (tripsCache[tripId]) {
       return tripsCache[tripId];
@@ -34,7 +49,7 @@ const TripsProvider = ({ children }) => {
 
       return tripData;
     } catch (err) {
-      setError(`Failed to load trip: ${err.message}`);
+      setError(`Failed to load trip: ${(err as Error).message}`);
       throw err;
     } finally {
       setLoading(false);
@@ -42,7 +57,7 @@ const TripsProvider = ({ children }) => {
   };
 
   // Create a new trip
-  const createTrip = async (parkSelections) => {
+  const createTrip = async (parkSelections: ParkSelection[]) => {
     setLoading(true);
     setError(null);
 
@@ -55,7 +70,7 @@ const TripsProvider = ({ children }) => {
 
       return newTripId;
     } catch (err) {
-      setError(`Failed to create trip: ${err.message}`);
+      setError(`Failed to create trip: ${(err as Error).message}`);
       throw err;
     } finally {
       setLoading(false);

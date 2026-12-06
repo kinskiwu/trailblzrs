@@ -1,16 +1,46 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  type ReactNode,
+} from 'react';
 import axios from 'axios';
+import type { Park, ParkSelection } from '../types';
+
+export type SortBy = 'name' | 'activities';
+
+export interface ParksContextValue {
+  parks: Park[];
+  currentPage: number;
+  fetchParks: (page?: number, state?: string | null) => Promise<void>;
+  parksLoading: boolean;
+  parksError: string | null;
+  parkSelections: ParkSelection[];
+  addParkSelection: (parkId: string, visitDate: string) => void;
+  removeParkSelection: (parkId: string) => void;
+  visitDate: string | null;
+  setVisitDate: (visitDate: string | null) => void;
+  selectedState: string | null;
+  setSelectedState: (state: string | null) => void;
+  sortBy: SortBy;
+  setSortBy: (sortBy: SortBy) => void;
+}
 
 /**
  * Context for managing parks data and user selections.
  */
-export const ParksContext = createContext();
+export const ParksContext = createContext<ParksContextValue | null>(null);
 
 /**
  * Hook to access parks data and actions.
  * @returns {object} Parks context value.
  */
-export const useParks = () => useContext(ParksContext);
+export const useParks = (): ParksContextValue => {
+  const value = useContext(ParksContext);
+  if (!value) throw new Error('useParks must be used within a ParksProvider');
+  return value;
+};
 
 /**
  * Provides parks data and pagination.
@@ -18,15 +48,15 @@ export const useParks = () => useContext(ParksContext);
  * @param {React.ReactNode} props.children - Wrapped components.
  * @returns {JSX.Element} Context provider.
  */
-const ParksProvider = ({ children }) => {
-  const [parks, setParks] = useState([]);
+const ParksProvider = ({ children }: { children: ReactNode }) => {
+  const [parks, setParks] = useState<Park[]>([]);
   const [parksLoading, setParksLoading] = useState(true);
-  const [parksError, setParksError] = useState(null);
+  const [parksError, setParksError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [parkSelections, setParkSelections] = useState([]);
-  const [visitDate, setVisitDate] = useState(null);
-  const [selectedState, setSelectedState] = useState(null);
-  const [sortBy, setSortBy] = useState('name');
+  const [parkSelections, setParkSelections] = useState<ParkSelection[]>([]);
+  const [visitDate, setVisitDate] = useState<string | null>(null);
+  const [selectedState, setSelectedState] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortBy>('name');
 
   /**
    * Fetches a list of parks from the API.
@@ -45,7 +75,7 @@ const ParksProvider = ({ children }) => {
       setParks(response.data.data.parks);
       setCurrentPage(page); // To reflect latest request
     } catch (err) {
-      console.error('Error fetching parks:', err.message);
+      console.error('Error fetching parks:', (err as Error).message);
       setParksError('Failed to load parks. Please try again.');
     } finally {
       setParksLoading(false);
@@ -59,7 +89,7 @@ const ParksProvider = ({ children }) => {
   // Sort parks based on sortBy
   const sortedParks = [...parks].sort((a, b) => {
     if (sortBy === 'name') {
-      return a.name.localeCompare(b.name);
+      return (a.name ?? '').localeCompare(b.name ?? '');
     } else if (sortBy === 'activities') {
       // Sort by number of activities, desc
       const aActivities = a.activities?.length || 0;
@@ -69,14 +99,14 @@ const ParksProvider = ({ children }) => {
     return 0;
   });
 
-  const addParkSelection = (parkId, visitDate) => {
+  const addParkSelection = (parkId: string, visitDate: string) => {
     setParkSelections((prev) => {
       if (prev.some((p) => p.parkId === parkId)) return prev;
       return [...prev, { parkId, visitDate }];
     });
   };
 
-  const removeParkSelection = (parkId) => {
+  const removeParkSelection = (parkId: string) => {
     setParkSelections((prev) => prev.filter((p) => p.parkId !== parkId));
   };
 

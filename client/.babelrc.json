@@ -1,6 +1,7 @@
 {
   "presets": [
     ["@babel/preset-env", { "targets": { "node": "current" } }], // Compile modern JavaScript for current Node.js version
-    ["@babel/preset-react", { "runtime": "automatic" }] // Enable React JSX transformation
+    ["@babel/preset-react", { "runtime": "automatic" }], // Enable React JSX transformation
+    "@babel/preset-typescript" // Strip TypeScript types
   ]
 }

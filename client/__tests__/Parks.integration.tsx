@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import axios from 'axios';
@@ -33,7 +34,7 @@ jest.mock('../src/contexts/ParksContext', () => {
       setSortBy: jest.fn(),
       fetchParks: jest.fn(),
     })),
-    default: ({ children }) => (
+    default: ({ children }: { children: ReactNode }) => (
       <div data-testid='parks-provider'>{children}</div>
     ),
   };
@@ -52,7 +53,7 @@ jest.mock('../src/contexts/TripsContext', () => {
       currentTripId: null,
       setCurrentTripId: mockSetCurrentTripId,
     })),
-    default: ({ children }) => (
+    default: ({ children }: { children: ReactNode }) => (
       <div data-testid='trips-provider'>{children}</div>
     ),
   };
@@ -79,7 +80,7 @@ const renderParksPage = () => {
 };
 
 describe('Parks Page Integration', () => {
-  let originalConsoleError;
+  let originalConsoleError: typeof console.error;
 
   beforeAll(() => {
     // Save the original console.error
@@ -97,7 +98,7 @@ describe('Parks Page Integration', () => {
     jest.clearAllMocks();
 
     // Mock the API response
-    axios.get.mockResolvedValueOnce({
+    (axios.get as jest.Mock).mockResolvedValueOnce({
       data: { data: { parks: mockParks } },
     });
   });
@@ -184,7 +185,7 @@ describe('Parks Page Integration', () => {
     }));
 
     // Simulate network failure when fetching parks data
-    axios.get.mockRejectedValueOnce(new Error('Network Error'));
+    (axios.get as jest.Mock).mockRejectedValueOnce(new Error('Network Error'));
 
     renderParksPage();
 
@@ -208,7 +209,7 @@ describe('Parks Page Integration', () => {
       parksLoading: false,
       parksError: null,
       parkSelections: Array(5)
-        .fill()
+        .fill(null)
         .map((_, i) => ({
           parkId: `park-${i}`,
           visitDate: '2025-03-10',
@@ -256,7 +257,7 @@ describe('Parks Page Integration', () => {
       parksLoading: false,
       parksError: null,
       parkSelections: Array(5)
-        .fill()
+        .fill(null)
         .map((_, i) => ({
           parkId: `park-${i}`,
           visitDate: '2025-03-10',
@@ -307,7 +308,7 @@ describe('Parks Page Integration', () => {
       parksLoading: false,
       parksError: null,
       parkSelections: Array(5)
-        .fill()
+        .fill(null)
         .map((_, i) => ({
           parkId: `park-${i}`,
           visitDate: '2025-03-10',
