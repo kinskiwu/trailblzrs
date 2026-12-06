@@ -85,7 +85,9 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                     <button
                       type='button'
                       className={styles.open}
-                      aria-label={`${nameOf(park)} details`}
+                      aria-label={[nameOf(park), park.state, 'details']
+                        .filter(Boolean)
+                        .join(' ')}
                       onClick={() => setDetailParkId(park.parkId)}
                     >
                       {park.image ? (
@@ -98,7 +100,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                       ) : (
                         <span className={styles.photo} />
                       )}
-                      <b className={styles.name}>{nameOf(park)}</b>
+                      <b className={styles.name}>{nameOf(park)}</b>{' '}
                       <small className={styles.state}>{park.state}</small>
                     </button>
                     <span className={styles.add}>

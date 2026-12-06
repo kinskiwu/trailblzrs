@@ -178,7 +178,7 @@ const ItineraryTimeline = ({
                       <span className={styles.thumb} />
                     )}
                     <div className={styles.body}>
-                      <h3 className={styles.name}>{park.parkName}</h3>
+                      <h2 className={styles.name}>{park.parkName}</h2>
                       <p className={styles.meta}>
                         {`Day ${index + 1} · ${formatDay(day.date)}`}
                       </p>

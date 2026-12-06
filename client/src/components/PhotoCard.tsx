@@ -52,7 +52,7 @@ const PhotoCard = ({
     {badge != null && <div className={styles.top}>{badge}</div>}
     <div className={styles.bottom}>
       <div className={styles.text}>
-        <h3 className={styles.title}>{title}</h3>
+        <h2 className={styles.title}>{title}</h2>
         {subtitle != null && <p className={styles.subtitle}>{subtitle}</p>}
         {credit && <small className={styles.credit}>{credit}</small>}
       </div>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Map, {
   AttributionControl,
-  Marker,
   type MapRef,
 } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -9,6 +8,7 @@ import { extentOf } from '../lib/routeOutline';
 import { useParkAlerts } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
+import MapMarker from './MapMarker';
 import { MAP_STYLE } from './TripMap';
 import styles from './ParksMap.module.css';
 
@@ -115,7 +115,7 @@ const ParksMap = ({
           const isOpen = park.parkId === openParkId;
           const showsPhoto = Boolean(park.image) && (pickOrder > 0 || isOpen);
           return (
-            <Marker
+            <MapMarker
               key={park.parkId}
               longitude={lon}
               latitude={lat}
@@ -156,7 +156,7 @@ const ParksMap = ({
                   </span>
                 )}
               </button>
-            </Marker>
+            </MapMarker>
           );
         })}
       </Map>
@@ -178,7 +178,7 @@ const ParksMap = ({
             />
           )}
           <div className={styles.peekBody}>
-            <h3 className={styles.peekTitle}>{nameOf(openPark)}</h3>
+            <h2 className={styles.peekTitle}>{nameOf(openPark)}</h2>
             {openPark.state && (
               <p className={styles.peekState}>{openPark.state}</p>
             )}

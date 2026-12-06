@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import Map, { Layer, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
+import Map, { Layer, Source, type MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { extentOf } from '../lib/routeOutline';
 import type { TripRoute } from '../types';
@@ -9,6 +9,7 @@ import {
   MINIVAN_WHEELS,
   MINIVAN_WINDOW_PATH,
 } from './minivanIcon';
+import MapMarker from './MapMarker';
 import styles from './TripMap.module.css';
 
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -94,7 +95,7 @@ const TripMap = ({ route, parks, activeDay }: TripMapProps) => {
           />
         </Source>
         {parks.map((park, index) => (
-          <Marker
+          <MapMarker
             key={park.parkId}
             longitude={park.lon}
             latitude={park.lat}
@@ -112,9 +113,9 @@ const TripMap = ({ route, parks, activeDay }: TripMapProps) => {
             >
               {index + 1}
             </div>
-          </Marker>
+          </MapMarker>
         ))}
-        <Marker
+        <MapMarker
           longitude={route.start.lon}
           latitude={route.start.lat}
         >
@@ -140,7 +141,7 @@ const TripMap = ({ route, parks, activeDay }: TripMapProps) => {
               />
             ))}
           </svg>
-        </Marker>
+        </MapMarker>
       </Map>
     </div>
   );

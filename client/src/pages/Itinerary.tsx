@@ -189,10 +189,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                   type='button'
                   className={styles.dayPill}
                   aria-pressed={activeDay === date}
-                  aria-label={`${formatWeekday(date)} ${Number(date.slice(8, 10))}`}
                   onClick={() => pickDay(date)}
                 >
-                  {formatWeekday(date)}
+                  {formatWeekday(date)}{' '}
                   <b>{Number(date.slice(8, 10))}</b>
                 </button>
               ))}

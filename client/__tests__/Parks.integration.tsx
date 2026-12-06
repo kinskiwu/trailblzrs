@@ -508,8 +508,8 @@ describe('Parks Page Integration', () => {
     await screen.findAllByRole('button', { name: / details$/ });
     expect(order()).toEqual([
       'Arches details',
-      'Bryce details',
-      'Zion details',
+      'Bryce OH details',
+      'Zion OH details',
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
@@ -518,8 +518,8 @@ describe('Parks Page Integration', () => {
     });
     expect(order()).toEqual([
       'Zion details',
-      'Arches details',
-      'Bryce details',
+      'Arches OH details',
+      'Bryce OH details',
     ]);
 
     fireEvent.change(screen.getByLabelText(/^Sort by/), {
