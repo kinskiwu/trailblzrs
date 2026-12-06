@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
 import {
   useSelectVehicle,
+  useVehicleSpec,
   useVehicleMakes,
   useVehicleModels,
   useVehicleOptions,
   useVehicleYears,
 } from '../queries/vehicles';
 import type { MenuItem, VehicleSettings } from '../types';
+import CarImage from './CarImage';
 import styles from './CarPicker.module.css';
 
 interface CarPickerProps {
@@ -56,6 +58,7 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
   const models = useVehicleModels(year, make);
   const trims = useVehicleOptions(year, make, model);
   const selectVehicle = useSelectVehicle();
+  const spec = useVehicleSpec(value.vehicleId).data;
 
   const chooseYear = (next: string) => {
     setYear(next);
@@ -83,15 +86,16 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
 
   return (
     <div className={styles.card}>
-      <div>
+      <div className={styles.picture}>
+        {spec && <CarImage bodyType={spec.bodyType} />}
+      </div>
+      <div className={styles.name}>
         <strong>{value.label}</strong>
-        <div className={styles.facts}>
-          <span>{value.mpg} mpg</span>
-          <span>{value.fuelType}</span>
-        </div>
+        {spec && <small>{spec.vehicleClass}</small>}
       </div>
       <button
         type='button'
+        className={styles.change}
         onClick={() => setIsOpen((open) => !open)}
       >
         {isOpen ? 'Close' : 'Change'}

@@ -7,7 +7,7 @@ import Trips from './pages/Trips';
 import NotFound from './pages/NotFound';
 import { Routes, Route } from 'react-router';
 
-// Plan, Trips and NotFound keep their old layout until their rebuild PRs.
+// Trips and NotFound keep their old layout until their rebuild PRs.
 const Legacy = ({ children }: { children: ReactNode }) => (
   <div className='app main-content legacy'>{children}</div>
 );
@@ -31,11 +31,7 @@ function App() {
           />
           <Route
             path='/plan'
-            element={
-              <Legacy>
-                <Plan />
-              </Legacy>
-            }
+            element={<Plan />}
           />
           <Route
             path='/trips/:tripId?'

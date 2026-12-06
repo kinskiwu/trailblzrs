@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import { usePlaceSearch, useReversePlace } from '../queries/plan';
 import type { Place } from '../types';
+import { IconPin } from './icons';
 import styles from './StartPointPicker.module.css';
 
 const LOCATION_OFF =
@@ -56,26 +57,41 @@ const StartPointPicker = ({
 
   return (
     <div className={styles.picker}>
-      <label htmlFor={inputId}>{label}</label>
-      <input
-        id={inputId}
-        type='search'
-        autoComplete='off'
-        value={text}
-        onChange={handleTextChange}
-        placeholder='Search for a place'
-      />
-      {allowLocation && (
-        <button
-          type='button'
-          className={styles.location}
-          onClick={requestLocation}
-          disabled={reverse.isPending}
+      <div className={styles.field}>
+        <span className={styles.lead}>
+          <IconPin />
+        </span>
+        <div className={styles.text}>
+          <label htmlFor={inputId}>{label}</label>
+          <input
+            id={inputId}
+            type='search'
+            autoComplete='off'
+            value={text}
+            onChange={handleTextChange}
+            placeholder='Search for a place'
+          />
+        </div>
+        {allowLocation && (
+          <button
+            type='button'
+            className={styles.location}
+            aria-label='Use my current location'
+            onClick={requestLocation}
+            disabled={reverse.isPending}
+          >
+            Current
+          </button>
+        )}
+      </div>
+      {notice && (
+        <p
+          role='status'
+          className={styles.notice}
         >
-          Use my location
-        </button>
+          {notice}
+        </p>
       )}
-      {notice && <p role='status'>{notice}</p>}
       {places.length > 0 && (
         <>
           <ul className={styles.results}>

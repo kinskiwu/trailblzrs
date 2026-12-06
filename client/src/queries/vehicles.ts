@@ -60,6 +60,14 @@ export const useFuelPrices = () => {
   return useQuery(fuelPricesOptions(vehicles));
 };
 
+export const useVehicleSpec = (vehicleId: number) => {
+  const { vehicles } = useApi();
+  return useQuery({
+    ...vehicleSpecOptions(vehicles, vehicleId),
+    enabled: vehicleId > 0,
+  });
+};
+
 export const useDefaultVehicle = () => {
   const { vehicles } = useApi();
   const queryClient = useQueryClient();

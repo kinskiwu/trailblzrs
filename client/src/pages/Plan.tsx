@@ -1,7 +1,14 @@
 import { useState, type ChangeEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
+import {
+  IconBack,
+  IconCalendar,
+  IconFuel,
+  IconRoute,
+  IconUsers,
+} from '../components/icons';
 import StartPointPicker from '../components/StartPointPicker';
 import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
@@ -23,6 +30,9 @@ const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
 const DEFAULT_DRIVE_HOURS = 6;
 const MANUAL_VEHICLE_ID = 0;
+const MIN_TRAVELERS = 1;
+const MAX_TRAVELERS = 15;
+const FIRST_ENTRY_KEY = 'default';
 
 const ROUTING_UNAVAILABLE =
   'Route planning is unavailable right now. You can still pick dates by hand.';
@@ -42,11 +52,15 @@ const isoDate = (daysFromToday: number) => {
   return date.toLocaleDateString('en-CA');
 };
 
+const countOf = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? '' : 's'}`;
+
 const toNumber = (event: ChangeEvent<HTMLInputElement>) =>
   event.target.valueAsNumber;
 
 const Plan = () => {
   const navigate = useNavigate();
+  const { key: locationKey } = useLocation();
   const {
     parkSelections,
     applyPlan,
@@ -117,6 +131,9 @@ const Plan = () => {
       : null;
   const exceedsLimit = result !== null && result.daysNeeded > MAX_TRIP_DAYS;
 
+  const goBack = () =>
+    locationKey === FIRST_ENTRY_KEY ? navigate('/') : navigate(-1);
+
   const acceptPlan = () => {
     if (!result) return;
     applyPlan(result.parkSelections, result.route);
@@ -126,184 +143,289 @@ const Plan = () => {
 
   return (
     <div className={styles.page}>
-      <h2>Plan road trip</h2>
-      <p>
+      <header className={styles.header}>
+        <button
+          type='button'
+          className={styles.back}
+          aria-label='Back'
+          onClick={goBack}
+        >
+          <IconBack />
+        </button>
+        <h1 className={styles.title}>Road trip</h1>
+      </header>
+      <p className={styles.parks}>
         {parkIds.length === 0 ? (
           <>
             No parks selected. <Link to='/parks'>Pick parks first</Link>.
           </>
         ) : (
-          `${parkIds.length} ${parkIds.length === 1 ? 'park' : 'parks'} selected`
+          `${countOf(parkIds.length, 'park')} selected`
         )}
       </p>
 
-      <StartPointPicker
-        label='Start'
-        value={start}
-        onChange={setStart}
-        allowLocation
-      />
-
-      <fieldset className={styles.tripType}>
-        <legend>Trip type</legend>
-        <label>
-          <input
-            type='radio'
-            name='trip-type'
-            checked={roundTrip}
-            onChange={() => setRoundTrip(true)}
-          />
-          Round trip
-        </label>
-        <label>
-          <input
-            type='radio'
-            name='trip-type'
-            checked={!roundTrip}
-            onChange={() => setRoundTrip(false)}
-          />
-          One-way
-        </label>
-      </fieldset>
-      {!roundTrip && (
-        <StartPointPicker
-          label='End'
-          value={end}
-          onChange={setEnd}
-        />
-      )}
-
-      <label className={styles.field}>
-        Start date
-        <input
-          type='date'
-          value={startDate}
-          min={isoDate(0)}
-          max={isoDate(MAX_START_DAYS_AHEAD)}
-          onChange={(event) => setStartDate(event.target.value)}
-        />
-      </label>
-      <label className={styles.field}>
-        Daily drive limit (hours)
-        <input
-          type='number'
-          value={maxDriveHours}
-          min={MIN_DRIVE_HOURS}
-          max={MAX_DRIVE_HOURS}
-          onChange={(event) => setMaxDriveHours(toNumber(event))}
-        />
-      </label>
-
-      {vehicle && !isManualVehicle && (
-        <CarPicker
-          value={vehicle}
-          onChange={setEdited}
-        />
-      )}
-      {isManualVehicle && vehicle && (
-        <label className={styles.field}>
-          Miles per gallon
-          <input
-            type='number'
-            min={1}
-            value={vehicle.mpg || ''}
-            onChange={(event) => editVehicle({ mpg: toNumber(event) })}
-          />
-        </label>
-      )}
-      {vehicle && (
-        <>
-          <label className={styles.field}>
-            Passengers
-            <input
-              type='number'
-              min={1}
-              max={15}
-              value={Number.isNaN(vehicle.passengers) ? '' : vehicle.passengers}
-              onChange={(event) => editVehicle({ passengers: toNumber(event) })}
+      <div className={styles.layout}>
+        <div className={styles.form}>
+          <h2 className={styles.label}>Route</h2>
+          <div className={styles.group}>
+            <StartPointPicker
+              label='Start'
+              value={start}
+              onChange={setStart}
+              allowLocation
             />
-          </label>
-          <label className={styles.field}>
-            Gas price per gallon
-            <input
-              type='number'
-              min={0}
-              step={0.01}
-              value={
-                Number.isNaN(vehicle.pricePerGallon)
-                  ? ''
-                  : vehicle.pricePerGallon
-              }
-              onChange={(event) =>
-                editVehicle({ pricePerGallon: toNumber(event) })
-              }
-            />
-          </label>
-        </>
-      )}
+            {!roundTrip && (
+              <StartPointPicker
+                label='End'
+                value={end}
+                onChange={setEnd}
+              />
+            )}
+            <label className={styles.field}>
+              <span className={styles.lead}>
+                <IconCalendar />
+              </span>
+              <span className={styles.text}>
+                <small>Leave on</small>
+                <input
+                  type='date'
+                  value={startDate}
+                  min={isoDate(0)}
+                  max={isoDate(MAX_START_DAYS_AHEAD)}
+                  onChange={(event) => setStartDate(event.target.value)}
+                />
+              </span>
+            </label>
+          </div>
 
-      <button
-        type='button'
-        className={styles.primary}
-        disabled={!canPlan}
-        onClick={() => request && planTrip.mutate(request)}
-      >
-        {planTrip.isPending ? 'Planning...' : 'Plan route'}
-      </button>
-
-      <div aria-live='polite'>
-        {planTrip.isError && (
-          <>
-            <p role='alert'>
-              {planTrip.error instanceof RoutePlanningUnavailableError
-                ? ROUTING_UNAVAILABLE
-                : 'Could not plan the route. Try again.'}
-            </p>
-            {planTrip.error instanceof RoutePlanningUnavailableError && (
-              <Link to='/parks'>Pick dates by hand</Link>
-            )}
-          </>
-        )}
-
-        {result && (
-          <section className={styles.result}>
-            <p>Total distance: {Math.round(totalMiles)} mi</p>
-            <ol>
-              {result.route.days.map((day, index) => (
-                <li key={day.date}>
-                  {`Day ${index + 1}: ${formatDriveTime(day.driveMinutes)}, ${Math.round(day.distanceMiles)} mi`}
-                </li>
-              ))}
-            </ol>
-            <TripRouteMap route={result.route} />
-            {fuel && vehicle && (
-              <p>
-                Fuel: <span>{fuel.gallons.toFixed(1)} gal</span>{' '}
-                <span>${fuel.cost.toFixed(2)}</span>{' '}
-                <span>
-                  ${fuel.costPerPerson.toFixed(2)} each for {vehicle.passengers}
-                </span>
-              </p>
-            )}
-            {vehicle && !fuelIsEstimable && (
-              <p>No fuel estimate for {vehicle.fuelType} cars.</p>
-            )}
-            {exceedsLimit && (
-              <p role='alert'>
-                This trip needs {result.daysNeeded} days; the limit is{' '}
-                {MAX_TRIP_DAYS}. Remove a park or raise the daily drive limit.
-              </p>
-            )}
+          <div
+            className={styles.segmented}
+            role='group'
+            aria-label='Trip type'
+          >
             <button
               type='button'
-              className={styles.primary}
-              disabled={exceedsLimit || (!isManualVehicle && !vehicleIsUsable)}
-              onClick={acceptPlan}
+              aria-pressed={roundTrip}
+              onClick={() => setRoundTrip(true)}
             >
-              Use this plan
+              Round trip
             </button>
-          </section>
-        )}
+            <button
+              type='button'
+              aria-pressed={!roundTrip}
+              onClick={() => setRoundTrip(false)}
+            >
+              One-way
+            </button>
+          </div>
+
+          <div className={styles.card}>
+            <div className={styles.row}>
+              <label htmlFor='max-drive-hours'>Max driving per day</label>
+              <output htmlFor='max-drive-hours'>{maxDriveHours} h</output>
+            </div>
+            <input
+              id='max-drive-hours'
+              className={styles.slider}
+              type='range'
+              value={maxDriveHours}
+              min={MIN_DRIVE_HOURS}
+              max={MAX_DRIVE_HOURS}
+              step={1}
+              onChange={(event) => setMaxDriveHours(toNumber(event))}
+            />
+          </div>
+
+          {vehicle && (
+            <>
+              <h2 className={styles.label}>Your car</h2>
+              {isManualVehicle ? (
+                <div className={styles.card}>
+                  <strong>Your car</strong>
+                  <small>
+                    The car lookup is down. Enter your miles per gallon.
+                  </small>
+                </div>
+              ) : (
+                <CarPicker
+                  value={vehicle}
+                  onChange={setEdited}
+                />
+              )}
+              <div className={styles.specs}>
+                <div className={styles.spec}>
+                  <small>Combined</small>
+                  {isManualVehicle ? (
+                    <input
+                      type='number'
+                      aria-label='Miles per gallon'
+                      min={1}
+                      value={vehicle.mpg || ''}
+                      onChange={(event) =>
+                        editVehicle({ mpg: toNumber(event) })
+                      }
+                    />
+                  ) : (
+                    <b>{vehicle.mpg} mpg</b>
+                  )}
+                </div>
+                <div className={styles.spec}>
+                  <small>Fuel</small>
+                  <b>{vehicle.fuelType || 'Regular'}</b>
+                </div>
+                <div className={styles.spec}>
+                  <small>Gas per gallon</small>
+                  <input
+                    type='number'
+                    aria-label='Gas price per gallon'
+                    min={0}
+                    step={0.01}
+                    value={
+                      Number.isNaN(vehicle.pricePerGallon)
+                        ? ''
+                        : vehicle.pricePerGallon
+                    }
+                    onChange={(event) =>
+                      editVehicle({ pricePerGallon: toNumber(event) })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className={styles.field}>
+                <span className={styles.lead}>
+                  <IconUsers />
+                </span>
+                <div className={styles.text}>
+                  <small>Travelers</small>
+                  <output aria-label='Travelers'>{vehicle.passengers}</output>
+                </div>
+                <div className={styles.stepper}>
+                  <button
+                    type='button'
+                    aria-label='Fewer travelers'
+                    disabled={vehicle.passengers <= MIN_TRAVELERS}
+                    onClick={() =>
+                      editVehicle({ passengers: vehicle.passengers - 1 })
+                    }
+                  >
+                    &minus;
+                  </button>
+                  <button
+                    type='button'
+                    aria-label='More travelers'
+                    disabled={vehicle.passengers >= MAX_TRAVELERS}
+                    onClick={() =>
+                      editVehicle({ passengers: vehicle.passengers + 1 })
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className={styles.dock}>
+            <button
+              type='button'
+              className={styles.cta}
+              disabled={!canPlan}
+              onClick={() => request && planTrip.mutate(request)}
+            >
+              <IconRoute />
+              {planTrip.isPending ? 'Planning...' : 'Plan my route'}
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={styles.results}
+          aria-live='polite'
+        >
+          {planTrip.isError && (
+            <>
+              <p
+                role='alert'
+                className={styles.error}
+              >
+                {planTrip.error instanceof RoutePlanningUnavailableError
+                  ? ROUTING_UNAVAILABLE
+                  : 'Could not plan the route. Try again.'}
+              </p>
+              {planTrip.error instanceof RoutePlanningUnavailableError && (
+                <Link to='/parks'>Pick dates by hand</Link>
+              )}
+            </>
+          )}
+
+          {result && (
+            <section className={styles.result}>
+              <p className={styles.total}>
+                Total distance: {Math.round(totalMiles)} mi
+              </p>
+              <ol className={styles.days}>
+                {result.route.days.map((day, index) => (
+                  <li key={day.date}>
+                    {`Day ${index + 1}: ${formatDriveTime(day.driveMinutes)}, ${Math.round(day.distanceMiles)} mi`}
+                  </li>
+                ))}
+              </ol>
+              <TripRouteMap route={result.route} />
+              {fuel && (
+                <section
+                  className={styles.estimate}
+                  aria-label='Fuel estimate'
+                >
+                  <div className={styles.estimateHead}>
+                    <small>
+                      Estimated fuel &middot;{' '}
+                      {result.route.roundTrip ? 'round trip' : 'one way'}
+                    </small>
+                    <IconFuel />
+                  </div>
+                  <p className={styles.cost}>{`$${fuel.cost.toFixed(2)}`}</p>
+                  <div className={styles.figures}>
+                    <div>
+                      <b>{`${fuel.gallons.toFixed(1)} gal`}</b>
+                      <small>fuel</small>
+                    </div>
+                    <div>
+                      <b>{`$${fuel.costPerPerson.toFixed(2)}`}</b>
+                      <small>per person</small>
+                    </div>
+                    <div>
+                      <b>{countOf(result.daysNeeded, 'day')}</b>
+                      <small>{countOf(parkIds.length, 'park')}</small>
+                    </div>
+                  </div>
+                </section>
+              )}
+              {vehicle && !fuelIsEstimable && (
+                <p>No fuel estimate for {vehicle.fuelType} cars.</p>
+              )}
+              {exceedsLimit && (
+                <p
+                  role='alert'
+                  className={styles.error}
+                >
+                  This trip needs {result.daysNeeded} days; the limit is{' '}
+                  {MAX_TRIP_DAYS}. Remove a park or raise the daily drive limit.
+                </p>
+              )}
+              <button
+                type='button'
+                className={styles.accept}
+                disabled={
+                  exceedsLimit || (!isManualVehicle && !vehicleIsUsable)
+                }
+                onClick={acceptPlan}
+              >
+                Use this plan
+              </button>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

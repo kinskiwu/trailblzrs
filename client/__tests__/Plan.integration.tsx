@@ -5,6 +5,7 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -139,12 +140,15 @@ const DraftProbe = () => {
   );
 };
 
-const renderPlan = (apis: Apis = stubApis()) =>
+const renderPlan = (apis: Apis = stubApis(), entries: string[] = ['/plan']) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
         <TripDraftProvider initialSelections={SELECTIONS}>
-          <MemoryRouter initialEntries={['/plan']}>
+          <MemoryRouter
+            initialEntries={entries}
+            initialIndex={entries.length - 1}
+          >
             <Routes>
               <Route
                 path='/plan'
@@ -153,6 +157,10 @@ const renderPlan = (apis: Apis = stubApis()) =>
               <Route
                 path='/parks'
                 element={<DraftProbe />}
+              />
+              <Route
+                path='/'
+                element={<p>home page</p>}
               />
             </Routes>
           </MemoryRouter>
@@ -180,7 +188,7 @@ const stubGeolocation = (outcome: 'granted' | 'denied') =>
 const locateStart = async () => {
   stubGeolocation('granted');
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Use my location' }),
+    await screen.findByRole('button', { name: 'Use my current location' }),
   );
   await waitFor(() =>
     expect(screen.getByLabelText('Start')).toHaveValue(DENVER.label),
@@ -189,7 +197,7 @@ const locateStart = async () => {
 
 const planRoute = async () => {
   await locateStart();
-  fireEvent.click(screen.getByRole('button', { name: 'Plan route' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
 };
 
 const pickCar = async () => {
@@ -218,8 +226,128 @@ describe('Plan screen', () => {
       await screen.findByText('2025 Toyota Sienna 2WD'),
     ).toBeInTheDocument();
     expect(screen.getByText('36 mpg')).toBeInTheDocument();
+    expect(screen.getByText('Regular Gasoline')).toBeInTheDocument();
     expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(3.64);
-    expect(screen.getByLabelText('Passengers')).toHaveValue(7);
+    expect(screen.getByRole('status', { name: 'Travelers' })).toHaveTextContent(
+      '7',
+    );
+  });
+
+  test('the car card shows the vehicle class and a Change button', async () => {
+    renderPlan();
+
+    expect(await screen.findByText('Minivan - 2WD')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+  });
+
+  test('has a Road trip title and a back button that returns to the previous page', async () => {
+    renderPlan(stubApis(), ['/parks', '/plan']);
+
+    expect(
+      screen.getByRole('heading', { name: 'Road trip' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByText(/^parks page:/)).toBeInTheDocument();
+  });
+
+  test('back on a freshly opened page goes home', async () => {
+    renderPlan();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByText('home page')).toBeInTheDocument();
+  });
+
+  test('Plan my route is disabled until a start point is chosen', async () => {
+    renderPlan();
+    await screen.findByText('36 mpg');
+
+    expect(
+      screen.getByRole('button', { name: 'Plan my route' }),
+    ).toBeDisabled();
+    await locateStart();
+    expect(screen.getByRole('button', { name: 'Plan my route' })).toBeEnabled();
+  });
+
+  test('Round trip is selected by default and One-way asks for an end point', async () => {
+    const apis = stubApis();
+    renderPlan(apis);
+    await screen.findByText('36 mpg');
+    expect(screen.getByRole('button', { name: 'Round trip' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByLabelText('End')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'One-way' }));
+    expect(screen.getByRole('button', { name: 'One-way' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await locateStart();
+    expect(
+      screen.getByRole('button', { name: 'Plan my route' }),
+    ).toBeDisabled();
+
+    const end = screen.getByLabelText('End');
+    fireEvent.change(end, { target: { value: 'den' } });
+    fireEvent.click(await screen.findByRole('button', { name: DENVER.label }));
+    fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
+
+    await waitFor(() =>
+      expect(apis.plan.plan).toHaveBeenCalledWith(
+        expect.objectContaining({ roundTrip: false, end: DENVER }),
+      ),
+    );
+  });
+
+  test('the daily drive slider runs from 1 to 12 hours, starts at 6 and is sent with the plan', async () => {
+    const apis = stubApis();
+    renderPlan(apis);
+    await screen.findByText('36 mpg');
+    const slider = screen.getByRole('slider', { name: 'Max driving per day' });
+    expect(slider).toHaveAttribute('min', '1');
+    expect(slider).toHaveAttribute('max', '12');
+    expect(slider).toHaveValue('6');
+    expect(screen.getByText('6 h')).toBeInTheDocument();
+
+    fireEvent.change(slider, { target: { value: '9' } });
+    expect(screen.getByText('9 h')).toBeInTheDocument();
+    await planRoute();
+
+    await waitFor(() =>
+      expect(apis.plan.plan).toHaveBeenCalledWith(
+        expect.objectContaining({ maxDriveHours: 9 }),
+      ),
+    );
+  });
+
+  test('the travelers stepper changes the head count between 1 and 15', async () => {
+    renderPlan();
+    await screen.findByText('36 mpg');
+    const travelers = screen.getByRole('status', { name: 'Travelers' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
+    expect(travelers).toHaveTextContent('6');
+    fireEvent.click(screen.getByRole('button', { name: 'More travelers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More travelers' }));
+    expect(travelers).toHaveTextContent('8');
+
+    for (let step = 0; step < 10; step += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'More travelers' }));
+    }
+    expect(travelers).toHaveTextContent('15');
+    expect(
+      screen.getByRole('button', { name: 'More travelers' }),
+    ).toBeDisabled();
+    for (let step = 0; step < 20; step += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
+    }
+    expect(travelers).toHaveTextContent('1');
+    expect(
+      screen.getByRole('button', { name: 'Fewer travelers' }),
+    ).toBeDisabled();
   });
 
   test('car picker: choosing year, make, model and trim updates mpg, fuel type and gas price', async () => {
@@ -243,10 +371,11 @@ describe('Plan screen', () => {
 
     expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(5);
     expect(screen.getByText('2023 Ram 2500 4WD')).toBeInTheDocument();
+    expect(screen.getByText('Standard Pickup Trucks 4WD')).toBeInTheDocument();
     expect(screen.getByText('18 mpg')).toBeInTheDocument();
   });
 
-  test('"Use my location" fills the start via reverse geocode', async () => {
+  test('the Current button fills the start via reverse geocode', async () => {
     const apis = stubApis();
     renderPlan(apis);
 
@@ -261,7 +390,7 @@ describe('Plan screen', () => {
     stubGeolocation('denied');
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Use my location' }),
+      await screen.findByRole('button', { name: 'Use my current location' }),
     );
     expect(
       await screen.findByText(/Location is off for this site/),
@@ -294,9 +423,14 @@ describe('Plan screen', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Day 1: 4 h 30 min, 210 mi')).toBeInTheDocument();
     expect(screen.getByText('Day 2: 2 h 30 min, 90 mi')).toBeInTheDocument();
-    expect(screen.getByText('8.3 gal')).toBeInTheDocument();
-    expect(screen.getByText('$30.33')).toBeInTheDocument();
-    expect(screen.getByText('$4.33 each for 7')).toBeInTheDocument();
+    const estimate = screen.getByRole('region', { name: 'Fuel estimate' });
+    expect(estimate).toHaveTextContent(/round trip/);
+    expect(within(estimate).getByText('$30.33')).toBeInTheDocument();
+    expect(within(estimate).getByText('8.3 gal')).toBeInTheDocument();
+    expect(within(estimate).getByText('$4.33')).toBeInTheDocument();
+    expect(within(estimate).getByText('per person')).toBeInTheDocument();
+    expect(within(estimate).getByText('2 days')).toBeInTheDocument();
+    expect(within(estimate).getByText('2 parks')).toBeInTheDocument();
     expect(apis.plan.plan).toHaveBeenCalledWith(
       expect.objectContaining({
         start: DENVER,
@@ -374,13 +508,13 @@ describe('Plan screen', () => {
     expect(await screen.findByText('12.0 gal')).toBeInTheDocument();
   });
 
-  test('an emptied passengers field hides the estimate and disables "Use this plan"', async () => {
+  test('an emptied gas price hides the estimate and disables "Use this plan"', async () => {
     renderPlan();
     await screen.findByText('36 mpg');
     await planRoute();
     await screen.findByText('8.3 gal');
 
-    fireEvent.change(screen.getByLabelText('Passengers'), {
+    fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
       target: { value: '' },
     });
 
