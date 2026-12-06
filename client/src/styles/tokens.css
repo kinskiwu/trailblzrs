@@ -65,5 +65,11 @@
     --accent-soft: #3a2418;
     --alert: #ff8fa3;
     --alert-soft: #3a1e25;
+
+    --primary-dark: var(--ink);
+    --white: var(--surface);
+    --off-white: var(--bg);
+    --light-accent: var(--line);
+    --medium-accent: #4a504c;
   }
 }
