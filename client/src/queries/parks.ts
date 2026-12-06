@@ -76,7 +76,10 @@ const parsePage = (raw: string | null) => {
 export const useParksFilters = () => {
   const [params, setParams] = useSearchParams();
 
-  const update = (changes: Record<string, string | null>) =>
+  const update = (
+    changes: Record<string, string | null>,
+    options?: { replace: boolean },
+  ) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);
       for (const [key, value] of Object.entries(changes)) {
@@ -84,7 +87,7 @@ export const useParksFilters = () => {
         else next.delete(key);
       }
       return next;
-    });
+    }, options);
 
   return {
     page: parsePage(params.get('page')),
@@ -95,7 +98,7 @@ export const useParksFilters = () => {
       : 'name') as SortBy,
     setPage: (page: number) => update({ page: page > 1 ? String(page) : null }),
     setState: (state: string | null) => update({ state, page: null }),
-    setQuery: (query: string) => update({ q: query }),
+    setQuery: (query: string) => update({ q: query }, { replace: true }),
     setSortBy: (sortBy: SortBy) =>
       update({ sort: sortBy === 'name' ? null : sortBy }),
   };
