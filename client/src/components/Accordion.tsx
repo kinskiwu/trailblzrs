@@ -1,6 +1,37 @@
 import { useState } from 'react';
 import ParkSummary from './ParkSummary';
-import type { TripDay } from '../types';
+import type { Forecast, TripDay } from '../types';
+
+const hasForecast = (forecast?: Forecast): forecast is Forecast =>
+  !!forecast &&
+  [
+    forecast.high,
+    forecast.low,
+    forecast.weather,
+    forecast.windSpeed,
+    forecast.humidity,
+    forecast.precipitationChance,
+    forecast.icon,
+  ].some((value) => value !== null);
+
+const ForecastExtras = ({ forecast }: { forecast?: Forecast }) => {
+  if (!hasForecast(forecast)) {
+    return <div>Forecast available within 7 days of your visit</div>;
+  }
+  return (
+    <div>
+      {forecast.icon && (
+        <img
+          src={forecast.icon}
+          alt={forecast.weather ?? ''}
+        />
+      )}
+      {forecast.precipitationChance !== null && (
+        <span>Rain: {forecast.precipitationChance}%</span>
+      )}
+    </div>
+  );
+};
 
 const Accordion = ({ tripDetails }: { tripDetails: TripDay[] }) => {
   const [activeDay, setActiveDay] = useState<string | null>(
@@ -42,12 +73,14 @@ const Accordion = ({ tripDetails }: { tripDetails: TripDay[] }) => {
                       (f) => f.parkId === park.parkId,
                     );
                     return (
-                      <ParkSummary
-                        key={park.parkId}
-                        park={park}
-                        forecast={forecast}
-                        index={idx}
-                      />
+                      <div key={park.parkId}>
+                        <ParkSummary
+                          park={park}
+                          forecast={forecast}
+                          index={idx}
+                        />
+                        <ForecastExtras forecast={forecast} />
+                      </div>
                     );
                   })}
                 </div>

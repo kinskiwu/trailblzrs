@@ -5,6 +5,9 @@ import ParksList from '../components/ParksList';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useSaveTrip } from '../queries/trips';
 
+const CREATE_ERROR = 'Failed to create trip. Please try again.';
+const EDIT_ERROR = "Couldn't save your trip. Try again.";
+
 const Parks = () => {
   const {
     parkSelections,
@@ -12,32 +15,31 @@ const Parks = () => {
     setCurrentTripId,
     plannedRoute,
     vehicle,
+    editingTripId,
+    stopEditing,
   } = useTripDraft();
-  const { mutateAsync: createTrip, isPending: isCreatingTrip } = useSaveTrip();
+  const { mutateAsync: saveTrip, isPending: isSavingTrip } = useSaveTrip();
   const [tripError, setTripError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const handleCreateTrip = async () => {
-    if (parkSelections.length < 5) {
-      setTripError('Please select at least 5 parks.');
-      return;
-    }
-
+  const handleSaveTrip = async () => {
+    setTripError(null);
     try {
-      const tripId = await createTrip({
+      const tripId = await saveTrip({
         parkSelections,
         ...(plannedRoute && { route: plannedRoute }),
         ...(plannedRoute && vehicle && { vehicle }),
       });
       setCurrentTripId(tripId);
+      stopEditing();
 
-      // Clear selections after successful trip creation
+      // Clear selections after a successful save
       clearParkSelections();
 
       // Navigate to the trip page
       navigate(`/trips/${tripId}`);
     } catch (err) {
-      setTripError('Failed to create trip. Please try again.');
+      setTripError(editingTripId ? EDIT_ERROR : CREATE_ERROR);
       console.error('Error creating trip:', (err as Error).message);
     }
   };
@@ -49,16 +51,26 @@ const Parks = () => {
       </h2>
       <ActionControls />
       <div className='selected-count'>
-        Selected Parks: {parkSelections.length}/5
+        {parkSelections.length} {parkSelections.length === 1 ? 'park' : 'parks'}{' '}
+        selected
       </div>
-      {tripError && <div className='error'>{tripError}</div>}
+      {tripError && (
+        <div className='error'>
+          <span>{tripError}</span>
+          <button onClick={handleSaveTrip}>Retry</button>
+        </div>
+      )}
       <ParksList />
       <button
-        onClick={handleCreateTrip}
-        disabled={parkSelections.length < 5 || isCreatingTrip}
-        className={`create-trip-button ${isCreatingTrip ? 'loading' : ''}`}
+        onClick={handleSaveTrip}
+        disabled={parkSelections.length < 1 || isSavingTrip}
+        className={`create-trip-button ${isSavingTrip ? 'loading' : ''}`}
       >
-        {isCreatingTrip ? 'Packing your virtual backpack..' : 'Create Trip'}
+        {isSavingTrip
+          ? 'Packing your virtual backpack..'
+          : editingTripId
+            ? 'Save changes'
+            : 'Create Trip'}
       </button>
       <button
         onClick={() => navigate('/plan')}

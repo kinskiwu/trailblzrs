@@ -4,6 +4,7 @@ import type {
   ParkSelection,
   Trip,
   TripRoute,
+  TripSummary,
   VehicleSettings,
 } from '../types';
 
@@ -23,13 +24,28 @@ export class TripsApi {
       `/api/trips/${tripId}`,
     );
     if (!data.success) throw new Error(data.message);
-    const { tripDetails, route, vehicle } = data.data;
-    return { tripDetails, route, vehicle };
+    return data.data;
+  }
+
+  async listTrips(): Promise<TripSummary[]> {
+    const { data } =
+      await this.http.get<ApiResponse<{ trips: TripSummary[] }>>('/api/trips');
+    if (!data.success) throw new Error(data.message);
+    return data.data.trips;
   }
 
   async createTrip(body: TripBody): Promise<string> {
     const { data } = await this.http.post<ApiResponse<{ tripId: string }>>(
       '/api/trips',
+      body,
+    );
+    if (!data.success) throw new Error(data.message);
+    return data.data.tripId;
+  }
+
+  async updateTrip(tripId: string, body: TripBody): Promise<string> {
+    const { data } = await this.http.put<ApiResponse<{ tripId: string }>>(
+      `/api/trips/${tripId}`,
       body,
     );
     if (!data.success) throw new Error(data.message);

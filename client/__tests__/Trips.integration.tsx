@@ -1,0 +1,262 @@
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
+import App from '../src/App';
+import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { TripDraftProvider } from '../src/contexts/TripDraftContext';
+import type {
+  Forecast,
+  ParkSelection,
+  Trip,
+  TripRoute,
+  TripSummary,
+  VehicleSettings,
+} from '../src/types';
+import { mockParks } from '../__mocks__/mockParks';
+import { unusedApis } from './support/unusedApis';
+
+const NULL_FORECAST: Forecast = {
+  high: null,
+  low: null,
+  weather: null,
+  windSpeed: null,
+  humidity: null,
+  precipitationChance: null,
+  icon: null,
+};
+
+const parkDetails = (parkId: string) => ({
+  parkId,
+  parkName: `Park ${parkId}`,
+  state: 'CA',
+  npsLink: `https://www.nps.gov/${parkId}`,
+  directions: `https://www.nps.gov/${parkId}/directions`,
+});
+
+const parkSelections: ParkSelection[] = [
+  { parkId: 'a', visitDate: '2026-12-10' },
+  { parkId: 'b', visitDate: '2026-12-10' },
+  { parkId: 'c', visitDate: '2026-12-11' },
+  { parkId: 'd', visitDate: '2026-12-11' },
+  { parkId: 'e', visitDate: '2026-12-11' },
+];
+
+const route: TripRoute = {
+  start: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
+  end: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [],
+  geometry: [],
+};
+
+const vehicle: VehicleSettings = {
+  vehicleId: 48904,
+  label: '2025 Toyota Sienna 2WD',
+  mpg: 36,
+  fuelType: 'Regular Gasoline',
+  passengers: 7,
+  pricePerGallon: 3.64,
+};
+
+const dayOf = (date: string): Trip['tripDetails'][number] => {
+  const ids = parkSelections
+    .filter((selection) => selection.visitDate === date)
+    .map((selection) => selection.parkId);
+  return {
+    date,
+    parkDetails: ids.map(parkDetails),
+    forecastDetails: ids.map((parkId) => ({ parkId, ...NULL_FORECAST })),
+  };
+};
+
+const savedTrip: Trip = {
+  tripId: 'trip-1',
+  tripDetails: [dayOf('2026-12-10'), dayOf('2026-12-11')],
+  route,
+  vehicle,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-02T00:00:00.000Z',
+};
+
+const stubApis = (trips: Partial<Apis['trips']> = {}): Apis => ({
+  ...unusedApis,
+  parks: { getParks: jest.fn().mockResolvedValue(mockParks) },
+  trips: {
+    getTrip: jest.fn().mockResolvedValue(savedTrip),
+    listTrips: jest.fn().mockResolvedValue([]),
+    createTrip: jest.fn(),
+    updateTrip: jest.fn().mockResolvedValue('trip-1'),
+    ...trips,
+  },
+});
+
+const renderAt = (path: string, apis: Apis) =>
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <ApiProvider apis={apis}>
+        <TripDraftProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <App />
+          </MemoryRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+
+const startEditing = async () => {
+  fireEvent.click(await screen.findByText('Edit trip'));
+  await screen.findByText('5 parks selected');
+};
+
+describe('Trips integration', () => {
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test('edit trip: Edit loads selections, Save calls PUT with the route and returns to the itinerary', async () => {
+    const apis = stubApis();
+    renderAt('/trips/trip-1', apis);
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+
+    expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
+      parkSelections,
+      route,
+      vehicle,
+    });
+    expect(apis.trips.createTrip).not.toHaveBeenCalled();
+  });
+
+  test('save failure keeps the selections and shows an error with Retry', async () => {
+    const updateTrip = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Request failed with status code 500'))
+      .mockResolvedValue('trip-1');
+    renderAt('/trips/trip-1', stubApis({ updateTrip }));
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+
+    expect(
+      await screen.findByText("Couldn't save your trip. Try again."),
+    ).toBeInTheDocument();
+    expect(screen.getByText('5 parks selected')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Retry'));
+
+    expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
+    expect(updateTrip).toHaveBeenCalledTimes(2);
+  });
+
+  test('bare /trips lists trips from GET /api/trips newest first and links to each', async () => {
+    const summaries: TripSummary[] = [
+      {
+        tripId: 'newer',
+        startDate: '2026-12-10',
+        endDate: '2026-12-12',
+        parkCount: 3,
+        updatedAt: '2026-12-05T00:00:00.000Z',
+      },
+      {
+        tripId: 'older',
+        startDate: '2026-11-01',
+        endDate: '2026-11-01',
+        parkCount: 1,
+        updatedAt: '2026-11-02T00:00:00.000Z',
+      },
+    ];
+    renderAt(
+      '/trips',
+      stubApis({ listTrips: jest.fn().mockResolvedValue(summaries) }),
+    );
+
+    const links = await within(await screen.findByRole('list')).findAllByRole(
+      'link',
+    );
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/trips/newer',
+      '/trips/older',
+    ]);
+    expect(links[0]).toHaveTextContent('3 parks');
+    expect(links[1]).toHaveTextContent('1 park');
+  });
+
+  test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {
+    renderAt('/trips', stubApis());
+
+    expect(await screen.findByText('No trips yet')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Pick some parks' }),
+    ).toHaveAttribute('href', '/parks');
+  });
+
+  test('a park with null forecast shows "Forecast available within 7 days of your visit"', async () => {
+    renderAt('/trips/trip-1', stubApis());
+
+    expect(
+      (
+        await screen.findAllByText(
+          'Forecast available within 7 days of your visit',
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  test('a park with a forecast shows rain chance and the NWS icon', async () => {
+    const forecast: Forecast = {
+      ...NULL_FORECAST,
+      high: 60,
+      weather: 'Mostly Sunny',
+      precipitationChance: 20,
+      icon: 'https://api.weather.gov/icons/land/day/few',
+    };
+    const [firstDay, secondDay] = savedTrip.tripDetails;
+    const trip: Trip = {
+      ...savedTrip,
+      tripDetails: [
+        {
+          ...firstDay,
+          forecastDetails: firstDay.forecastDetails.map((f) => ({
+            ...f,
+            ...forecast,
+          })),
+        },
+        secondDay,
+      ],
+    };
+    renderAt(
+      '/trips/trip-1',
+      stubApis({ getTrip: jest.fn().mockResolvedValue(trip) }),
+    );
+
+    expect((await screen.findAllByText('Rain: 20%')).length).toBe(2);
+    expect(screen.getAllByAltText('Mostly Sunny')[0]).toHaveAttribute(
+      'src',
+      forecast.icon,
+    );
+    expect(
+      screen.queryByText('Forecast available within 7 days of your visit'),
+    ).not.toBeInTheDocument();
+  });
+
+  test('client code never touches localStorage', async () => {
+    const spy = jest.spyOn(Storage.prototype, 'setItem');
+    renderAt('/trips/trip-1', stubApis());
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+    await screen.findByText('Your Itinerary');
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

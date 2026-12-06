@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { ParkSelection, TripRoute, VehicleSettings } from '../types';
+import type { ParkSelection, Trip, TripRoute, VehicleSettings } from '../types';
 
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
@@ -14,7 +14,15 @@ export interface TripDraftValue {
   setVisitDate: (visitDate: string | null) => void;
   currentTripId: string | null;
   setCurrentTripId: (tripId: string | null) => void;
+  editingTripId: string | null;
+  startEditing: (trip: Trip) => void;
+  stopEditing: () => void;
 }
+
+const selectionsOf = (trip: Trip): ParkSelection[] =>
+  trip.tripDetails.flatMap((day) =>
+    day.parkDetails.map(({ parkId }) => ({ parkId, visitDate: day.date })),
+  );
 
 const TripDraftContext = createContext<TripDraftValue | null>(null);
 
@@ -42,6 +50,16 @@ export const TripDraftProvider = ({
   const [currentTripId, setCurrentTripId] = useState<string | null>(null);
   const [plannedRoute, setPlannedRoute] = useState<TripRoute | null>(null);
   const [vehicle, setVehicle] = useState<VehicleSettings | null>(null);
+  const [editingTripId, setEditingTripId] = useState<string | null>(null);
+
+  const startEditing = (trip: Trip) => {
+    setParkSelections(selectionsOf(trip));
+    setPlannedRoute(trip.route ?? null);
+    setVehicle(trip.vehicle ?? null);
+    setEditingTripId(trip.tripId);
+  };
+
+  const stopEditing = () => setEditingTripId(null);
 
   const applyPlan = (selections: ParkSelection[], route: TripRoute) => {
     setParkSelections(selections);
@@ -84,6 +102,9 @@ export const TripDraftProvider = ({
         setVisitDate,
         currentTripId,
         setCurrentTripId,
+        editingTripId,
+        startEditing,
+        stopEditing,
       }}
     >
       {children}

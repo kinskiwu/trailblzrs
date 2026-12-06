@@ -9,6 +9,7 @@ import Parks from '../src/pages/Parks';
 import Trips from '../src/pages/Trips';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
+import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
 import type { TripRoute } from '../src/types';
@@ -41,15 +42,23 @@ const SAVED_ROUTE: TripRoute = {
   ],
 };
 
+const trip = (tripDetails: Trip['tripDetails'] = []): Trip => ({
+  tripId: 'abc',
+  tripDetails,
+  createdAt: '2025-03-01T00:00:00.000Z',
+  updatedAt: '2025-03-01T00:00:00.000Z',
+});
+
 const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
   const getParks = overrides.getParks ?? jest.fn().mockResolvedValue(mockParks);
   const apis: Apis = {
     ...unusedApis,
     parks: { getParks, getParksByIds: jest.fn().mockResolvedValue([]) },
     trips: {
-      getTrip:
-        overrides.getTrip ?? jest.fn().mockResolvedValue({ tripDetails: [] }),
+      getTrip: overrides.getTrip ?? jest.fn().mockResolvedValue(trip()),
+      listTrips: overrides.listTrips ?? jest.fn().mockResolvedValue([]),
       createTrip: overrides.createTrip ?? jest.fn().mockResolvedValue('trip-1'),
+      updateTrip: overrides.updateTrip ?? jest.fn().mockResolvedValue('trip-1'),
     },
   };
   return { apis, getParks: getParks as jest.Mock };
@@ -148,7 +157,7 @@ describe('client data layer', () => {
     const day = { date: '2025-03-10', parkDetails: [], forecastDetails: [] };
     const getTrip = jest
       .fn()
-      .mockResolvedValueOnce({ tripDetails: [day] })
+      .mockResolvedValueOnce(trip([day]))
       .mockRejectedValue(new Error('Network Error'));
     const { apis } = stubApis({ getTrip });
     const queryClient = newQueryClient();

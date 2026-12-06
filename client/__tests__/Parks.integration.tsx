@@ -86,7 +86,9 @@ const renderParksPage = ({
           },
           trips: {
             getTrip: jest.fn(),
+            listTrips: jest.fn(),
             createTrip: apis.createTrip ?? jest.fn(),
+            updateTrip: jest.fn(),
           },
         }}
       >
@@ -138,12 +140,12 @@ describe('Parks Page Integration', () => {
     renderParksPage({ apis: {} });
 
     await screen.findByText(/Explore Parks/i);
-    expect(screen.getByText('Selected Parks: 0/5')).toBeInTheDocument();
+    expect(screen.getByText('0 parks selected')).toBeInTheDocument();
 
     const addButtons = await screen.findAllByText(/Add to Itinerary/i);
     fireEvent.click(addButtons[0]);
 
-    expect(screen.getByText('Selected Parks: 1/5')).toBeInTheDocument();
+    expect(screen.getByText('1 park selected')).toBeInTheDocument();
     expect(screen.getByText(/Remove from Itinerary/i)).toBeInTheDocument();
   });
 
@@ -222,7 +224,7 @@ describe('Parks Page Integration', () => {
       'Error creating trip:',
       'Failed to create trip',
     );
-    expect(screen.getByText('Selected Parks: 5/5')).toBeInTheDocument();
+    expect(screen.getByText('5 parks selected')).toBeInTheDocument();
   });
 
   test('disables "Create Trip" button while the trip is saving', async () => {

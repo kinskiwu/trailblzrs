@@ -27,6 +27,23 @@ export interface TripDay {
   forecastDetails: (Forecast & { parkId: string })[];
 }
 
+export interface Trip {
+  tripId: string;
+  tripDetails: TripDay[];
+  route?: TripRoute;
+  vehicle?: VehicleSettings;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripSummary {
+  tripId: string;
+  startDate: string;
+  endDate: string;
+  parkCount: number;
+  updatedAt: string;
+}
+
 export type ApiResponse<T> =
   | { success: true; data: T }
   | { success: false; message: string; details?: string };
@@ -66,12 +83,6 @@ export interface TripRoute {
   maxDriveHours: number;
   days: PlannedDay[];
   geometry: [number, number][];
-}
-
-export interface Trip {
-  tripDetails: TripDay[];
-  route?: TripRoute;
-  vehicle?: VehicleSettings;
 }
 
 export interface MenuItem {
