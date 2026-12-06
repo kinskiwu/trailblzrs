@@ -39,7 +39,7 @@ class MapLoadBoundary extends Component<
 }
 
 const TripRouteMap = ({ route }: { route: TripRoute }) => {
-  const [activeDay, setActiveDay] = useState<string>();
+  const [pickedDay, setPickedDay] = useState<string>();
   const online = useOnline();
   const parkIds = visitOrder(route);
   const { data: storedParks = [] } = useParksByIds(parkIds);
@@ -56,9 +56,9 @@ const TripRouteMap = ({ route }: { route: TripRoute }) => {
       : [];
   });
 
-  const activeParkIds = new Set(
-    route.days.find((day) => day.date === activeDay)?.parkIds,
-  );
+  const pickedRouteDay = route.days.find((day) => day.date === pickedDay);
+  const activeDay = pickedRouteDay?.date;
+  const activeParkIds = new Set(pickedRouteDay?.parkIds);
   const projected = projectToBox(
     [
       ...route.geometry,
@@ -130,7 +130,7 @@ const TripRouteMap = ({ route }: { route: TripRoute }) => {
             aria-pressed={activeDay === day.date}
             className={styles.day}
             onClick={() =>
-              setActiveDay(activeDay === day.date ? undefined : day.date)
+              setPickedDay(activeDay === day.date ? undefined : day.date)
             }
           >
             Day {index + 1}

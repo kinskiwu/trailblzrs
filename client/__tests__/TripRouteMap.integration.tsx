@@ -65,7 +65,7 @@ const park = (parkId: string, name: string, latitude: number | null): Park => ({
   geolocation: { latitude, longitude: latitude === null ? null : -115 },
 });
 
-const renderMap = () => {
+const renderMap = (route: TripRoute = ROUTE) => {
   const getParksByIds = jest
     .fn()
     .mockResolvedValue([
@@ -78,18 +78,21 @@ const renderMap = () => {
     parks: { getParks: jest.fn(), getParksByIds },
     trips: { getTrip: jest.fn(), createTrip: jest.fn() },
   };
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const tree = (shown: TripRoute) => (
+    <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
-        <TripRouteMap route={ROUTE} />
+        <TripRouteMap route={shown} />
       </ApiProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { getParksByIds };
+  const view = render(tree(route));
+  return {
+    getParksByIds,
+    rerender: (shown: TripRoute) => view.rerender(tree(shown)),
+  };
 };
 
 describe('TripRouteMap', () => {
@@ -115,6 +118,26 @@ describe('TripRouteMap', () => {
 
     fireEvent.click(day2);
     expect(map).toHaveAttribute('data-active-day', '');
+  });
+
+  test('a day that is not in the route any more is no longer highlighted', async () => {
+    const view = renderMap();
+    const map = await screen.findByTestId('trip-map');
+    fireEvent.click(screen.getByRole('button', { name: /Day 2/ }));
+    expect(map).toHaveAttribute('data-active-day', '2026-12-08');
+
+    view.rerender({
+      ...ROUTE,
+      days: ROUTE.days.map((day) => ({
+        ...day,
+        date: day.date.replace('12-0', '12-1'),
+      })),
+    });
+
+    expect(screen.getByTestId('trip-map')).toHaveAttribute(
+      'data-active-day',
+      '',
+    );
   });
 
   test('offline: shows the route outline and park list instead of the map', async () => {

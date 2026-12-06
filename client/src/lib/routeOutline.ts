@@ -11,6 +11,22 @@ export interface BoxPoint {
 
 const DEGREES_TO_RADIANS = Math.PI / 180;
 
+export const extentOf = (points: [number, number][]) =>
+  points.reduce(
+    (extent, [lon, lat]) => ({
+      minLon: Math.min(extent.minLon, lon),
+      maxLon: Math.max(extent.maxLon, lon),
+      minLat: Math.min(extent.minLat, lat),
+      maxLat: Math.max(extent.maxLat, lat),
+    }),
+    {
+      minLon: Infinity,
+      maxLon: -Infinity,
+      minLat: Infinity,
+      maxLat: -Infinity,
+    },
+  );
+
 /** Fits [lon, lat] points into a box, north up, with x scaled by cos(latitude). */
 export const projectToBox = (
   points: [number, number][],
@@ -18,10 +34,7 @@ export const projectToBox = (
 ): BoxPoint[] => {
   if (points.length === 0) return [];
 
-  const lons = points.map(([lon]) => lon);
-  const lats = points.map(([, lat]) => lat);
-  const [minLon, maxLon] = [Math.min(...lons), Math.max(...lons)];
-  const [minLat, maxLat] = [Math.min(...lats), Math.max(...lats)];
+  const { minLon, maxLon, minLat, maxLat } = extentOf(points);
   const lonScale = Math.cos(((minLat + maxLat) / 2) * DEGREES_TO_RADIANS);
   const spanX = (maxLon - minLon) * lonScale;
   const spanY = maxLat - minLat;

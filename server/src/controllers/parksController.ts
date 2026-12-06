@@ -24,8 +24,8 @@ export class ParksController {
    */
   async getParks(req: Request, res: Response, next: NextFunction) {
     try {
-      if (typeof req.query.ids === 'string') {
-        const parkIds = req.query.ids
+      if (req.query.ids !== undefined) {
+        const parkIds = (typeof req.query.ids === 'string' ? req.query.ids : '')
           .split(',')
           .map((id) => id.trim())
           .filter(Boolean);

@@ -71,12 +71,15 @@ describe('Parks API', () => {
     expect(axiosMock.get).not.toHaveBeenCalled();
   });
 
-  test('GET /api/parks with an empty ids list is a 400', async () => {
-    const response = await request(app).get('/api/parks?ids=,');
+  test.each(['ids=,', 'ids=yose&ids=zion'])(
+    'GET /api/parks?%s is a 400',
+    async (query) => {
+      const response = await request(app).get(`/api/parks?${query}`);
 
-    expect(response.status).toBe(400);
-    expect(response.body.success).toBe(false);
-  });
+      expect(response.status).toBe(400);
+      expect(response.body.success).toBe(false);
+    },
+  );
 
   test('GET /api/parks handles API failure', async () => {
     // Override entire getParks method to ensure error happens

@@ -20,6 +20,17 @@ describe('projectToBox', () => {
     }
   });
 
+  test('handles a route with more points than a spread call allows', () => {
+    const longRoute: [number, number][] = Array.from(
+      { length: 200_000 },
+      (_, i) => [-120 + i / 100_000, 37],
+    );
+
+    expect(
+      projectToBox(longRoute, { width: 300, height: 200, padding: 10 }),
+    ).toHaveLength(200_000);
+  });
+
   test('a single point lands in the middle', () => {
     expect(
       projectToBox([[-120, 37]], { width: 300, height: 200, padding: 10 }),

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Map, { Layer, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { extentOf } from '../lib/routeOutline';
 import type { TripRoute } from '../types';
 import {
   MINIVAN_BODY_PATH,
@@ -40,11 +41,10 @@ const boundsOf = (route: TripRoute, parks: MapStop[]): Bounds => {
         [route.end.lon, route.end.lat],
         ...parks.map((park): [number, number] => [park.lon, park.lat]),
       ];
-  const lons = points.map(([lon]) => lon);
-  const lats = points.map(([, lat]) => lat);
+  const { minLon, maxLon, minLat, maxLat } = extentOf(points);
   return [
-    [Math.min(...lons), Math.min(...lats)],
-    [Math.max(...lons), Math.max(...lats)],
+    [minLon, minLat],
+    [maxLon, maxLat],
   ];
 };
 
