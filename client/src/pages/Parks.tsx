@@ -59,6 +59,7 @@ const Parks = () => {
           onClick={() => {
             stopEditing();
             clearParkSelections();
+            setTripError(null);
           }}
         >
           Cancel editing

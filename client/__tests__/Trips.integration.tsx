@@ -169,6 +169,21 @@ describe('Trips integration', () => {
     expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
   });
 
+  test('Cancel editing clears a save error', async () => {
+    const updateTrip = jest.fn().mockRejectedValue(new Error('500'));
+    renderAt('/trips/trip-1', stubApis({ updateTrip }));
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+    await screen.findByText("Couldn't save your trip. Try again.");
+    fireEvent.click(screen.getByText('Cancel editing'));
+
+    expect(
+      screen.queryByText("Couldn't save your trip. Try again."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Retry')).not.toBeInTheDocument();
+  });
+
   test('bare /trips lists trips from GET /api/trips newest first and links to each', async () => {
     const summaries: TripSummary[] = [
       {
