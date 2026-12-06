@@ -159,14 +159,14 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 ### Phase 5: CSS revamp (with `ui-ux-pro-max`)
 
 - Design tokens as CSS custom properties: colour, spacing scale, type scale, radius, shadow. One neutral palette with one nature-toned accent; light and dark via `prefers-color-scheme`.
-- Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. `App.css` is deleted; global rules live only in `styles/tokens.css`, `styles/base.css` and, while `react-datepicker` stays, `styles/datepicker.css`, which overrides that library's own class names.
+- Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. `App.css` is deleted; global rules live only in `styles/tokens.css` and `styles/base.css`.
 - `base.css` sits in `@layer base`, so any component rule beats the reset without a specificity fight.
 - Stylelint (`stylelint-config-standard`) lints all client CSS in `npm run lint`: `color-no-hex` everywhere except `tokens.css`, and `no-unknown-custom-properties` with `tokens.css` as a reference file, so a mistyped token fails lint.
 - In dev, CSS sourcemaps are on and class names are readable.
 - Mobile first, single column below 640px; bottom action bar for "Create trip" on phones; safe-area insets (`env(safe-area-inset-*)`) for notched iPhones.
 - Tap targets at least 44 by 44 px; visible focus states; colour contrast at WCAG AA.
 - Replace emoji icons with inline SVG icons.
-- Replace the custom `react-datepicker` styling to match tokens, or use native `<input type="date">` on touch devices.
+- Dates use the native `<input type="date">`; no date-picker library.
 - The approved sketch is `docs/design/ui-sketch.html`. The owner settled its six data gaps in issue #33 (`docs/decisions/2026-12-06-sketch-gaps.md`): no "Sunny this week" chip or Explore weather; picked-park photos in the trip tray come from `useParksByIds`; the map stays as built and there is no "Near me"; no heart on the hero card; My trips cards show the trip's date range instead of a name, with a car pill from the vehicle stored on the trip; the greeting is "Where to?".
 - Close with an accessibility and UX audit against the result.
 
