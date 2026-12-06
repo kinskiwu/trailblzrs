@@ -19,6 +19,9 @@ const toDateInputValue = (date: Date) =>
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
 
+const isBookable = (value: string, first: string, last: string) =>
+  value >= first && value <= last;
+
 const ActionControls = () => {
   const { visitDate, setVisitDate } = useTripDraft();
   const { state, setState, sortBy, setSortBy } = useParksFilters();
@@ -26,6 +29,8 @@ const ActionControls = () => {
   const today = new Date();
   const lastDay = new Date();
   lastDay.setDate(today.getDate() + MAX_DAYS_AHEAD);
+  const firstValue = toDateInputValue(today);
+  const lastValue = toDateInputValue(lastDay);
 
   return (
     <div className={styles.controls}>
@@ -54,11 +59,14 @@ const ActionControls = () => {
         <input
           type='date'
           value={visitDate ?? ''}
-          min={toDateInputValue(today)}
-          max={toDateInputValue(lastDay)}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setVisitDate(e.target.value || null)
-          }
+          min={firstValue}
+          max={lastValue}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => {
+            const { value } = e.target;
+            if (!value) setVisitDate(null);
+            else if (isBookable(value, firstValue, lastValue))
+              setVisitDate(value);
+          }}
         />
         {!visitDate && (
           <span className={styles.hint}>Pick a visit date to add parks</span>
