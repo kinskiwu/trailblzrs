@@ -55,6 +55,29 @@ describe('Parks API', () => {
     expect(Array.isArray(response.body.data.parks)).toBe(true);
   });
 
+  test('GET /api/parks?ids= returns the stored parks for those ids without calling NPS', async () => {
+    const stored = [
+      { parkId: 'yose', name: 'Yosemite', geolocation: { latitude: 37.8 } },
+    ];
+    const byIds = jest
+      .spyOn(ParksService.prototype, 'getParksByIds')
+      .mockResolvedValue(stored as never);
+
+    const response = await request(app).get('/api/parks?ids=yose, zion,');
+
+    expect(response.status).toBe(200);
+    expect(byIds).toHaveBeenCalledWith(['yose', 'zion']);
+    expect(response.body.data.parks).toEqual(stored);
+    expect(axiosMock.get).not.toHaveBeenCalled();
+  });
+
+  test('GET /api/parks with an empty ids list is a 400', async () => {
+    const response = await request(app).get('/api/parks?ids=,');
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+
   test('GET /api/parks handles API failure', async () => {
     // Override entire getParks method to ensure error happens
     jest

@@ -4,6 +4,7 @@ import {
   type ParksService,
 } from '../services/parksService.js';
 import {
+  badRequestError,
   errorMessage,
   notFoundError,
   serverError,
@@ -16,13 +17,26 @@ export class ParksController {
   }
 
   /**
-   * Fetches a paginated list of parks
+   * Fetches a paginated list of parks, or the stored parks for `?ids=a,b`
    * @param {Request} req - Express request object
    * @param {Response} res - Express response object
    * @param {NextFunction} next - Express next function
    */
   async getParks(req: Request, res: Response, next: NextFunction) {
     try {
+      if (typeof req.query.ids === 'string') {
+        const parkIds = req.query.ids
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean);
+        if (parkIds.length === 0) {
+          res.locals.error = badRequestError('ids needs at least one park id');
+          return next();
+        }
+        res.locals.parks = await this.parksService.getParksByIds(parkIds);
+        return next();
+      }
+
       // Get page, limit & state from query params, default to 1, 6 and null
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 6;
