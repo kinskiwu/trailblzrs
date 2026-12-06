@@ -1,5 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Parks from '../src/pages/Parks';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
@@ -162,5 +166,21 @@ describe('Parks Page Integration', () => {
     );
     expect(savingButton).toBeDisabled();
     expect(savingButton).toHaveClass('loading');
+  });
+
+  test('shows the save error when the device is offline', async () => {
+    onlineManager.setOnline(false);
+    const createTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
+    renderParksPage({
+      apis: { createTrip },
+      initialSelections: fiveSelections,
+    });
+
+    fireEvent.click(screen.getByText('Create Trip'));
+
+    expect(
+      await screen.findByText('Failed to create trip. Please try again.'),
+    ).toBeInTheDocument();
+    onlineManager.setOnline(true);
   });
 });

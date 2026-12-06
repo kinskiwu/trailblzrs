@@ -17,6 +17,7 @@ export const useSaveTrip = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: TripBody) => trips.createTrip(body),
+    networkMode: 'offlineFirst',
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trips'] }),
   });
 };

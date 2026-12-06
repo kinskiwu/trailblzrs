@@ -22,7 +22,8 @@ const Trips = () => {
   }, [routeTripId, currentTripId, navigate, setCurrentTripId]);
 
   const activeTrip = routeTripId ?? currentTripId;
-  const { data: tripDetails = [], isPending, error } = useTrip(activeTrip);
+  const { data, isPending, error } = useTrip(activeTrip);
+  const tripDetails = data ?? [];
 
   // Calculate trip date range
   const dates = tripDetails.map((d) => new Date(d.date).getTime());
@@ -37,7 +38,7 @@ const Trips = () => {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return <div className='error'>Failed to load trip: {error.message}</div>;
   }
 

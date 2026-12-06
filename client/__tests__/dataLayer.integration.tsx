@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Parks from '../src/pages/Parks';
@@ -19,13 +19,12 @@ const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
   return { apis, getParks: getParks as jest.Mock };
 };
 
-const renderAt = (route: string, apis: Apis) =>
+const newQueryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const renderAt = (route: string, apis: Apis, queryClient = newQueryClient()) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
           <MemoryRouter initialEntries={[route]}>
@@ -85,5 +84,26 @@ describe('client data layer', () => {
     expect(getTrip).toHaveBeenCalledTimes(1);
     expect(getTrip).toHaveBeenCalledWith('abc');
     expect(screen.getAllByText(/Failed to load trip/)).toHaveLength(1);
+  });
+
+  test('a failed background refetch keeps the trip on screen', async () => {
+    const day = { date: '2025-03-10', parkDetails: [], forecastDetails: [] };
+    const getTrip = jest
+      .fn()
+      .mockResolvedValueOnce([day])
+      .mockRejectedValue(new Error('Network Error'));
+    const { apis } = stubApis({ getTrip });
+    const queryClient = newQueryClient();
+    renderAt('/trips/abc', apis, queryClient);
+    await screen.findByText('Your Itinerary');
+
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['trips'] });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(getTrip).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Your Itinerary')).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
   });
 });
