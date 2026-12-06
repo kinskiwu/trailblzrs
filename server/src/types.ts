@@ -39,3 +39,20 @@ export interface ParkAlert {
 export type ApiResponse<T> =
   | { success: true; data: T }
   | { success: false; message: string; details?: string };
+
+export interface Place {
+  label: string;
+  lat: number;
+  lon: number;
+}
+
+export interface Leg {
+  durationSec: number;
+  distanceM: number;
+}
+
+export interface OptimizedRoute {
+  order: number[];
+  legs: Leg[];
+  geometry: [number, number][];
+}

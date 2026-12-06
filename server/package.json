@@ -21,7 +21,9 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "lru-cache": "^11.5.4",
     "mongoose": "^8.10.1",
+    "p-throttle": "^8.1.1",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
