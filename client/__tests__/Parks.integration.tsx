@@ -402,6 +402,7 @@ describe('Parks Page Integration', () => {
         mockParks[0].image,
       ),
     );
+    expect(tray.querySelector('img')).toHaveAttribute('alt', mockParks[0].name);
     expect(getParksByIds).toHaveBeenCalledWith([mockParks[0].parkId]);
   });
 
@@ -482,5 +483,48 @@ describe('Parks Page Integration', () => {
     expect(
       screen.queryByText('No parks match your search.'),
     ).not.toBeInTheDocument();
+  });
+
+  test('sort orders parks by name or by most activities', async () => {
+    const withActivities = (name: string, count: number): Park => ({
+      ...mockParks[0],
+      parkId: name,
+      name,
+      activities: Array.from({ length: count }, (_, i) => `activity ${i}`),
+    });
+    const getParks = jest
+      .fn()
+      .mockResolvedValue([
+        withActivities('Bryce', 1),
+        withActivities('Arches', 2),
+        withActivities('Zion', 9),
+      ]);
+    renderParksPage({ apis: { getParks } });
+    const order = () =>
+      screen
+        .getAllByRole('button', { name: / details$/ })
+        .map((button) => button.getAttribute('aria-label'));
+
+    await screen.findAllByRole('button', { name: / details$/ });
+    expect(order()).toEqual([
+      'Arches details',
+      'Bryce details',
+      'Zion details',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.change(screen.getByLabelText(/^Sort by/), {
+      target: { value: 'activities' },
+    });
+    expect(order()).toEqual([
+      'Zion details',
+      'Arches details',
+      'Bryce details',
+    ]);
+
+    fireEvent.change(screen.getByLabelText(/^Sort by/), {
+      target: { value: 'name' },
+    });
+    expect(order()[0]).toBe('Arches details');
   });
 });

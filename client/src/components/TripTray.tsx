@@ -30,12 +30,12 @@ const TripTray = ({
       >
         <div className={styles.faces}>
           {selected.slice(0, MAX_FACES).map(({ parkId }) => {
-            const image = parks.find((park) => park.parkId === parkId)?.image;
-            return image ? (
+            const park = parks.find((candidate) => candidate.parkId === parkId);
+            return park?.image ? (
               <img
                 key={parkId}
-                src={image}
-                alt=''
+                src={park.image}
+                alt={park.name ?? ''}
                 className={styles.face}
               />
             ) : (
