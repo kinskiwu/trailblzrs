@@ -33,7 +33,10 @@ export const usePrefetchTrips = (tripIds: string[], enabled: boolean) => {
     const run = async () => {
       for (const tripId of idsKey.split(',')) {
         if (cancelled) return;
-        await queryClient.prefetchQuery(tripQueryOptions(trips, tripId));
+        await queryClient.prefetchQuery({
+          ...tripQueryOptions(trips, tripId),
+          staleTime: Infinity,
+        });
       }
     };
     void run();

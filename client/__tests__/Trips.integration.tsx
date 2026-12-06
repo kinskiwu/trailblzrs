@@ -89,6 +89,22 @@ const savedTrip: Trip = {
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
 
+const routedTrip: Trip = {
+  ...savedTrip,
+  route: {
+    ...route,
+    days: [
+      {
+        date: '2026-12-10',
+        parkIds: ['a'],
+        driveMinutes: 60,
+        distanceMiles: 40,
+        longDrive: false,
+      },
+    ],
+  },
+};
+
 const stubApis = (trips: Partial<Apis['trips']> = {}): Apis => ({
   ...unusedApis,
   parks: {
@@ -104,13 +120,16 @@ const stubApis = (trips: Partial<Apis['trips']> = {}): Apis => ({
   },
 });
 
-const renderAt = (path: string, apis: Apis) =>
+const freshQueryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const renderAt = (
+  path: string,
+  apis: Apis,
+  queryClient: QueryClient = freshQueryClient(),
+) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider initialVisitDate='2026-12-12'>
           <MemoryRouter initialEntries={[path]}>
@@ -329,22 +348,7 @@ describe('Trips integration', () => {
         resolveParks = resolve;
       }),
     );
-    const trip: Trip = {
-      ...savedTrip,
-      route: {
-        ...route,
-        days: [
-          {
-            date: '2026-12-10',
-            parkIds: ['a'],
-            driveMinutes: 60,
-            distanceMiles: 40,
-            longDrive: false,
-          },
-        ],
-      },
-    };
-    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(trip) });
+    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(routedTrip) });
     apis.parks.getParksByIds = getParksByIds;
     renderAt('/trips/trip-1', apis);
 
@@ -358,6 +362,22 @@ describe('Trips integration', () => {
     expect(
       await screen.findByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
+  });
+
+  test('Download GPX is hidden when the route parks fail to load, so no file lacks its waypoints', async () => {
+    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(routedTrip) });
+    apis.parks.getParksByIds = jest
+      .fn()
+      .mockRejectedValue(new Error('Network Error'));
+    renderAt('/trips/trip-1', apis);
+
+    await screen.findByRole('button', { name: 'Share' });
+    await waitFor(() => expect(apis.parks.getParksByIds).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(
+      screen.queryByRole('button', { name: 'Download GPX' }),
+    ).not.toBeInTheDocument();
   });
 
   test('a trip that loads offline says it is the last copy loaded on this device', async () => {
@@ -435,6 +455,22 @@ describe('Trips integration', () => {
       pending.shift()!();
       await waitFor(() => expect(pending).toHaveLength(0));
       expect(getTrip).toHaveBeenCalledTimes(10);
+    });
+
+    test('does not fetch a listed trip again when the list is shown again', async () => {
+      const getTrip = jest.fn().mockResolvedValue(savedTrip);
+      const listTrips = jest.fn().mockResolvedValue(summaries(2));
+      const apis = stubApis({ getTrip, listTrips });
+      const queryClient = freshQueryClient();
+
+      const first = renderAt('/trips', apis, queryClient);
+      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
+      first.unmount();
+
+      renderAt('/trips', apis, queryClient);
+      await screen.findAllByText(/2 parks/);
+      await waitFor(() => expect(listTrips).toHaveBeenCalledTimes(2));
+      expect(getTrip).toHaveBeenCalledTimes(2);
     });
 
     test('does not fetch trips while offline', async () => {

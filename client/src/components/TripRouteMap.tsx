@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
-import { onlineManager } from '@tanstack/react-query';
+import { lazy, Suspense, useState } from 'react';
+import { useIsOnline } from '../lib/useIsOnline';
 import { projectToBox } from '../lib/routeOutline';
 import { useParksByIds } from '../queries/parks';
 import type { TripRoute } from '../types';
@@ -11,15 +11,9 @@ const TripMap = lazy(() => import('./TripMap'));
 
 const OUTLINE_BOX = { width: 320, height: 200, padding: 16 };
 
-const useOnline = () =>
-  useSyncExternalStore(
-    (onChange) => onlineManager.subscribe(onChange),
-    () => onlineManager.isOnline(),
-  );
-
 const TripRouteMap = ({ route }: { route: TripRoute }) => {
   const [pickedDay, setPickedDay] = useState<string>();
-  const online = useOnline();
+  const online = useIsOnline();
   const parkIds = visitOrder(route);
   const { data: storedParks = [] } = useParksByIds(parkIds);
 
