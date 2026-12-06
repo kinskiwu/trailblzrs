@@ -3,6 +3,8 @@ import {
   formatDateRange,
   formatDay,
   formatWeekday,
+  isPastTrip,
+  startsInLabel,
 } from '../src/lib/tripLabel';
 
 describe('tripLabel', () => {
@@ -26,5 +28,18 @@ describe('tripLabel', () => {
   test('formatDay and formatWeekday name the day without shifting it by time zone', () => {
     expect(formatDay('2026-12-07')).toBe('Mon, Dec 7');
     expect(formatWeekday('2026-12-07')).toBe('Mon');
+  });
+
+  test.each([
+    ['2026-12-09', '2026-12-12', 'In 3 days'],
+    ['2026-12-07', '2026-12-07', 'In 1 day'],
+    ['2026-12-06', '2026-12-08', 'Today'],
+    ['2026-12-04', '2026-12-08', 'In progress'],
+    ['2026-12-01', '2026-12-05', undefined],
+  ])('a trip %s to %s is labelled %s', (start, end, label) => {
+    const today = new Date(2026, 11, 6, 12);
+
+    expect(startsInLabel(start, end, today)).toBe(label);
+    expect(isPastTrip(end, today)).toBe(label === undefined);
   });
 });

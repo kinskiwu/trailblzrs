@@ -32,3 +32,20 @@ export const daysUntil = (isoDate: string, today: Date = new Date()) => {
   );
   return Math.round((parseDate(isoDate).getTime() - todayUtc) / DAY_MS);
 };
+
+export const isPastTrip = (end: string, today: Date = new Date()) =>
+  daysUntil(end, today) < 0;
+
+export const startsInLabel = (
+  start: string,
+  end: string,
+  today: Date = new Date(),
+) => {
+  if (isPastTrip(end, today)) return undefined;
+  const days = daysUntil(start, today);
+  if (days < 0) return 'In progress';
+  if (days === 0) return 'Today';
+  return `In ${days} ${days === 1 ? 'day' : 'days'}`;
+};
+
+export const dayAnchor = (isoDate: string) => `day-${isoDate}`;
