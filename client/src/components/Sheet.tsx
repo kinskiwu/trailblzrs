@@ -20,7 +20,8 @@ const Sheet = ({ title, onClose, children }: SheetProps) => {
   useEffect(() => {
     const opener = document.activeElement;
     const pageBehind = [...document.body.children].filter(
-      (element) => element !== overlayRef.current,
+      (element) =>
+        element !== overlayRef.current && !element.hasAttribute('inert'),
     );
     pageBehind.forEach((element) => element.setAttribute('inert', ''));
     sheetRef.current?.focus();

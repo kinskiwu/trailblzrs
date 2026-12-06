@@ -45,15 +45,31 @@ describe('Sheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('focus moves into the sheet on open and back to the opener on close', () => {
+  test('focus moves into the sheet on open', () => {
     render(<SheetWithOpener />);
-    const opener = openSheet();
+    openSheet();
 
     expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
+  test('focus returns to the opener on close', () => {
+    render(<SheetWithOpener />);
+    const opener = openSheet();
 
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 
     expect(opener).toHaveFocus();
+  });
+
+  test('closing leaves inert what was already inert', () => {
+    const { container } = render(<SheetWithOpener />);
+    container.setAttribute('inert', '');
+    const opener = screen.getByRole('button', { name: 'Open sheet' });
+    fireEvent.click(opener);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(container).toHaveAttribute('inert');
   });
 
   test('the page behind it is inert while it is open, so Tab stays inside', () => {
