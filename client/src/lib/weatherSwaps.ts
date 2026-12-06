@@ -13,11 +13,12 @@ export interface WeatherSwap {
 const shiftDate = (date: string, days: number): string =>
   new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 
-const rainChances = (day: TripDay): (number | null)[] =>
-  day.forecastDetails.map((forecast) => forecast.precipitationChance);
-
 const wettestRain = (day: TripDay): number | null => {
-  const chances = rainChances(day);
+  const chances = day.parkDetails.map(
+    ({ parkId }) =>
+      day.forecastDetails.find((forecast) => forecast.parkId === parkId)
+        ?.precipitationChance ?? null,
+  );
   return chances.length > 0 && chances.every((chance) => chance != null)
     ? Math.max(...(chances as number[]))
     : null;
@@ -26,7 +27,7 @@ const wettestRain = (day: TripDay): number | null => {
 export const suggestWeatherSwaps = (days: TripDay[]): WeatherSwap[] => {
   const byDate = new Map(days.map((day) => [day.date, day]));
 
-  return days.flatMap((day) =>
+  const suggestions = days.flatMap((day) =>
     day.forecastDetails
       .filter(
         (forecast) =>
@@ -47,5 +48,10 @@ export const suggestWeatherSwaps = (days: TripDay[]): WeatherSwap[] => {
           ? [{ fromDate: day.date, toDate: target.date, parkId }]
           : [];
       }),
+  );
+
+  return suggestions.filter(
+    (swap, index) =>
+      suggestions.findIndex(({ parkId }) => parkId === swap.parkId) === index,
   );
 };

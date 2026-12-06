@@ -99,4 +99,29 @@ describe('suggestWeatherSwaps', () => {
       { fromDate: '2026-12-31', toDate: '2027-01-01', parkId: 'a' },
     ]);
   });
+
+  test('a day with a park that has no forecast entry never receives a swap', () => {
+    const target = day('2026-12-09', { b: 10, c: 10 });
+    target.forecastDetails = target.forecastDetails.filter(
+      (forecast) => forecast.parkId === 'b',
+    );
+
+    expect(suggestWeatherSwaps([day('2026-12-08', { a: 70 }), target])).toEqual(
+      [],
+    );
+  });
+
+  test('suggests each park once even when it has several rainy entries', () => {
+    const rainyTwice = day('2026-12-08', { a: 70 });
+    const secondEntry = day('2026-12-09', { a: 80 });
+
+    expect(
+      suggestWeatherSwaps([
+        day('2026-12-07', { b: 10 }),
+        rainyTwice,
+        secondEntry,
+        day('2026-12-10', { c: 10 }),
+      ]).filter((swap) => swap.parkId === 'a'),
+    ).toEqual([{ fromDate: '2026-12-08', toDate: '2026-12-07', parkId: 'a' }]);
+  });
 });
