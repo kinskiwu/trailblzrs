@@ -19,7 +19,7 @@
   },
   "keywords": [],
   "author": "Kinski Wu",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "concurrently": "^9.1.2",
     "eslint": "^9.21.0",
