@@ -9,6 +9,7 @@ import {
 } from '../queries/trips';
 import type { TripSummary } from '../types';
 import { IconCloudOff, IconPlus } from './icons';
+import RadioGroup from './RadioGroup';
 import TripCard from './TripCard';
 import styles from './TripList.module.css';
 
@@ -71,23 +72,13 @@ const TripList = () => {
       </header>
 
       {data.length > 0 && (
-        <div
+        <RadioGroup
           className={styles.chips}
-          role='group'
-          aria-label='Show trips'
-        >
-          {FILTERS.map(({ value, label }) => (
-            <button
-              key={value}
-              type='button'
-              className={styles.chip}
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          label='Show trips'
+          options={FILTERS}
+          value={filter}
+          onChange={setFilter}
+        />
       )}
 
       {data.length === 0 && (

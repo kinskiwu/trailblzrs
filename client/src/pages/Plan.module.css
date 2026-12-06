@@ -116,29 +116,6 @@
   min-height: 28px;
 }
 
-.segmented {
-  display: flex;
-  padding: var(--space-1);
-  border-radius: var(--r-sm);
-  background: var(--track);
-}
-
-.segmented button {
-  flex: 1;
-  height: 44px;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-caption);
-  font-weight: 600;
-}
-
-.segmented button[aria-pressed='true'] {
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-}
-
 .card {
   display: grid;
   gap: var(--space-2);
@@ -167,6 +144,29 @@
 .row output {
   font-size: var(--text-input);
   font-weight: 700;
+}
+
+.segmented {
+  display: flex;
+  padding: var(--space-1);
+  border-radius: var(--r-sm);
+  background: var(--track);
+}
+
+.segmented label {
+  flex: 1;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.segmented label:has(:checked) {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
 }
 
 .slider {

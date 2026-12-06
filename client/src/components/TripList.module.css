@@ -48,7 +48,7 @@
   overflow-x: auto;
 }
 
-.chip {
+.chips label {
   flex: none;
   height: 44px;
   padding: 0 var(--space-4);
@@ -60,7 +60,7 @@
   font-weight: 600;
 }
 
-.chip[aria-pressed='true'] {
+.chips label:has(:checked) {
   border-color: var(--dark);
   background: var(--dark);
   color: var(--on-dark);

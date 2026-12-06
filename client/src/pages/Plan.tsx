@@ -9,6 +9,7 @@ import {
   IconRoute,
   IconUsers,
 } from '../components/icons';
+import RadioGroup from '../components/RadioGroup';
 import StartPointPicker from '../components/StartPointPicker';
 import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
@@ -23,6 +24,11 @@ import { usePlanTrip } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { PlanRequest, Place, VehicleSettings } from '../types';
 import styles from './Plan.module.css';
+
+const TRIP_TYPES = [
+  { value: 'round', label: 'Round trip' },
+  { value: 'one-way', label: 'One-way' },
+] as const;
 
 const MAX_TRIP_DAYS = 14;
 const MAX_START_DAYS_AHEAD = 7;
@@ -200,26 +206,13 @@ const Plan = () => {
             </label>
           </div>
 
-          <div
+          <RadioGroup
             className={styles.segmented}
-            role='group'
-            aria-label='Trip type'
-          >
-            <button
-              type='button'
-              aria-pressed={roundTrip}
-              onClick={() => setRoundTrip(true)}
-            >
-              Round trip
-            </button>
-            <button
-              type='button'
-              aria-pressed={!roundTrip}
-              onClick={() => setRoundTrip(false)}
-            >
-              One-way
-            </button>
-          </div>
+            label='Trip type'
+            options={TRIP_TYPES}
+            value={roundTrip ? 'round' : 'one-way'}
+            onChange={(type) => setRoundTrip(type === 'round')}
+          />
 
           <div className={styles.card}>
             <div className={styles.row}>

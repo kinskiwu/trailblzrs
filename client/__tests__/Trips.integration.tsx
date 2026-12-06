@@ -299,7 +299,7 @@ describe('Trips integration', () => {
     expect(links[0]).toHaveTextContent('1 park');
     expect(links[1]).toHaveTextContent('3 parks');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Past' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
 
     expect(
       within(screen.getByRole('list'))
@@ -598,8 +598,8 @@ describe('Trips integration', () => {
         getTrip.mock.calls.filter(([tripId]) => tripId === 'trip-11').length;
       await waitFor(() => expect(fetchesOfEleventh()).toBe(1));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Past' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Upcoming' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Upcoming' }));
       await screen.findAllByText(/2 parks/);
 
       expect(fetchesOfEleventh()).toBe(1);

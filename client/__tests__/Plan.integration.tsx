@@ -274,17 +274,11 @@ describe('Plan screen', () => {
     const apis = stubApis();
     renderPlan(apis);
     await screen.findByText('36 mpg');
-    expect(screen.getByRole('button', { name: 'Round trip' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('radio', { name: 'Round trip' })).toBeChecked();
     expect(screen.queryByLabelText('End')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'One-way' }));
-    expect(screen.getByRole('button', { name: 'One-way' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    fireEvent.click(screen.getByRole('radio', { name: 'One-way' }));
+    expect(screen.getByRole('radio', { name: 'One-way' })).toBeChecked();
     await locateStart();
     expect(
       screen.getByRole('button', { name: 'Plan my route' }),
