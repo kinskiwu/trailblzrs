@@ -26,6 +26,7 @@
 - Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it.", day ratings "Great day", "Okay day", "Rough day".
 - Tap targets at least 44 by 44 px; WCAG AA contrast.
 - No accounts, Tailwind or component libraries.
+- Server data on the client: TanStack Query hooks only, no hand-built caches or fetch effects. No query persister.
 
 ## Review Focus
 
@@ -43,12 +44,12 @@ Each task runs in its own session and git worktree, on branch `task-<n>-<slug>` 
 |---|---|---|
 | 0 | 0 adopt agent-safeguards | none |
 | 1 | 1 server TS, 2 client TS | 0 |
-| 2 | 3 forecast, 6 serve client, 7 alerts, 8 routing and geocoding, 22 car lookup, 19 design tokens | 3, 6, 7, 8, 22 need 1; 19 needs 2 |
+| 2 | 3 forecast, 6 serve client, 7 alerts, 8 routing and geocoding, 22 car lookup, 19 design tokens, 24 client data layer | 3, 6, 7, 8, 22 need 1; 19 and 24 need 2 |
 | 3 | 4 trip builder, 9 day planner | 4 needs 3; 9 needs 8 |
 | 4 | 5 PUT trips | 4 |
 | 5 | 10 plan endpoint | 4, 5, 8, 9 |
-| 6 | 11 planner screen, 14 trip list endpoint, 16 GPX and ICS | 11 needs 2, 10, 22; 14 and 16 need 10 |
-| 7 | 12 trip map, 15 edit and trip list | 12 needs 11; 15 needs 5 and 14 |
+| 6 | 11 planner screen, 14 trip list endpoint, 16 GPX and ICS | 11 needs 2, 10, 22, 24; 14 and 16 need 10 |
+| 7 | 12 trip map, 15 edit and trip list | 12 needs 11; 15 needs 5, 14 and 24 |
 | 8 | 13 alerts and weather swaps, 17 export menu, 23 explore map | 13 needs 3, 7, 12; 17 needs 15 and 16; 23 needs 12 |
 | 9 | 18 PWA | 6, 15 |
 | 10 | 20 rebuild screens to the sketch, then 21 audit and README | 20 needs 11–13, 15, 17–19, 23; 21 needs 20 |
@@ -71,6 +72,9 @@ Client (`client/src`):
 - `lib/exportTrip.ts`: `toGpx`, `toIcs` (new).
 - `lib/dayRating.ts`: `feelsLikeF`, `rateDay` (new, Task 13).
 - `lib/distance.ts`: `distanceMiles`, `sortByDistance` (new, Task 20).
+- `api/`: `ParksApi`, `TripsApi`, `PlanApi`, `VehiclesApi` classes over an injected HTTP client, and `ApiProvider` (Task 24; `PlanApi` and `VehiclesApi` in Task 11).
+- `queries/`: query and mutation hooks, one file per resource (Task 24).
+- `contexts/TripDraftContext.tsx` replaces `ParksContext.tsx` and `TripsContext.tsx` (Task 24).
 - `components/ExportMenu.tsx` replaces `ExportButton.jsx`.
 - `components/TripList.tsx`: saved trips on bare `/trips` (new).
 - `components/icons.tsx`: inline SVG icons (new, Task 20).
@@ -419,11 +423,37 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(server): route planning endpoint and geocoding`.
 
+### Task 24: Client data layer
+
+**Files:**
+- Create: `client/src/api/ParksApi.ts`, `client/src/api/TripsApi.ts`, `client/src/api/ApiProvider.tsx`, `client/src/queries/parks.ts`, `client/src/queries/trips.ts`, `client/src/contexts/TripDraftContext.tsx`, `client/__tests__/dataLayer.integration.tsx`
+- Delete: `client/src/contexts/ParksContext.tsx`, `client/src/contexts/TripsContext.tsx`
+- Modify: `client/src/main.tsx` (providers), `client/src/App.tsx`, `client/src/pages/Parks.tsx`, `client/src/pages/Trips.tsx`, the components that read the old contexts, `client/__tests__/Parks.integration.tsx`, `client/package.json` (`@tanstack/react-query`; dev `@tanstack/react-query-devtools`)
+
+**Interfaces:**
+- Consumes: `GET /api/parks`, `GET /api/trips/:tripId`, `POST /api/trips` (today's three calls).
+- Produces: `ParksApi` and `TripsApi` classes, each `constructor(private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios)`, the same shape as the server's services. `<ApiProvider apis>` supplies the instances and `useApi()` reads them.
+- Produces: `queries/parks.ts` `useParksPage({ page, state })`; `queries/trips.ts` `useTrip(tripId)` and `useSaveTrip()` (POST; invalidates `['trips']`). Trip queries use `networkMode: 'offlineFirst'`. One `QueryClient` with an in-memory cache and no persister; devtools render in dev only.
+- Produces: `TripDraftProvider` and `useTripDraft()`, holding the park selections that `ParksContext` holds today. Tasks 11 and 15 add the planned route, vehicle and editing trip id.
+- Produces: page, state filter and sort on `/` live in URL search params (`useSearchParams`); changing the state filter resets the page to 1.
+
+- [ ] **Step 1: Write the failing tests** in `client/__tests__/dataLayer.integration.tsx`, rendering through `ApiProvider` with stub API objects and a fresh `QueryClient` with `retry: false`:
+  ```ts
+  test('changing page makes one parks request', async () => {});
+  test('changing the state filter resets the page to 1', async () => {});
+  test('a failed trip load shows the error once and does not re-request', async () => {});
+  ```
+- [ ] **Step 2:** Run `npm test -- dataLayer`. Expected: FAIL.
+- [ ] **Step 3:** Add the API classes, `ApiProvider`, the query hooks and `TripDraftProvider`; move page, state and sort to search params; switch pages and components to the hooks; delete `ParksContext.tsx` and `TripsContext.tsx`.
+- [ ] **Step 4:** Rewrite `Parks.integration.tsx` to pass `ApiProvider` stubs instead of `jest.mock('axios')`.
+- [ ] **Step 5: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass.
+- [ ] **Step 6: Commit** `refactor(client): tanstack query data layer`.
+
 ### Task 11: Planner screen with car picker and fuel estimate
 
 **Files:**
 - Create: `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`, `client/src/components/CarPicker.tsx`, `client/src/lib/fuel.ts`, `client/__tests__/fuel.test.ts`, `client/__tests__/Plan.integration.tsx`
-- Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/ParksContext.tsx`, `client/src/types.ts` (mirror Task 8–10 and 22 types)
+- Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/TripDraftContext.tsx`, `client/src/api/PlanApi.ts`, `client/src/api/VehiclesApi.ts`, `client/src/queries/plan.ts`, `client/src/queries/vehicles.ts`, `client/src/types.ts` (mirror Task 8–10 and 22 types)
 
 **Interfaces:**
 - Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` (Task 22).
@@ -434,7 +464,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   export function estimateFuel(input: { miles: number; mpg: number; pricePerGallon: number; passengers: number }): { gallons: number; cost: number; costPerPerson: number }; // gallons 1 decimal, money 2 decimals
   ```
 - Produces: `<CarPicker value={VehicleSettings} onChange={(v: VehicleSettings) => void} />`: a sheet opened from the car card's "Change", with year, make, model, trim selects fed by Task 22; choosing a trim loads its MPG and sets the gas price to the national average for its fuel type (editable).
-- Produces: `ParksContext.applyPlan(selections: ParkSelection[], route: TripRoute): void`, plus `plannedRoute: TripRoute | null`. Create and update pass `route` and `vehicle` along.
+- Produces: `useTripDraft().applyPlan(selections: ParkSelection[], route: TripRoute): void`, plus `plannedRoute: TripRoute | null`. `POST /api/plan` is a mutation; vehicle menus are dependent queries (`enabled` per step) with a long `staleTime`; place search is a query keyed on the debounced text. Create and update pass `route` and `vehicle` along.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
@@ -482,7 +512,7 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 - Modify: `client/src/components/Accordion.tsx`, `client/src/pages/Trips.tsx`
 
 **Interfaces:**
-- Consumes: `GET /api/parks/:parkId/alerts` (Task 7), `TripDay` with `precipitationChance` (Task 3).
+- Consumes: `GET /api/parks/:parkId/alerts` (Task 7) through a per-park query hook (`useQueries`), `TripDay` with `precipitationChance` (Task 3).
 - Produces: `suggestWeatherSwaps(days: TripDay[]): { fromDate: string; toDate: string; parkId: string }[]`. A park on a day with `precipitationChance >= 60` is suggested to move to an adjacent day (±1) whose parks all have `precipitationChance <= 30`. Nulls never trigger or receive a swap. At most one suggestion per park.
 - Produces in `dayRating.ts`:
   - `feelsLikeF(forecast: Forecast): number | null`: heat index from `high` and `humidity` when `high >= 80`; wind chill from `high` and the top number in `windSpeed` (`"5 to 10 mph"` is 10) when `high <= 50` and wind is at least 3 mph; otherwise `high`. Use NWS's published heat index and wind chill equations (weather.gov) and cite them in the PR. `null` when an input it needs is `null`.
@@ -540,7 +570,7 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 
 **Files:**
 - Create: `client/src/components/ParksMap.tsx`
-- Modify: `client/src/App.tsx` (route `/map`), `client/src/pages/Parks.tsx` (List / Map segmented control linking `/` and `/map`), `client/src/contexts/ParksContext.tsx` (expose `geolocation` on parks if not already)
+- Modify: `client/src/App.tsx` (route `/map`), `client/src/pages/Parks.tsx` (List / Map segmented control linking `/` and `/map`), `client/src/queries/parks.ts` (expose `geolocation` on parks if not already)
 
 **Interfaces:**
 - Consumes: the MapLibre setup from Task 12; `Park.geolocation`.
@@ -588,14 +618,14 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
 ### Task 15: Edit trips and list saved trips
 
 **Files:**
-- Modify: `client/src/contexts/TripsContext.tsx`, `client/src/contexts/ParksContext.tsx`, `client/src/pages/Trips.tsx`, `client/src/pages/Parks.tsx`, `client/src/components/Accordion.tsx`
+- Modify: `client/src/api/TripsApi.ts`, `client/src/queries/trips.ts`, `client/src/contexts/TripDraftContext.tsx`, `client/src/pages/Trips.tsx`, `client/src/pages/Parks.tsx`, `client/src/components/Accordion.tsx`
 - Create: `client/src/components/TripList.tsx`, `client/__tests__/Trips.integration.tsx`
 
 **Interfaces:**
 - Consumes: `GET /api/trips` (Task 14); `PUT /api/trips/:tripId` (Task 5); `Trip`, `TripRoute`, `VehicleSettings` (Task 10).
 - Produces:
-  - `TripsContext`: `getTrip(id: string): Promise<Trip>`, `listTrips(): Promise<TripSummary[]>`, `updateTrip(id: string, selections: ParkSelection[], route?: TripRoute, vehicle?: VehicleSettings): Promise<string>`, `createTrip(selections, route?, vehicle?)`. In-memory cache only; nothing is written to browser storage.
-  - `ParksContext`: `editingTripId: string | null`, `startEditing(trip: Trip): void` (loads selections, route and vehicle), `stopEditing(): void`.
+  - `queries/trips.ts`: `useTrip(id)`, `useTripList()` (`TripSummary[]`), `useSaveTrip()` (PUT when editing, else POST; passes `route` and `vehicle`; invalidates `['trips']`). In-memory cache only; nothing is written to browser storage.
+  - `useTripDraft()`: `editingTripId: string | null`, `startEditing(trip: Trip): void` (loads selections, route and vehicle), `stopEditing(): void`. A failed save leaves the draft as it was.
 
 - [ ] **Step 1: Write the failing tests** in `Trips.integration.tsx` (axios mocked as in `Parks.integration`):
   ```ts
@@ -692,7 +722,7 @@ No unit tests (PWA config is excluded by the testing strategy); verification is 
 - [ ] **Step 2:** Add `vite-plugin-pwa`. Config: `registerType: 'prompt'`; manifest `name: 'Trailblzrs'`, `short_name: 'Trailblzrs'`, `display: 'standalone'`, `start_url: '/'`, `theme_color` and `background_color` from the Task 19 tokens (use a neutral placeholder until then), the three icons. Workbox: `navigateFallback: '/index.html'`, `navigateFallbackDenylist: [/^\/api\//]`, runtime caching for `https://www.nps.gov/` images with `CacheFirst`, `maxEntries: 200`, `maxAgeSeconds: 2592000`; `GET /api/trips` and `GET /api/trips/*` with `NetworkFirst`, `networkTimeoutSeconds: 4`, cache `trips`, `maxEntries: 50`. No service-worker caching of map tiles (OpenFreeMap's ToS cap offline downloads).
 - [ ] **Step 3:** `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` link, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` `default`, `theme-color`.
 - [ ] **Step 4:** `UpdatePrompt` uses the plugin's `useRegisterSW` from `virtual:pwa-register/react`: shows "New version available" with a "Reload" button when `needRefresh`.
-- [ ] **Step 5:** Offline reading. After `TripList` loads online, fetch each listed trip once in the background (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `navigator.onLine` is false, show "Offline: showing the last copy loaded on this device"; when the request fails offline, show "This trip hasn't been opened on this device yet. Connect to load it." Add both cases to `client/__tests__/Trips.integration.tsx` with `navigator.onLine` stubbed and axios resolving or rejecting; run `npm test -- Trips` and expect PASS.
+- [ ] **Step 5:** Offline reading. After `TripList` loads online, prefetch each listed trip once in the background with `queryClient.prefetchQuery` (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `navigator.onLine` is false, show "Offline: showing the last copy loaded on this device"; when the request fails offline, show "This trip hasn't been opened on this device yet. Connect to load it." Add both cases to `client/__tests__/Trips.integration.tsx` with `navigator.onLine` stubbed and axios resolving or rejecting; run `npm test -- Trips` and expect PASS.
 - [ ] **Step 6: Verify.** Run `cd client && npm run build && ls dist | grep -E 'manifest.webmanifest|sw.js'`. Expected: both listed. Then `cd .. && npm run build && npm start`, open `http://localhost:3000`, and run a Lighthouse PWA audit in Chrome. Expected: installable, no manifest errors. In DevTools set Offline, then reload a trip opened earlier. Expected: the itinerary shows with the offline note.
 - [ ] **Step 7: Commit** `feat(client): installable PWA with offline app shell`.
 
@@ -729,6 +759,7 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 - Create: `client/src/lib/distance.ts`, `client/__tests__/distance.test.ts`, `client/src/components/icons.tsx`, `client/src/components/TabBar.tsx`, `client/src/components/TripTray.tsx`, `client/src/components/PhotoCard.tsx`, `client/src/components/CarImage.tsx`, `client/src/assets/cars/{minivan,suv,pickup,van,wagon,hatchback,sedan,coupe}.svg`
 
 **Interfaces:**
+- Consumes: the query hooks in `client/src/queries/` and `useTripDraft()` (Task 24). Explore search, chips and sort read and write URL search params.
 - Produces: `icons.tsx` line icons (1.8 px stroke, `currentColor`, `aria-hidden` by default): `IconSearch`, `IconSliders`, `IconPlus`, `IconCheck`, `IconPin`, `IconCalendar`, `IconSun`, `IconDrop`, `IconWind`, `IconRain`, `IconAlert`, `IconShare`, `IconEdit`, `IconNavigate`, `IconHome`, `IconMap`, `IconRoute`, `IconBag`, `IconBack`, `IconHeart`, `IconCloudOff`, `IconCar`, `IconUsers`, `IconFuel`, `IconClock`, `IconSwap`.
 - Produces: `<TabBar />` floating dark pill (Home `/`, Map `/map`, Plan `/plan`, Trips `/trips`), active tab white circle; hidden on screens that show a bottom action instead.
 - Produces: `<TripTray selected={ParkSelection[]} parks={Park[]} />` dark floating tray on Explore: up to 3 stacked park photo avatars, "<n> parks picked" ("1 park picked" at one), and "Plan trip" (enabled at 1+).

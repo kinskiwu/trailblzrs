@@ -35,6 +35,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - NWS `/forecast` periods no longer contain `relativeHumidity` (checked 2026-12-06). Humidity comes from the grid endpoint: `points.properties.forecastGridData`, then `properties.relativeHumidity.values`, an hourly series of `{ validTime: "<ISO>/PT1H", value }`.
 - `/forecast` periods also carry `probabilityOfPrecipitation.value` and `icon`, at no extra request cost.
 - Stack stays React 19 + Vite 6 + plain CSS on the client, Express 4 + Mongoose 8 on the server.
+- Client server data goes through TanStack Query with an in-memory cache. No query-cache persister: persisters write to browser storage. Offline trips come from the service worker's cache (Phase 4).
 - Existing integration tests and the CI workflow (`.github/workflows/integration_tests.yml`) must keep passing.
 
 ## Current state, relevant parts
@@ -70,6 +71,16 @@ TypeScript:
 1. **Convert first, as phase 0, with `strict` on** (chosen). All later work is written in TypeScript once; types for `Park`, `Trip`, `Forecast` and the API envelope are shared before features build on them.
 2. Incremental (`allowJs`, convert files as touched). Smaller first step, but new features get written against untyped neighbours, and the mixed state can linger.
 3. Convert at the end. Every new feature is written twice.
+
+Client state:
+
+1. **TanStack Query for server data, URL search params for filters, one small provider for the trip draft** (chosen). Over 90 percent of shared state is server data: parks, forecasts, alerts, vehicles, routes, trips. Query gives request dedupe, caching with per-query `staleTime`, cancellation, and loading and error state per request, which the hand-built contexts lack (they double-fetch on page change and re-request a failed trip in a loop). One runtime dependency, about 13.5 kB gzip.
+2. SWR. About 8 kB smaller, but no query cancellation or stale-time configuration, both needed for search as you type and long-lived vehicle menus.
+3. Redux Toolkit with RTK Query. Needs a Redux store and slices the app does not otherwise have.
+4. React Router loaders and actions. Needs a move from `<BrowserRouter>` to `createBrowserRouter`, and does not cover fetches outside navigation (vehicle menus, place search).
+5. React 19 `use` with Suspense. Promises must be cached outside render, which means writing the cache by hand again.
+6. Zustand, Jotai, Valtio, XState. Client-only state is about six fields; a provider covers it. Zustand is the upgrade if the draft grows.
+7. nuqs for typed URL params. Four or five params do not justify it over `useSearchParams`.
 
 Hosting:
 
@@ -112,9 +123,9 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 
 ### Phase 2: Trip editing and persistence (client)
 
-- `TripsContext` gains `updateTrip(tripId, parkSelections)`.
+- Trip reads and writes go through query hooks (`useTrip`, `useTripList`, `useSaveTrip`); saving invalidates the trip list.
 - All trip data and settings live in MongoDB; the client never uses `localStorage`, `sessionStorage` or IndexedDB (owner's decision). Bare `/trips` lists trips from `GET /api/trips`.
-- "Edit trip" on the itinerary loads the trip's selections into `ParksContext` and returns to the parks page in edit mode; saving calls PUT instead of POST.
+- "Edit trip" loads the trip's selections, route and vehicle into the trip draft and returns to the parks page in edit mode; saving calls PUT instead of POST. A failed save leaves the draft as it was.
 - Itinerary shows high and low, feels like, rain chance, the day rating and the NWS icon; humidity and wind sit under "Details". A park with a `null` forecast shows "Forecast available within 7 days of your visit".
 - The parks list sorts by name or nearest first (straight-line distance from the browser's location; hidden when location is denied).
 
@@ -128,6 +139,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - Add `vite-plugin-pwa`. Manifest: name, short name, theme colour, `display: standalone`, icons 192, 512 and maskable 512, plus `apple-touch-icon` and iOS meta tags in `index.html`.
 - Precache the app shell, with SPA navigation fallback to `index.html`. Runtime caching: NPS park images CacheFirst with an entry cap; trip API responses NetworkFirst. After the trip list loads online, the app fetches each listed trip once so it is cached for offline reading. Offline, the itinerary says it is showing the last copy loaded on this device.
 - Update prompt when a new version is deployed.
+- Trip queries use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker instead of pausing.
 
 ### Phase 5: CSS revamp (with `ui-ux-pro-max`)
 
