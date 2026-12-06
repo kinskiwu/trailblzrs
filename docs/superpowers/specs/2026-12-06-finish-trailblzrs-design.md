@@ -6,18 +6,18 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 
 ## Goals
 
-1. Close the open requirements: humidity in forecasts, and editing a saved trip (API and UI).
+1. Weather that helps decide: rain chance, a "feels like" temperature and a day rating ("Great day", "Okay day", "Rough day") for each stop, plus editing a saved trip (API and UI).
 2. Make export work on a phone.
 3. Ship as a Progressive Web App: installable from the home screen, saved trips readable offline.
 4. Revamp the CSS: phone first, modern minimalist, accessible.
 5. Convert client and server to TypeScript.
-7. A minivan road-trip planner: start point, round trip or one-way, parks ordered for the least driving, spread across 7 days under a daily drive limit, a fuel estimate, a route map, NPS park alerts, and weather swap suggestions.
+7. A minivan road-trip planner: start point, round trip or one-way, one or more parks ordered for the least driving, spread across as many days as the route needs (at most 14) under a daily drive limit, a fuel estimate, a route map, NPS park alerts, and weather swap suggestions.
 6. Build test-first, with tests aimed where a bug would cost the most.
 
 ## Non-goals
 
 - User accounts or login. Trips stay addressed by their UUID link.
-- Any Google API. Google Maps is replaced by Leaflet + OpenStreetMap + OSRM, and Google Sheets export by CSV and the share sheet: same features, free, no keys.
+- Any Google API. Maps use MapLibre + OpenFreeMap + OSRM; export uses GPX and calendar files and a shareable trip link: free, no keys.
 - Hotels or overnight stops. No free hotel API with good coverage.
 - Native iOS or Android apps.
 - A UI framework migration (Tailwind, component library).
@@ -31,7 +31,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 
 ## Constraints
 
-- The NWS forecast covers about 7 days. The date picker already caps at today + 7; keep it.
+- The NWS forecast covers about 7 days. The date picker already caps start dates at today + 7; keep it. A planned trip may run past the forecast window; those days show "Forecast available within 7 days of your visit".
 - NWS `/forecast` periods no longer contain `relativeHumidity` (checked 2026-12-06). Humidity comes from the grid endpoint: `points.properties.forecastGridData`, then `properties.relativeHumidity.values`, an hourly series of `{ validTime: "<ISO>/PT1H", value }`.
 - `/forecast` periods also carry `probabilityOfPrecipitation.value` and `icon`, at no extra request cost.
 - Stack stays React 19 + Vite 6 + plain CSS on the client, Express 4 + Mongoose 8 on the server.
@@ -41,6 +41,8 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 
 - `TripsController.createTrip` holds all trip-building logic inline, and fetches forecasts one park at a time. Any forecast error fails the whole request.
 - No `PUT /api/trips/:tripId`. `TripsService.createTrip` already upserts by `tripId`, so an update can reuse it.
+- Server and client both require at least 5 parks per trip (`tripsController.createTrip`, `Parks.jsx`). This design drops the minimum to 1: a road trip can be one park.
+- Parks sort by name or by state today. This design replaces sort by state with nearest first.
 - `TripsContext` keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip (the route is `/trips/:tripId?`), but bare `/trips` loses it, and there is no list of past trips.
 - Both Jest configs and the CI workflow match only `.js` and `.jsx` test files.
 - Server Jest runs natively as ESM (`--experimental-vm-modules`) and its tests mock with `jest.unstable_mockModule` plus dynamic `import()` (`server/__tests__/setup.js`).
@@ -58,8 +60,8 @@ PWA:
 
 Export:
 
-1. **CSV download plus the Web Share API, plus an `.ics` calendar file** (chosen). All client-side, no keys. On phones, `navigator.share` opens the native share sheet; the CSV opens in Sheets, Numbers or Excel.
-2. Google Sheets API. Needs OAuth and a Cloud project. Parked.
+1. **GPX route file, `.ics` calendar file, and the trip link through the Web Share API** (chosen). All client-side, no keys. GPX is the common route format for navigation and mapping apps; on phones, `navigator.share` opens the native share sheet with the trip link.
+2. Spreadsheet export (CSV). Not chosen: on the road a route and a calendar entry are what get used.
 
 UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. The owner installs it before the CSS phase.
 
@@ -78,7 +80,7 @@ Hosting:
 
 Test-first (red, green, refactor) for every behaviour change. Tests go where a bug would hurt and where the test is cheap to keep:
 
-- **Write tests for:** pure logic (`buildTripDetails`, humidity averaging, forecast parsing, `toCsv`, `toIcs`, request validation); API contracts through supertest (status codes and body shape for POST, PUT, GET trips); one client flow per user goal (create a trip, edit a trip) with Testing Library.
+- **Write tests for:** pure logic (`buildTripDetails`, humidity averaging, forecast parsing, `feelsLikeF`, `rateDay`, `toGpx`, `toIcs`, request validation); API contracts through supertest (status codes and body shape for POST, PUT, GET trips); one client flow per user goal (create a trip, edit a trip) with Testing Library.
 - **Mock at the edge:** new tests stub NPS and NWS HTTP calls with recorded fixtures, so they are fast and do not flake on the real APIs. Existing integration tests that hit real services stay as they are.
 - **Do not write tests for:** CSS, styling, snapshot output, PWA config, thin components that only render props, or type-level checks that `tsc` already covers.
 - **Type checking is a test:** `tsc --noEmit` runs in CI for client and server.
@@ -104,7 +106,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - `ForecastService` returns `{ high, low, weather, windSpeed, humidity, precipitationChance, icon }`. Days match on the park's local date: the first 10 characters of a period's `startTime`, which NWS gives with the local offset. The existing code converts to UTC first, so evening periods in western time zones land on the next day; this fixes that. Humidity is the rounded mean of the grid's hourly values whose `validTime` start, shifted by that same local offset, falls on the visit date.
 - Add `humidity`, `precipitationChance`, `icon` to `tripSchema.forecastDetails`.
 - Add `PUT /api/trips/:tripId`: same body and validation as POST, 404 when the trip does not exist, 200 with `{ tripId }` on success. Rebuilds forecasts for the new selection.
-- Validate each `parkSelections` item at the boundary: `parkId` non-empty string, `visitDate` `YYYY-MM-DD`. Return 400 with details otherwise.
+- Validate `parkSelections` at the boundary: at least one item; each `parkId` a non-empty string, each `visitDate` `YYYY-MM-DD`. Return 400 with details otherwise.
 - PUT accepts any valid date. Dates NWS cannot forecast (past, or beyond about 7 days) store `null` forecast values; the itinerary shows "Forecast available within 7 days of your visit". New dates picked in the edit UI keep the today + 7 cap. (Builder's call: an old trip stays editable rather than being locked.)
 - Integration tests for PUT (success, 404, 400) and for the humidity field.
 
@@ -113,12 +115,13 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - `TripsContext` gains `updateTrip(tripId, parkSelections)`.
 - All trip data and settings live in MongoDB; the client never uses `localStorage`, `sessionStorage` or IndexedDB (owner's decision). Bare `/trips` lists trips from `GET /api/trips`.
 - "Edit trip" on the itinerary loads the trip's selections into `ParksContext` and returns to the parks page in edit mode; saving calls PUT instead of POST.
-- Itinerary shows humidity, rain chance and the NWS icon. A park with a `null` forecast shows "Forecast unavailable".
+- Itinerary shows high and low, feels like, rain chance, the day rating and the NWS icon; humidity and wind sit under "Details". A park with a `null` forecast shows "Forecast unavailable".
+- The parks list sorts by name or nearest first (straight-line distance from the browser's location; hidden when location is denied).
 
 ### Phase 3: Export
 
-- Replace the stub with an export menu: "Share" (Web Share API with the CSV file when `navigator.canShare({ files })` is true, else download), "Download CSV", "Add to calendar" (`.ics`, one all-day event per day).
-- Pure functions `toCsv(tripDetails)` and `toIcs(tripDetails)` with unit tests.
+- Replace the stub with an export menu: "Share" (Web Share API with the trip link, else copy the link), "Download GPX" (stops as waypoints and the route as a track; shown when the trip has a route), "Add to calendar" (`.ics`, one all-day event per day).
+- Pure functions `toGpx(route, stops)` and `toIcs(tripDetails)` with unit tests.
 
 ### Phase 4: PWA
 
@@ -138,6 +141,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 ### Small fixes along the way
 
 - Remove the debug `console.log` in `TripsService.getTripById`.
+- `README.md` describes the product: what it does, setup, design notes and roadmap.
 
 ## Parked
 

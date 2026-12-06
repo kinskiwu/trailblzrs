@@ -1,6 +1,6 @@
 # 🚞 Trailblzrs - National Park Road Trip Planner
 
-Trailblzrs is a web application that helps users plan their road trips to US National Parks by providing park information, weather forecasts, and itinerary creation tools.
+Trailblzrs plans road trips to US National Parks. Pick the parks you want to see, and it lays out the days, the drive and the weather at each stop.
 
 ## 🛠️ Tech Stack
 
@@ -92,90 +92,25 @@ Trailblzrs is a web application that helps users plan their road trips to US Nat
 | `/api/trips` | POST | Create a new trip |
 | `/api/trips/:tripId` | GET | Retrieve a trip by ID |
 
-## 🗯️ Design Decisions
+## 🗯️ Design Notes
 
-- **Additional park data selected**: Park images and descriptions are included to provide additional content about the park, helping users select the ideal parks for their trip.
+- **Park and forecast data are embedded in each trip.** Park details and forecasts change over time, so a saved trip keeps exactly what was shown when it was planned.
+- **Parks are cached in MongoDB.** Parks fetched from the NPS API are stored, so repeat browsing does not call NPS again.
+- **No Google APIs and no paid keys beyond NPS.** Maps, routing and exports use free, open services.
 
-- **React + Express + JavaScript**: Chosen for rapid development and straightforward implementation for a small project. In a larger production environment, more robust languages and frameworks such as TypeScript, Nest.js, and Next.js might be a better fit.
+## 🗺️ Roadmap
 
-- **MongoDB**: Chosen for rapid development and support for a flexible schema structure, such as park and forecast data. It also provides a simple TTL index feature, which can be utilized for infrequent caching. In a larger application or when efficiency is more important, an in-memory database such as Redis might be a better fit.
+- TypeScript on client and server.
+- Road-trip planner: start point, round trip or one-way, parks ordered for the least driving under a daily drive limit, a route map and a fuel estimate for your car.
+- Weather that helps you decide: rain chance, a "feels like" temperature and a simple rating for each day.
+- Edit saved trips and browse past trips.
+- Export a trip as a GPX route or a calendar file, or share its link.
+- Installable on iPhone and Android, with saved trips readable offline.
+- A photo-led, phone-first redesign.
 
-- **Embedded Park/Forecast Data in Trips**: Since park information and weather forecasts change over time, embedding the data in trip records preserves the exact information the user saw when planning.
+The full plan is in [`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`](docs/superpowers/plans/2026-12-06-finish-trailblzrs.md).
 
-## 📄 Design Documentation
+## 📄 Docs
 
-- **Wireframes**: [Click here](https://balsamiq.cloud/slveto6/plezzeg/r2278)
-- **API Design**: [Click here](docs/Trailblzrs-Api-Design.md)
-
-## 🏁 Challenge Requirements Completion
-
-### ✅ Completed Requirements
-
-1. **Select Parks**
-   - **By Location (State/Region)**: Implemented state filtering in both API and UI
-   - **Park Selection**: UI allows selecting at least 5 parks for a trip
-
-2. **Weather Forecasts**
-   - **Temperature (High/Low)**: Implemented and displayed in the trip view
-   - **Weather Conditions**: Implemented as "weather" field in forecast data
-   - **Wind Speed**: Implemented and included in trip details
-
-3. **Basic Sorting**
-   - **By Name**: Parks can be sorted alphabetically
-   - **By State**: Parks can be sorted by state code
-
-4. **Trip Planning**
-   - **Date Selection**: Users can select visit dates for parks
-   - **7-Day View**: Trip details are organized by date
-   - **Minimum Selection**: Enforces selection of at least 5 parks
-
-5. **Basic Caching**
-   - Parks are stored in MongoDB after retrieval to minimize API calls
-
-6. **Testing**
-   - Backend integration tests for parks and trips routes
-   - Frontend integration tests for parks selection
-
-### 🔄 Partially Completed
-
-1. **Weather Data**
-   - Three of the four required weather data points are implemented (missing humidity)
-
-2. **Trip Updates**
-   - Trip data structure and models are in place
-   - Missing: The PUT /api/trips/:tripId backend endpoint for updating existing trips
-   - Missing: Frontend UI for modifying trips after they've been created
-
-### 📋 Future Features
-
-- **Park Filtering**: Add support for filtering parks by activities, historical relevance, or weather conditions.
-
-- **Park Sorting**: Implement advanced sorting options for parks by weather conditions, proximity to user location, or historical relevance.
-
-- **Enhanced Weather Data**: Add humidity data to the weather forecast retrieval.
-
-- **Improved Caching Strategy**: Implement caching system for external API responses to improve performance and reduce external API calls.
-
-- **Google Maps Integration**: Add integration with Google Maps API.
-
-- **Advanced Weather Customization**: Implement additional weather data options and customization features for trip planning.
-
-- **Google Sheets Integration**: Add functionality to export trip data to Google Sheets, including an API endpoint and service for generating the required spreadsheet format.
-
-- **Automated Data Pipeline**: Set up GitHub Actions to automate regular data retrieval from external APIs and update spreadsheets/databases with the latest information.
-
-- **Unit Testing**: Implement unit tests for key services, controllers, and utility functions.
-
-- **End-to-End Testing**: Implement E2E testing to verify complete API workflows and integration with external services.
-
-- **Security Measures**: Add security enhancements including Helmet.js, and API authentication.
-
-- **Request Validation**: Add comprehensive input validation using a library like Joi or express-validator.
-
-- **Rate Limiting**: Implement rate limiting to protect the API from abuse and ensure fair usage.
-
-- **Enhanced CORS Configuration**: Set up more robust CORS options with specific origin controls.
-
-- **Centralized Error Handling**: Implement a global error handler middleware to process all errors consistently across the application.
-
-- **Logging**: Implement structured logging for better debugging and monitoring capabilities.
+- [API design](docs/Trailblzrs-Api-Design.md)
+- [Product design](docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md)

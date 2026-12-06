@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Convert Trailblzrs to TypeScript, close its open features (humidity, trip editing, export), add a minivan road-trip planner with a route map, ship it as an offline-capable PWA, and give it a modern minimalist mobile-first look.
+**Goal:** Convert Trailblzrs to TypeScript, add weather ratings, trip editing and route export, add a minivan road-trip planner with a route map, ship it as an offline-capable PWA, and give it a modern minimalist mobile-first look.
 
 **Architecture:** Express + Mongoose API and a React 19 + Vite client, both in strict TypeScript. Trip building moves into one server function shared by POST and PUT. All trip data and settings live in MongoDB; the client never uses `localStorage` or `sessionStorage`. Offline reading comes from the service worker's cache of trip API responses. In production one Express process serves the API and `client/dist`.
 
@@ -18,12 +18,12 @@
 - Test-first for every behaviour change. Tests only for logic, API contracts and user flows; none for CSS, snapshots, PWA config or display-only components.
 - New tests stub NPS and NWS HTTP with fixtures; existing real-service integration tests stay as they are.
 - API envelope stays `{ success: true, data }` / `{ success: false, message, details }`.
-- A trip needs at least 5 park selections. Each selection: `parkId` non-empty string, `visitDate` matching `^\d{4}-\d{2}-\d{2}$`.
-- Date picker caps new dates at today + 7.
+- A trip needs at least 1 park selection. Each selection: `parkId` non-empty string, `visitDate` matching `^\d{4}-\d{2}-\d{2}$`.
+- Date picker caps new dates at today + 7. A planned trip spans at most 14 days.
 - Persistence: MongoDB only. No `localStorage`, `sessionStorage` or IndexedDB in client code.
 - External services, all free, no Google APIs: OpenFreeMap vector tiles (`https://tiles.openfreemap.org/styles/liberty`, no key), OSRM demo for routing (at most 1 request per second, non-commercial), Geoapify for place search (free key `GEOAPIFY_API_KEY` in `server/.env`), NPS, NWS. Server-side calls only, throttled and cached; tiles are the one browser-side call.
 - Vehicle: the user picks their actual car (year, make, model, trim) from fueleconomy.gov; MPG comes from that record and the default gas price from fueleconomy.gov's national average for the car's fuel type. Default car: 2025 Toyota Sienna 2WD (fueleconomy.gov id `48904`, 36 mpg combined), 7 passengers. Default daily drive limit: 6 hours.
-- Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it."
+- Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it.", day ratings "Great day", "Okay day", "Rough day".
 - Tap targets at least 44 by 44 px; WCAG AA contrast.
 - No accounts, Tailwind or component libraries.
 
@@ -43,11 +43,11 @@ Each task runs in its own session and git worktree, on branch `task-<n>-<slug>` 
 |---|---|---|
 | 0 | 0 adopt agent-safeguards | none |
 | 1 | 1 server TS, 2 client TS | 0 |
-| 2 | 3 forecast, 6 serve client, 7 alerts, 8 routing and geocoding, 22 car lookup, 16 CSV and ICS, 19 design tokens | 3, 6, 7, 8, 22 need 1; 16 and 19 need 2 |
+| 2 | 3 forecast, 6 serve client, 7 alerts, 8 routing and geocoding, 22 car lookup, 19 design tokens | 3, 6, 7, 8, 22 need 1; 19 needs 2 |
 | 3 | 4 trip builder, 9 day planner | 4 needs 3; 9 needs 8 |
 | 4 | 5 PUT trips | 4 |
 | 5 | 10 plan endpoint | 4, 5, 8, 9 |
-| 6 | 11 planner screen, 14 trip list endpoint | 11 needs 2, 10, 22; 14 needs 10 |
+| 6 | 11 planner screen, 14 trip list endpoint, 16 GPX and ICS | 11 needs 2, 10, 22; 14 and 16 need 10 |
 | 7 | 12 trip map, 15 edit and trip list | 12 needs 11; 15 needs 5 and 14 |
 | 8 | 13 alerts and weather swaps, 17 export menu, 23 explore map | 13 needs 3, 7, 12; 17 needs 15 and 16; 23 needs 12 |
 | 9 | 18 PWA | 6, 15 |
@@ -68,7 +68,9 @@ Server (`server/src`):
 
 Client (`client/src`):
 - `types.ts`: mirrors server types.
-- `lib/exportTrip.ts`: `toCsv`, `toIcs` (new).
+- `lib/exportTrip.ts`: `toGpx`, `toIcs` (new).
+- `lib/dayRating.ts`: `feelsLikeF`, `rateDay` (new, Task 13).
+- `lib/distance.ts`: `distanceMiles`, `sortByDistance` (new, Task 20).
 - `components/ExportMenu.tsx` replaces `ExportButton.jsx`.
 - `components/TripList.tsx`: saved trips on bare `/trips` (new).
 - `components/icons.tsx`: inline SVG icons (new, Task 20).
@@ -208,8 +210,9 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
 
 - [ ] **Step 1: Write the failing tests** in `tripBuilder.test.ts`, with plain object stubs for `deps`:
   ```ts
-  test('rejects fewer than 5 selections', () => {
-    expect(validateParkSelections(fiveSelections.slice(0, 4))).toEqual({ ok: false, message: 'At least 5 parks are required' });
+  test('rejects an empty selection list and accepts a single park', () => {
+    expect(validateParkSelections([])).toEqual({ ok: false, message: 'Add at least one park' });
+    expect(validateParkSelections(fiveSelections.slice(0, 1)).ok).toBe(true);
   });
   test('rejects a selection with a bad visitDate', () => { /* '2026/12/06' -> ok false, message names the index */ });
   test('rejects duplicate parkIds', () => { /* message 'Each park can appear only once' */ });
@@ -225,8 +228,8 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
 - [ ] **Step 2:** Run `npm test -- tripBuilder`. Expected: FAIL, module not found.
 - [ ] **Step 3:** Implement with `Promise.allSettled` over every selection's forecast.
 - [ ] **Step 4:** Run it. Expected: PASS.
-- [ ] **Step 5:** Refactor `createTrip` to `validateParkSelections` (400 on failure, same message) and then `buildTripDetails`. `MissingParksError` maps to the existing 500 response with the same details text. Update schema fields.
-- [ ] **Step 6:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `POST /api/trips` tests unchanged.
+- [ ] **Step 5:** Refactor `createTrip` to `validateParkSelections` (400 on failure with its message) and then `buildTripDetails`. In `trips.integration`, change the minimum-parks test to send an empty list instead of 1 park. `MissingParksError` maps to the existing 500 response with the same details text. Update schema fields.
+- [ ] **Step 6:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `POST /api/trips` tests, unchanged apart from the minimum-parks test.
 - [ ] **Step 7: Commit** `refactor(server): shared trip builder with validation and parallel forecasts`.
 
 ### Task 5: `PUT /api/trips/:tripId`
@@ -243,7 +246,7 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
   ```ts
   test('PUT /api/trips/:tripId updates an existing trip', async () => { /* updateTrip resolves { tripId: 'trip-1' } -> 200, body.data.tripId === 'trip-1' */ });
   test('PUT /api/trips/:tripId returns 404 for a missing trip', async () => { /* updateTrip resolves null -> 404, success false */ });
-  test('PUT /api/trips/:tripId returns 400 for fewer than 5 parks', async () => {});
+  test('PUT /api/trips/:tripId returns 400 for an empty park list', async () => {});
   test('PUT /api/trips/:tripId accepts a past date and stores null forecast', async () => {
     // forecast rejects -> 200; updateTrip called with forecastDetails all null
   });
@@ -365,7 +368,7 @@ for each leg i (arriving at parkIds[i], or home for the final round-trip leg):
   add drive and miles (distanceM / 1609.344, 1 decimal) to day; add park unless home leg
   if drive > maxDriveMinutes: day.longDrive = true
 close day
-daysNeeded = number of days; days = all days (the caller warns when daysNeeded > 7)
+daysNeeded = number of days; days = all days (the caller warns when daysNeeded > 14)
 ```
 
 - [ ] **Step 1: Write the failing tests:**
@@ -375,7 +378,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('visit time closes a day even when drive time fits', () => { /* 3 parks * 180 + 200 drive > 720 */ });
   test('the round-trip home leg adds drive to the last day without a park', () => {});
   test('dates advance one calendar day per day across a month end', () => { /* 2026-12-30 start */ });
-  test('daysNeeded reports 9 when the route needs 9 days', () => {});
+  test('daysNeeded reports 16 when the route needs 16 days', () => {});
   test('miles are rounded to one decimal', () => {});
   ```
 - [ ] **Step 2:** Run `npm test -- dayPlanner`. Expected: FAIL.
@@ -404,7 +407,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 - [ ] **Step 1: Write the failing tests** (services stubbed on their prototypes, as in `trips.integration`):
   ```ts
   test('POST /api/plan returns route, dated parkSelections and daysNeeded', async () => {});
-  test('POST /api/plan rejects fewer than 2 parks, a missing start, or maxDriveHours outside 1-12 with 400', async () => {});
+  test('POST /api/plan rejects an empty parkIds, a missing start, or maxDriveHours outside 1-12 with 400', async () => {});
   test('POST /api/plan one-way requires end, else 400', async () => {});
   test('POST /api/plan returns 503 "Route planning is unavailable right now. You can still pick dates by hand." when routing throws RoutingUnavailableError', async () => {});
   test('POST /api/trips with route and vehicle stores both and GET returns them', async () => {});
@@ -420,7 +423,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 
 **Files:**
 - Create: `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`, `client/src/components/CarPicker.tsx`, `client/src/lib/fuel.ts`, `client/__tests__/fuel.test.ts`, `client/__tests__/Plan.integration.tsx`
-- Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 2 or more selected parks), `client/src/contexts/ParksContext.tsx`, `client/src/types.ts` (mirror Task 8–10 and 22 types)
+- Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/ParksContext.tsx`, `client/src/types.ts` (mirror Task 8–10 and 22 types)
 
 **Interfaces:**
 - Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` (Task 22).
@@ -443,7 +446,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('plan screen: "Use my location" fills the start via reverse geocode', async () => { /* navigator.geolocation stubbed */ });
   test('plan screen: denied location shows the place search', async () => {});
   test('plan screen: Plan shows total miles, per-day drive time and miles, and the fuel estimate for the chosen car', async () => {});
-  test('plan screen: daysNeeded 9 shows "This trip needs 9 days. Remove a park or raise the daily drive limit."', async () => {});
+  test('plan screen: daysNeeded 16 shows "This trip needs 16 days; the limit is 14. Remove a park or raise the daily drive limit."', async () => {});
   test('plan screen: 503 shows the unavailable copy and a "Pick dates by hand" link back to /parks', async () => {});
   test('plan screen: vehicle lookup failure falls back to a manual mpg field', async () => {});
   test('plan screen: "Use this plan" fills selections with planned dates and returns to /parks', async () => {});
@@ -472,28 +475,33 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 - [ ] **Step 3: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass. Run the app, plan a 5-park trip from Yosemite Valley, and check that the route draws, the minivan marks the start, and tapping a day highlights its parks at 390 px width.
 - [ ] **Step 4: Commit** `feat(client): trip map with minivan route`.
 
-### Task 13: Itinerary extras: alerts and weather swaps
+### Task 13: Itinerary extras: alerts, weather swaps and day ratings
 
 **Files:**
-- Create: `client/src/lib/weatherSwaps.ts`, `client/__tests__/weatherSwaps.test.ts`
+- Create: `client/src/lib/weatherSwaps.ts`, `client/__tests__/weatherSwaps.test.ts`, `client/src/lib/dayRating.ts`, `client/__tests__/dayRating.test.ts`
 - Modify: `client/src/components/Accordion.tsx`, `client/src/pages/Trips.tsx`
 
 **Interfaces:**
 - Consumes: `GET /api/parks/:parkId/alerts` (Task 7), `TripDay` with `precipitationChance` (Task 3).
 - Produces: `suggestWeatherSwaps(days: TripDay[]): { fromDate: string; toDate: string; parkId: string }[]`. A park on a day with `precipitationChance >= 60` is suggested to move to an adjacent day (±1) whose parks all have `precipitationChance <= 30`. Nulls never trigger or receive a swap. At most one suggestion per park.
+- Produces in `dayRating.ts`:
+  - `feelsLikeF(forecast: Forecast): number | null`: heat index from `high` and `humidity` when `high >= 80`; wind chill from `high` and the top number in `windSpeed` (`"5 to 10 mph"` is 10) when `high <= 50` and wind is at least 3 mph; otherwise `high`. Use NWS's published heat index and wind chill equations (weather.gov) and cite them in the PR. `null` when an input it needs is `null`.
+  - `rateDay(forecast: Forecast): 'great' | 'okay' | 'rough' | null`: `rough` when `precipitationChance >= 60` or feels like is below 32 or above 95; `great` when `precipitationChance <= 20` and feels like is 50 to 85; otherwise `okay`. `null` when `precipitationChance` or feels like is `null`. Labels: "Great day", "Okay day", "Rough day".
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
   test('suggests moving a 70% rain park to an adjacent 10% day', () => {});
   test('does not suggest a non-adjacent day', () => {});
   test('null forecasts neither trigger nor receive a swap', () => {});
+  test('feelsLikeF uses heat index at 80+, wind chill at 50 and below with wind, else the high', () => { /* test.each table, includes "5 to 10 mph" */ });
+  test('rateDay: rain and feels-like bounds map to great, okay and rough; nulls give null', () => { /* test.each table at each boundary */ });
   test('itinerary shows each park\'s alerts collapsed under "Alerts (n)"', async () => {});
   test('itinerary renders when the alerts call fails', async () => {});
   ```
-- [ ] **Step 2:** Run `npm test -- weatherSwaps Trips`. Expected: FAIL.
-- [ ] **Step 3:** Implement. A suggestion shows as "Rain likely on <date>. <Park> looks drier on <date>." with no auto-apply; the user edits the trip to act on it. Show the trip's `TripMap` above the itinerary when `route` exists, plus per-day drive time and miles from `route.days`.
+- [ ] **Step 2:** Run `npm test -- weatherSwaps dayRating Trips`. Expected: FAIL.
+- [ ] **Step 3:** Implement. Each stop's weather row shows high and low, "Feels <n>°", rain chance and the day rating; humidity and wind move under a collapsed "Details". A suggestion shows as "Rain likely on <date>. <Park> looks drier on <date>." with no auto-apply; the user edits the trip to act on it. Show the trip's `TripMap` above the itinerary when `route` exists, plus per-day drive time and miles from `route.days`.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(client): park alerts and weather swap suggestions on the itinerary`.
+- [ ] **Step 5: Commit** `feat(client): alerts, weather swaps and day ratings on the itinerary`.
 
 ### Task 22: Car lookup from fueleconomy.gov
 
@@ -608,39 +616,39 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
   });
   ```
 - [ ] **Step 2:** Run `cd client && npm test -- Trips`. Expected: FAIL.
-- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and calls `updateTrip`; otherwise "Create trip". The Accordion shows humidity (`%`), rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
-- [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `Parks.integration` tests.
+- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and calls `updateTrip`; otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" instead of "<n>/5". The Accordion shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
+- [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `Parks.integration` tests, with their `0/5` and `1/5` counter checks updated to the new copy.
 - [ ] **Step 5: Commit** `feat(client): edit trips and saved trip list`.
 
 ---
 
 ## Phase 4: Export
 
-### Task 16: CSV and calendar builders
+### Task 16: GPX and calendar builders
 
 **Files:**
 - Create: `client/src/lib/exportTrip.ts`, `client/__tests__/exportTrip.test.ts`
 
 **Interfaces:**
-- Consumes: `TripDay` (Task 2).
-- Produces: `toCsv(trip: TripDay[]): string`, `toIcs(trip: TripDay[], tripId: string): string`.
+- Consumes: `TripDay` (Task 2), `TripRoute` (Task 10).
+- Produces: `toGpx(route: TripRoute, stops: { parkId: string; name: string; lat: number; lon: number }[]): string`, `toIcs(trip: TripDay[], tripId: string): string`.
 
-CSV columns, exact: `Date,Park,State,High (°F),Low (°F),Weather,Wind,Humidity (%),Rain chance (%),NPS link`. One row per park per day; nulls become empty cells; fields quoted per RFC 4180. ICS: `VCALENDAR` with `PRODID:-//Trailblzrs//EN`, one all-day `VEVENT` per day (`DTSTART;VALUE=DATE:20261206`, `DTEND` the next day), `SUMMARY` = park names joined by `, `, `UID` = `<tripId>-<yyyymmdd>@trailblzrs`, CRLF line endings.
+GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.com/GPX/1/1">`, one `<wpt lat lon>` with `<name>` per stop in visit order (the order of `route.days[].parkIds`), then one `<trk>` with a single `<trkseg>` of `<trkpt>` from `route.geometry`, which is `[lon, lat]`. Names are XML-escaped (`& < > " '`). ICS: `VCALENDAR` with `PRODID:-//Trailblzrs//EN`, one all-day `VEVENT` per day (`DTSTART;VALUE=DATE:20261206`, `DTEND` the next day), `SUMMARY` = park names joined by `, `, `UID` = `<tripId>-<yyyymmdd>@trailblzrs`, CRLF line endings.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
-  test('toCsv writes the header and one row per park per day', () => {});
-  test('toCsv quotes a park name containing a comma and doubles inner quotes', () => {
-    // 'Sequoia & Kings Canyon, "SEKI"' -> "Sequoia & Kings Canyon, ""SEKI"""
+  test('toGpx writes one waypoint per stop in visit order and a track point per geometry point', () => {});
+  test('toGpx swaps geometry [lon, lat] into lat and lon attributes', () => {
+    // [-119.5383, 37.8651] -> <trkpt lat="37.8651" lon="-119.5383">
   });
-  test('toCsv leaves null forecast cells empty', () => {});
+  test('toGpx XML-escapes a park name', () => { /* 'Sequoia & Kings Canyon' -> 'Sequoia &amp; Kings Canyon' */ });
   test('toIcs emits one all-day event per day with next-day DTEND and CRLF', () => {});
   test('toIcs DTEND rolls over month end', () => { /* 2026-12-31 -> 20270101 */ });
   ```
 - [ ] **Step 2:** Run `npm test -- exportTrip`. Expected: FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run it. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(client): CSV and calendar export builders`.
+- [ ] **Step 5: Commit** `feat(client): GPX and calendar export builders`.
 
 ### Task 17: Export menu with native share
 
@@ -650,19 +658,20 @@ CSV columns, exact: `Date,Park,State,High (°F),Low (°F),Weather,Wind,Humidity 
 - Modify: `client/src/pages/Trips.tsx`
 
 **Interfaces:**
-- Consumes: `toCsv`, `toIcs` (Task 16).
-- Produces: `<ExportMenu tripId={string} trip={TripDay[]} />` with buttons "Share", "Download CSV", "Add to calendar". File names `trailblzrs-<startDate>.csv` and `.ics`.
+- Consumes: `toGpx`, `toIcs` (Task 16); `Park.geolocation` for stop coordinates.
+- Produces: `<ExportMenu tripId={string} trip={TripDay[]} route?={TripRoute} stops={{ parkId: string; name: string; lat: number; lon: number }[]} />` with buttons "Share", "Download GPX" (only when `route` is set), "Add to calendar". File names `trailblzrs-<startDate>.gpx` and `.ics`.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
-  test('Share uses navigator.share with the CSV file when canShare({ files }) is true', async () => {});
-  test('Share falls back to download when canShare is missing', async () => {});
+  test('Share uses navigator.share with the trip link', async () => {});
+  test('Share without navigator.share copies the link and shows "Link copied"', async () => {});
+  test('Download GPX is hidden when the trip has no route', async () => {});
   test('cancelling the share sheet (AbortError) shows no error', async () => {});
   ```
 - [ ] **Step 2:** Run `npm test -- ExportMenu`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Download through `Blob` plus `URL.createObjectURL` and a temporary `<a download>`; revoke the URL afterwards.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(client): export menu with share, CSV and calendar`.
+- [ ] **Step 5: Commit** `feat(client): export menu with share link, GPX and calendar`.
 
 ---
 
@@ -722,12 +731,12 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 **Interfaces:**
 - Produces: `icons.tsx` line icons (1.8 px stroke, `currentColor`, `aria-hidden` by default): `IconSearch`, `IconSliders`, `IconPlus`, `IconCheck`, `IconPin`, `IconCalendar`, `IconSun`, `IconDrop`, `IconWind`, `IconRain`, `IconAlert`, `IconShare`, `IconEdit`, `IconNavigate`, `IconHome`, `IconMap`, `IconRoute`, `IconBag`, `IconBack`, `IconHeart`, `IconCloudOff`, `IconCar`, `IconUsers`, `IconFuel`, `IconClock`, `IconSwap`.
 - Produces: `<TabBar />` floating dark pill (Home `/`, Map `/map`, Plan `/plan`, Trips `/trips`), active tab white circle; hidden on screens that show a bottom action instead.
-- Produces: `<TripTray selected={ParkSelection[]} parks={Park[]} />` dark floating tray on Explore: up to 3 stacked park photo avatars, "<n> of 5 parks" / "Add <5−n> more to plan", and "Plan trip" (enabled at 2+, primary at 5+).
+- Produces: `<TripTray selected={ParkSelection[]} parks={Park[]} />` dark floating tray on Explore: up to 3 stacked park photo avatars, "<n> parks picked", and "Plan trip" (enabled at 1+).
 - Produces: `<PhotoCard image credit title subtitle badge? action? height />` photo with bottom gradient `rgba(0,0,0,0)→rgba(0,0,0,.65)`, white text, frosted-glass pills (`backdrop-filter: blur(14px)`, white 22% fill).
 - Produces: `<CarImage bodyType={BodyType} />` small side-view image from `assets/cars`, 92 by 44 px in the car card.
 
 Screen by screen (match the sketch; copy as written there):
-- [ ] **Step 1: Explore (`/`).** Greeting header, pill search with dark filter button, chips (All, Sunny this week, states), "Featured" hero `PhotoCard` (360 px, weather pill, heart, add/check button), "Near your route" horizontal mini cards (160 by 190 px photos), `TripTray` docked at the bottom.
+- [ ] **Step 1: Explore (`/`).** Greeting header, pill search with dark filter button, chips (All, Sunny this week, Near me), "Featured" hero `PhotoCard` (360 px, weather pill, heart, add/check button), "Near your route" horizontal mini cards (160 by 190 px photos), `TripTray` docked at the bottom. "Near me" sorts parks nearest first with `sortByDistance` and is hidden when location is denied; the filter sheet's sort offers Name and Nearest (no sort by state). `client/src/lib/distance.ts` produces `distanceMiles(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number` (haversine, Earth radius 3958.8 mi) and `sortByDistance(parks: Park[], origin: { lat: number; lon: number }): Park[]` (parks without coordinates last). Its tests, the only ones in this task besides updated copy: `test('distanceMiles: San Francisco (37.7749, -122.4194) to Los Angeles (34.0522, -118.2437) is 347.4 mi to one decimal', ...)` and `test('sortByDistance orders nearest first and puts parks without coordinates last', ...)`.
 - [ ] **Step 2: Map (`/map`, Task 23's `ParksMap`).** Full-bleed map, search and List/Map segmented control floating on top; picked parks as 46 px circular photo pins with an orange ring and their order number; other parks as small dark dots; tapping a pin raises the peek card (photo, name, weather, alerts count, drive time from the previous stop, add button). Map attribution stays visible.
 - [ ] **Step 3: Plan (`/plan`).** Back button and title; "Route" grouped card (start with "Current" location action, leave-on date), Round trip / One-way segmented control, daily-drive slider; "Your car" card with `CarImage`, name, class and trim, "Change"; three spec tiles (combined mpg, fuel type, US average gas price); travelers stepper; dark estimate card (big total cost, then gallons, per person, days and parks); full-width "Plan my route" button docked at the bottom.
 - [ ] **Step 4: Itinerary (`/trips/:tripId`).** 300 px cover photo (first park's image) under a transparent status bar, frosted back and share buttons, trip title and dates over the photo; content sheet with 28 px top radius overlapping the cover; stats strip (miles, driving hours, fuel); route map (Task 12); day pills; timeline: dashed drive legs with car icon and "time · miles", stop cards with 72 px photo, day label and weather row; alert notes in `--alert-soft`; weather swap tips in `--accent-soft`; dark bottom tray with Edit and Share trip (Task 17 menu).
@@ -746,9 +755,9 @@ Screen by screen (match the sketch; copy as written there):
 - [ ] **Step 1:** Run a Lighthouse accessibility audit on Explore, Map, Plan, Itinerary and Trips. Expected: no failing audits. If Vercel's `web-design-guidelines` skill is installed, run it over `client/src` too.
 - [ ] **Step 2:** Keyboard and screen reader pass: every action reachable by Tab with a visible focus ring; segmented controls are radio groups; pins and photo cards have accessible names; text over photos keeps AA contrast via the gradient.
 - [ ] **Step 3:** Fix the findings; run `npm test && npm run build`. Expected: pass.
-- [ ] **Step 4:** Rewrite `README.md` as a personal product: what Trailblzrs does, features, screenshots from Task 20, TypeScript stack, scripts, env vars (`MONGODB_URI`, `NPS_API_KEY`, `GEOAPIFY_API_KEY`, optional `OSRM_URL`), PWA install steps for iOS (Share, then Add to Home Screen) and Android, and data credits (NPS photos and data, NWS, fueleconomy.gov, OpenStreetMap contributors, OpenFreeMap, OSRM, Geoapify). Remove the "Challenge Requirements Completion" section and any take-home or requirements framing. Git history stays untouched.
+- [ ] **Step 4:** Update `README.md`: features as built, screenshots from Task 20, TypeScript stack, scripts, env vars (`MONGODB_URI`, `NPS_API_KEY`, `GEOAPIFY_API_KEY`, optional `OSRM_URL`), PWA install steps for iOS (Share, then Add to Home Screen) and Android, and data credits (NPS photos and data, NWS, fueleconomy.gov, OpenStreetMap contributors, OpenFreeMap, OSRM, Geoapify). Turn the Roadmap into the feature list. Git history stays untouched.
 - [ ] **Step 5: Commit** `chore: accessibility fixes and README update`.
 
 ---
 
-TL;DR: 24 tasks (0–23) in parallel waves. Repo workflow and TypeScript first, then backend, the road-trip planner with car picker and maps, editing and offline, export, PWA, and the redesign to the approved photo-led sketch (`docs/design/ui-sketch.html`) last; every behaviour change starts with a failing test.
+TL;DR: 24 tasks (0–23) in parallel waves. Repo workflow and TypeScript first, then backend, the road-trip planner with car picker and maps, editing and offline, GPX and calendar export, PWA, and the redesign to the approved photo-led sketch (`docs/design/ui-sketch.html`) last; every behaviour change starts with a failing test.
