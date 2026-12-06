@@ -17,7 +17,7 @@ Pick the parks you want to see. Trailblzrs lays out the days, the drive and the 
 | **Explore**   | Browse parks by photo, search and filter by state, sort by name or activities, and add parks to a trip.                     |
 | **Map**       | See the parks on a map, open a park's card with its alert count, and add it to your trip.                                   |
 | **Road trip** | Set a start point, date, round trip or one-way, a daily drive limit and your car. Get the route, drive times and fuel cost. |
-| **Itinerary** | Day by day: drive time between stops, forecast at each park, park alerts, and a note when a drier day is next door.         |
+| **Itinerary** | Day by day: drive times, forecasts, park alerts, and a note when a drier day is next door.                                  |
 | **My trips**  | Upcoming and past trips with their date range, car and first park photo.                                                    |
 
 Beyond the screens:
@@ -78,13 +78,13 @@ GEOAPIFY_API_KEY=your_geoapify_api_key
 OSRM_URL=https://router.project-osrm.org
 ```
 
-| Variable           | Required | Purpose                                                  |
-| ------------------ | -------- | -------------------------------------------------------- |
-| `MONGODB_URI`      | Yes      | Stores parks and trips.                                  |
-| `NPS_API_KEY`      | Yes      | Fetches parks and alerts from the National Park Service. |
-| `GEOAPIFY_API_KEY` | Yes      | Powers place search for the start and end points.        |
-| `OSRM_URL`         | No       | Routing server. Defaults to the public OSRM demo.        |
-| `PORT`             | No       | Server port. Defaults to 3000.                           |
+| Variable           | Required         | Purpose                                                  |
+| ------------------ | ---------------- | -------------------------------------------------------- |
+| `MONGODB_URI`      | Yes              | Stores parks and trips.                                  |
+| `NPS_API_KEY`      | Yes              | Fetches parks and alerts from the National Park Service. |
+| `GEOAPIFY_API_KEY` | For place search | Powers place search for the start and end points.        |
+| `OSRM_URL`         | No               | Routing server. Defaults to the public OSRM demo.        |
+| `PORT`             | No               | Server port. Defaults to 3000.                           |
 
 Keys stay on the server. The client never receives them.
 
@@ -136,7 +136,7 @@ The park and trip request and response shapes are in the [API design](docs/Trail
 
 - **Each trip keeps what you saw.** Park details and forecasts are embedded in the saved trip, so it shows what was there when you planned it.
 - **Parks are stored in MongoDB.** Each NPS fetch upserts the parks, and trips are built from the stored records.
-- **No accounts.** Trips live in MongoDB and the client stores nothing in the browser.
+- **No accounts.** Trips live in MongoDB. The client uses no localStorage, sessionStorage or IndexedDB.
 - **No Google APIs.** Maps, routing and place search use OpenFreeMap, OSRM and Geoapify.
 
 The plan is in [`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`](docs/superpowers/plans/2026-12-06-finish-trailblzrs.md). The product design is in [`docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md`](docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md).
