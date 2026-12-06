@@ -2,12 +2,14 @@ import type { NextFunction, Request, Response } from 'express';
 import type { ForecastService } from '../services/forecastService.js';
 import type { ParksService } from '../services/parksService.js';
 import type { TripsService } from '../services/tripsService.js';
+import type { TripDay } from '../types.js';
 import {
   MissingParksError,
   buildTripDetails,
   validateParkSelections,
 } from '../services/tripBuilder.js';
 import {
+  type ApiError,
   badRequestError,
   errorMessage,
   notFoundError,
@@ -21,48 +23,87 @@ export class TripsController {
     private forecastService: ForecastService,
   ) {
     this.createTrip = this.createTrip.bind(this);
+    this.updateTrip = this.updateTrip.bind(this);
     this.getTripById = this.getTripById.bind(this);
   }
 
   /**
-   * Creates a new trip or retrieves an existing one
-   * @param {Request} req - Express request object
-   * @param {Response} res - Express response object
-   * @param {NextFunction} next - Express next function
+   * Creates a new trip
    */
   async createTrip(req: Request, res: Response, next: NextFunction) {
+    const built = await this.tripDetailsFromBody(req, 'create');
+    if (!built.ok) {
+      res.locals.error = built.error;
+      return next();
+    }
     try {
-      const validation = validateParkSelections(
-        (req.body as { parkSelections?: unknown }).parkSelections,
-      );
-      if (!validation.ok) {
-        res.locals.error = badRequestError(validation.message);
-        return next();
-      }
-
-      const tripDetails = await buildTripDetails(validation.selections, {
-        parksService: this.parksService,
-        forecastService: this.forecastService,
-      });
-
-      // Create trip
-      const { tripId } = await this.tripsService.createTrip(tripDetails);
+      const { tripId } = await this.tripsService.createTrip(built.tripDetails);
       res.locals.tripId = tripId;
-      next();
     } catch (err) {
-      if (err instanceof MissingParksError) {
-        console.error(err.message);
-        res.locals.error = serverError(
-          'Failed to create trip',
-          'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
-        );
-        return next();
-      }
       res.locals.error = serverError(
         'Failed to create trip',
         errorMessage(err),
       );
-      next();
+    }
+    next();
+  }
+
+  /**
+   * Replaces the park selections of an existing trip
+   */
+  async updateTrip(req: Request, res: Response, next: NextFunction) {
+    const built = await this.tripDetailsFromBody(req, 'update');
+    if (!built.ok) {
+      res.locals.error = built.error;
+      return next();
+    }
+    try {
+      const updated = await this.tripsService.updateTrip(
+        req.params.tripId!,
+        built.tripDetails,
+      );
+      if (updated) res.locals.tripId = updated.tripId;
+      else res.locals.error = notFoundError('Trip');
+    } catch (err) {
+      res.locals.error = serverError(
+        'Failed to update trip',
+        errorMessage(err),
+      );
+    }
+    next();
+  }
+
+  private async tripDetailsFromBody(
+    req: Request,
+    action: 'create' | 'update',
+  ): Promise<
+    { ok: true; tripDetails: TripDay[] } | { ok: false; error: ApiError }
+  > {
+    const validation = validateParkSelections(
+      (req.body as { parkSelections?: unknown }).parkSelections,
+    );
+    if (!validation.ok) {
+      return { ok: false, error: badRequestError(validation.message) };
+    }
+    try {
+      const tripDetails = await buildTripDetails(validation.selections, {
+        parksService: this.parksService,
+        forecastService: this.forecastService,
+      });
+      return { ok: true, tripDetails };
+    } catch (err) {
+      const failure = `Failed to ${action} trip`;
+      if (err instanceof MissingParksError) {
+        console.error(err.message);
+        return {
+          ok: false,
+          error: serverError(
+            failure,
+            'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
+          ),
+        };
+      }
+      return { ok: false, error: serverError(failure, errorMessage(err)) };
     }
   }
 

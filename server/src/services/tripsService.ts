@@ -1,5 +1,6 @@
 import { Trip } from '../models/tripSchema.js';
 import type { TripDetails } from '../models/tripSchema.js';
+import type { TripDay } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -27,6 +28,24 @@ export class TripsService {
   }
 
   /**
+   * Replaces the details of an existing trip
+   * @returns The trip ID, or null when no trip has that ID
+   */
+  async updateTrip(tripId: string, tripDetails: TripDay[]) {
+    try {
+      const trip = await this.tripModel.findOneAndUpdate(
+        { tripId },
+        { tripDetails },
+        { new: true },
+      );
+      return trip ? { tripId: trip.tripId } : null;
+    } catch (err) {
+      console.error('Failed to update trip:', err);
+      throw new Error(`Failed to update trip: ${errorMessage(err)}`);
+    }
+  }
+
+  /**
    * Retrieves a trip by its ID
    */
   async getTripById(tripId: string) {
@@ -35,7 +54,6 @@ export class TripsService {
         { tripId },
         'tripId tripDetails',
       );
-      console.log('Fetched trip:', trip); // Debug
       return trip;
     } catch (err) {
       console.error('Failed to fetch trip:', err);

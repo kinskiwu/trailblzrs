@@ -91,17 +91,15 @@ describe('Trips API', () => {
   });
 
   test('POST /api/trips still saves when a park forecast fails', async () => {
-    jest
-      .spyOn(ParksService.prototype, 'getParksByIds')
-      .mockResolvedValue([
-        {
-          parkId: 'park-1',
-          name: 'Park',
-          state: 'CA',
-          npsLink: 'l',
-          directions: 'd',
-        },
-      ] as never);
+    jest.spyOn(ParksService.prototype, 'getParksByIds').mockResolvedValue([
+      {
+        parkId: 'park-1',
+        name: 'Park',
+        state: 'CA',
+        npsLink: 'l',
+        directions: 'd',
+      },
+    ] as never);
     jest
       .spyOn(ForecastService.prototype, 'getForecastByParkId')
       .mockRejectedValue(new Error('NWS down'));
@@ -142,6 +140,107 @@ describe('Trips API', () => {
     expect(response.body.details).toBe(
       'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
     );
+  });
+
+  test('PUT /api/trips/:tripId updates an existing trip', async () => {
+    jest.spyOn(ParksService.prototype, 'getParksByIds').mockResolvedValue([
+      {
+        parkId: 'park-1',
+        name: 'Park',
+        state: 'CA',
+        npsLink: 'l',
+        directions: 'd',
+      },
+    ] as never);
+    jest
+      .spyOn(ForecastService.prototype, 'getForecastByParkId')
+      .mockResolvedValue({
+        high: 75,
+        low: 50,
+        weather: 'Sunny',
+        windSpeed: '5 mph',
+        humidity: 40,
+        precipitationChance: 10,
+        icon: 'https://mock.com/icon.png',
+      });
+    const updateTrip = jest
+      .spyOn(TripsService.prototype, 'updateTrip')
+      .mockResolvedValue({ tripId: 'trip-1' });
+
+    const response = await request(app)
+      .put('/api/trips/trip-1')
+      .send({
+        parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      success: true,
+      data: { tripId: 'trip-1' },
+    });
+    expect(updateTrip.mock.calls[0]?.[0]).toBe('trip-1');
+  });
+
+  test('PUT /api/trips/:tripId returns 404 for a missing trip', async () => {
+    jest
+      .spyOn(ParksService.prototype, 'getParksByIds')
+      .mockResolvedValue([{ parkId: 'park-1' }] as never);
+    jest
+      .spyOn(ForecastService.prototype, 'getForecastByParkId')
+      .mockRejectedValue(new Error('NWS down'));
+    jest.spyOn(TripsService.prototype, 'updateTrip').mockResolvedValue(null);
+
+    const response = await request(app)
+      .put('/api/trips/missing')
+      .send({
+        parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
+      });
+
+    expect(response.status).toBe(404);
+    expect(response.body.success).toBe(false);
+  });
+
+  test('PUT /api/trips/:tripId returns 400 for an empty park list', async () => {
+    const updateTrip = jest.spyOn(TripsService.prototype, 'updateTrip');
+
+    const response = await request(app)
+      .put('/api/trips/trip-1')
+      .send({ parkSelections: [] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe('Add at least one park');
+    expect(updateTrip).not.toHaveBeenCalled();
+  });
+
+  test('PUT /api/trips/:tripId accepts a past date and stores null forecast', async () => {
+    jest
+      .spyOn(ParksService.prototype, 'getParksByIds')
+      .mockResolvedValue([{ parkId: 'park-1' }] as never);
+    jest
+      .spyOn(ForecastService.prototype, 'getForecastByParkId')
+      .mockRejectedValue(new Error('date in the past'));
+    const updateTrip = jest
+      .spyOn(TripsService.prototype, 'updateTrip')
+      .mockResolvedValue({ tripId: 'trip-1' });
+
+    const response = await request(app)
+      .put('/api/trips/trip-1')
+      .send({
+        parkSelections: [{ parkId: 'park-1', visitDate: '2020-01-01' }],
+      });
+
+    expect(response.status).toBe(200);
+    expect(updateTrip.mock.calls[0]?.[1][0]?.forecastDetails[0]).toEqual({
+      parkId: 'park-1',
+      high: null,
+      low: null,
+      weather: null,
+      windSpeed: null,
+      humidity: null,
+      precipitationChance: null,
+      icon: null,
+    });
   });
 
   test('GET /api/trips/:tripId returns a trip', async () => {

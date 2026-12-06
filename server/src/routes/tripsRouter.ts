@@ -31,6 +31,20 @@ tripsRouter.post('/', tripsController.createTrip, (_, res) => {
     .json({ success: true, data: { tripId: res.locals.tripId } });
 });
 
+// PUT /api/trips/:tripId - Replace the park selections of an existing trip
+tripsRouter.put('/:tripId', tripsController.updateTrip, (_, res) => {
+  if (res.locals.error) {
+    return res.status(res.locals.error.status).json({
+      success: false,
+      message: res.locals.error.message,
+      details: res.locals.error.details,
+    });
+  }
+  return res
+    .status(200)
+    .json({ success: true, data: { tripId: res.locals.tripId } });
+});
+
 // GET /api/trips/:tripId - Retrieve a specific trip by ID
 tripsRouter.get('/:tripId', tripsController.getTripById, (_, res) => {
   if (res.locals.error) {
