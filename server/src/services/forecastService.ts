@@ -2,12 +2,15 @@ import axios from 'axios';
 import { Park } from '../models/parkSchema.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import type { Forecast } from '../types.js';
+import {
+  averageHumidity,
+  parseDailyForecast,
+  utcOffsetMinutes,
+  type HumidityReading,
+  type NwsPeriod,
+} from './forecastParsing.js';
 
 const BASE_URL = 'https://api.weather.gov/points';
-
-type DailyForecast = Partial<
-  Pick<Forecast, 'high' | 'low' | 'weather' | 'windSpeed'>
->;
 
 export class ForecastService {
   private headers = {
@@ -15,7 +18,10 @@ export class ForecastService {
     Accept: 'application/json',
   };
 
-  constructor(private apiClient: Pick<typeof axios, 'get'> = axios) {}
+  constructor(
+    private apiClient: Pick<typeof axios, 'get'> = axios,
+    private parkModel: Pick<typeof Park, 'findOne'> = Park,
+  ) {}
 
   /**
    * Retrieves the weather forecast for a specific park and date
@@ -26,9 +32,9 @@ export class ForecastService {
   async getForecastByParkId(
     parkId: string,
     visitDate: string,
-  ): Promise<DailyForecast> {
+  ): Promise<Forecast> {
     try {
-      const park = await Park.findOne({ parkId });
+      const park = await this.parkModel.findOne({ parkId });
 
       if (
         !park ||
@@ -56,40 +62,28 @@ export class ForecastService {
     latitude: number,
     longitude: number,
     visitDate: string,
-  ): Promise<DailyForecast> {
+  ): Promise<Forecast> {
     try {
       const pointsResponse = await this.apiClient.get(
         `${BASE_URL}/${latitude},${longitude}`,
         { headers: this.headers },
       );
 
-      const forecastUrl = pointsResponse.data.properties.forecast;
-      const forecastResponse = await this.apiClient.get(forecastUrl, {
-        headers: this.headers,
-      });
+      const { forecast, forecastGridData } = pointsResponse.data.properties;
+      const [forecastResponse, gridResponse] = await Promise.all([
+        this.apiClient.get(forecast, { headers: this.headers }),
+        this.apiClient.get(forecastGridData, { headers: this.headers }),
+      ]);
 
-      const periods = forecastResponse.data.properties.periods;
-      const visitDay = new Date(visitDate).toISOString().split('T')[0];
+      const periods: NwsPeriod[] = forecastResponse.data.properties.periods;
+      const readings: HumidityReading[] =
+        gridResponse.data.properties.relativeHumidity.values;
+      const offsetMinutes = utcOffsetMinutes(periods[0]?.startTime ?? '');
 
-      let high, low, weather, windSpeed;
-
-      for (const period of periods) {
-        const periodDate = new Date(period.startTime)
-          .toISOString()
-          .split('T')[0];
-
-        if (periodDate === visitDay) {
-          if (period.isDaytime) {
-            high = period.temperature;
-            weather = period.shortForecast;
-            windSpeed = period.windSpeed;
-          } else {
-            low = period.temperature;
-          }
-        }
-      }
-
-      return { high, low, weather, windSpeed };
+      return {
+        ...parseDailyForecast(periods, visitDate),
+        humidity: averageHumidity(readings, visitDate, offsetMinutes),
+      };
     } catch (err) {
       console.error('Failed to fetch forecast:', errorMessage(err));
       throw new Error('Failed to fetch forecast data');

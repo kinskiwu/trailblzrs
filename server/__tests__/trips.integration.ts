@@ -62,6 +62,9 @@ describe('Trips API', () => {
         low: 50,
         weather: 'Sunny',
         windSpeed: '5 mph',
+        humidity: 40,
+        precipitationChance: 10,
+        icon: 'https://mock.com/icon.png',
       });
 
     // Mock trip creation to return a valid trip ID
