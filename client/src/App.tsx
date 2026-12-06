@@ -21,6 +21,10 @@ function App() {
             element={<Parks />}
           />
           <Route
+            path='/map'
+            element={<Parks view='map' />}
+          />
+          <Route
             path='/plan'
             element={<Plan />}
           />

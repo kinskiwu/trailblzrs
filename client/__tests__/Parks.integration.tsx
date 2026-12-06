@@ -14,6 +14,41 @@ import {
 import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
+import type { Park } from '../src/types';
+
+jest.mock('../src/components/ParksMap', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: ({
+      parks,
+      selectedIds,
+      canAdd,
+      onToggle,
+    }: {
+      parks: Park[];
+      selectedIds: string[];
+      canAdd: boolean;
+      onToggle: (parkId: string) => void;
+    }) =>
+      createElement(
+        'div',
+        {
+          'data-testid': 'parks-map',
+          'data-parks': parks.map((park) => park.parkId).join(','),
+          'data-selected': selectedIds.join(','),
+          'data-can-add': String(canAdd),
+        },
+        parks.map((park) =>
+          createElement(
+            'button',
+            { key: park.parkId, onClick: () => onToggle(park.parkId) },
+            `toggle ${park.name}`,
+          ),
+        ),
+      ),
+  };
+});
 
 const VISIT_DATE = '2025-03-10';
 const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
@@ -64,12 +99,16 @@ const SeedPlan = () => {
 const renderParksPage = ({
   apis,
   initialSelections = [],
+  initialVisitDate = VISIT_DATE,
+  path = '/',
 }: {
   apis: Partial<{
     getParks: Apis['parks']['getParks'];
     createTrip: Apis['trips']['createTrip'];
   }>;
   initialSelections?: ParkSelection[];
+  initialVisitDate?: string | null;
+  path?: string;
 }) =>
   render(
     <QueryClientProvider
@@ -94,13 +133,17 @@ const renderParksPage = ({
       >
         <TripDraftProvider
           initialSelections={initialSelections}
-          initialVisitDate={VISIT_DATE}
+          initialVisitDate={initialVisitDate}
         >
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[path]}>
             <Routes>
               <Route
                 path='/'
                 element={<Parks />}
+              />
+              <Route
+                path='/map'
+                element={<Parks view='map' />}
               />
               <Route
                 path='/plan'
@@ -256,5 +299,46 @@ describe('Parks Page Integration', () => {
     expect(
       await screen.findByText('Failed to create trip. Please try again.'),
     ).toBeInTheDocument();
+  });
+
+  test('/map renders ParksMap with the current parks and selected ids, and List returns to /', async () => {
+    renderParksPage({
+      apis: {},
+      path: '/map?state=OH',
+      initialSelections: [
+        { parkId: 'second', visitDate: VISIT_DATE },
+        { parkId: 'first', visitDate: VISIT_DATE },
+      ],
+    });
+
+    const map = await screen.findByTestId('parks-map');
+    expect(map).toHaveAttribute('data-parks', mockParks[0].parkId);
+    expect(map).toHaveAttribute('data-selected', 'second,first');
+    expect(screen.queryByText(/Add to Itinerary/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'List' }));
+
+    expect(await screen.findByText(/Add to Itinerary/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('parks-map')).not.toBeInTheDocument();
+  });
+
+  test('the map adds and removes parks through the trip draft', async () => {
+    renderParksPage({ apis: {}, path: '/map' });
+    const toggle = await screen.findByText(`toggle ${mockParks[0].name}`);
+
+    fireEvent.click(toggle);
+    expect(screen.getByText('1 park selected')).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(screen.getByText('0 parks selected')).toBeInTheDocument();
+  });
+
+  test('the map cannot add parks until a visit date is set', async () => {
+    renderParksPage({ apis: {}, path: '/map', initialVisitDate: null });
+
+    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
+      'data-can-add',
+      'false',
+    );
   });
 });

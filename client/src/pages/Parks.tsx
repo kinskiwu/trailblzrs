@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import ActionControls from '../components/ActionControls';
 import ParksList from '../components/ParksList';
+import ParksMapView from '../components/ParksMapView';
+import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useSaveTrip } from '../queries/trips';
+import styles from './Parks.module.css';
 
 const CREATE_ERROR = 'Failed to create trip. Please try again.';
 const EDIT_ERROR = "Couldn't save your trip. Try again.";
 
-const Parks = () => {
+const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   const {
     parkSelections,
     clearParkSelections,
@@ -71,7 +74,10 @@ const Parks = () => {
           <button onClick={handleSaveTrip}>Retry</button>
         </div>
       )}
-      <ParksList />
+      <div className={view === 'map' ? styles.stage : undefined}>
+        <ParksViewToggle view={view} />
+        {view === 'map' ? <ParksMapView /> : <ParksList />}
+      </div>
       <button
         onClick={handleSaveTrip}
         disabled={parkSelections.length < 1 || isSavingTrip}

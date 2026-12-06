@@ -1,0 +1,9 @@
+.placeholder {
+  display: grid;
+  place-items: center;
+  height: 60vh;
+  min-height: 360px;
+  border-radius: var(--r-md);
+  background: var(--line);
+  color: var(--muted);
+}

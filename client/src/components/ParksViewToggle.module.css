@@ -1,0 +1,32 @@
+.inline,
+.floating {
+  display: inline-flex;
+  padding: var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.floating {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+}
+
+.option {
+  display: grid;
+  place-items: center;
+  min-width: 72px;
+  min-height: 44px;
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font-weight: var(--weight-heavy);
+  text-decoration: none;
+}
+
+.option[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
