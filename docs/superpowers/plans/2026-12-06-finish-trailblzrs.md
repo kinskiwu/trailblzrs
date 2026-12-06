@@ -457,7 +457,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 - Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/TripDraftContext.tsx`, `client/src/api/ApiProvider.tsx` (register the two new classes), `client/src/types.ts` (mirror Task 8–10 and 22 types)
 
 **Interfaces:**
-- Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` (Task 22).
+- Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` and `GET /api/fuel-prices` (Task 22).
 - Produces: `client/src/lib/fuel.ts`:
   ```ts
   export const DEFAULT_VEHICLE_ID = 48904; // 2025 Toyota Sienna 2WD, fueleconomy.gov
