@@ -1,3 +1,5 @@
+import type { Response } from 'express';
+
 export interface ApiError {
   status: number;
   message: string;
@@ -47,3 +49,10 @@ export const serverError = (
   message,
   details,
 });
+
+export const sendError = (res: Response, error: ApiError) =>
+  res.status(error.status).json({
+    success: false,
+    message: error.message,
+    details: error.details,
+  });

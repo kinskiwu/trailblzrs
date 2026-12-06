@@ -1,6 +1,6 @@
 import { Trip } from '../models/tripSchema.js';
 import type { TripDetails } from '../models/tripSchema.js';
-import type { TripDay } from '../types.js';
+import type { TripDay, TripExtras } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -10,14 +10,19 @@ export class TripsService {
   /**
    * Creates a new trip with trip details
    * @param {Array} tripDetails - Array of trip details (each with date, park, and forecast)
+   * @param {Object} [extras] - Optional route and vehicle settings
    * @param {string} [tripId=uuidv4()] - Optional trip ID
    * @returns {Object} Created trip
    */
-  async createTrip(tripDetails: TripDetails, tripId = uuidv4()) {
+  async createTrip(
+    tripDetails: TripDetails,
+    extras: TripExtras = {},
+    tripId = uuidv4(),
+  ) {
     try {
       const trip = await this.tripModel.findOneAndUpdate(
         { tripId },
-        { tripId, tripDetails },
+        { tripId, tripDetails, ...extras },
         { new: true, upsert: true },
       );
       return { tripId: trip.tripId };
@@ -28,14 +33,19 @@ export class TripsService {
   }
 
   /**
-   * Replaces the details of an existing trip
+   * Replaces the details of an existing trip; a route or vehicle is replaced
+   * only when given
    * @returns The trip ID, or null when no trip has that ID
    */
-  async updateTrip(tripId: string, tripDetails: TripDay[]) {
+  async updateTrip(
+    tripId: string,
+    tripDetails: TripDay[],
+    extras: TripExtras = {},
+  ) {
     try {
       const trip = await this.tripModel.findOneAndUpdate(
         { tripId },
-        { tripDetails },
+        { tripDetails, ...extras },
         { new: true },
       );
       return trip ? { tripId: trip.tripId } : null;
@@ -52,7 +62,7 @@ export class TripsService {
     try {
       const trip = await this.tripModel.findOne(
         { tripId },
-        'tripId tripDetails',
+        'tripId tripDetails route vehicle',
       );
       return trip;
     } catch (err) {

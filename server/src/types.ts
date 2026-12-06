@@ -97,3 +97,46 @@ export interface PlannedDay {
   distanceMiles: number;
   longDrive: boolean;
 }
+
+export interface TripRoute {
+  start: Place;
+  end: Place;
+  roundTrip: boolean;
+  maxDriveHours: number;
+  days: PlannedDay[];
+  geometry: [number, number][];
+}
+
+export interface VehicleSettings {
+  vehicleId: number;
+  label: string;
+  mpg: number;
+  fuelType: string;
+  passengers: number;
+  pricePerGallon: number;
+}
+
+export interface TripExtras {
+  route?: TripRoute;
+  vehicle?: VehicleSettings;
+}
+
+export interface Trip extends TripExtras {
+  tripId: string;
+  tripDetails: TripDay[];
+}
+
+export interface PlanRequest {
+  start: Place;
+  end?: Place;
+  roundTrip: boolean;
+  parkIds: string[];
+  startDate: string;
+  maxDriveHours: number;
+}
+
+export interface PlanResult {
+  route: TripRoute;
+  parkSelections: ParkSelection[];
+  daysNeeded: number;
+}

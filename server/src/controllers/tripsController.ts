@@ -2,12 +2,13 @@ import type { NextFunction, Request, Response } from 'express';
 import type { ForecastService } from '../services/forecastService.js';
 import type { ParksService } from '../services/parksService.js';
 import type { TripsService } from '../services/tripsService.js';
-import type { TripDay } from '../types.js';
+import type { TripDay, TripExtras } from '../types.js';
 import {
   MissingParksError,
   buildTripDetails,
   validateParkSelections,
 } from '../services/tripBuilder.js';
+import { validateTripExtras } from '../services/requestValidation.js';
 import {
   type ApiError,
   badRequestError,
@@ -37,7 +38,10 @@ export class TripsController {
       return next();
     }
     try {
-      const { tripId } = await this.tripsService.createTrip(built.tripDetails);
+      const { tripId } = await this.tripsService.createTrip(
+        built.tripDetails,
+        built.extras,
+      );
       res.locals.tripId = tripId;
     } catch (err) {
       res.locals.error = serverError(
@@ -61,6 +65,7 @@ export class TripsController {
       const updated = await this.tripsService.updateTrip(
         req.params.tripId!,
         built.tripDetails,
+        built.extras,
       );
       if (updated) res.locals.tripId = updated.tripId;
       else res.locals.error = notFoundError('Trip');
@@ -77,7 +82,8 @@ export class TripsController {
     req: Request,
     action: 'create' | 'update',
   ): Promise<
-    { ok: true; tripDetails: TripDay[] } | { ok: false; error: ApiError }
+    | { ok: true; tripDetails: TripDay[]; extras: TripExtras }
+    | { ok: false; error: ApiError }
   > {
     const validation = validateParkSelections(
       (req.body as { parkSelections?: unknown }).parkSelections,
@@ -85,12 +91,16 @@ export class TripsController {
     if (!validation.ok) {
       return { ok: false, error: badRequestError(validation.message) };
     }
+    const extras = validateTripExtras(req.body);
+    if (!extras.ok) {
+      return { ok: false, error: badRequestError(extras.message) };
+    }
     try {
       const tripDetails = await buildTripDetails(validation.selections, {
         parksService: this.parksService,
         forecastService: this.forecastService,
       });
-      return { ok: true, tripDetails };
+      return { ok: true, tripDetails, extras: extras.value };
     } catch (err) {
       const failure = `Failed to ${action} trip`;
       if (err instanceof MissingParksError) {

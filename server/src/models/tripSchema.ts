@@ -3,6 +3,46 @@ import type { Forecast, ParkDetails, TripDay } from '../types.js';
 
 const { Schema } = mongoose;
 
+const placeSchema = new Schema(
+  { label: String, lat: Number, lon: Number },
+  { _id: false },
+);
+
+const routeSchema = new Schema(
+  {
+    start: placeSchema,
+    end: placeSchema,
+    roundTrip: Boolean,
+    maxDriveHours: Number,
+    days: [
+      new Schema(
+        {
+          date: String,
+          parkIds: [String],
+          driveMinutes: Number,
+          distanceMiles: Number,
+          longDrive: Boolean,
+        },
+        { _id: false },
+      ),
+    ],
+    geometry: [[Number]],
+  },
+  { _id: false },
+);
+
+const vehicleSchema = new Schema(
+  {
+    vehicleId: Number,
+    label: String,
+    mpg: Number,
+    fuelType: String,
+    passengers: Number,
+    pricePerGallon: Number,
+  },
+  { _id: false },
+);
+
 const tripSchema = new Schema(
   {
     tripId: {
@@ -37,6 +77,8 @@ const tripSchema = new Schema(
         ],
       },
     ],
+    route: routeSchema,
+    vehicle: vehicleSchema,
   },
   {
     timestamps: true,
