@@ -11,8 +11,8 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 3. Ship as a Progressive Web App: installable from the home screen, saved trips readable offline.
 4. Revamp the CSS: phone first, modern minimalist, accessible.
 5. Convert client and server to TypeScript.
-7. A minivan road-trip planner: start point, round trip or one-way, one or more parks ordered for the least driving, spread across as many days as the route needs (at most 14; a longer route is shown but cannot be used until a park is removed or the drive limit raised) under a daily drive limit, a fuel estimate, a route map, NPS park alerts, and weather swap suggestions.
-6. Build test-first, with tests aimed where a bug would cost the most.
+6. A minivan road-trip planner: start point, round trip or one-way, one or more parks ordered for the least driving, spread across as many days as the route needs (at most 14; a longer route is shown but cannot be used until a park is removed or the drive limit raised) under a daily drive limit, a fuel estimate, a route map, NPS park alerts, and weather swap suggestions.
+7. Build test-first, with tests aimed where a bug would cost the most.
 
 ## Non-goals
 
@@ -78,7 +78,7 @@ Known costs of CSS Modules, and how this project handles them:
 - Unused classes are not removed automatically: delete a class with the markup that used it.
 - A parent cannot style a child's internals: pass a `className` prop.
 
-UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. The owner installs it before the CSS phase.
+UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. It is required for all UI work: the owner installs it before the CSS phase, and the CSS phase uses it.
 
 TypeScript:
 
@@ -112,7 +112,7 @@ Test-first (red, green, refactor) for every behaviour change. Tests go where a b
 
 ## Design
 
-Work happens in six phases, in this order. Each phase ends green in CI.
+Work happens in six phases here, in this order. Each phase ends green in CI.
 
 ### Phase 0: TypeScript conversion
 
@@ -155,7 +155,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - Update prompt when a new version is deployed.
 - Trip queries, the parks query and the save mutation use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker instead of pausing. The trip and parks queries set `retry: false`, so a failed request shows its error once instead of retrying or pausing on "Loading...".
 
-### Phase 5: CSS revamp (with `ui-ux-pro-max`)
+### Phase 5: CSS revamp (requires `ui-ux-pro-max`)
 
 - Design tokens as CSS custom properties: colour, spacing scale, type scale, radius, shadow. One neutral palette with one nature-toned accent; light and dark via `prefers-color-scheme`.
 - Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. Global rules live only in `styles/tokens.css` and `styles/base.css`.
@@ -168,6 +168,16 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - Dates use the native `<input type="date">`; no date-picker library.
 - The approved sketch is `docs/design/ui-sketch.html`. The owner settled its six data gaps in issue #33 (`docs/decisions/2026-12-06-sketch-gaps.md`): no "Sunny this week" chip or Explore weather; picked-park photos in the trip tray come from `useParksByIds`; the map stays as built and there is no "Near me"; no heart on the hero card; My trips cards show the trip's date range instead of a name, with a car pill from the vehicle stored on the trip; the greeting is "Where to?".
 - Close with an accessibility and UX audit against the result.
+
+### Plan phases
+
+The plan (`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`) has seven phases and holds the task detail. Plan Phase 2, the road trip planner, serves goal 6 and has no phase above. It covers park alerts, routing and geocoding, the day planner, the planner screen, the trip map, itinerary extras, car lookup and the explore map.
+
+| This spec | Plan |
+| --- | --- |
+| Phases 0 and 1 | Phases 0 and 1 |
+| none | Phase 2: Road trip planner |
+| Phases 2 to 5 | Phases 3 to 6 |
 
 ### Small fixes along the way
 

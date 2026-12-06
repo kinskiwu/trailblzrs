@@ -732,7 +732,7 @@ No unit tests (PWA config is excluded by the testing strategy); verification is 
 
 ## Phase 6: Redesign to the approved sketch
 
-The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06): realistic and simple, photo-led, light. It is the source of truth for layout, hierarchy, colour, type and copy; open it in a browser next to the running app. `ui-ux-pro-max`, if installed, is optional for a second opinion; the sketch wins where they differ. No tests in this phase except the ones listed; each task verifies visually at 375 px (iPhone SE), 390 px (iPhone 15) and 1280 px widths against the sketch.
+The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06): realistic and simple, photo-led, light. It is the source of truth for layout, hierarchy, colour, type and copy; open it in a browser next to the running app. The `ui-ux-pro-max` skill is required for UI work; the sketch wins where they differ. No tests in this phase except the ones listed; each task verifies visually at 375 px (iPhone SE), 390 px (iPhone 15) and 1280 px widths against the sketch.
 
 ### Task 19: Design tokens, font and base styles
 
