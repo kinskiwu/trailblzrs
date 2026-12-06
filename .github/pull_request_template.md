@@ -1,4 +1,4 @@
-<!-- Title ends in (#issue). What and Why: 1-20 words each, on their own line. Tick all three boxes. Assign only yourself. -->
+<!-- Title ends in (#issue). What and Why: 1-20 words each, on the same line as the label. Tick all three boxes; the last reads Closes #issue. The author is the only assignee. -->
 **What:**
 **Why:**
 
