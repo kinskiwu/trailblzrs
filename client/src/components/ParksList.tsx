@@ -6,7 +6,7 @@ const ParksList = () => {
   const { page, state, sortBy } = useParksFilters();
   const { data, isPending, isError } = useParksPage({ page, state });
 
-  if (isError)
+  if (isError && !data)
     return <div className='error'>Failed to load parks. Please try again.</div>;
 
   return isPending ? (

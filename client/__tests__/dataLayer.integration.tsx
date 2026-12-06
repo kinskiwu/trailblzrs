@@ -1,5 +1,9 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Parks from '../src/pages/Parks';
 import Trips from '../src/pages/Trips';
@@ -45,6 +49,8 @@ const renderAt = (route: string, apis: Apis, queryClient = newQueryClient()) =>
   );
 
 describe('client data layer', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
   test('changing page makes one parks request', async () => {
     const { apis, getParks } = stubApis();
     renderAt('/', apis);
@@ -105,5 +111,44 @@ describe('client data layer', () => {
     expect(getTrip).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Your Itinerary')).toBeInTheDocument();
     expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+  });
+
+  test('a failed trip load with the default query client does not retry', async () => {
+    const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
+    const { apis } = stubApis({ getTrip });
+    renderAt('/trips/abc', apis, new QueryClient());
+
+    expect(await screen.findByText(/Failed to load trip/)).toBeInTheDocument();
+    expect(getTrip).toHaveBeenCalledTimes(1);
+  });
+
+  test('a failed background refetch keeps the parks list on screen', async () => {
+    const getParks = jest
+      .fn()
+      .mockResolvedValueOnce(mockParks)
+      .mockRejectedValue(new Error('Network Error'));
+    const { apis } = stubApis({ getParks });
+    const queryClient = newQueryClient();
+    renderAt('/', apis, queryClient);
+    await screen.findAllByText(/Add to Itinerary/i);
+
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['parks'] });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(getParks).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByText(/Add to Itinerary/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Failed to load parks/)).not.toBeInTheDocument();
+  });
+
+  test('offline, the parks request still runs and shows its error', async () => {
+    onlineManager.setOnline(false);
+    const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
+    const { apis } = stubApis({ getParks });
+    renderAt('/', apis, new QueryClient());
+
+    expect(await screen.findByText(/Failed to load parks/)).toBeInTheDocument();
+    expect(getParks).toHaveBeenCalledTimes(1);
   });
 });

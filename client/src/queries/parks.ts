@@ -14,6 +14,8 @@ export const useParksPage = ({ page, state }: ParksPageQuery) => {
     queryKey: ['parks', { page, state }],
     queryFn: () => parks.getParks({ page, state }),
     staleTime: PARKS_STALE_MS,
+    networkMode: 'offlineFirst',
+    retry: false,
   });
 };
 

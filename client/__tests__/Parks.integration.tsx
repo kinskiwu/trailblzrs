@@ -93,6 +93,8 @@ describe('Parks Page Integration', () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => onlineManager.setOnline(true));
+
   test('renders parks and handles selection successfully', async () => {
     renderParksPage({ apis: {} });
 
@@ -181,6 +183,5 @@ describe('Parks Page Integration', () => {
     expect(
       await screen.findByText('Failed to create trip. Please try again.'),
     ).toBeInTheDocument();
-    onlineManager.setOnline(true);
   });
 });

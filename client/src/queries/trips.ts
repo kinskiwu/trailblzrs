@@ -9,6 +9,7 @@ export const useTrip = (tripId: string | null) => {
     queryFn: () => trips.getTrip(tripId as string),
     enabled: tripId !== null,
     networkMode: 'offlineFirst',
+    retry: false,
   });
 };
 
