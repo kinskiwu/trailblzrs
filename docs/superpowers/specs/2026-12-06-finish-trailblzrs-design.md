@@ -43,7 +43,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - `TripsController.createTrip` holds all trip-building logic inline, and fetches forecasts one park at a time. Any forecast error fails the whole request.
 - No `PUT /api/trips/:tripId`. `TripsService.createTrip` already upserts by `tripId`, so an update can reuse it.
 - Server and client both require at least 5 parks per trip (`tripsController.createTrip`, `Parks.jsx`). This design drops the minimum to 1: a road trip can be one park.
-- Parks sort by name or by state today. This design replaces sort by state with nearest first.
+- Parks sort by name or by most activities today.
 - `TripDraftProvider` keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip (the route is `/trips/:tripId?`), but bare `/trips` loses it, and there is no list of past trips.
 - Both Jest configs and the CI workflow match only `.js` and `.jsx` test files.
 - Server Jest runs natively as ESM (`--experimental-vm-modules`) and its tests mock with `jest.unstable_mockModule` plus dynamic `import()` (`server/__tests__/setup.js`).
@@ -142,7 +142,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - All trip data and settings live in MongoDB; the client never uses `localStorage`, `sessionStorage` or IndexedDB (owner's decision). Bare `/trips` lists trips from `GET /api/trips`.
 - "Edit trip" loads the trip's selections, route and vehicle into the trip draft and returns to the parks page in edit mode; saving calls PUT instead of POST. A failed save leaves the draft as it was.
 - Itinerary shows high and low, feels like, rain chance, the day rating and the NWS icon; humidity and wind sit under "Details". A park with a `null` forecast shows "Forecast available within 7 days of your visit".
-- The parks list sorts by name or nearest first (straight-line distance from the browser's location; hidden when location is denied).
+- The parks list sorts by name or by most activities.
 
 ### Phase 3: Export
 
@@ -167,6 +167,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 - Tap targets at least 44 by 44 px; visible focus states; colour contrast at WCAG AA.
 - Replace emoji icons with inline SVG icons.
 - Replace the custom `react-datepicker` styling to match tokens, or use native `<input type="date">` on touch devices.
+- The approved sketch is `docs/design/ui-sketch.html`. The owner settled its six data gaps in issue #33 (`docs/decisions/2026-12-06-sketch-gaps.md`): no "Sunny this week" chip or Explore weather; picked-park photos in the trip tray come from `useParksByIds`; the map stays as built and there is no "Near me"; no heart on the hero card; My trips cards show the trip's date range instead of a name, with a car pill from the vehicle stored on the trip; the greeting is "Where to?".
 - Close with an accessibility and UX audit against the result.
 
 ### Small fixes along the way

@@ -1,0 +1,14 @@
+# Decision: six sketch elements have no data source and change
+
+Date: 2026-12-06. Decided by: repo owner.
+
+The approved sketch (`docs/design/ui-sketch.html`) shows six things the plan has no data for (issue #33). The owner's words on all six: "Approve all six" (https://github.com/kinskiwu/Trailblzrs/issues/33#issuecomment-7465081340).
+
+1. "Sunny this week" chip: dropped from the sketch and Task 20. No task produces forecasts for a list of parks, so Explore shows no weather.
+2. Tray photos for picked parks: kept. The tray reads the picked parks through `useParksByIds` (Task 12), so a park picked on another page or filter still has its photo.
+3. Map and "Near me": the map stays as Task 23 built it. "Near me" is dropped, so there is no `distance.ts`, no `sortByDistance` and no Nearest sort. Sort stays Name and Most activities.
+4. Heart on the hero card: dropped. Favourites would need storage.
+5. Trip names and car pill: My trips shows each trip's date range instead of a name, and the itinerary title is the date range too. The car pill uses the vehicle stored on the trip.
+6. "Where to, Alex?": becomes "Where to?". There are no accounts, so there is no name.
+
+The plan's Task 20 section, the design spec and the sketch carry the same changes.
