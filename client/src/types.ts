@@ -60,6 +60,7 @@ export type ApiResponse<T> =
 export interface Park {
   parkId: string;
   image?: string;
+  imageCredit?: string;
   name?: string;
   city?: string;
   state?: string;
@@ -99,6 +100,16 @@ export interface MenuItem {
   value: string;
 }
 
+export type BodyType =
+  | 'minivan'
+  | 'suv'
+  | 'pickup'
+  | 'van'
+  | 'wagon'
+  | 'hatchback'
+  | 'sedan'
+  | 'coupe';
+
 export interface VehicleSpec {
   vehicleId: number;
   label: string;
@@ -107,7 +118,7 @@ export interface VehicleSpec {
   highwayMpg: number;
   fuelType: string;
   vehicleClass: string;
-  bodyType: string;
+  bodyType: BodyType;
 }
 
 export interface FuelPrices {

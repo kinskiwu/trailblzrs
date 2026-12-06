@@ -8,5 +8,6 @@ export default {
   moduleNameMapper: {
     '^nanoid$': '<rootDir>/node_modules/nanoid/index.cjs', // jsdom resolves nanoid's browser ESM build, which Jest cannot load
     '\\.(css|less)$': 'identity-obj-proxy', // Mock CSS imports
+    '\\.svg$': '<rootDir>/__mocks__/svgStub.ts', // Mock image imports
   },
 };
