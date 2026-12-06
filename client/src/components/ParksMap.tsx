@@ -12,6 +12,20 @@ import { MAP_STYLE } from './TripMap';
 import styles from './ParksMap.module.css';
 
 const FIT_PADDING = { top: 160, right: 48, bottom: 220, left: 48 };
+const MAX_VERTICAL_PADDING_SHARE = 0.6;
+
+const fitPaddingFor = (containerHeight: number) => {
+  const vertical = FIT_PADDING.top + FIT_PADDING.bottom;
+  const scale = Math.min(
+    1,
+    (containerHeight * MAX_VERTICAL_PADDING_SHARE) / vertical,
+  );
+  return {
+    ...FIT_PADDING,
+    top: FIT_PADDING.top * scale,
+    bottom: FIT_PADDING.bottom * scale,
+  };
+};
 const MAX_FIT_ZOOM = 9;
 const UNITED_STATES_VIEW = { longitude: -98.5, latitude: 39.8, zoom: 3 };
 
@@ -64,9 +78,10 @@ const ParksMap = ({
   const boundsKey = pins.length ? bounds.flat().join(',') : '';
 
   useEffect(() => {
-    if (boundsKey)
-      mapRef.current?.fitBounds(bounds, {
-        padding: FIT_PADDING,
+    const map = mapRef.current;
+    if (boundsKey && map)
+      map.fitBounds(bounds, {
+        padding: fitPaddingFor(map.getContainer().clientHeight),
         maxZoom: MAX_FIT_ZOOM,
         duration: 0,
       });
@@ -83,10 +98,7 @@ const ParksMap = ({
           pins.length
             ? {
                 bounds,
-                fitBoundsOptions: {
-                  padding: FIT_PADDING,
-                  maxZoom: MAX_FIT_ZOOM,
-                },
+                fitBoundsOptions: { maxZoom: MAX_FIT_ZOOM },
               }
             : UNITED_STATES_VIEW
         }
@@ -103,7 +115,7 @@ const ParksMap = ({
               key={park.parkId}
               longitude={lon}
               latitude={lat}
-              anchor='bottom'
+              anchor={showsPhoto ? 'bottom' : 'center'}
             >
               <button
                 type='button'
