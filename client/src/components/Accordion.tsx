@@ -12,7 +12,7 @@ const hasForecast = (forecast?: Forecast): forecast is Forecast =>
     forecast.humidity,
     forecast.precipitationChance,
     forecast.icon,
-  ].some((value) => value !== null);
+  ].some((value) => value != null);
 
 const ForecastExtras = ({ forecast }: { forecast?: Forecast }) => {
   if (!hasForecast(forecast)) {
@@ -26,7 +26,7 @@ const ForecastExtras = ({ forecast }: { forecast?: Forecast }) => {
           alt={forecast.weather ?? ''}
         />
       )}
-      {forecast.precipitationChance !== null && (
+      {forecast.precipitationChance != null && (
         <span>Rain: {forecast.precipitationChance}%</span>
       )}
     </div>

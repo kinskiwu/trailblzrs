@@ -157,6 +157,18 @@ describe('Trips integration', () => {
     expect(updateTrip).toHaveBeenCalledTimes(2);
   });
 
+  test('Cancel editing returns the Parks page to creating a new trip', async () => {
+    const apis = stubApis();
+    renderAt('/trips/trip-1', apis);
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Cancel editing'));
+
+    expect(screen.getByText('0 parks selected')).toBeInTheDocument();
+    expect(screen.getByText('Create Trip')).toBeInTheDocument();
+    expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
+  });
+
   test('bare /trips lists trips from GET /api/trips newest first and links to each', async () => {
     const summaries: TripSummary[] = [
       {

@@ -33,14 +33,14 @@ const Parks = () => {
       setCurrentTripId(tripId);
       stopEditing();
 
-      // Clear selections after a successful save
+      // Clear selections after successful trip creation
       clearParkSelections();
 
       // Navigate to the trip page
       navigate(`/trips/${tripId}`);
     } catch (err) {
       setTripError(editingTripId ? EDIT_ERROR : CREATE_ERROR);
-      console.error('Error creating trip:', (err as Error).message);
+      console.error('Error saving trip:', (err as Error).message);
     }
   };
 
@@ -54,6 +54,16 @@ const Parks = () => {
         {parkSelections.length} {parkSelections.length === 1 ? 'park' : 'parks'}{' '}
         selected
       </div>
+      {editingTripId && (
+        <button
+          onClick={() => {
+            stopEditing();
+            clearParkSelections();
+          }}
+        >
+          Cancel editing
+        </button>
+      )}
       {tripError && (
         <div className='error'>
           <span>{tripError}</span>

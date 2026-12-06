@@ -221,7 +221,7 @@ describe('Parks Page Integration', () => {
       await screen.findByText('Failed to create trip. Please try again.'),
     ).toBeInTheDocument();
     expect(console.error).toHaveBeenCalledWith(
-      'Error creating trip:',
+      'Error saving trip:',
       'Failed to create trip',
     );
     expect(screen.getByText('5 parks selected')).toBeInTheDocument();
