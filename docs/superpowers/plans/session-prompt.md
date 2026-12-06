@@ -12,7 +12,7 @@ Read first, in full:
 - docs/design/ui-sketch.html if your task touches the UI (the approved design: match its layout, colours, type and copy; open it in a browser next to the app)
 
 Build:
-1. Check the "Parallel waves" table. If any task Task <N> depends on is not merged to main, stop and tell me which. If three agent PRs are already open (gh pr list), wait and tell me.
+1. Check the "Parallel waves" table. If any task Task <N> depends on is not merged to main, stop and tell me which.
 2. Create a worktree from the latest origin/main on branch task-<N>-<short-slug> (superpowers:using-git-worktrees). Install dependencies in that worktree only.
 3. Run the agent-safeguards spec-check skill on Task <N> against the merged code. If the plan text lags merged code, fix the plan text in this branch; if they truly conflict, stop and ask me.
 4. Open a GitHub issue for Task <N> following the agent-safeguards conventions skill: the task's goal, its Interfaces block and its test list as acceptance criteria, in the milestone for its phase (create it if missing).

@@ -29,6 +29,7 @@ These wait for the owner:
 ## Amendments
 
 - 2026-12-06: the owner extended auto-merge to every agent PR, in their words: "you have been authorized to review and merge for me going forward." Asked whether PRs that change the merge rules, `AGENTS.md`/`CLAUDE.md`, CI workflows or the safeguards config should still wait for them, the owner chose "Agents merge everything".
+- 2026-12-06: the owner removed the limit on open agent PRs, in their words: "There should be no limit of how many PRs can be open".
 
 ## Undo
 
@@ -37,7 +38,3 @@ Each PR is rebase-merged (`gh pr merge <PR> --rebase --delete-branch`, never `--
 ## Automatic demotion
 
 If any auto-merged PR is reverted, auto-merge stops: every later PR waits for the owner's word until the owner records a new decision here.
-
-## Limits
-
-At most three agent PRs open at once (agent-safeguards' default). A session that would open a fourth waits.
