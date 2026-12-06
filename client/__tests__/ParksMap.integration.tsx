@@ -33,7 +33,7 @@ const park = (parkId: string, name: string): Park => ({
   name,
   state: 'UT',
   activities: [],
-  historicalRelevance: '',
+  historicalRelevance: [],
   geolocation: { latitude: 38.7, longitude: -109.6 },
 });
 
