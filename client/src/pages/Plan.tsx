@@ -275,20 +275,23 @@ const Plan = () => {
                 </div>
                 <div className={styles.spec}>
                   <small>Gas per gallon</small>
-                  <input
-                    type='number'
-                    aria-label='Gas price per gallon'
-                    min={0}
-                    step={0.01}
-                    value={
-                      Number.isNaN(vehicle.pricePerGallon)
-                        ? ''
-                        : vehicle.pricePerGallon
-                    }
-                    onChange={(event) =>
-                      editVehicle({ pricePerGallon: toNumber(event) })
-                    }
-                  />
+                  <span className={styles.price}>
+                    $
+                    <input
+                      type='number'
+                      aria-label='Gas price per gallon'
+                      min={0}
+                      step={0.01}
+                      value={
+                        Number.isNaN(vehicle.pricePerGallon)
+                          ? ''
+                          : vehicle.pricePerGallon
+                      }
+                      onChange={(event) =>
+                        editVehicle({ pricePerGallon: toNumber(event) })
+                      }
+                    />
+                  </span>
                 </div>
               </div>
 
