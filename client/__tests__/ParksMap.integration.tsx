@@ -10,6 +10,9 @@ jest.mock('../src/components/TripMap', () => ({
   MAP_STYLE: 'test-style',
 }));
 
+const mockFitBounds = jest.fn();
+let mockContainerHeight = 800;
+
 jest.mock('react-map-gl/maplibre', () => {
   const { createElement, forwardRef, useImperativeHandle } =
     jest.requireActual('react');
@@ -17,8 +20,8 @@ jest.mock('react-map-gl/maplibre', () => {
     __esModule: true,
     default: forwardRef(({ children }: { children: unknown }, ref: unknown) => {
       useImperativeHandle(ref as never, () => ({
-        fitBounds: jest.fn(),
-        getContainer: () => ({ clientHeight: 800 }),
+        fitBounds: mockFitBounds,
+        getContainer: () => ({ clientHeight: mockContainerHeight }),
       }));
       return createElement('div', null, children);
     }),
@@ -79,6 +82,36 @@ const renderMap = (alertsByPark: Record<string, ParkAlert[]>) =>
       </ApiProvider>
     </QueryClientProvider>,
   );
+
+describe('ParksMap fit padding', () => {
+  beforeEach(() => {
+    mockFitBounds.mockClear();
+    mockContainerHeight = 800;
+  });
+
+  test('keeps clear of the search bar and the tray on a tall map', () => {
+    renderMap({});
+
+    expect(mockFitBounds).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        padding: { top: 160, right: 48, bottom: 220, left: 48 },
+      }),
+    );
+  });
+
+  test('shrinks the top and bottom padding to 60% of a short map', () => {
+    mockContainerHeight = 380;
+
+    renderMap({});
+
+    const { padding } = mockFitBounds.mock.calls[0][1];
+    expect(padding.top).toBeCloseTo(96);
+    expect(padding.bottom).toBeCloseTo(132);
+    expect(padding.left).toBe(48);
+    expect(padding.right).toBe(48);
+  });
+});
 
 describe('ParksMap peek card', () => {
   test('shows the alert count of the opened park', async () => {
