@@ -9,12 +9,7 @@ import { Routes, Route } from 'react-router';
 
 // Plan, Trips and NotFound keep their old layout until their rebuild PRs.
 const Legacy = ({ children }: { children: ReactNode }) => (
-  <div
-    className='app main-content'
-    style={{ paddingBottom: 120 }}
-  >
-    {children}
-  </div>
+  <div className='app main-content legacy'>{children}</div>
 );
 
 function App() {
