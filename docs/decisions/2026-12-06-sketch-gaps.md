@@ -20,3 +20,7 @@ Two follow-on calls by the builder, open to the owner's change: the itinerary ti
 The sketch's peek card also shows weather, alerts and drive time from the previous stop. The owner decided the card gets the alert count: "Add alert count". It shows "2 alerts" (or "1 alert") and nothing when the park has no alerts, read through `useParkAlerts`.
 
 Weather stays out of the peek card because Explore weather was dropped by the six decisions above. Drive time stays out because it has no origin without "Near me". The card shows photo, name, state, alert count and the add button.
+
+## Plan screen gas tile
+
+The sketch's third spec tile reads "Gas · US avg". The Plan screen's tile reads "Gas price", because the value is editable. The owner accepted this: "Accept Gas price".
