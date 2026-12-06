@@ -1,0 +1,41 @@
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+
+describe('createApp client serving', () => {
+  let clientDist: string;
+
+  beforeAll(() => {
+    clientDist = mkdtempSync(join(tmpdir(), 'client-dist-'));
+    writeFileSync(join(clientDist, 'index.html'), '<p>app</p>');
+  });
+
+  afterAll(() => {
+    rmSync(clientDist, { recursive: true, force: true });
+  });
+
+  test('GET /trips/abc returns index.html when clientDist is set', async () => {
+    const response = await request(createApp({ clientDist })).get('/trips/abc');
+
+    expect(response.status).toBe(200);
+    expect(response.text).toBe('<p>app</p>');
+  });
+
+  test.each(['/api', '/api/unknown'])(
+    'GET %s still returns the JSON 404',
+    async (path) => {
+      const response = await request(createApp({ clientDist })).get(path);
+
+      expect(response.status).toBe(404);
+      expect(response.body.success).toBe(false);
+    },
+  );
+
+  test('without clientDist, GET /trips/abc is 404', async () => {
+    const response = await request(createApp()).get('/trips/abc');
+
+    expect(response.status).toBe(404);
+  });
+});

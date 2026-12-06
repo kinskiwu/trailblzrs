@@ -6,7 +6,11 @@ import forecastRouter from './routes/forecastRouter.js';
 import tripsRouter from './routes/tripsRouter.js';
 import { notFoundError } from './utils/errorResponses.js';
 
-export const createApp = (): Express => {
+export interface AppOptions {
+  clientDist?: string;
+}
+
+export const createApp = ({ clientDist }: AppOptions = {}): Express => {
   const app = express();
 
   // Middleware
@@ -24,7 +28,7 @@ export const createApp = (): Express => {
   app.use('/api/trips', tripsRouter);
 
   // 404 handler route
-  app.use('/api/*', (req, res) => {
+  app.use('/api', (req, res) => {
     const error = notFoundError('Endpoint');
     error.details = `${req.method} ${req.originalUrl} is not a valid endpoint`;
 
@@ -34,6 +38,13 @@ export const createApp = (): Express => {
       details: error.details,
     });
   });
+
+  if (clientDist) {
+    app.use(express.static(clientDist));
+    app.get('*', (_, res) => {
+      res.sendFile('index.html', { root: clientDist });
+    });
+  }
 
   return app;
 };
