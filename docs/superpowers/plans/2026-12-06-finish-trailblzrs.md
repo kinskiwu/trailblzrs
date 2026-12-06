@@ -428,12 +428,12 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 **Files:**
 - Create: `client/src/api/ParksApi.ts`, `client/src/api/TripsApi.ts`, `client/src/api/ApiProvider.tsx`, `client/src/queries/parks.ts`, `client/src/queries/trips.ts`, `client/src/contexts/TripDraftContext.tsx`, `client/__tests__/dataLayer.integration.tsx`
 - Delete: `client/src/contexts/ParksContext.tsx`, `client/src/contexts/TripsContext.tsx`
-- Modify: `client/src/main.tsx` (providers), `client/src/App.tsx`, `client/src/pages/Parks.tsx`, `client/src/pages/Trips.tsx`, the components that read the old contexts, `client/__tests__/Parks.integration.tsx`, `client/package.json` (`@tanstack/react-query`; dev `@tanstack/react-query-devtools`)
+- Modify: `client/src/main.tsx` (providers), `client/src/App.tsx`, `client/src/pages/Parks.tsx`, `client/src/pages/Trips.tsx`, `client/src/components/Pagination.tsx`, `ParksList.tsx`, `ParkCard.tsx`, `ActionControls.tsx`, `client/__tests__/Parks.integration.tsx`, `client/package.json` (`@tanstack/react-query`)
 
 **Interfaces:**
 - Consumes: `GET /api/parks`, `GET /api/trips/:tripId`, `POST /api/trips` (today's three calls).
 - Produces: `ParksApi` and `TripsApi` classes, each `constructor(private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios)`, the same shape as the server's services. `<ApiProvider apis>` supplies the instances and `useApi()` reads them.
-- Produces: `queries/parks.ts` `useParksPage({ page, state })`; `queries/trips.ts` `useTrip(tripId)` and `useSaveTrip()` (POST; invalidates `['trips']`). Trip queries use `networkMode: 'offlineFirst'`. One `QueryClient` with an in-memory cache and no persister; devtools render in dev only.
+- Produces: `queries/parks.ts` `useParksPage({ page, state })`; `queries/trips.ts` `useTrip(tripId)` and `useSaveTrip()` (POST; invalidates `['trips']`). Trip queries use `networkMode: 'offlineFirst'`. One `QueryClient` with an in-memory cache and no persister. No `@tanstack/react-query-devtools`: its panel saves state to `localStorage`.
 - Produces: `TripDraftProvider` and `useTripDraft()`, holding the park selections that `ParksContext` holds today. Tasks 11 and 15 add the planned route, vehicle and editing trip id.
 - Produces: page, state filter and sort on `/` live in URL search params (`useSearchParams`); changing the state filter resets the page to 1.
 
@@ -627,14 +627,14 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
   - `queries/trips.ts`: `useTrip(id)`, `useTripList()` (`TripSummary[]`), `useSaveTrip()` (PUT when editing, else POST; passes `route` and `vehicle`; invalidates `['trips']`). In-memory cache only; nothing is written to browser storage.
   - `useTripDraft()`: `editingTripId: string | null`, `startEditing(trip: Trip): void` (loads selections, route and vehicle), `stopEditing(): void`. A failed save leaves the draft as it was.
 
-- [ ] **Step 1: Write the failing tests** in `Trips.integration.tsx` (axios mocked as in `Parks.integration`):
+- [ ] **Step 1: Write the failing tests** in `Trips.integration.tsx`, rendering through `ApiProvider` stubs as `Parks.integration` does (Task 24):
   ```ts
   test('edit trip: Edit loads selections, Save calls PUT and returns to the itinerary', async () => {
     // render App at /trips/trip-1; click "Edit trip"; expect /parks with 5 selected;
-    // click "Save changes"; expect axios.put('/api/trips/trip-1', expect.objectContaining({ parkSelections })) and itinerary shown
+    // click "Save changes"; expect the stub's updateTrip('trip-1', expect.objectContaining({ parkSelections })) and itinerary shown
   });
   test('save failure keeps the selections and shows an error with Retry', async () => {
-    // axios.put rejects with 500; expect 5 still selected and "Couldn't save your trip. Try again." shown
+    // the stub's updateTrip rejects with a 500; expect 5 still selected and "Couldn't save your trip. Try again." shown
   });
   test('bare /trips lists trips from GET /api/trips newest first and links to each', async () => {});
   test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {});
@@ -646,7 +646,7 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
   });
   ```
 - [ ] **Step 2:** Run `cd client && npm test -- Trips`. Expected: FAIL.
-- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and calls `updateTrip`; otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" ("1 park selected" at one) instead of "<n>/5". The Accordion shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
+- [ ] **Step 3:** Implement. On `Parks`, when `editingTripId` is set, the button reads "Save changes" and saves through `useSaveTrip()` (PUT); otherwise "Create trip". Either button is enabled at 1 or more selected parks; remove "Please select at least 5 parks." and show the counter as "<n> parks selected" ("1 park selected" at one) instead of "<n>/5". The Accordion shows rain chance (`%`) and the NWS icon (`<img alt={weather}>`); all-null forecasts show the exact copy. Bare `/trips` renders `TripList` instead of today's redirect or error.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: all pass, including the existing `Parks.integration` tests, with their `0/5` and `1/5` counter checks updated to the new copy.
 - [ ] **Step 5: Commit** `feat(client): edit trips and saved trip list`.
 
@@ -722,7 +722,7 @@ No unit tests (PWA config is excluded by the testing strategy); verification is 
 - [ ] **Step 2:** Add `vite-plugin-pwa`. Config: `registerType: 'prompt'`; manifest `name: 'Trailblzrs'`, `short_name: 'Trailblzrs'`, `display: 'standalone'`, `start_url: '/'`, `theme_color` and `background_color` from the Task 19 tokens (use a neutral placeholder until then), the three icons. Workbox: `navigateFallback: '/index.html'`, `navigateFallbackDenylist: [/^\/api\//]`, runtime caching for `https://www.nps.gov/` images with `CacheFirst`, `maxEntries: 200`, `maxAgeSeconds: 2592000`; `GET /api/trips` and `GET /api/trips/*` with `NetworkFirst`, `networkTimeoutSeconds: 4`, cache `trips`, `maxEntries: 50`. No service-worker caching of map tiles (OpenFreeMap's ToS cap offline downloads).
 - [ ] **Step 3:** `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` link, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` `default`, `theme-color`.
 - [ ] **Step 4:** `UpdatePrompt` uses the plugin's `useRegisterSW` from `virtual:pwa-register/react`: shows "New version available" with a "Reload" button when `needRefresh`.
-- [ ] **Step 5:** Offline reading. After `TripList` loads online, prefetch each listed trip once in the background with `queryClient.prefetchQuery` (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `navigator.onLine` is false, show "Offline: showing the last copy loaded on this device"; when the request fails offline, show "This trip hasn't been opened on this device yet. Connect to load it." Add both cases to `client/__tests__/Trips.integration.tsx` with `navigator.onLine` stubbed and axios resolving or rejecting; run `npm test -- Trips` and expect PASS.
+- [ ] **Step 5:** Offline reading. After `TripList` loads online, prefetch each listed trip once in the background with `queryClient.prefetchQuery` (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `navigator.onLine` is false, show "Offline: showing the last copy loaded on this device"; when the request fails offline, show "This trip hasn't been opened on this device yet. Connect to load it." Add both cases to `client/__tests__/Trips.integration.tsx` with `navigator.onLine` stubbed and the `ApiProvider` stub resolving or rejecting; run `npm test -- Trips` and expect PASS.
 - [ ] **Step 6: Verify.** Run `cd client && npm run build && ls dist | grep -E 'manifest.webmanifest|sw.js'`. Expected: both listed. Then `cd .. && npm run build && npm start`, open `http://localhost:3000`, and run a Lighthouse PWA audit in Chrome. Expected: installable, no manifest errors. In DevTools set Offline, then reload a trip opened earlier. Expected: the itinerary shows with the offline note.
 - [ ] **Step 7: Commit** `feat(client): installable PWA with offline app shell`.
 
