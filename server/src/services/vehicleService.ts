@@ -45,13 +45,14 @@ export const bodyTypeFromClass = (vehicleClass: string): BodyType =>
   'sedan';
 
 export class UpstreamUnavailableError extends Error {}
+export class UpstreamNotFoundError extends UpstreamUnavailableError {}
 export class VehicleNotFoundError extends Error {}
 
-const toNumber = (value: string, field: string): number => {
+const toPositiveNumber = (value: string, field: string): number => {
   const number = Number(value);
-  if (!Number.isFinite(number)) {
+  if (value.trim() === '' || !(number > 0)) {
     throw new UpstreamUnavailableError(
-      `fueleconomy.gov returned a non-numeric ${field}`,
+      `fueleconomy.gov returned an invalid ${field}`,
     );
   }
   return number;
@@ -89,13 +90,19 @@ export class VehicleService {
 
   getVehicle(vehicleId: number): Promise<VehicleSpec> {
     return this.cached(`vehicle/${vehicleId}`, VEHICLE_TTL_MS, async () => {
-      const raw = await this.fetch<RawVehicle>(`vehicle/${vehicleId}`);
+      const raw = await this.fetch<RawVehicle>(`vehicle/${vehicleId}`).catch(
+        (error) => {
+          throw error instanceof UpstreamNotFoundError
+            ? new VehicleNotFoundError('Vehicle not found')
+            : error;
+        },
+      );
       return {
         vehicleId,
         label: `${raw.year} ${raw.make} ${raw.model}`,
-        mpg: toNumber(raw.comb08, 'comb08'),
-        cityMpg: toNumber(raw.city08, 'city08'),
-        highwayMpg: toNumber(raw.highway08, 'highway08'),
+        mpg: toPositiveNumber(raw.comb08, 'comb08'),
+        cityMpg: toPositiveNumber(raw.city08, 'city08'),
+        highwayMpg: toPositiveNumber(raw.highway08, 'highway08'),
         fuelType: raw.fuelType,
         vehicleClass: raw.VClass,
         bodyType: bodyTypeFromClass(raw.VClass),
@@ -107,10 +114,10 @@ export class VehicleService {
     return this.cached('fuelprices', FUEL_PRICES_TTL_MS, async () => {
       const raw = await this.fetch<RawFuelPrices>('fuelprices');
       return {
-        regular: toNumber(raw.regular, 'regular'),
-        midgrade: toNumber(raw.midgrade, 'midgrade'),
-        premium: toNumber(raw.premium, 'premium'),
-        diesel: toNumber(raw.diesel, 'diesel'),
+        regular: toPositiveNumber(raw.regular, 'regular'),
+        midgrade: toPositiveNumber(raw.midgrade, 'midgrade'),
+        premium: toPositiveNumber(raw.premium, 'premium'),
+        diesel: toPositiveNumber(raw.diesel, 'diesel'),
       };
     });
   }
@@ -156,7 +163,7 @@ export class VehicleService {
       return data;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
-        throw new VehicleNotFoundError('Vehicle not found');
+        throw new UpstreamNotFoundError('fueleconomy.gov has no such record');
       }
       throw new UpstreamUnavailableError('fueleconomy.gov is unavailable', {
         cause: error,

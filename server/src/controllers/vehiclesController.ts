@@ -82,7 +82,7 @@ export class VehiclesController {
 
   getVehicle(req: Request, res: Response) {
     const vehicleId = Number(req.params.id);
-    if (!Number.isInteger(vehicleId) || vehicleId <= 0) {
+    if (!/^\d+$/.test(req.params.id) || vehicleId <= 0) {
       return sendError(
         res,
         badRequestError('A numeric vehicle id is required'),

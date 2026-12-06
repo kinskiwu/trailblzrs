@@ -40,6 +40,11 @@ const buildApp = () => {
   return { app, get, clock, service };
 };
 
+const notFoundAxiosError = () =>
+  new AxiosError('Not Found', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status: 404,
+  } as never);
+
 const respondWith = (
   get: ReturnType<typeof buildApp>['get'],
   responses: Record<string, unknown>,
@@ -197,6 +202,7 @@ describe('vehicle lookup', () => {
     ['Small Station Wagons', 'wagon'],
     ['Midsize-Large Station Wagons', 'wagon'],
     ['Two Seaters', 'coupe'],
+    ['Minicompact Cars', 'coupe'],
     ['Midsize Cars', 'sedan'],
     ['Compact Cars', 'sedan'],
     ['Special Purpose Vehicle 2WD', 'sedan'],
@@ -210,6 +216,8 @@ describe('vehicle lookup', () => {
     ['models without a make', '/api/vehicles/models?year=2025'],
     ['options without a model', '/api/vehicles/options?year=2025&make=Toyota'],
     ['a non-numeric vehicle id', '/api/vehicles/abc'],
+    ['an exponent vehicle id', '/api/vehicles/1e3'],
+    ['a hex vehicle id', '/api/vehicles/0x10'],
   ])('%s returns 400 and never calls upstream', async (_, path) => {
     const { app, get } = buildApp();
 
@@ -243,5 +251,32 @@ describe('vehicle lookup', () => {
     const response = await request(app).get('/api/vehicles/99999999');
 
     expect(response.status).toBe(404);
+  });
+
+  test('a 404 from a menu is an upstream failure, not a missing vehicle', async () => {
+    const { app, get } = buildApp();
+    get.mockRejectedValue(notFoundAxiosError());
+
+    const response = await request(app).get('/api/vehicles/makes?year=2020');
+
+    expect(response.status).toBe(503);
+  });
+
+  test.each([
+    ['a blank mpg', { comb08: '' }],
+    ['a zero mpg', { comb08: '0' }],
+    ['a non-numeric mpg', { comb08: 'n/a' }],
+  ])('%s from upstream returns 503', async (_, override) => {
+    const { app, get } = buildApp();
+    respondWith(get, {
+      [`${BASE_URL}/vehicle/48904`]: {
+        ...(fixture('vehicle-48904') as object),
+        ...override,
+      },
+    });
+
+    const response = await request(app).get('/api/vehicles/48904');
+
+    expect(response.status).toBe(503);
   });
 });
