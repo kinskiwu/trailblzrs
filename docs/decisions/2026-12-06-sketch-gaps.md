@@ -14,3 +14,9 @@ The approved sketch (`docs/design/ui-sketch.html`) shows six things the plan has
 The plan's Task 20 section, the design spec and the sketch carry the same changes.
 
 Two follow-on calls by the builder, open to the owner's change: the itinerary title is also the date range, since it has no name either, and Explore's second shelf is titled "More parks" because "Near your route" would need the distance the owner dropped.
+
+## Map peek card
+
+The sketch's peek card also shows weather, alerts and drive time from the previous stop. The owner decided the card gets the alert count: "Add alert count". It shows "2 alerts" (or "1 alert") and nothing when the park has no alerts, read through `useParkAlerts`.
+
+Weather stays out of the peek card because Explore weather was dropped by the six decisions above. Drive time stays out because it has no origin without "Near me". The card shows photo, name, state, alert count and the add button.
