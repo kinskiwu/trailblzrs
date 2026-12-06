@@ -1,0 +1,34 @@
+const LOCALE = 'en-US';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const parseDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
+
+const format = (isoDate: string, options: Intl.DateTimeFormatOptions) =>
+  parseDate(isoDate).toLocaleDateString(LOCALE, {
+    ...options,
+    timeZone: 'UTC',
+  });
+
+const monthDay = (isoDate: string) =>
+  format(isoDate, { month: 'short', day: 'numeric' });
+
+export const formatDateRange = (start: string, end: string) => {
+  if (start === end) return monthDay(start);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `${monthDay(start)} – ${sameMonth ? format(end, { day: 'numeric' }) : monthDay(end)}`;
+};
+
+export const formatWeekday = (isoDate: string) =>
+  format(isoDate, { weekday: 'short' });
+
+export const formatDay = (isoDate: string) =>
+  format(isoDate, { weekday: 'short', month: 'short', day: 'numeric' });
+
+export const daysUntil = (isoDate: string, today: Date = new Date()) => {
+  const todayUtc = Date.UTC(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+  return Math.round((parseDate(isoDate).getTime() - todayUtc) / DAY_MS);
+};
