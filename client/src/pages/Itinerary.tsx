@@ -111,7 +111,10 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             type='button'
             className={styles.coverAction}
             aria-label='Share trip link'
-            onClick={async () => setShareNotice(await shareTrip(tripId))}
+            onClick={async () => {
+              setShareNotice(undefined);
+              setShareNotice(await shareTrip(tripId));
+            }}
           >
             <GlassPill>
               <IconShare />

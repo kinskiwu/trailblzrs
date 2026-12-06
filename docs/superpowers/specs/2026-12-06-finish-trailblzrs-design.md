@@ -145,7 +145,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 
 ### Phase 3: Export
 
-- Replace the stub with an export menu: "Share" (Web Share API with the trip link, else copy the link), "Download GPX" (stops as waypoints and the route as a track; shown when the trip has a route), "Add to calendar" (`.ics`, one all-day event per day).
+- Replace the stub with an export menu: "Share trip" (Web Share API with the trip link, else copy the link), "Download GPX" (stops as waypoints and the route as a track; shown when the trip has a route), "Add to calendar" (`.ics`, one all-day event per day).
 - Pure functions `toGpx(route, stops)` and `toIcs(tripDetails)` with unit tests.
 
 ### Phase 4: PWA

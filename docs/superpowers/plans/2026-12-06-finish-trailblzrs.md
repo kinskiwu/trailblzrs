@@ -691,7 +691,7 @@ GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.c
 
 **Interfaces:**
 - Consumes: `toGpx`, `toIcs` (Task 16); `Park.geolocation` for stop coordinates, mapped to `{ lat: latitude, lon: longitude }`.
-- Produces: `<ExportMenu tripId={string} trip={TripDay[]} route?={TripRoute} stops={{ parkId: string; name: string; lat: number; lon: number }[]} />` with buttons "Share", "Download GPX" (only when `route` is set), "Add to calendar". File names `trailblzrs-<startDate>.gpx` and `.ics`.
+- Produces: `<ExportMenu tripId={string} trip={TripDay[]} route?={TripRoute} stops={{ parkId: string; name: string; lat: number; lon: number }[]} />` with buttons "Share trip", "Download GPX" (only when `route` is set), "Add to calendar". File names `trailblzrs-<startDate>.gpx` and `.ics`.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts

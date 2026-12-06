@@ -799,6 +799,35 @@ describe('Trips integration', () => {
     expect(thursday).toHaveAttribute('aria-pressed', 'false');
   });
 
+  test('the cover share button shares the trip link, and a day pill scrolls to its day', async () => {
+    const share = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      value: share,
+      configurable: true,
+    });
+    try {
+      renderTrip(savedTrip);
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Share trip link' }),
+      );
+      await waitFor(() =>
+        expect(share).toHaveBeenCalledWith({
+          title: 'Trailblzrs trip',
+          url: `${window.location.origin}/trips/trip-1`,
+        }),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fri 11' }));
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(screen.getByRole('region', { name: 'Day 2' }).id).toBe(
+        'day-2026-12-11',
+      );
+    } finally {
+      Reflect.deleteProperty(navigator, 'share');
+    }
+  });
+
   test('client code never touches localStorage', async () => {
     const spy = jest.spyOn(Storage.prototype, 'setItem');
     renderAt('/trips/trip-1', stubApis());
