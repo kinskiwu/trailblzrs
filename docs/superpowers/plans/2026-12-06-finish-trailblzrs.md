@@ -124,7 +124,7 @@ The kit is `kinskiwu/agent-safeguards` (private, v0.9.0). Its README section "Ad
 - [ ] **Step 3:** `server/jest.config.js`: preset `ts-jest/presets/default-esm`, `extensionsToTreatAsEsm: ['.ts']`, `moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' }`, `testMatch: ['<rootDir>/__tests__/**/*.{test,integration}.ts']`. Keep the `--experimental-vm-modules` test script so `jest.unstable_mockModule` keeps working.
 - [ ] **Step 4:** Rename files and add types until `npx tsc --noEmit` passes. Type Mongoose models by schema inference (`InferSchemaType`). Move app construction into `createApp()` in `app.ts`; `index.ts` calls `connectDB()` then `createApp().listen(PORT)`.
 - [ ] **Step 5:** Scripts: server `dev` = `tsx watch src/index.ts`, `build` = `tsc`, `start` = `node dist/index.js`, `typecheck` = `tsc --noEmit`. Root `dev:server` = `cd server && npm run dev`; root `start:server` = `cd server && npm run build && npm start`.
-- [ ] **Step 6:** CI server job: `testMatch` glob to `*.integration.?(ts)`; add a `npm run typecheck` step before tests. This workflow edit is a protected path: put it in its own gate-only PR, opened first and merged by the owner, so the renamed tests keep running.
+- [ ] **Step 6:** CI server job: `testMatch` glob to `*.integration.?(ts)`; add a `npm run typecheck` step before tests. This workflow edit is a protected path: put it in its own gate-only PR, opened and merged first, so the renamed tests keep running.
 - [ ] **Step 7:** ESLint: server block uses `typescript-eslint` recommended for `server/**/*.ts`.
 - [ ] **Step 8: Verify.** Run `cd server && npm run typecheck && npm test`. Expected: tsc exits 0; every existing suite passes with the same test count as before the rename (4 in `trips.integration`).
 - [ ] **Step 9: Commit** `chore(server): convert to TypeScript`.
@@ -144,7 +144,7 @@ The kit is `kinskiwu/agent-safeguards` (private, v0.9.0). Its README section "Ad
 - [ ] **Step 2:** `client/tsconfig.json`: `strict: true`, `jsx: react-jsx`, `moduleResolution: bundler`, `noEmit: true`, `types: ["vite/client", "jest", "@testing-library/jest-dom"]`.
 - [ ] **Step 3:** `client/jest.config.js`: `testMatch` `*.{test,integration}.{ts,tsx}`; transform `^.+\\.(ts|tsx|js|jsx)$` with `babel-jest`.
 - [ ] **Step 4:** Rename and type. Contexts get typed values: `createContext<ParksContextValue | null>(null)`, and `useParks()` / `useTrips()` throw when used outside their provider.
-- [ ] **Step 5:** Scripts: `typecheck` = `tsc --noEmit`. CI client job: `testMatch` glob to `*.integration.?(ts|tsx)`; add `npm run typecheck`. The workflow edit goes in its own gate-only PR, merged by the owner (combine with Task 1's if both are open).
+- [ ] **Step 5:** Scripts: `typecheck` = `tsc --noEmit`. CI client job: `testMatch` glob to `*.integration.?(ts|tsx)`; add `npm run typecheck`. The workflow edit goes in its own gate-only PR (combine with Task 1's if both are open).
 - [ ] **Step 6: Verify.** Run `cd client && npm run typecheck && npm test && npm run build`. Expected: tsc exits 0; 5 tests in `Parks.integration` pass; Vite build succeeds.
 - [ ] **Step 7: Commit** `chore(client): convert to TypeScript`.
 

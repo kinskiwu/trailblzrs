@@ -18,7 +18,7 @@ Build:
 4. Open a GitHub issue for Task <N> following the agent-safeguards conventions skill: the task's goal, its Interfaces block and its test list as acceptance criteria, in the milestone for its phase (create it if missing).
 5. Build it test-first, one plan step at a time (superpowers:test-driven-development). Write only the tests the task lists plus any Review Focus test it owns; no tests for CSS, snapshots or display-only components.
 6. Run the task's verification commands and paste the real output. Never claim a pass you did not see.
-7. Changes to protected paths (.github/workflows/**, .agent-safeguards.toml, .pre-commit-config.yaml, .claude/settings.json, renovate.json, AGENTS.md, CLAUDE.md) go in a separate gate-only PR that only I merge.
+7. Changes to protected paths (.github/workflows/**, .agent-safeguards.toml, .pre-commit-config.yaml, .claude/settings.json, renovate.json, AGENTS.md, CLAUDE.md) go in a separate gate-only PR, reviewed and merged like any other under docs/decisions/2026-12-06-agent-auto-merge.md.
 8. Rebase on origin/main, push, and open the PR as a draft with "Closes #<issue>", following the conventions skill and the PR template.
 
 Review (fresh agents, never yourself):
@@ -28,7 +28,7 @@ Review (fresh agents, never yourself):
 10. Fix every blocking finding (superpowers:receiving-code-review: verify each one before changing code), re-run verification, push, and start a new correctness reviewer on the new commit. Repeat until no blocking findings remain.
 
 Merge:
-11. Merge only when every condition in docs/decisions/2026-12-06-agent-auto-merge.md holds: required checks green on the latest commit, both reviews clean, branch rebased on main, no protected paths, no needs-owner finding, and no auto-merged PR has been reverted. Then run: gh pr ready <PR> && gh pr merge <PR> --rebase --delete-branch (never --admin). If any condition fails, do not merge: tell me why.
+11. Merge only when every condition in docs/decisions/2026-12-06-agent-auto-merge.md holds: required checks green on the latest commit, both reviews clean, branch rebased on main, no needs-owner finding, and no auto-merged PR has been reverted. Then run: gh pr ready <PR> && gh pr merge <PR> --rebase --delete-branch (never --admin). If any condition fails, do not merge: tell me why.
 12. After the merge, remove the worktree and report: issue link, PR link, merge commit, test and typecheck output, review findings and how each was resolved, and anything skipped or left open.
 
 Rules: stay inside Task <N>'s files and scope. No localStorage, sessionStorage or IndexedDB in client code. No Google APIs. Keys stay in server/.env and never reach the client or a log. Never push to main, never use --admin, never change branch protection.

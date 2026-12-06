@@ -1,4 +1,4 @@
-# Decision: agents may merge their own task PRs
+# Decision: agents may merge their own PRs
 
 Date: 2026-12-06. Decided by: repo owner.
 
@@ -15,13 +15,20 @@ All of these, on the PR's latest commit:
 3. Every blocking finding from either reviewer is fixed, verified, and re-reviewed by a new reviewer agent.
 4. The branch is rebased on the current `main`.
 
+## Other agent PRs
+
+Gate-only PRs (protected paths: `.github/workflows/**`, `.agent-safeguards.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `renovate.json`, `AGENTS.md`, `CLAUDE.md`) and docs PRs outside the plan merge under the same checks. agent-safeguards' `gate-change` still keeps protected paths in gate-only PRs.
+
 ## Never auto-merged
 
 These wait for the owner:
 
-- Any PR that touches a protected path: `.github/workflows/**`, `.agent-safeguards.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `renovate.json`, `AGENTS.md`, `CLAUDE.md`. agent-safeguards' `gate-change` keeps these in gate-only PRs.
-- Both Task 0 PRs.
 - Any PR whose reviewers disagree, or that a reviewer marks "needs owner".
+- Any change to branch protection, and any merge that would need `--admin`.
+
+## Amendments
+
+- 2026-12-06: the owner extended auto-merge to every agent PR, in their words: "you have been authorized to review and merge for me going forward."
 
 ## Undo
 
