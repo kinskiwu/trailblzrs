@@ -58,7 +58,11 @@ Create `server/.env`:
 ```env
 MONGODB_URI=your-mongo_atlas_uri
 NPS_API_KEY=your_nps_api_key
+GEOAPIFY_API_KEY=your_geoapify_api_key
+OSRM_URL=https://router.project-osrm.org
 ```
+
+`GEOAPIFY_API_KEY` (free key from geoapify.com) enables place search. `OSRM_URL` is optional and defaults to the public OSRM demo server.
 
 Start the client and server together from the repo root, then open [http://localhost:5173](http://localhost:5173):
 
