@@ -590,6 +590,21 @@ describe('Trips integration', () => {
       );
     });
 
+    test('a card beyond the prefetched ten does not refetch its trip when the filter chips remount it', async () => {
+      const getTrip = jest.fn().mockResolvedValue(savedTrip);
+      const listTrips = jest.fn().mockResolvedValue(summaries(11));
+      renderAt('/trips', stubApis({ getTrip, listTrips }));
+      const fetchesOfEleventh = () =>
+        getTrip.mock.calls.filter(([tripId]) => tripId === 'trip-11').length;
+      await waitFor(() => expect(fetchesOfEleventh()).toBe(1));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Past' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Upcoming' }));
+      await screen.findAllByText(/2 parks/);
+
+      expect(fetchesOfEleventh()).toBe(1);
+    });
+
     test('does not fetch a listed trip again when the list is shown again', async () => {
       const getTrip = jest.fn().mockResolvedValue(savedTrip);
       const listTrips = jest.fn().mockResolvedValue(summaries(2));

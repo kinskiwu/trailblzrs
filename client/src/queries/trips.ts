@@ -12,11 +12,15 @@ const tripQueryOptions = (trips: Apis['trips'], tripId: string) => ({
   retry: false,
 });
 
+// A saved trip changes only when it is edited, and saving invalidates it.
+const TRIP_STALE_MS = 5 * 60 * 1000;
+
 export const useTrip = (tripId: string | null, fetchIfMissing = true) => {
   const { trips } = useApi();
   return useQuery({
     ...tripQueryOptions(trips, tripId as string),
     enabled: tripId !== null && fetchIfMissing,
+    staleTime: TRIP_STALE_MS,
   });
 };
 
