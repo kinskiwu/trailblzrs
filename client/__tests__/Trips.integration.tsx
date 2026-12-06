@@ -172,6 +172,7 @@ describe('Trips integration', () => {
     const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
     expect(body.parkSelections).toHaveLength(6);
     expect(body).not.toHaveProperty('route');
+    expect(body.vehicle).toEqual(vehicle);
   });
 
   test('Cancel editing returns the Parks page to creating a new trip', async () => {
