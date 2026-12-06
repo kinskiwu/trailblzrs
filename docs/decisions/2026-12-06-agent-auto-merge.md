@@ -25,7 +25,7 @@ These wait for the owner:
 
 ## Undo
 
-Each PR is rebase-merged (`gh pr merge <PR> --rebase --delete-branch`, never `--admin`), so each branch commit lands on `main` as written. Revert the PR's commits with `git revert <first-sha>^..<last-sha>` on a branch, and open a PR for it.
+Each PR is rebase-merged (`gh pr merge <PR> --rebase --delete-branch`, never `--admin`), so each branch commit lands on `main` as written. Find the PR's commits on `main` (their SHAs differ from the branch's) and revert that range with `git revert <oldest>^..<newest>` on a branch, then open a PR for it.
 
 ## Automatic demotion
 
