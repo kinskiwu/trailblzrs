@@ -102,7 +102,7 @@ const renderAt = (path: string, apis: Apis) =>
       }
     >
       <ApiProvider apis={apis}>
-        <TripDraftProvider>
+        <TripDraftProvider initialVisitDate='2026-12-12'>
           <MemoryRouter initialEntries={[path]}>
             <App />
           </MemoryRouter>
@@ -158,6 +158,20 @@ describe('Trips integration', () => {
 
     expect(await screen.findByText('Your Itinerary')).toBeInTheDocument();
     expect(updateTrip).toHaveBeenCalledTimes(2);
+  });
+
+  test('changing the parks of a routed trip saves without the old route', async () => {
+    const apis = stubApis();
+    renderAt('/trips/trip-1', apis);
+
+    await startEditing();
+    fireEvent.click((await screen.findAllByText(/Add to Itinerary/i))[0]);
+    fireEvent.click(screen.getByText('Save changes'));
+
+    await screen.findByText('Your Itinerary');
+    const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
+    expect(body.parkSelections).toHaveLength(6);
+    expect(body).not.toHaveProperty('route');
   });
 
   test('Cancel editing returns the Parks page to creating a new trip', async () => {
