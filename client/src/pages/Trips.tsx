@@ -4,7 +4,14 @@ import Itinerary from './Itinerary';
 
 const Trips = () => {
   const { tripId } = useParams();
-  return tripId ? <Itinerary tripId={tripId} /> : <TripList />;
+  return tripId ? (
+    <Itinerary
+      key={tripId}
+      tripId={tripId}
+    />
+  ) : (
+    <TripList />
+  );
 };
 
 export default Trips;

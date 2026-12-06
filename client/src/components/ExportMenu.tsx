@@ -65,7 +65,7 @@ const ExportMenu = ({
         onClick={share}
       >
         <IconShare />
-        Share
+        Share trip
       </button>
       <div className={styles.secondaries}>
         {route && (

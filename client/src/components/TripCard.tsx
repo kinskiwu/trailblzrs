@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { formatDateRange, startsInLabel } from '../lib/tripLabel';
+import { tripTotals } from '../lib/tripTotals';
 import { useParksByIds } from '../queries/parks';
 import { useCachedTrip } from '../queries/trips';
 import type { TripSummary } from '../types';
@@ -18,10 +19,7 @@ const TripCard = ({ summary, height }: TripCardProps) => {
   const { data: parks = [] } = useParksByIds(firstParkId ? [firstParkId] : []);
 
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
-  const miles = trip?.route?.days.reduce(
-    (sum, day) => sum + day.distanceMiles,
-    0,
-  );
+  const miles = trip?.route && tripTotals(trip.route).miles;
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
 
   return (

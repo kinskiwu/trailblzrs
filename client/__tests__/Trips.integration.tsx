@@ -412,7 +412,7 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', stubApis());
 
     expect(
-      await screen.findByRole('button', { name: 'Share' }),
+      await screen.findByRole('button', { name: 'Share trip' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Download GPX' }),
@@ -434,7 +434,7 @@ describe('Trips integration', () => {
     apis.parks.getParksByIds = getParksByIds;
     renderAt('/trips/trip-1', apis);
 
-    await screen.findByRole('button', { name: 'Share' });
+    await screen.findByRole('button', { name: 'Share trip' });
     expect(
       screen.queryByRole('button', { name: 'Download GPX' }),
     ).not.toBeInTheDocument();
@@ -453,7 +453,7 @@ describe('Trips integration', () => {
       .mockRejectedValue(new Error('Network Error'));
     renderAt('/trips/trip-1', apis);
 
-    await screen.findByRole('button', { name: 'Share' });
+    await screen.findByRole('button', { name: 'Share trip' });
     await waitFor(() => expect(apis.parks.getParksByIds).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
 

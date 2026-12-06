@@ -145,7 +145,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             {shareNotice.text}
           </p>
         )}
-        <div className={styles.overview}>
+        <div>
           {totals && (
             <div
               role='group'

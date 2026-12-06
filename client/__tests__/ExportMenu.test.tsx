@@ -66,7 +66,7 @@ describe('ExportMenu', () => {
   test('Share uses navigator.share with the trip link', async () => {
     const { share, clipboard } = setup();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
 
     expect(share).toHaveBeenCalledWith(
       expect.objectContaining({ url: TRIP_LINK }),
@@ -78,7 +78,7 @@ describe('ExportMenu', () => {
     const clipboard = { writeText: jest.fn().mockResolvedValue(undefined) };
     setup({ target: { clipboard } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
 
     expect(clipboard.writeText).toHaveBeenCalledWith(TRIP_LINK);
     expect(await screen.findByText('Link copied')).toBeInTheDocument();
@@ -90,7 +90,7 @@ describe('ExportMenu', () => {
       .mockRejectedValue(new DOMException('cancelled', 'AbortError'));
     setup({ target: { share, clipboard: { writeText: jest.fn() } } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
     await act(async () => {});
 
     expect(share).toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('ExportMenu', () => {
     const share = jest.fn().mockRejectedValue(new Error('boom'));
     setup({ target: { share, clipboard: { writeText: jest.fn() } } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't share the trip link",
