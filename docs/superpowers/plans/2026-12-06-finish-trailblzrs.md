@@ -452,7 +452,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('plan screen: "Use this plan" fills selections with planned dates and returns to /parks', async () => {});
   ```
 - [ ] **Step 2:** Run `cd client && npm test -- fuel Plan`. Expected: FAIL.
-- [ ] **Step 3:** Implement. Controls: start (location, or search as you type with a 300 ms debounce from 3 characters), round trip or one-way (end picker when one-way), start date (today to today + 7), daily drive limit (1–12 h, default 6), car (CarPicker, default Sienna), passengers (default 7), gas price (prefilled, editable). Distance comes from the route; fuel = distance ÷ the car's combined MPG. Vehicle settings travel with the trip as `vehicle` (Task 10) and are saved in MongoDB; editing a trip restores them.
+- [ ] **Step 3:** Implement. When `daysNeeded` exceeds 14, show "This trip needs <n> days; the limit is 14. Remove a park or raise the daily drive limit." and disable "Use this plan". Controls: start (location, or search as you type with a 300 ms debounce from 3 characters), round trip or one-way (end picker when one-way), start date (today to today + 7), daily drive limit (1–12 h, default 6), car (CarPicker, default Sienna), passengers (default 7), gas price (prefilled, editable). Distance comes from the route; fuel = distance ÷ the car's combined MPG. Vehicle settings travel with the trip as `vehicle` (Task 10) and are saved in MongoDB; editing a trip restores them.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(client): road trip planner with car picker and fuel estimate`.
 

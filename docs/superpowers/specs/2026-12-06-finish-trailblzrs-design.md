@@ -11,7 +11,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 3. Ship as a Progressive Web App: installable from the home screen, saved trips readable offline.
 4. Revamp the CSS: phone first, modern minimalist, accessible.
 5. Convert client and server to TypeScript.
-7. A minivan road-trip planner: start point, round trip or one-way, one or more parks ordered for the least driving, spread across as many days as the route needs (at most 14) under a daily drive limit, a fuel estimate, a route map, NPS park alerts, and weather swap suggestions.
+7. A minivan road-trip planner: start point, round trip or one-way, one or more parks ordered for the least driving, spread across as many days as the route needs (at most 14; a longer route is shown but cannot be used until a park is removed or the drive limit raised) under a daily drive limit, a fuel estimate, a route map, NPS park alerts, and weather swap suggestions.
 6. Build test-first, with tests aimed where a bug would cost the most.
 
 ## Non-goals
