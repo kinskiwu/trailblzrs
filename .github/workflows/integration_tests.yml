@@ -36,7 +36,7 @@ jobs:
         run: npm ci
 
       - name: Run integration tests
-        run: npm test -- --testMatch="**/__tests__/**/*.integration.?(js|jsx)"
+        run: npm test -- --testMatch="**/__tests__/**/*.integration.?(js|jsx|ts|tsx)"
 
   # Server-side
   server-integration:
