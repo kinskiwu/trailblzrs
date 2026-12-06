@@ -24,7 +24,8 @@ const Trips = () => {
   const { data, isPending, error } = useTrip(routeTripId ?? null);
   const tripDetails = data?.tripDetails ?? [];
   const routeParkIds = data?.route ? visitOrder(data.route) : [];
-  const { data: routeParks = [] } = useParksByIds(routeParkIds);
+  const { data: routeParks = [], isLoading: loadingParks } =
+    useParksByIds(routeParkIds);
 
   // Calculate trip date range
   const dates = tripDetails.map((d) => new Date(d.date).getTime());
@@ -63,11 +64,11 @@ const Trips = () => {
           Edit trip
         </button>
       )}
-      {routeTripId && (
+      {tripDetails.length > 0 && (
         <ExportMenu
           tripId={routeTripId}
           trip={tripDetails}
-          route={data?.route}
+          route={loadingParks ? undefined : data?.route}
           stops={toExportStops(routeParkIds, routeParks)}
         />
       )}

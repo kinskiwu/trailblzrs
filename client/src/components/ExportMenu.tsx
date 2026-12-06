@@ -31,7 +31,7 @@ const downloadFile = ({ name, type, content }: ExportFile) => {
   link.href = url;
   link.download = name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url));
 };
 
 const isCancelled = (error: unknown) =>
@@ -47,6 +47,11 @@ const ExportMenu = ({
 }: ExportMenuProps) => {
   const [notice, setNotice] = useState<Notice>();
   const startDate = trip.map((day) => day.date).sort()[0];
+
+  const save = (file: ExportFile) => {
+    setNotice(undefined);
+    download(file);
+  };
 
   const share = async () => {
     const url = `${window.location.origin}/trips/${tripId}`;
@@ -71,7 +76,7 @@ const ExportMenu = ({
       {route && (
         <button
           onClick={() =>
-            download({
+            save({
               name: `trailblzrs-${startDate}.gpx`,
               type: 'application/gpx+xml',
               content: toGpx(route, stops),
@@ -83,7 +88,7 @@ const ExportMenu = ({
       )}
       <button
         onClick={() =>
-          download({
+          save({
             name: `trailblzrs-${startDate}.ics`,
             type: 'text/calendar',
             content: toIcs(trip, tripId),

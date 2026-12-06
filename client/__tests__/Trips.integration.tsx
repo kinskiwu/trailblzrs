@@ -309,6 +309,44 @@ describe('Trips integration', () => {
     expect(screen.queryByText(/Google Sheet/)).not.toBeInTheDocument();
   });
 
+  test('Download GPX waits for the route parks, so the file never lacks its waypoints', async () => {
+    let resolveParks: (parks: typeof mockParks) => void = () => {};
+    const getParksByIds = jest.fn().mockReturnValue(
+      new Promise<typeof mockParks>((resolve) => {
+        resolveParks = resolve;
+      }),
+    );
+    const trip: Trip = {
+      ...savedTrip,
+      route: {
+        ...route,
+        days: [
+          {
+            date: '2026-12-10',
+            parkIds: ['a'],
+            driveMinutes: 60,
+            distanceMiles: 40,
+            longDrive: false,
+          },
+        ],
+      },
+    };
+    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(trip) });
+    apis.parks.getParksByIds = getParksByIds;
+    renderAt('/trips/trip-1', apis);
+
+    await screen.findByRole('button', { name: 'Share' });
+    expect(
+      screen.queryByRole('button', { name: 'Download GPX' }),
+    ).not.toBeInTheDocument();
+
+    resolveParks(mockParks);
+
+    expect(
+      await screen.findByRole('button', { name: 'Download GPX' }),
+    ).toBeInTheDocument();
+  });
+
   test('client code never touches localStorage', async () => {
     const spy = jest.spyOn(Storage.prototype, 'setItem');
     renderAt('/trips/trip-1', stubApis());
