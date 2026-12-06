@@ -17,7 +17,8 @@ export const createApp = ({ clientDist }: AppOptions = {}): Express => {
 
   // Middleware
   app.use(cors());
-  app.use(express.json());
+  // Saved trips carry the full route geometry, which exceeds the 100kb default.
+  app.use(express.json({ limit: '5mb' }));
 
   // Health check route
   app.get('/api/test', (_, res) => {

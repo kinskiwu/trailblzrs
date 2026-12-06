@@ -203,6 +203,19 @@ describe('POST /api/plan', () => {
     );
   });
 
+  test('POST /api/plan returns 503 when routing visits one park twice', async () => {
+    stubParks();
+    jest.spyOn(RoutingService.prototype, 'optimize').mockResolvedValue({
+      order: [0, 1, 1],
+      legs: [hour, hour, hour],
+      geometry,
+    });
+
+    const response = await request(app).post('/api/plan').send(validPlan);
+
+    expect(response.status).toBe(503);
+  });
+
   test('POST /api/plan returns 503 when routing returns the wrong number of legs', async () => {
     stubParks();
     jest.spyOn(RoutingService.prototype, 'optimize').mockResolvedValue({
@@ -326,6 +339,23 @@ describe('trips with route and vehicle', () => {
       .send({ parkSelections, route: 'north' });
 
     expect(response.status).toBe(400);
+  });
+});
+
+describe('large route bodies', () => {
+  test('POST /api/trips accepts a route with 20000 geometry points', async () => {
+    const { createApp } = await import('../src/app.js');
+    const geometry = Array.from({ length: 20_000 }, (_, i) => [
+      -105 + i / 1e5,
+      40,
+    ]);
+
+    const response = await request(createApp())
+      .post('/api/trips')
+      .send({ parkSelections: [], route: { geometry } });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Add at least one park');
   });
 });
 

@@ -56,7 +56,10 @@ export async function planTrip(
     .map((index) => parkIds[index - 1]!);
   const legsMatchParks =
     legs.length === parkIds.length || legs.length === parkIds.length + 1;
-  if (visitOrder.length !== parkIds.length || !legsMatchParks) {
+  const visitsEveryParkOnce =
+    visitOrder.length === parkIds.length &&
+    new Set(visitOrder).size === parkIds.length;
+  if (!visitsEveryParkOnce || !legsMatchParks) {
     throw new RoutingUnavailableError(
       'route did not match the requested parks',
     );
