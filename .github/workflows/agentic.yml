@@ -1,0 +1,19 @@
+name: agentic
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, assigned, unassigned]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: kinskiwu/agent-safeguards@750928527c5504a89f3aed336484c561d842e17e # v0.9.0

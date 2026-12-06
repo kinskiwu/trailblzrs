@@ -1,0 +1,11 @@
+work_types = ["fullstack"]
+protected_paths = ["AGENTS.md", "CLAUDE.md"]
+
+[checks]
+fast = ["lint"]
+full = ["install", "lint", "tests", "instructions-lint", "gate-change", "pr-evidence"]
+
+[commands]
+install = "npm ci && npm ci --prefix client && npm ci --prefix server"
+lint = "npm run lint"
+tests = "npm test --prefix client && npm test --prefix server -- __tests__/api.infrastructure.integration.js"

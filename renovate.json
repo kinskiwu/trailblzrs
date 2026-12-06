@@ -1,0 +1,3 @@
+{
+  "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.9.0"]
+}
