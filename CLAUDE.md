@@ -19,6 +19,14 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 - Client code never uses `localStorage`, `sessionStorage` or IndexedDB.
 - Use no Google APIs. API keys stay in the server's environment file and never reach the client or a log.
 
+## Architecture and code standards
+
+- Server: services and controllers are classes that take their dependencies through the constructor. A service defaults each one to the real model or HTTP client, as `TripsService(tripModel = Trip)` and `ForecastService(apiClient = axios)` do, and the routers in `server/src/routes/` build the real instances. New server logic takes the same shape, or is a pure function that takes its dependencies as arguments.
+- Client: shared state lives in the providers in `client/src/contexts/`, read through `useParks()` and `useTrips()`.
+- Work test first: write a failing test through those seams, passing stubs where the real model, HTTP client or provider goes, then make it pass.
+- Give each unit one responsibility, and type each dependency as the narrowest interface it uses, such as `Pick<typeof axios, 'get'>`.
+- Before writing a helper, script or tool, search for a reputable, maintained package or one the repo already has, and use it. Write your own only when none fits, and say in the PR what you checked.
+
 # agent-safeguards rules
 
 - Done means `just check` passes and so do the PR's required checks, the `agentic` workflow's `check` job among them.
