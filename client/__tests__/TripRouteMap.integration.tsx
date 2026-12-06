@@ -76,7 +76,12 @@ const renderMap = (route: TripRoute = ROUTE) => {
   const apis: Apis = {
     ...unusedApis,
     parks: { getParks: jest.fn(), getParksByIds },
-    trips: { getTrip: jest.fn(), createTrip: jest.fn() },
+    trips: {
+      getTrip: jest.fn(),
+      listTrips: jest.fn(),
+      createTrip: jest.fn(),
+      updateTrip: jest.fn(),
+    },
   };
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },

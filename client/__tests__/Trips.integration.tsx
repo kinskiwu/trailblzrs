@@ -81,7 +81,10 @@ const savedTrip: Trip = {
 
 const stubApis = (trips: Partial<Apis['trips']> = {}): Apis => ({
   ...unusedApis,
-  parks: { getParks: jest.fn().mockResolvedValue(mockParks) },
+  parks: {
+    getParks: jest.fn().mockResolvedValue(mockParks),
+    getParksByIds: jest.fn().mockResolvedValue([]),
+  },
   trips: {
     getTrip: jest.fn().mockResolvedValue(savedTrip),
     listTrips: jest.fn().mockResolvedValue([]),
