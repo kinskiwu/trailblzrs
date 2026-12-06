@@ -1,0 +1,68 @@
+:root {
+  --ink: #111412;
+  --ink-2: #3b403d;
+  --muted: #6b716d;
+  --line: #ecece8;
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --accent: #ff6b2c;
+  --accent-ink: #b8460f;
+  --accent-soft: #fff0e8;
+  --alert: #be3752;
+  --alert-soft: #fdecef;
+
+  --r-md: 18px;
+  --r-lg: 28px;
+  --r-pill: 999px;
+
+  --shadow:
+    0 1px 2px rgba(17, 20, 18, 0.04), 0 10px 30px rgba(17, 20, 18, 0.08);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --gutter: var(--space-5);
+
+  --font: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
+  --text-title-lg: 30px;
+  --text-title: 24px;
+  --text-section: 19px;
+  --text-body: 15px;
+  --text-caption: 13px;
+  --text-caption-sm: 12px;
+  --tracking-title: -0.03em;
+  --weight-heavy: 800;
+
+  /* Old palette, read by App.css until Task 20 rewrites it. */
+  --primary-dark: #2d4e38;
+  --primary: #397754;
+  --primary-light: #5b9a78;
+  --sunny-yellow: #e6a700;
+  --earth-clay: #c4815c;
+  --white: #ffffff;
+  --off-white: #f8f9f2;
+  --light-accent: #dde7c7;
+  --medium-accent: #bfd0ae;
+  --danger: #d63230;
+  --warning: #e6a700;
+  --success: #397754;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f2f3f1;
+    --ink-2: #c5c9c6;
+    --muted: #9aa09c;
+    --line: #2a2e2b;
+    --bg: #0e100f;
+    --surface: #1a1d1b;
+    --accent-soft: #3a2418;
+    --alert: #ff8fa3;
+    --alert-soft: #3a1e25;
+  }
+}
