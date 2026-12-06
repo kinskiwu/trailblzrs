@@ -259,7 +259,7 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
 ### Task 6: Serve the client from Express in production
 
 **Files:**
-- Modify: `server/src/app.ts`
+- Modify: `server/src/app.ts`, `server/src/index.ts`, root `package.json`
 - Test: `server/__tests__/app.integration.ts` (the server CI job runs only `*.integration.ts`)
 
 **Interfaces:**
@@ -273,9 +273,9 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
   test('without clientDist, GET /trips/abc is 404', async () => {});
   ```
 - [ ] **Step 2:** Run `npm test -- app`. Expected: FAIL.
-- [ ] **Step 3:** Implement with `express.static` plus a final GET handler registered after the `/api` 404.
+- [ ] **Step 3:** Implement with `express.static` plus a final GET handler registered after the `/api` 404. Mount that 404 at `/api`, not `/api/*`, so a bare `GET /api` stays a JSON 404.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Root `package.json`: `build` = `cd client && npm run build && cd ../server && npm run build`; `start` = `cd server && NODE_ENV=production npm start`.
+- [ ] **Step 5:** Root `package.json`: `build` = `cd client && npm run build && cd ../server && npm run build`; `start` = `cd server && NODE_ENV=production npm start`. Delete `start:server` and `start:client`.
 - [ ] **Step 6: Commit** `feat(server): serve built client in production`.
 
 ---
