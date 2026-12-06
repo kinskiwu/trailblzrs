@@ -34,7 +34,6 @@ describe('Trips API', () => {
   });
 
   test('POST /api/trips creates a new trip', async () => {
-    // Create 5 park selections (API requires minimum of 5)
     const parkSelections = Array(5)
       .fill(null)
       .map((_, i) => ({
@@ -82,15 +81,67 @@ describe('Trips API', () => {
   });
 
   test('POST /api/trips validates input', async () => {
-    // Send only 1 park (min requirement is 5)
+    const response = await request(app)
+      .post('/api/trips')
+      .send({ parkSelections: [] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe('Add at least one park');
+  });
+
+  test('POST /api/trips still saves when a park forecast fails', async () => {
+    jest
+      .spyOn(ParksService.prototype, 'getParksByIds')
+      .mockResolvedValue([
+        {
+          parkId: 'park-1',
+          name: 'Park',
+          state: 'CA',
+          npsLink: 'l',
+          directions: 'd',
+        },
+      ] as never);
+    jest
+      .spyOn(ForecastService.prototype, 'getForecastByParkId')
+      .mockRejectedValue(new Error('NWS down'));
+    const createTrip = jest
+      .spyOn(TripsService.prototype, 'createTrip')
+      .mockResolvedValue({ tripId: 'test-trip-id' });
+
     const response = await request(app)
       .post('/api/trips')
       .send({
         parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
       });
 
-    expect(response.status).toBe(400);
-    expect(response.body.success).toBe(false);
+    expect(response.status).toBe(201);
+    expect(createTrip.mock.calls[0]?.[0][0]?.forecastDetails[0]).toEqual({
+      parkId: 'park-1',
+      high: null,
+      low: null,
+      weather: null,
+      windSpeed: null,
+      humidity: null,
+      precipitationChance: null,
+      icon: null,
+    });
+  });
+
+  test('POST /api/trips returns 500 when parks are missing from the DB', async () => {
+    jest.spyOn(ParksService.prototype, 'getParksByIds').mockResolvedValue([]);
+
+    const response = await request(app)
+      .post('/api/trips')
+      .send({
+        parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
+      });
+
+    expect(response.status).toBe(500);
+    expect(response.body.message).toBe('Failed to create trip');
+    expect(response.body.details).toBe(
+      'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
+    );
   });
 
   test('GET /api/trips/:tripId returns a trip', async () => {

@@ -30,6 +30,9 @@ const tripSchema = new Schema(
             low: { type: Number },
             weather: { type: String },
             windSpeed: { type: String },
+            humidity: { type: Number },
+            precipitationChance: { type: Number },
+            icon: { type: String },
           },
         ],
       },
@@ -43,11 +46,7 @@ type Nullable<T> = { [K in keyof T]?: T[K] | null };
 
 export type TripDetails = (Omit<TripDay, 'parkDetails' | 'forecastDetails'> & {
   parkDetails: Nullable<ParkDetails>[];
-  forecastDetails: Nullable<
-    Pick<Forecast, 'high' | 'low' | 'weather' | 'windSpeed'> & {
-      parkId: string;
-    }
-  >[];
+  forecastDetails: Nullable<Forecast & { parkId: string }>[];
 })[];
 
 export const Trip = mongoose.model('Trip', tripSchema);

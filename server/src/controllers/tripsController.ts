@@ -1,9 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { TripDetails } from '../models/tripSchema.js';
 import type { ForecastService } from '../services/forecastService.js';
 import type { ParksService } from '../services/parksService.js';
 import type { TripsService } from '../services/tripsService.js';
-import type { ParkSelection } from '../types.js';
+import {
+  MissingParksError,
+  buildTripDetails,
+  validateParkSelections,
+} from '../services/tripBuilder.js';
 import {
   badRequestError,
   errorMessage,
@@ -29,82 +32,32 @@ export class TripsController {
    */
   async createTrip(req: Request, res: Response, next: NextFunction) {
     try {
-      const { parkSelections } = req.body as {
-        parkSelections: ParkSelection[];
-      };
-
-      // Validate input
-      if (!Array.isArray(parkSelections) || parkSelections.length < 5) {
-        res.locals.error = badRequestError('At least 5 parks are required');
-        return next();
-      }
-
-      // Get unique dates and all park IDs
-      const parkIds = parkSelections.map(({ parkId }) => parkId);
-      const parks = await this.parksService.getParksByIds(parkIds);
-
-      // Check for missing parks
-      const missingIds = parkIds.filter(
-        (id) => !parks.some((p) => p.parkId === id),
+      const validation = validateParkSelections(
+        (req.body as { parkSelections?: unknown }).parkSelections,
       );
-
-      if (missingIds.length > 0) {
-        console.error(`Parks not found in DB: ${missingIds}`);
-        res.locals.error = serverError(
-          'Failed to create trip',
-          'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
-        );
+      if (!validation.ok) {
+        res.locals.error = badRequestError(validation.message);
         return next();
       }
 
-      // Build trip details array
-      const tripDetails: TripDetails = [];
-      const uniqueDates = [...new Set(parkSelections.map((p) => p.visitDate))];
-
-      for (const date of uniqueDates) {
-        const parksForDate = parkSelections.filter((p) => p.visitDate === date);
-        const parkDetails: TripDetails[number]['parkDetails'] = [];
-        const forecastDetails: TripDetails[number]['forecastDetails'] = [];
-
-        for (const { parkId } of parksForDate) {
-          const park = parks.find((p) => p.parkId === parkId)!;
-
-          // Add park details
-          parkDetails.push({
-            parkId: park.parkId,
-            parkName: park.name,
-            state: park.state,
-            npsLink: park.npsLink,
-            directions: park.directions,
-          });
-
-          // Fetch and add forecast
-          const forecast = await this.forecastService.getForecastByParkId(
-            parkId,
-            date,
-          );
-
-          forecastDetails.push({
-            parkId,
-            high: forecast.high,
-            low: forecast.low,
-            weather: forecast.weather,
-            windSpeed: forecast.windSpeed,
-          });
-        }
-
-        tripDetails.push({
-          date,
-          parkDetails,
-          forecastDetails,
-        });
-      }
+      const tripDetails = await buildTripDetails(validation.selections, {
+        parksService: this.parksService,
+        forecastService: this.forecastService,
+      });
 
       // Create trip
       const { tripId } = await this.tripsService.createTrip(tripDetails);
       res.locals.tripId = tripId;
       next();
     } catch (err) {
+      if (err instanceof MissingParksError) {
+        console.error(err.message);
+        res.locals.error = serverError(
+          'Failed to create trip',
+          'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
+        );
+        return next();
+      }
       res.locals.error = serverError(
         'Failed to create trip',
         errorMessage(err),
