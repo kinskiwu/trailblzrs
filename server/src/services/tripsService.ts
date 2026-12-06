@@ -1,8 +1,35 @@
 import { Trip } from '../models/tripSchema.js';
 import type { TripDetails } from '../models/tripSchema.js';
-import type { TripDay, TripExtras } from '../types.js';
+import type { TripDay, TripExtras, TripSummary } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import { v4 as uuidv4 } from 'uuid';
+
+const SUMMARY_FIELDS =
+  'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt';
+
+interface TripSummaryRow {
+  tripId: string;
+  updatedAt: Date;
+  tripDetails: { date: string; parkDetails: unknown[] }[];
+}
+
+const summarizeTrip = ({
+  tripId,
+  updatedAt,
+  tripDetails,
+}: TripSummaryRow): TripSummary => {
+  const dates = tripDetails.map(({ date }) => date).sort();
+  return {
+    tripId,
+    startDate: dates[0] ?? '',
+    endDate: dates.at(-1) ?? '',
+    parkCount: tripDetails.reduce(
+      (count, day) => count + day.parkDetails.length,
+      0,
+    ),
+    updatedAt: updatedAt.toISOString(),
+  };
+};
 
 export class TripsService {
   constructor(private tripModel: typeof Trip = Trip) {}
@@ -56,13 +83,30 @@ export class TripsService {
   }
 
   /**
+   * Lists trip summaries, most recently updated first
+   */
+  async listTrips(limit: number): Promise<TripSummary[]> {
+    try {
+      const rows = await this.tripModel
+        .find({}, SUMMARY_FIELDS)
+        .sort({ updatedAt: -1 })
+        .limit(limit)
+        .lean();
+      return (rows as unknown as TripSummaryRow[]).map(summarizeTrip);
+    } catch (err) {
+      console.error('Failed to list trips:', err);
+      throw new Error(`Failed to list trips: ${errorMessage(err)}`);
+    }
+  }
+
+  /**
    * Retrieves a trip by its ID
    */
   async getTripById(tripId: string) {
     try {
       const trip = await this.tripModel.findOne(
         { tripId },
-        'tripId tripDetails route vehicle',
+        'tripId tripDetails route vehicle createdAt updatedAt',
       );
       return trip;
     } catch (err) {

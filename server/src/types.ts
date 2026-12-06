@@ -124,6 +124,16 @@ export interface TripExtras {
 export interface Trip extends TripExtras {
   tripId: string;
   tripDetails: TripDay[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripSummary {
+  tripId: string;
+  startDate: string;
+  endDate: string;
+  parkCount: number;
+  updatedAt: string;
 }
 
 export interface PlanRequest {

@@ -13,6 +13,9 @@ export type Validation<T> =
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
+const DEFAULT_TRIP_LIST_LIMIT = 20;
+const MAX_TRIP_LIST_LIMIT = 100;
+const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 const fail = (message: string) => ({ ok: false, message }) as const;
 const pass = <T>(value: T) => ({ ok: true, value }) as const;
@@ -145,4 +148,14 @@ export function validateTripExtras(input: unknown): Validation<TripExtras> {
     extras.vehicle = validVehicle.value;
   }
   return pass(extras);
+}
+
+export function validateTripListLimit(input: unknown): Validation<number> {
+  if (input === undefined) return pass(DEFAULT_TRIP_LIST_LIMIT);
+  if (typeof input !== 'string' || !WHOLE_NUMBER_PATTERN.test(input)) {
+    return fail('limit must be a whole number of at least 1');
+  }
+  const limit = Number(input);
+  if (limit < 1) return fail('limit must be a whole number of at least 1');
+  return pass(Math.min(limit, MAX_TRIP_LIST_LIMIT));
 }

@@ -8,7 +8,10 @@ import {
   buildTripDetails,
   validateParkSelections,
 } from '../services/tripBuilder.js';
-import { validateTripExtras } from '../services/requestValidation.js';
+import {
+  validateTripExtras,
+  validateTripListLimit,
+} from '../services/requestValidation.js';
 import {
   type ApiError,
   badRequestError,
@@ -26,6 +29,7 @@ export class TripsController {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);
     this.getTripById = this.getTripById.bind(this);
+    this.listTrips = this.listTrips.bind(this);
   }
 
   /**
@@ -115,6 +119,23 @@ export class TripsController {
       }
       return { ok: false, error: serverError(failure, errorMessage(err)) };
     }
+  }
+
+  /**
+   * Lists trip summaries, newest first
+   */
+  async listTrips(req: Request, res: Response, next: NextFunction) {
+    const limit = validateTripListLimit(req.query.limit);
+    if (!limit.ok) {
+      res.locals.error = badRequestError(limit.message);
+      return next();
+    }
+    try {
+      res.locals.trips = await this.tripsService.listTrips(limit.value);
+    } catch (err) {
+      res.locals.error = serverError('Failed to list trips', errorMessage(err));
+    }
+    next();
   }
 
   /**
