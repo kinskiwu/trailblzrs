@@ -1,14 +1,22 @@
+import type { NextFunction, Request, Response } from 'express';
+import type { TripDetails } from '../models/tripSchema.js';
+import type { ForecastService } from '../services/forecastService.js';
+import type { ParksService } from '../services/parksService.js';
+import type { TripsService } from '../services/tripsService.js';
+import type { ParkSelection } from '../types.js';
 import {
   badRequestError,
+  errorMessage,
   notFoundError,
   serverError,
 } from '../utils/errorResponses.js';
 
 export class TripsController {
-  constructor(tripsService, parksService, forecastService) {
-    this.tripsService = tripsService;
-    this.parksService = parksService;
-    this.forecastService = forecastService;
+  constructor(
+    private tripsService: TripsService,
+    private parksService: ParksService,
+    private forecastService: ForecastService,
+  ) {
     this.createTrip = this.createTrip.bind(this);
     this.getTripById = this.getTripById.bind(this);
   }
@@ -19,9 +27,11 @@ export class TripsController {
    * @param {Response} res - Express response object
    * @param {NextFunction} next - Express next function
    */
-  async createTrip(req, res, next) {
+  async createTrip(req: Request, res: Response, next: NextFunction) {
     try {
-      const { parkSelections } = req.body;
+      const { parkSelections } = req.body as {
+        parkSelections: ParkSelection[];
+      };
 
       // Validate input
       if (!Array.isArray(parkSelections) || parkSelections.length < 5) {
@@ -48,16 +58,16 @@ export class TripsController {
       }
 
       // Build trip details array
-      const tripDetails = [];
+      const tripDetails: TripDetails = [];
       const uniqueDates = [...new Set(parkSelections.map((p) => p.visitDate))];
 
       for (const date of uniqueDates) {
         const parksForDate = parkSelections.filter((p) => p.visitDate === date);
-        const parkDetails = [];
-        const forecastDetails = [];
+        const parkDetails: TripDetails[number]['parkDetails'] = [];
+        const forecastDetails: TripDetails[number]['forecastDetails'] = [];
 
         for (const { parkId } of parksForDate) {
-          const park = parks.find((p) => p.parkId === parkId);
+          const park = parks.find((p) => p.parkId === parkId)!;
 
           // Add park details
           parkDetails.push({
@@ -95,7 +105,10 @@ export class TripsController {
       res.locals.tripId = tripId;
       next();
     } catch (err) {
-      res.locals.error = serverError('Failed to create trip', err.message);
+      res.locals.error = serverError(
+        'Failed to create trip',
+        errorMessage(err),
+      );
       next();
     }
   }
@@ -103,7 +116,7 @@ export class TripsController {
   /**
    * Fetches trip details by trip ID
    */
-  async getTripById(req, res, next) {
+  async getTripById(req: Request, res: Response, next: NextFunction) {
     try {
       const { tripId } = req.params;
 
@@ -122,7 +135,7 @@ export class TripsController {
       res.locals.trip = trip;
       next();
     } catch (err) {
-      res.locals.error = serverError('Failed to fetch trip', err.message);
+      res.locals.error = serverError('Failed to fetch trip', errorMessage(err));
       next();
     }
   }

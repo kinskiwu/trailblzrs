@@ -1,10 +1,11 @@
 import request from 'supertest';
 import express from 'express';
 import { jest } from '@jest/globals';
+import type { Router } from 'express';
 import { mockAxios } from './setup.js';
 
-let parksRouter;
-let ParksService;
+let parksRouter: Router;
+let ParksService: typeof import('../src/services/parksService.js').ParksService;
 
 beforeAll(async () => {
   // Import router and service modules
@@ -20,7 +21,7 @@ const app = express();
 app.use(express.json());
 
 describe('Parks API', () => {
-  let axiosMock;
+  let axiosMock: ReturnType<typeof mockAxios>;
 
   beforeEach(() => {
     // Mount parks router for each test
@@ -28,7 +29,7 @@ describe('Parks API', () => {
 
     // Create mock axios instance and inject into service
     axiosMock = mockAxios();
-    ParksService.prototype.apiClient = axiosMock;
+    Object.assign(ParksService.prototype, { apiClient: axiosMock });
 
     jest.clearAllMocks();
   });
@@ -56,8 +57,8 @@ describe('Parks API', () => {
 
   test('GET /api/parks handles API failure', async () => {
     // Override entire getParks method to ensure error happens
-    ParksService.prototype.getParks = jest
-      .fn()
+    jest
+      .spyOn(ParksService.prototype, 'getParks')
       .mockRejectedValue(new Error('API down'));
 
     const response = await request(app).get('/api/parks');

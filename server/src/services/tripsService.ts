@@ -1,10 +1,10 @@
 import { Trip } from '../models/tripSchema.js';
+import type { TripDetails } from '../models/tripSchema.js';
+import { errorMessage } from '../utils/errorResponses.js';
 import { v4 as uuidv4 } from 'uuid';
 
 export class TripsService {
-  constructor(tripModel = Trip) {
-    this.tripModel = tripModel;
-  }
+  constructor(private tripModel: typeof Trip = Trip) {}
 
   /**
    * Creates a new trip with trip details
@@ -12,25 +12,24 @@ export class TripsService {
    * @param {string} [tripId=uuidv4()] - Optional trip ID
    * @returns {Object} Created trip
    */
-  async createTrip(tripDetails, tripId = uuidv4()) {
+  async createTrip(tripDetails: TripDetails, tripId = uuidv4()) {
     try {
       const trip = await this.tripModel.findOneAndUpdate(
         { tripId },
         { tripId, tripDetails },
         { new: true, upsert: true },
       );
-
       return { tripId: trip.tripId };
     } catch (err) {
       console.error('Failed to create trip:', err);
-      throw new Error(`Failed to create trip: ${err.message}`);
+      throw new Error(`Failed to create trip: ${errorMessage(err)}`);
     }
   }
 
   /**
    * Retrieves a trip by its ID
    */
-  async getTripById(tripId) {
+  async getTripById(tripId: string) {
     try {
       const trip = await this.tripModel.findOne(
         { tripId },

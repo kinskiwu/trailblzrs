@@ -1,14 +1,15 @@
 import request from 'supertest';
 import express from 'express';
 import { jest } from '@jest/globals';
+import type { Router } from 'express';
 import './setup.js';
 
-let parksRouter;
-let ParksService;
-let forecastRouter;
-let ForecastService;
-let Park;
-let originalConsoleError;
+let parksRouter: Router;
+let ParksService: typeof import('../src/services/parksService.js').ParksService;
+let forecastRouter: Router;
+let ForecastService: typeof import('../src/services/forecastService.js').ForecastService;
+let Park: typeof import('./setup.js').Park;
+let originalConsoleError: typeof console.error;
 
 beforeAll(async () => {
   // Import all needed modules
@@ -45,7 +46,10 @@ describe('External API Resilience', () => {
     console.error = jest.fn();
 
     // Remove any previously mounted routers to avoid test interference
-    app._router.stack = app._router.stack.filter(
+    const expressApp = app as unknown as {
+      _router: { stack: { name: string }[] };
+    };
+    expressApp._router.stack = expressApp._router.stack.filter(
       (layer) => layer.name !== 'router',
     );
 
@@ -58,7 +62,7 @@ describe('External API Resilience', () => {
     });
 
     test('handles generic API error', async () => {
-      ParksService.prototype.getParks = jest.fn().mockImplementation(() => {
+      jest.spyOn(ParksService.prototype, 'getParks').mockImplementation(() => {
         throw new Error('API Error');
       });
       const response = await request(app).get('/api/parks');
@@ -70,10 +74,10 @@ describe('External API Resilience', () => {
 
     test('handles timeout error', async () => {
       // Simulate a network timeout error with specific error code
-      ParksService.prototype.getParks = jest.fn().mockImplementation(() => {
-        const error = new Error('Request timed out');
-        error.code = 'ETIMEDOUT'; // timeout error code
-        throw error;
+      jest.spyOn(ParksService.prototype, 'getParks').mockImplementation(() => {
+        throw Object.assign(new Error('Request timed out'), {
+          code: 'ETIMEDOUT', // timeout error code
+        });
       });
 
       const response = await request(app).get('/api/parks');
@@ -84,10 +88,10 @@ describe('External API Resilience', () => {
 
     test('handles network error', async () => {
       // Simulate DNS resolution failure
-      ParksService.prototype.getParks = jest.fn().mockImplementation(() => {
-        const error = new Error('Network Error');
-        error.code = 'ENOTFOUND'; // DNS lookup failure code
-        throw error;
+      jest.spyOn(ParksService.prototype, 'getParks').mockImplementation(() => {
+        throw Object.assign(new Error('Network Error'), {
+          code: 'ENOTFOUND', // DNS lookup failure code
+        });
       });
 
       const response = await request(app).get('/api/parks');
@@ -122,8 +126,8 @@ describe('External API Resilience', () => {
 
     test('handles NWS API error', async () => {
       // Force National Weather Service API call to fail
-      ForecastService.prototype.getForecastFromNWSApi = jest
-        .fn()
+      jest
+        .spyOn(ForecastService.prototype, 'getForecastFromNWSApi')
         .mockImplementation(() => {
           throw new Error('NWS API Error');
         });

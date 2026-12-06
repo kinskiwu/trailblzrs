@@ -1,11 +1,12 @@
 import request from 'supertest';
 import express from 'express';
 import { jest } from '@jest/globals';
+import type { Router } from 'express';
 
-let tripsRouter;
-let TripsService;
-let ParksService;
-let ForecastService;
+let tripsRouter: Router;
+let TripsService: typeof import('../src/services/tripsService.js').TripsService;
+let ParksService: typeof import('../src/services/parksService.js').ParksService;
+let ForecastService: typeof import('../src/services/forecastService.js').ForecastService;
 
 beforeAll(async () => {
   // Import all required modules
@@ -35,14 +36,14 @@ describe('Trips API', () => {
   test('POST /api/trips creates a new trip', async () => {
     // Create 5 park selections (API requires minimum of 5)
     const parkSelections = Array(5)
-      .fill()
+      .fill(null)
       .map((_, i) => ({
         parkId: `park-${i}`,
         visitDate: '2025-04-15',
       }));
 
     // Mock parks service to return data for all requested parks
-    ParksService.prototype.getParksByIds = jest.fn().mockResolvedValue(
+    jest.spyOn(ParksService.prototype, 'getParksByIds').mockResolvedValue(
       parkSelections.map((selection) => ({
         parkId: selection.parkId,
         name: `Mock Park ${selection.parkId}`,
@@ -50,12 +51,12 @@ describe('Trips API', () => {
         npsLink: `https://mock.com/${selection.parkId}`,
         directions: `https://mock.com/${selection.parkId}/directions`,
         geolocation: { latitude: 35, longitude: -120 },
-      })),
+      })) as never,
     );
 
     // Mock forecast service to return consistent weather data
-    ForecastService.prototype.getForecastByParkId = jest
-      .fn()
+    jest
+      .spyOn(ForecastService.prototype, 'getForecastByParkId')
       .mockResolvedValue({
         high: 75,
         low: 50,
@@ -64,10 +65,10 @@ describe('Trips API', () => {
       });
 
     // Mock trip creation to return a valid trip ID
-    TripsService.prototype.createTrip = jest.fn().mockResolvedValue({
+    jest.spyOn(TripsService.prototype, 'createTrip').mockResolvedValue({
       tripId: 'test-trip-id',
       tripDetails: [],
-    });
+    } as never);
 
     const response = await request(app)
       .post('/api/trips')
@@ -91,10 +92,10 @@ describe('Trips API', () => {
 
   test('GET /api/trips/:tripId returns a trip', async () => {
     // Mock trip service to return a valid trip
-    TripsService.prototype.getTripById = jest.fn().mockResolvedValue({
+    jest.spyOn(TripsService.prototype, 'getTripById').mockResolvedValue({
       tripId: 'test-trip-id',
       tripDetails: [],
-    });
+    } as never);
 
     const response = await request(app).get('/api/trips/test-trip-id');
 
@@ -104,7 +105,7 @@ describe('Trips API', () => {
 
   test('GET /api/trips/:tripId returns 404 for missing trip', async () => {
     // Mock trip service to return null (trip not found)
-    TripsService.prototype.getTripById = jest.fn().mockResolvedValue(null);
+    jest.spyOn(TripsService.prototype, 'getTripById').mockResolvedValue(null);
 
     const response = await request(app).get('/api/trips/missing');
 

@@ -1,24 +1,41 @@
 import axios from 'axios';
 import { getEnv } from '../config/dotenvConfig.js';
 import { Park } from '../models/parkSchema.js';
+import { errorMessage } from '../utils/errorResponses.js';
 
 getEnv();
 
 const BASE_URL = 'https://developer.nps.gov/api/v1/parks';
-const API_KEY = process.env.NPS_API_KEY;
+const npsApiKey = process.env.NPS_API_KEY;
 
-if (!API_KEY) {
+if (!npsApiKey) {
   throw new Error(
     'API_KEY is not defined. Please set the NPS_API_KEY environment variable.',
   );
 }
 
+const API_KEY: string = npsApiKey;
+
+interface NpsPark {
+  id: string;
+  parkCode: string;
+  fullName: string;
+  description: string;
+  directionsUrl?: string;
+  latitude: string;
+  longitude: string;
+  images?: { url: string }[];
+  addresses?: { city?: string; stateCode?: string }[];
+  activities?: { name: string }[];
+  topics?: { name: string }[];
+}
+
 export class ParksService {
-  constructor(apiClient = axios, apiKey = API_KEY, parkModel = Park) {
-    this.apiClient = apiClient;
-    this.apiKey = apiKey;
-    this.parkModel = parkModel;
-  }
+  constructor(
+    private apiClient: Pick<typeof axios, 'get'> = axios,
+    private apiKey = API_KEY,
+    private parkModel: typeof Park = Park,
+  ) {}
 
   /**
    * Fetches parks from the NPS API with pagination
@@ -27,13 +44,13 @@ export class ParksService {
    * @returns {Promise<{parks: object[]}>} - A list of formatted park objects
    * @throws {Error} - Throws an error if the API request fails
    */
-  async getParks(page = 1, limit = 6, state = null) {
+  async getParks(page = 1, limit = 6, state: string | null = null) {
     try {
       // Calculate start parameter
       const start = (page - 1) * limit;
 
       // Build query params
-      const params = {
+      const params: Record<string, string | number> = {
         start,
         limit,
         api_key: this.apiKey,
@@ -45,7 +62,10 @@ export class ParksService {
       }
 
       // Fetch parks from NPS API
-      const { data } = await this.apiClient.get(BASE_URL, { params });
+      const { data } = await this.apiClient.get<{ data?: NpsPark[] }>(
+        BASE_URL,
+        { params },
+      );
 
       if (!data || !data.data) {
         throw new Error('Invalid response from NPS API');
@@ -54,7 +74,7 @@ export class ParksService {
       // Transform NPS API response
       const parks = data.data.map((park) => ({
         parkId: park.id,
-        image: park.images?.length > 0 ? park.images[0].url : '',
+        image: park.images?.length ? park.images[0].url : '',
         name: park.fullName,
         city: park.addresses?.[0]?.city || '',
         state: park.addresses?.[0]?.stateCode || '',
@@ -82,7 +102,7 @@ export class ParksService {
       };
     } catch (error) {
       console.error('Failed to fetch parks:', error);
-      throw new Error(`Failed to fetch parks: ${error.message}`);
+      throw new Error(`Failed to fetch parks: ${errorMessage(error)}`);
     }
   }
 
@@ -91,7 +111,7 @@ export class ParksService {
    * @param {string[]} parkIds - Array of park IDs
    * @returns {Promise<object[]>} - List of park objects
    */
-  async getParksByIds(parkIds) {
+  async getParksByIds(parkIds: string[]) {
     try {
       return await this.parkModel.find({ parkId: { $in: parkIds } });
     } catch (error) {

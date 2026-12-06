@@ -3,6 +3,7 @@ import globals from "globals";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
+import tseslint from "typescript-eslint";
 
 export default [
   { ignores: ["node_modules", "dist", "build", ".cache"] },
@@ -79,6 +80,28 @@ export default [
       ...js.configs.recommended.rules,
       "no-console": "warn", // Warn on console.log usage in server code
       "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],  // Allow unused variables prefixed with _
+    },
+  },
+
+  // For server TypeScript
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ["server/**/*.ts"],
+  })),
+  {
+    files: ["server/**/*.ts"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.jest,
+      },
+    },
+    rules: {
+      "no-console": "warn",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
     },
   },
 ];

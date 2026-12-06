@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import type { Forecast, ParkDetails, TripDay } from '../types.js';
 
 const { Schema } = mongoose;
 
@@ -38,4 +39,15 @@ const tripSchema = new Schema(
     timestamps: true,
   },
 );
+type Nullable<T> = { [K in keyof T]?: T[K] | null };
+
+export type TripDetails = (Omit<TripDay, 'parkDetails' | 'forecastDetails'> & {
+  parkDetails: Nullable<ParkDetails>[];
+  forecastDetails: Nullable<
+    Pick<Forecast, 'high' | 'low' | 'weather' | 'windSpeed'> & {
+      parkId: string;
+    }
+  >[];
+})[];
+
 export const Trip = mongoose.model('Trip', tripSchema);

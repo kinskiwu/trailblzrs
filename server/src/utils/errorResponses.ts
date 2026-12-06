@@ -1,10 +1,22 @@
+export interface ApiError {
+  status: number;
+  message: string;
+  details: string | null;
+}
+
+export const errorMessage = (err: unknown): string =>
+  err instanceof Error ? err.message : String(err);
+
 /**
  * Error response for 400 Bad Request
  * @param {string} message - Error message
  * @param {any} details - Additional error details
  * @returns {Object} Error object
  */
-export const badRequestError = (message = 'Bad request', details = null) => ({
+export const badRequestError = (
+  message = 'Bad request',
+  details: string | null = null,
+): ApiError => ({
   status: 400,
   message,
   details,
@@ -15,7 +27,7 @@ export const badRequestError = (message = 'Bad request', details = null) => ({
  * @param {string} resource - The resource that wasn't found
  * @returns {Object} Error object
  */
-export const notFoundError = (resource = 'Resource') => ({
+export const notFoundError = (resource = 'Resource'): ApiError => ({
   status: 404,
   message: `${resource} not found`,
   details: null,
@@ -29,8 +41,8 @@ export const notFoundError = (resource = 'Resource') => ({
  */
 export const serverError = (
   message = 'Internal server error',
-  details = null,
-) => ({
+  details: string | null = null,
+): ApiError => ({
   status: 500,
   message,
   details,

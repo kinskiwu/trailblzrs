@@ -1,8 +1,13 @@
-import { badRequestError, serverError } from '../utils/errorResponses.js';
+import type { NextFunction, Request, Response } from 'express';
+import type { ForecastService } from '../services/forecastService.js';
+import {
+  badRequestError,
+  errorMessage,
+  serverError,
+} from '../utils/errorResponses.js';
 
 export class ForecastController {
-  constructor(forecastService) {
-    this.forecastService = forecastService;
+  constructor(private forecastService: ForecastService) {
     this.getForecast = this.getForecast.bind(this);
   }
 
@@ -12,9 +17,9 @@ export class ForecastController {
    * @param {Response} res - Express response object
    * @param {NextFunction} next - Express next function
    */
-  async getForecast(req, res, next) {
+  async getForecast(req: Request, res: Response, next: NextFunction) {
     try {
-      const { parkId, visitDate } = req.query;
+      const { parkId, visitDate } = req.query as Record<string, string>;
 
       if (!parkId || !visitDate) {
         res.locals.error = badRequestError(
@@ -33,7 +38,7 @@ export class ForecastController {
     } catch (err) {
       res.locals.error = serverError(
         'Failed to fetch forecast data',
-        err.message,
+        errorMessage(err),
       );
       next();
     }
