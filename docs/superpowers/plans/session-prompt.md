@@ -28,7 +28,7 @@ Review (fresh agents, never yourself):
 10. Fix every blocking finding (superpowers:receiving-code-review: verify each one before changing code), re-run verification, push, and start a new correctness reviewer on the new commit. Repeat until no blocking findings remain.
 
 Merge:
-11. Merge only when every condition in docs/decisions/2026-12-06-agent-auto-merge.md holds: required checks green on the latest commit, both reviews clean, branch rebased on main, no protected paths, no needs-owner finding, and no auto-merged PR has been reverted. Then run: gh pr merge <PR> --squash --delete-branch (never --admin). If any condition fails, do not merge: tell me why.
+11. Merge only when every condition in docs/decisions/2026-12-06-agent-auto-merge.md holds: required checks green on the latest commit, both reviews clean, branch rebased on main, no protected paths, no needs-owner finding, and no auto-merged PR has been reverted. Then run: gh pr merge <PR> --rebase --delete-branch (never --admin). If any condition fails, do not merge: tell me why.
 12. After the merge, remove the worktree and report: issue link, PR link, merge commit, test and typecheck output, review findings and how each was resolved, and anything skipped or left open.
 
 Rules: stay inside Task <N>'s files and scope. No localStorage, sessionStorage or IndexedDB in client code. No Google APIs. Keys stay in server/.env and never reach the client or a log. Never push to main, never use --admin, never change branch protection.
