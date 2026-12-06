@@ -4,7 +4,13 @@ import {
   QueryClientProvider,
   onlineManager,
 } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router';
 import Parks from '../src/pages/Parks';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import {
@@ -80,6 +86,17 @@ const vehicle: VehicleSettings = {
   fuelType: 'Regular Gasoline',
   passengers: 7,
   pricePerGallon: 3.64,
+};
+
+const LocationProbe = () => {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid='search'>{search}</output>
+      <button onClick={() => navigate(-1)}>back</button>
+    </>
+  );
 };
 
 const SeedPlan = () => {
@@ -158,6 +175,7 @@ const renderParksPage = ({
               />
             </Routes>
             <SeedPlan />
+            <LocationProbe />
           </MemoryRouter>
         </TripDraftProvider>
       </ApiProvider>
@@ -402,5 +420,67 @@ describe('Parks Page Integration', () => {
     expect(
       await screen.findAllByRole('button', { name: /^Add .* to trip$/ }),
     ).toHaveLength(1);
+  });
+
+  test('the map search narrows the pins by name', async () => {
+    renderParksPage({ apis: {}, path: '/map?q=zzz' });
+    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
+      'data-parks',
+      '',
+    );
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'dayton' },
+    });
+    expect(screen.getByTestId('parks-map')).toHaveAttribute(
+      'data-parks',
+      mockParks[0].parkId,
+    );
+  });
+
+  test('the filters sheet is drawn straight under the body, above the tab bar', async () => {
+    renderParksPage({ apis: {}, path: '/map' });
+    await screen.findByTestId('parks-map');
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const dialog = screen.getByRole('dialog', { name: 'Filters' });
+    expect(dialog.parentElement?.parentElement).toBe(document.body);
+  });
+
+  test('typing in search replaces the history entry instead of adding one per key', async () => {
+    renderParksPage({ apis: {}, path: '/?state=OH' });
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'd' } });
+    fireEvent.change(box, { target: { value: 'da' } });
+    expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=da');
+    fireEvent.click(screen.getByRole('button', { name: 'back' }));
+    expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=da');
+  });
+
+  test('a visit date outside today to a week ahead is ignored', async () => {
+    renderParksPage({ apis: {}, initialVisitDate: null });
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const input = screen.getByLabelText(/^Visit date/);
+    fireEvent.change(input, { target: { value: '2001-01-01' } });
+    expect(input).toHaveValue('');
+    expect(screen.getByText('Pick a visit date to add parks')).toBeVisible();
+    const today = new Date();
+    const iso = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
+    fireEvent.change(input, { target: { value: iso } });
+    expect(input).toHaveValue(iso);
+  });
+
+  test('an empty page without a search says no parks were found', async () => {
+    renderParksPage({
+      apis: { getParks: jest.fn().mockResolvedValue([]) },
+    });
+    expect(await screen.findByText('No parks found.')).toBeVisible();
+    expect(
+      screen.queryByText('No parks match your search.'),
+    ).not.toBeInTheDocument();
   });
 });
