@@ -16,14 +16,21 @@ import {
 import App from './App';
 import { ApiProvider } from './api/ApiProvider';
 import { ParksApi } from './api/ParksApi';
+import { PlanApi } from './api/PlanApi';
 import { TripsApi } from './api/TripsApi';
+import { VehiclesApi } from './api/VehiclesApi';
 import { TripDraftProvider } from './contexts/TripDraftContext';
 
 // Query v5 starts online and hears only later online and offline events.
 onlineManager.setOnline(navigator.onLine);
 
 const queryClient = new QueryClient();
-const apis = { parks: new ParksApi(), trips: new TripsApi() };
+const apis = {
+  parks: new ParksApi(),
+  trips: new TripsApi(),
+  plan: new PlanApi(),
+  vehicles: new VehiclesApi(),
+};
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

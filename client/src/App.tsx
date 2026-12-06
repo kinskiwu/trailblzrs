@@ -1,6 +1,7 @@
 import './App.css';
 import Header from './components/Header';
 import Parks from './pages/Parks';
+import Plan from './pages/Plan';
 import Trips from './pages/Trips';
 import NotFound from './pages/NotFound';
 import { Routes, Route } from 'react-router';
@@ -18,6 +19,10 @@ function App() {
           <Route
             path='/parks'
             element={<Parks />}
+          />
+          <Route
+            path='/plan'
+            element={<Plan />}
           />
           <Route
             path='/trips/:tripId?'

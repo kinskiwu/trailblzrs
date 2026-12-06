@@ -1,8 +1,16 @@
 import axios from 'axios';
-import type { ApiResponse, ParkSelection, TripDay } from '../types';
+import type {
+  ApiResponse,
+  ParkSelection,
+  TripDay,
+  TripRoute,
+  VehicleSettings,
+} from '../types';
 
 export interface TripBody {
   parkSelections: ParkSelection[];
+  route?: TripRoute;
+  vehicle?: VehicleSettings;
 }
 
 export class TripsApi {

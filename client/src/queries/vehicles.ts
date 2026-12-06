@@ -1,0 +1,132 @@
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { useApi, type Apis } from '../api/ApiProvider';
+import {
+  DEFAULT_PASSENGERS,
+  DEFAULT_VEHICLE_ID,
+  pricePerGallonFor,
+} from '../lib/fuel';
+import type { VehicleSettings } from '../types';
+
+const VEHICLE_DATA_STALE_MS = 24 * 60 * 60 * 1000;
+
+const lookupOptions = {
+  staleTime: VEHICLE_DATA_STALE_MS,
+  networkMode: 'offlineFirst',
+  retry: false,
+} as const;
+
+const fuelPricesOptions = (vehicles: Apis['vehicles']) =>
+  queryOptions({
+    queryKey: ['vehicles', 'fuel-prices'],
+    queryFn: () => vehicles.getFuelPrices(),
+    ...lookupOptions,
+  });
+
+const vehicleSpecOptions = (vehicles: Apis['vehicles'], vehicleId: number) =>
+  queryOptions({
+    queryKey: ['vehicles', 'spec', vehicleId],
+    queryFn: () => vehicles.getVehicle(vehicleId),
+    ...lookupOptions,
+  });
+
+const loadVehicleSettings = async (
+  vehicles: Apis['vehicles'],
+  queryClient: QueryClient,
+  vehicleId: number,
+  passengers: number,
+): Promise<VehicleSettings> => {
+  const [spec, prices] = await Promise.all([
+    queryClient.fetchQuery(vehicleSpecOptions(vehicles, vehicleId)),
+    queryClient.fetchQuery(fuelPricesOptions(vehicles)),
+  ]);
+  return {
+    vehicleId: spec.vehicleId,
+    label: spec.label,
+    mpg: spec.mpg,
+    fuelType: spec.fuelType,
+    passengers,
+    pricePerGallon: pricePerGallonFor(spec.fuelType, prices),
+  };
+};
+
+export const useFuelPrices = () => {
+  const { vehicles } = useApi();
+  return useQuery(fuelPricesOptions(vehicles));
+};
+
+export const useDefaultVehicle = () => {
+  const { vehicles } = useApi();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ['vehicles', 'default'],
+    queryFn: () =>
+      loadVehicleSettings(
+        vehicles,
+        queryClient,
+        DEFAULT_VEHICLE_ID,
+        DEFAULT_PASSENGERS,
+      ),
+    ...lookupOptions,
+  });
+};
+
+export const useSelectVehicle = () => {
+  const { vehicles } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      vehicleId,
+      passengers,
+    }: {
+      vehicleId: number;
+      passengers: number;
+    }) => loadVehicleSettings(vehicles, queryClient, vehicleId, passengers),
+    networkMode: 'offlineFirst',
+  });
+};
+
+const useMenu = <T>(
+  key: (string | number)[],
+  enabled: boolean,
+  fetchMenu: () => Promise<T>,
+) =>
+  useQuery({
+    queryKey: ['vehicles', 'menu', ...key],
+    queryFn: fetchMenu,
+    enabled,
+    ...lookupOptions,
+  });
+
+export const useVehicleYears = () => {
+  const { vehicles } = useApi();
+  return useMenu(['years'], true, () => vehicles.getYears());
+};
+
+export const useVehicleMakes = (year: string) => {
+  const { vehicles } = useApi();
+  return useMenu(['makes', year], year !== '', () => vehicles.getMakes(year));
+};
+
+export const useVehicleModels = (year: string, make: string) => {
+  const { vehicles } = useApi();
+  return useMenu(['models', year, make], make !== '', () =>
+    vehicles.getModels(year, make),
+  );
+};
+
+export const useVehicleOptions = (
+  year: string,
+  make: string,
+  model: string,
+) => {
+  const { vehicles } = useApi();
+  return useMenu(['options', year, make, model], model !== '', () =>
+    vehicles.getOptions(year, make, model),
+  );
+};

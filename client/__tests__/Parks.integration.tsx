@@ -11,8 +11,9 @@ import {
   TripDraftProvider,
   useTripDraft,
 } from '../src/contexts/TripDraftContext';
-import type { ParkSelection } from '../src/types';
+import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
+import { unusedApis } from './support/unusedApis';
 
 const VISIT_DATE = '2025-03-10';
 const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
@@ -26,6 +27,37 @@ const TripPage = () => {
     <div>
       trip {currentTripId} with {parkSelections.length} selections
     </div>
+  );
+};
+
+const route: TripRoute = {
+  start: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
+  end: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [],
+  geometry: [],
+};
+const vehicle: VehicleSettings = {
+  vehicleId: 48904,
+  label: '2025 Toyota Sienna 2WD',
+  mpg: 36,
+  fuelType: 'Regular Gasoline',
+  passengers: 7,
+  pricePerGallon: 3.64,
+};
+
+const SeedPlan = () => {
+  const { applyPlan, setVehicle } = useTripDraft();
+  return (
+    <button
+      onClick={() => {
+        applyPlan(fiveSelections, route);
+        setVehicle(vehicle);
+      }}
+    >
+      seed plan
+    </button>
   );
 };
 
@@ -47,6 +79,7 @@ const renderParksPage = ({
     >
       <ApiProvider
         apis={{
+          ...unusedApis,
           parks: {
             getParks: apis.getParks ?? jest.fn().mockResolvedValue(mockParks),
           },
@@ -67,10 +100,15 @@ const renderParksPage = ({
                 element={<Parks />}
               />
               <Route
+                path='/plan'
+                element={<div>plan page</div>}
+              />
+              <Route
                 path='/trips/:tripId'
                 element={<TripPage />}
               />
             </Routes>
+            <SeedPlan />
           </MemoryRouter>
         </TripDraftProvider>
       </ApiProvider>
@@ -130,6 +168,38 @@ describe('Parks Page Integration', () => {
     ).toBeInTheDocument();
     expect(createTrip).toHaveBeenCalledWith({
       parkSelections: fiveSelections,
+    });
+  });
+
+  test('"Plan road trip" is enabled at one selected park and opens the planner', async () => {
+    renderParksPage({
+      apis: {},
+      initialSelections: fiveSelections.slice(0, 1),
+    });
+
+    fireEvent.click(screen.getByText('Plan road trip'));
+
+    expect(await screen.findByText('plan page')).toBeInTheDocument();
+  });
+
+  test('"Plan road trip" is disabled with no selected parks', () => {
+    renderParksPage({ apis: {} });
+
+    expect(screen.getByText('Plan road trip')).toBeDisabled();
+  });
+
+  test('creating a planned trip sends the route and vehicle', async () => {
+    const createTrip = jest.fn().mockResolvedValue('new-trip-123');
+    renderParksPage({ apis: { createTrip } });
+
+    fireEvent.click(screen.getByText('seed plan'));
+    fireEvent.click(await screen.findByText('Create Trip'));
+
+    await screen.findByText('trip new-trip-123 with 0 selections');
+    expect(createTrip).toHaveBeenCalledWith({
+      parkSelections: fiveSelections,
+      route,
+      vehicle,
     });
   });
 

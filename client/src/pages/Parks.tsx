@@ -6,8 +6,13 @@ import { useTripDraft } from '../contexts/TripDraftContext';
 import { useSaveTrip } from '../queries/trips';
 
 const Parks = () => {
-  const { parkSelections, clearParkSelections, setCurrentTripId } =
-    useTripDraft();
+  const {
+    parkSelections,
+    clearParkSelections,
+    setCurrentTripId,
+    plannedRoute,
+    vehicle,
+  } = useTripDraft();
   const { mutateAsync: createTrip, isPending: isCreatingTrip } = useSaveTrip();
   const [tripError, setTripError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -19,7 +24,11 @@ const Parks = () => {
     }
 
     try {
-      const tripId = await createTrip({ parkSelections });
+      const tripId = await createTrip({
+        parkSelections,
+        ...(plannedRoute && { route: plannedRoute }),
+        ...(plannedRoute && vehicle && { vehicle }),
+      });
       setCurrentTripId(tripId);
 
       // Clear selections after successful trip creation
@@ -50,6 +59,13 @@ const Parks = () => {
         className={`create-trip-button ${isCreatingTrip ? 'loading' : ''}`}
       >
         {isCreatingTrip ? 'Packing your virtual backpack..' : 'Create Trip'}
+      </button>
+      <button
+        onClick={() => navigate('/plan')}
+        disabled={parkSelections.length < 1}
+        className='create-trip-button'
+      >
+        Plan road trip
       </button>
     </div>
   );

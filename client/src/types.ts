@@ -67,3 +67,50 @@ export interface TripRoute {
   days: PlannedDay[];
   geometry: [number, number][];
 }
+
+export interface MenuItem {
+  text: string;
+  value: string;
+}
+
+export interface VehicleSpec {
+  vehicleId: number;
+  label: string;
+  mpg: number;
+  cityMpg: number;
+  highwayMpg: number;
+  fuelType: string;
+  vehicleClass: string;
+  bodyType: string;
+}
+
+export interface FuelPrices {
+  regular: number;
+  midgrade: number;
+  premium: number;
+  diesel: number;
+}
+
+export interface VehicleSettings {
+  vehicleId: number;
+  label: string;
+  mpg: number;
+  fuelType: string;
+  passengers: number;
+  pricePerGallon: number;
+}
+
+export interface PlanRequest {
+  start: Place;
+  end?: Place;
+  roundTrip: boolean;
+  parkIds: string[];
+  startDate: string;
+  maxDriveHours: number;
+}
+
+export interface PlanResult {
+  route: TripRoute;
+  parkSelections: ParkSelection[];
+  daysNeeded: number;
+}

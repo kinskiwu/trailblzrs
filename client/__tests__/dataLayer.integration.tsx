@@ -10,10 +10,12 @@ import Trips from '../src/pages/Trips';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import { mockParks } from '../__mocks__/mockParks';
+import { unusedApis } from './support/unusedApis';
 
 const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
   const getParks = overrides.getParks ?? jest.fn().mockResolvedValue(mockParks);
   const apis: Apis = {
+    ...unusedApis,
     parks: { getParks },
     trips: {
       getTrip: overrides.getTrip ?? jest.fn().mockResolvedValue([]),

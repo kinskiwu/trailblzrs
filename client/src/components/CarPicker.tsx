@@ -1,0 +1,143 @@
+import { useId, useState } from 'react';
+import {
+  useSelectVehicle,
+  useVehicleMakes,
+  useVehicleModels,
+  useVehicleOptions,
+  useVehicleYears,
+} from '../queries/vehicles';
+import type { MenuItem, VehicleSettings } from '../types';
+import styles from './CarPicker.module.css';
+
+interface CarPickerProps {
+  value: VehicleSettings;
+  onChange: (vehicle: VehicleSettings) => void;
+}
+
+interface MenuSelectProps {
+  label: string;
+  value: string;
+  items: MenuItem[] | undefined;
+  onChange: (value: string) => void;
+}
+
+const MenuSelect = ({ label, value, items, onChange }: MenuSelectProps) => {
+  const id = useId();
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        value={value}
+        disabled={!items}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value=''>Select</option>
+        {items?.map((item) => (
+          <option
+            key={item.value}
+            value={item.value}
+          >
+            {item.text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
+const CarPicker = ({ value, onChange }: CarPickerProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [year, setYear] = useState('');
+  const [make, setMake] = useState('');
+  const [model, setModel] = useState('');
+  const years = useVehicleYears();
+  const makes = useVehicleMakes(year);
+  const models = useVehicleModels(year, make);
+  const trims = useVehicleOptions(year, make, model);
+  const selectVehicle = useSelectVehicle();
+
+  const chooseYear = (next: string) => {
+    setYear(next);
+    setMake('');
+    setModel('');
+  };
+
+  const chooseMake = (next: string) => {
+    setMake(next);
+    setModel('');
+  };
+
+  const chooseTrim = (vehicleId: string) => {
+    if (!vehicleId) return;
+    selectVehicle.mutate(
+      { vehicleId: Number(vehicleId), passengers: value.passengers },
+      {
+        onSuccess: (vehicle) => {
+          onChange(vehicle);
+          setIsOpen(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <div className={styles.card}>
+      <div>
+        <strong>{value.label}</strong>
+        <div className={styles.facts}>
+          <span>{value.mpg} mpg</span>
+          <span>{value.fuelType}</span>
+        </div>
+      </div>
+      <button
+        type='button'
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        {isOpen ? 'Close' : 'Change'}
+      </button>
+
+      {isOpen && (
+        <div
+          className={styles.sheet}
+          role='group'
+          aria-label='Choose your car'
+        >
+          <MenuSelect
+            label='Year'
+            value={year}
+            items={years.data}
+            onChange={chooseYear}
+          />
+          <MenuSelect
+            label='Make'
+            value={make}
+            items={makes.data}
+            onChange={chooseMake}
+          />
+          <MenuSelect
+            label='Model'
+            value={model}
+            items={models.data}
+            onChange={setModel}
+          />
+          <MenuSelect
+            label='Trim'
+            value=''
+            items={trims.data}
+            onChange={chooseTrim}
+          />
+          {(years.isError ||
+            makes.isError ||
+            models.isError ||
+            trims.isError ||
+            selectVehicle.isError) && (
+            <p role='alert'>Could not load car data. Try again later.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CarPicker;

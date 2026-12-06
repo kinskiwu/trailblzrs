@@ -1,0 +1,377 @@
+import {
+  render,
+  renderHook,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import Plan from '../src/pages/Plan';
+import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { PlanApi } from '../src/api/PlanApi';
+import {
+  TripDraftProvider,
+  useTripDraft,
+} from '../src/contexts/TripDraftContext';
+import type {
+  ParkSelection,
+  Place,
+  PlanResult,
+  TripRoute,
+  VehicleSpec,
+} from '../src/types';
+
+const DENVER: Place = { label: 'Denver, CO', lat: 39.74, lon: -104.99 };
+const SELECTIONS: ParkSelection[] = [
+  { parkId: 'yose', visitDate: '2026-12-06' },
+  { parkId: 'zion', visitDate: '2026-12-06' },
+];
+
+const SIENNA: VehicleSpec = {
+  vehicleId: 48904,
+  label: '2025 Toyota Sienna 2WD',
+  mpg: 36,
+  cityMpg: 36,
+  highwayMpg: 36,
+  fuelType: 'Regular Gasoline',
+  vehicleClass: 'Minivan - 2WD',
+  bodyType: 'minivan',
+};
+const RAM: VehicleSpec = {
+  vehicleId: 4321,
+  label: '2023 Ram 2500 4WD',
+  mpg: 18,
+  cityMpg: 16,
+  highwayMpg: 21,
+  fuelType: 'Diesel',
+  vehicleClass: 'Standard Pickup Trucks 4WD',
+  bodyType: 'pickup',
+};
+const PRICES = { regular: 3.64, midgrade: 4.2, premium: 4.8, diesel: 4.1 };
+
+const tripRoute = (dayCount: number): TripRoute => ({
+  start: DENVER,
+  end: DENVER,
+  roundTrip: true,
+  maxDriveHours: 6,
+  geometry: [],
+  days: Array.from({ length: dayCount }, (_, index) => ({
+    date: `2026-12-${String(7 + index).padStart(2, '0')}`,
+    parkIds: [index === 0 ? 'yose' : 'zion'],
+    driveMinutes: index === 0 ? 270 : 150,
+    distanceMiles: index === 0 ? 210 : 90,
+    longDrive: false,
+  })),
+});
+const planResult = (daysNeeded: number): PlanResult => ({
+  route: tripRoute(Math.min(daysNeeded, 2)),
+  parkSelections: [
+    { parkId: 'yose', visitDate: '2026-12-07' },
+    { parkId: 'zion', visitDate: '2026-12-08' },
+  ],
+  daysNeeded,
+});
+
+const menu = (...values: string[]) =>
+  values.map((value) => ({ text: value, value }));
+
+const stubApis = (
+  overrides: {
+    plan?: Partial<Apis['plan']>;
+    vehicles?: Partial<Apis['vehicles']>;
+  } = {},
+): Apis => ({
+  parks: { getParks: jest.fn() },
+  trips: { getTrip: jest.fn(), createTrip: jest.fn() },
+  plan: {
+    plan: jest.fn().mockResolvedValue(planResult(2)),
+    searchPlaces: jest.fn().mockResolvedValue([DENVER]),
+    reversePlace: jest.fn().mockResolvedValue(DENVER),
+    ...overrides.plan,
+  },
+  vehicles: {
+    getYears: jest.fn().mockResolvedValue(menu('2023', '2025')),
+    getMakes: jest.fn().mockResolvedValue(menu('Ram')),
+    getModels: jest.fn().mockResolvedValue(menu('2500')),
+    getOptions: jest
+      .fn()
+      .mockResolvedValue([{ text: 'Auto 6-spd, diesel', value: '4321' }]),
+    getVehicle: jest.fn((id: number) =>
+      Promise.resolve(id === SIENNA.vehicleId ? SIENNA : RAM),
+    ),
+    getFuelPrices: jest.fn().mockResolvedValue(PRICES),
+    ...overrides.vehicles,
+  },
+});
+
+const newQueryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const DraftProbe = () => {
+  const { parkSelections, plannedRoute, vehicle } = useTripDraft();
+  return (
+    <div>
+      parks page:{' '}
+      {parkSelections.map((p) => `${p.parkId}@${p.visitDate}`).join(',')}
+      {plannedRoute ? ' with route' : ' without route'}
+      {vehicle ? ` in ${vehicle.label}` : ''}
+    </div>
+  );
+};
+
+const renderPlan = (apis: Apis = stubApis()) =>
+  render(
+    <QueryClientProvider client={newQueryClient()}>
+      <ApiProvider apis={apis}>
+        <TripDraftProvider initialSelections={SELECTIONS}>
+          <MemoryRouter initialEntries={['/plan']}>
+            <Routes>
+              <Route
+                path='/plan'
+                element={<Plan />}
+              />
+              <Route
+                path='/parks'
+                element={<DraftProbe />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+
+const stubGeolocation = (outcome: 'granted' | 'denied') =>
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: {
+      getCurrentPosition: (
+        onSuccess: (position: unknown) => void,
+        onError: (error: unknown) => void,
+      ) =>
+        outcome === 'granted'
+          ? onSuccess({
+              coords: { latitude: DENVER.lat, longitude: DENVER.lon },
+            })
+          : onError({ code: 1, message: 'User denied Geolocation' }),
+    },
+  });
+
+const locateStart = async () => {
+  stubGeolocation('granted');
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Use my location' }),
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText('Start')).toHaveValue(DENVER.label),
+  );
+};
+
+const planRoute = async () => {
+  await locateStart();
+  fireEvent.click(screen.getByRole('button', { name: 'Plan route' }));
+};
+
+const pickCar = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+  fireEvent.change(await screen.findByLabelText('Year'), {
+    target: { value: '2023' },
+  });
+  await screen.findByRole('option', { name: 'Ram' });
+  fireEvent.change(screen.getByLabelText('Make'), { target: { value: 'Ram' } });
+  await screen.findByRole('option', { name: '2500' });
+  fireEvent.change(screen.getByLabelText('Model'), {
+    target: { value: '2500' },
+  });
+  await screen.findByRole('option', { name: 'Auto 6-spd, diesel' });
+  fireEvent.change(screen.getByLabelText('Trim'), {
+    target: { value: '4321' },
+  });
+};
+
+describe('Plan screen', () => {
+  test('loads the default Sienna with its mpg and the regular-gas national price', async () => {
+    renderPlan();
+
+    expect(
+      await screen.findByText('2025 Toyota Sienna 2WD'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('36 mpg')).toBeInTheDocument();
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(3.64);
+    expect(screen.getByLabelText('Passengers')).toHaveValue(7);
+  });
+
+  test('car picker: choosing year, make, model and trim updates mpg, fuel type and gas price', async () => {
+    renderPlan();
+    await pickCar();
+
+    expect(await screen.findByText('2023 Ram 2500 4WD')).toBeInTheDocument();
+    expect(screen.getByText('18 mpg')).toBeInTheDocument();
+    expect(screen.getByText('Diesel')).toBeInTheDocument();
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.1);
+  });
+
+  test('car picker: editing the gas price keeps the chosen car', async () => {
+    renderPlan();
+    await pickCar();
+    await screen.findByText('2023 Ram 2500 4WD');
+
+    fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+      target: { value: '5' },
+    });
+
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(5);
+    expect(screen.getByText('2023 Ram 2500 4WD')).toBeInTheDocument();
+    expect(screen.getByText('18 mpg')).toBeInTheDocument();
+  });
+
+  test('"Use my location" fills the start via reverse geocode', async () => {
+    const apis = stubApis();
+    renderPlan(apis);
+
+    await locateStart();
+
+    expect(apis.plan.reversePlace).toHaveBeenCalledWith(DENVER.lat, DENVER.lon);
+  });
+
+  test('denied location shows the place search', async () => {
+    const apis = stubApis();
+    renderPlan(apis);
+    stubGeolocation('denied');
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use my location' }),
+    );
+    expect(
+      await screen.findByText(/Location is off for this site/),
+    ).toBeInTheDocument();
+
+    const search = screen.getByLabelText('Start');
+    fireEvent.change(search, { target: { value: 'de' } });
+    fireEvent.change(search, { target: { value: 'den' } });
+    const result = await screen.findByRole('button', { name: DENVER.label });
+    expect(screen.getByRole('link', { name: 'Geoapify' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /OpenStreetMap/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(result);
+
+    expect(apis.plan.searchPlaces).toHaveBeenCalledTimes(1);
+    expect(apis.plan.searchPlaces).toHaveBeenCalledWith('den');
+    expect(search).toHaveValue(DENVER.label);
+  });
+
+  test('Plan shows total miles, per-day drive time and miles, and the fuel estimate for the chosen car', async () => {
+    const apis = stubApis();
+    renderPlan(apis);
+    await screen.findByText('36 mpg');
+
+    await planRoute();
+
+    expect(
+      await screen.findByText('Total distance: 300 mi'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Day 1: 4 h 30 min, 210 mi')).toBeInTheDocument();
+    expect(screen.getByText('Day 2: 2 h 30 min, 90 mi')).toBeInTheDocument();
+    expect(screen.getByText('8.3 gal')).toBeInTheDocument();
+    expect(screen.getByText('$30.33')).toBeInTheDocument();
+    expect(screen.getByText('$4.33 each for 7')).toBeInTheDocument();
+    expect(apis.plan.plan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        start: DENVER,
+        roundTrip: true,
+        parkIds: ['yose', 'zion'],
+        maxDriveHours: 6,
+      }),
+    );
+  });
+
+  test('daysNeeded 16 shows the limit message and disables "Use this plan"', async () => {
+    renderPlan(
+      stubApis({ plan: { plan: jest.fn().mockResolvedValue(planResult(16)) } }),
+    );
+
+    await planRoute();
+
+    expect(
+      await screen.findByText(
+        'This trip needs 16 days; the limit is 14. Remove a park or raise the daily drive limit.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Use this plan' }),
+    ).toBeDisabled();
+  });
+
+  test('503 shows the unavailable copy and a "Pick dates by hand" link back to /parks', async () => {
+    const http = {
+      get: jest.fn().mockResolvedValue({
+        data: { success: true, data: { place: DENVER } },
+      }),
+      post: jest.fn().mockRejectedValue({ response: { status: 503 } }),
+    };
+    renderPlan({ ...stubApis(), plan: new PlanApi(http) });
+
+    await planRoute();
+
+    expect(
+      await screen.findByText(
+        'Route planning is unavailable right now. You can still pick dates by hand.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Pick dates by hand' }),
+    ).toHaveAttribute('href', '/parks');
+  });
+
+  test('vehicle lookup failure falls back to a manual mpg field', async () => {
+    renderPlan(
+      stubApis({
+        vehicles: {
+          getVehicle: jest.fn().mockRejectedValue(new Error('down')),
+        },
+      }),
+    );
+
+    fireEvent.change(await screen.findByLabelText('Miles per gallon'), {
+      target: { value: '25' },
+    });
+    await planRoute();
+
+    expect(await screen.findByText('12.0 gal')).toBeInTheDocument();
+  });
+
+  test('"Use this plan" fills selections with planned dates and returns to /parks', async () => {
+    renderPlan();
+    await screen.findByText('36 mpg');
+    await planRoute();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use this plan' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'parks page: yose@2026-12-07,zion@2026-12-08 with route in 2025 Toyota Sienna 2WD',
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('trip draft plan', () => {
+  test('changing the selections after planning discards the planned route', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TripDraftProvider>{children}</TripDraftProvider>
+    );
+    const { result } = renderHook(() => useTripDraft(), { wrapper });
+
+    act(() => result.current.applyPlan(SELECTIONS, tripRoute(2)));
+    expect(result.current.plannedRoute).not.toBeNull();
+
+    act(() => result.current.removeParkSelection('zion'));
+    expect(result.current.plannedRoute).toBeNull();
+  });
+});

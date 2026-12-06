@@ -1,11 +1,15 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { ParkSelection } from '../types';
+import type { ParkSelection, TripRoute, VehicleSettings } from '../types';
 
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
   addParkSelection: (parkId: string, visitDate: string) => void;
   removeParkSelection: (parkId: string) => void;
   clearParkSelections: () => void;
+  plannedRoute: TripRoute | null;
+  applyPlan: (selections: ParkSelection[], route: TripRoute) => void;
+  vehicle: VehicleSettings | null;
+  setVehicle: (vehicle: VehicleSettings | null) => void;
   visitDate: string | null;
   setVisitDate: (visitDate: string | null) => void;
   currentTripId: string | null;
@@ -36,18 +40,34 @@ export const TripDraftProvider = ({
     useState<ParkSelection[]>(initialSelections);
   const [visitDate, setVisitDate] = useState<string | null>(initialVisitDate);
   const [currentTripId, setCurrentTripId] = useState<string | null>(null);
+  const [plannedRoute, setPlannedRoute] = useState<TripRoute | null>(null);
+  const [vehicle, setVehicle] = useState<VehicleSettings | null>(null);
 
-  const addParkSelection = (parkId: string, date: string) =>
+  const applyPlan = (selections: ParkSelection[], route: TripRoute) => {
+    setParkSelections(selections);
+    setPlannedRoute(route);
+  };
+
+  const addParkSelection = (parkId: string, date: string) => {
+    setPlannedRoute(null);
     setParkSelections((previous) =>
       previous.some((p) => p.parkId === parkId)
         ? previous
         : [...previous, { parkId, visitDate: date }],
     );
+  };
 
-  const removeParkSelection = (parkId: string) =>
+  const removeParkSelection = (parkId: string) => {
+    setPlannedRoute(null);
     setParkSelections((previous) =>
       previous.filter((p) => p.parkId !== parkId),
     );
+  };
+
+  const clearParkSelections = () => {
+    setPlannedRoute(null);
+    setParkSelections([]);
+  };
 
   return (
     <TripDraftContext.Provider
@@ -55,7 +75,11 @@ export const TripDraftProvider = ({
         parkSelections,
         addParkSelection,
         removeParkSelection,
-        clearParkSelections: () => setParkSelections([]),
+        clearParkSelections,
+        plannedRoute,
+        applyPlan,
+        vehicle,
+        setVehicle,
         visitDate,
         setVisitDate,
         currentTripId,
