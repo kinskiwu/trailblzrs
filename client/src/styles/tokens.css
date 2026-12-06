@@ -18,10 +18,13 @@
   --dark: #111412;
   --on-dark: #fff;
   --on-dark-muted: rgb(255 255 255 / 65%);
+  --r-sm: 14px;
   --r-md: 18px;
   --r-lg: 28px;
   --r-pill: 999px;
   --shadow: 0 1px 2px rgb(17 20 18 / 4%), 0 10px 30px rgb(17 20 18 / 8%);
+  --shadow-pin: 0 6px 16px rgb(0 0 0 / 25%);
+  --shadow-float: 0 16px 40px rgb(0 0 0 / 25%);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -36,6 +39,7 @@
   --text-title: 24px;
   --text-section: 19px;
   --text-body: 15px;
+  --text-input: 16px;
   --text-caption: 13px;
   --text-caption-sm: 12px;
   --tracking-title: -0.03em;

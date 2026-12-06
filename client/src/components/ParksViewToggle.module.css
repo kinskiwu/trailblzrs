@@ -1,7 +1,7 @@
 .toggle {
   display: flex;
   padding: var(--space-1);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -10,10 +10,10 @@
   display: grid;
   flex: 1;
   place-items: center;
-  min-height: 40px;
-  border-radius: 11px;
+  min-height: 44px;
+  border-radius: var(--r-sm);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
