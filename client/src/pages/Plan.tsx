@@ -225,7 +225,7 @@ const Plan = () => {
               type='number'
               min={1}
               max={15}
-              value={vehicle.passengers}
+              value={Number.isNaN(vehicle.passengers) ? '' : vehicle.passengers}
               onChange={(event) => editVehicle({ passengers: toNumber(event) })}
             />
           </label>
@@ -235,7 +235,11 @@ const Plan = () => {
               type='number'
               min={0}
               step={0.01}
-              value={vehicle.pricePerGallon}
+              value={
+                Number.isNaN(vehicle.pricePerGallon)
+                  ? ''
+                  : vehicle.pricePerGallon
+              }
               onChange={(event) =>
                 editVehicle({ pricePerGallon: toNumber(event) })
               }
@@ -298,7 +302,7 @@ const Plan = () => {
             <button
               type='button'
               className={styles.primary}
-              disabled={exceedsLimit || !vehicleIsUsable}
+              disabled={exceedsLimit || (!isManualVehicle && !vehicleIsUsable)}
               onClick={acceptPlan}
             >
               Use this plan

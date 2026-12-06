@@ -79,7 +79,7 @@ Client (`client/src`):
 - `components/TripList.tsx`: saved trips on bare `/trips` (new).
 - `components/icons.tsx`: inline SVG icons (new, Task 20).
 - `components/TabBar.tsx`, `TripTray.tsx`, `PhotoCard.tsx`, `CarImage.tsx` and `assets/cars/<bodyType>.svg`: the sketch's shared pieces (new, Task 20).
-- `styles/tokens.css`, `styles/base.css` replace `index.css` (Task 19). Each component and page gets a co-located `<Name>.module.css`, and `App.css` is deleted (Task 20).
+- `styles/tokens.css`, `styles/base.css` replace `index.css` (Task 19). Each component and page gets a co-located `<Name>.module.css` (Task 11 already added three), and `App.css` is deleted (Task 20).
 
 ---
 
@@ -759,7 +759,7 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 **Files:**
 - Modify: `client/src/App.tsx` (routes and tab bar), every component in `client/src/components/` and every page in `client/src/pages/`, `client/src/styles/base.css` (`@layer base`) and `client/src/styles/tokens.css` (Stylelint notation), `client/vite.config.ts` (CSS options), root `package.json` (Stylelint and `lint` script)
 - Delete: `client/src/App.css`
-- Create: `<Name>.module.css` beside each component and page, `.stylelintrc.json` at the repo root, and `client/src/styles/datepicker.css` if `react-datepicker` stays
+- Create: `<Name>.module.css` beside each component and page that lacks one (Task 11 added `Plan`, `CarPicker` and `StartPointPicker`), `.stylelintrc.json` at the repo root, and `client/src/styles/datepicker.css` if `react-datepicker` stays
 - Create: `client/src/lib/distance.ts`, `client/__tests__/distance.test.ts`, `client/src/components/icons.tsx`, `client/src/components/TabBar.tsx`, `client/src/components/TripTray.tsx`, `client/src/components/PhotoCard.tsx`, `client/src/components/CarImage.tsx`, `client/src/assets/cars/{minivan,suv,pickup,van,wagon,hatchback,sedan,coupe}.svg`
 
 **Interfaces:**

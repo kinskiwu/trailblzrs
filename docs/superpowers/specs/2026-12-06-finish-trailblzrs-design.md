@@ -159,7 +159,7 @@ Work happens in six phases, in this order. Each phase ends green in CI.
 ### Phase 5: CSS revamp (with `ui-ux-pro-max`)
 
 - Design tokens as CSS custom properties: colour, spacing scale, type scale, radius, shadow. One neutral palette with one nature-toned accent; light and dark via `prefers-color-scheme`.
-- Each component and page styles itself in a co-located `<Name>.module.css` that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. `App.css` is deleted; global rules live only in `styles/tokens.css`, `styles/base.css` and, while `react-datepicker` stays, `styles/datepicker.css`, which overrides that library's own class names.
+- Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. `App.css` is deleted; global rules live only in `styles/tokens.css`, `styles/base.css` and, while `react-datepicker` stays, `styles/datepicker.css`, which overrides that library's own class names.
 - `base.css` sits in `@layer base`, so any component rule beats the reset without a specificity fight.
 - Stylelint (`stylelint-config-standard`) lints all client CSS in `npm run lint`: `color-no-hex` everywhere except `tokens.css`, and `no-unknown-custom-properties` with `tokens.css` as a reference file, so a mistyped token fails lint.
 - In dev, CSS sourcemaps are on and class names are readable.
