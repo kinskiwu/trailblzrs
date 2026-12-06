@@ -1,0 +1,72 @@
+.section {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  height: 320px;
+  border-radius: var(--r-md);
+  background: var(--line);
+  color: var(--muted);
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.day {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.day[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.outline {
+  padding: var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink-2);
+}
+
+.outline svg {
+  width: 100%;
+  height: auto;
+}
+
+.outlineLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.outlineStop {
+  fill: var(--ink);
+}
+
+.outlineActiveStop {
+  fill: var(--accent-ink);
+}
+
+.stopList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

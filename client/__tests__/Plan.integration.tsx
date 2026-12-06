@@ -24,6 +24,14 @@ import type {
   VehicleSpec,
 } from '../src/types';
 
+jest.mock('../src/components/TripMap', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: () => createElement('div', { 'data-testid': 'trip-map' }),
+  };
+});
+
 const DENVER: Place = { label: 'Denver, CO', lat: 39.74, lon: -104.99 };
 const SELECTIONS: ParkSelection[] = [
   { parkId: 'yose', visitDate: '2026-12-06' },
@@ -84,7 +92,10 @@ const stubApis = (
     vehicles?: Partial<Apis['vehicles']>;
   } = {},
 ): Apis => ({
-  parks: { getParks: jest.fn() },
+  parks: {
+    getParks: jest.fn(),
+    getParksByIds: jest.fn().mockResolvedValue([]),
+  },
   trips: { getTrip: jest.fn(), createTrip: jest.fn() },
   plan: {
     plan: jest.fn().mockResolvedValue(planResult(2)),
@@ -288,6 +299,18 @@ describe('Plan screen', () => {
         maxDriveHours: 6,
       }),
     );
+  });
+
+  test('Plan shows the trip map for the planned route', async () => {
+    const apis = stubApis();
+    renderPlan(apis);
+    await screen.findByText('36 mpg');
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+
+    await planRoute();
+
+    expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
+    expect(apis.parks.getParksByIds).toHaveBeenCalledWith(['yose', 'zion']);
   });
 
   test('daysNeeded 16 shows the limit message and disables "Use this plan"', async () => {

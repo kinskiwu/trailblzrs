@@ -11,14 +11,44 @@ import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
+import type { TripRoute } from '../src/types';
+
+jest.mock('../src/components/TripMap', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: () => createElement('div', { 'data-testid': 'trip-map' }),
+  };
+});
+
+const SAVED_ROUTE: TripRoute = {
+  start: { label: 'Fresno, CA', lat: 36.74, lon: -119.79 },
+  end: { label: 'Fresno, CA', lat: 36.74, lon: -119.79 },
+  roundTrip: true,
+  maxDriveHours: 6,
+  geometry: [
+    [-119.79, 36.74],
+    [-119.54, 37.87],
+  ],
+  days: [
+    {
+      date: '2025-03-10',
+      parkIds: ['yose'],
+      driveMinutes: 90,
+      distanceMiles: 70,
+      longDrive: false,
+    },
+  ],
+};
 
 const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
   const getParks = overrides.getParks ?? jest.fn().mockResolvedValue(mockParks);
   const apis: Apis = {
     ...unusedApis,
-    parks: { getParks },
+    parks: { getParks, getParksByIds: jest.fn().mockResolvedValue([]) },
     trips: {
-      getTrip: overrides.getTrip ?? jest.fn().mockResolvedValue([]),
+      getTrip:
+        overrides.getTrip ?? jest.fn().mockResolvedValue({ tripDetails: [] }),
       createTrip: overrides.createTrip ?? jest.fn().mockResolvedValue('trip-1'),
     },
   };
@@ -94,11 +124,31 @@ describe('client data layer', () => {
     expect(screen.getAllByText(/Failed to load trip/)).toHaveLength(1);
   });
 
+  test('a saved trip with a route shows the trip map and one without does not', async () => {
+    const day = { date: '2025-03-10', parkDetails: [], forecastDetails: [] };
+    const withRoute = stubApis({
+      getTrip: jest
+        .fn()
+        .mockResolvedValue({ tripDetails: [day], route: SAVED_ROUTE }),
+    });
+    const first = renderAt('/trips/abc', withRoute.apis);
+    expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
+    first.unmount();
+
+    const withoutRoute = stubApis({
+      getTrip: jest.fn().mockResolvedValue({ tripDetails: [day] }),
+    });
+    renderAt('/trips/abc', withoutRoute.apis);
+    await screen.findByText('Your Itinerary');
+
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+  });
+
   test('a failed background refetch keeps the trip on screen', async () => {
     const day = { date: '2025-03-10', parkDetails: [], forecastDetails: [] };
     const getTrip = jest
       .fn()
-      .mockResolvedValueOnce([day])
+      .mockResolvedValueOnce({ tripDetails: [day] })
       .mockRejectedValue(new Error('Network Error'));
     const { apis } = stubApis({ getTrip });
     const queryClient = newQueryClient();

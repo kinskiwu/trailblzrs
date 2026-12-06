@@ -19,6 +19,18 @@ export const useParksPage = ({ page, state }: ParksPageQuery) => {
   });
 };
 
+export const useParksByIds = (parkIds: string[]) => {
+  const { parks } = useApi();
+  return useQuery({
+    queryKey: ['parks', 'byIds', parkIds],
+    queryFn: () => parks.getParksByIds(parkIds),
+    enabled: parkIds.length > 0,
+    staleTime: PARKS_STALE_MS,
+    networkMode: 'offlineFirst',
+    retry: false,
+  });
+};
+
 export const sortParks = (parks: Park[], sortBy: SortBy): Park[] =>
   [...parks].sort((a, b) =>
     sortBy === 'activities'

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import Accordion from '../components/Accordion';
 import ExportButton from '../components/ExportButton';
+import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useTrip } from '../queries/trips';
 
@@ -23,7 +24,7 @@ const Trips = () => {
 
   const activeTrip = routeTripId ?? currentTripId;
   const { data, isPending, error } = useTrip(activeTrip);
-  const tripDetails = data ?? [];
+  const tripDetails = data?.tripDetails ?? [];
 
   // Calculate trip date range
   const dates = tripDetails.map((d) => new Date(d.date).getTime());
@@ -56,6 +57,7 @@ const Trips = () => {
           </span>
         </div>
       )}
+      {data?.route && <TripRouteMap route={data.route} />}
       <Accordion tripDetails={tripDetails} />
       <ExportButton />
     </div>

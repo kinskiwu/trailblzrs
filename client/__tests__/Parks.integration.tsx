@@ -82,6 +82,7 @@ const renderParksPage = ({
           ...unusedApis,
           parks: {
             getParks: apis.getParks ?? jest.fn().mockResolvedValue(mockParks),
+            getParksByIds: jest.fn(),
           },
           trips: {
             getTrip: jest.fn(),

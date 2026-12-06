@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
 import StartPointPicker from '../components/StartPointPicker';
+import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import {
   DEFAULT_PASSENGERS,
@@ -281,6 +282,7 @@ const Plan = () => {
                 </li>
               ))}
             </ol>
+            <TripRouteMap route={result.route} />
             {fuel && vehicle && (
               <p>
                 Fuel: <span>{fuel.gallons.toFixed(1)} gal</span>{' '}

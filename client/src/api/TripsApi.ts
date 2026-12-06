@@ -2,7 +2,7 @@ import axios from 'axios';
 import type {
   ApiResponse,
   ParkSelection,
-  TripDay,
+  Trip,
   TripRoute,
   VehicleSettings,
 } from '../types';
@@ -18,12 +18,13 @@ export class TripsApi {
     private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios,
   ) {}
 
-  async getTrip(tripId: string): Promise<TripDay[]> {
-    const { data } = await this.http.get<
-      ApiResponse<{ tripDetails: TripDay[] }>
-    >(`/api/trips/${tripId}`);
+  async getTrip(tripId: string): Promise<Trip> {
+    const { data } = await this.http.get<ApiResponse<Trip>>(
+      `/api/trips/${tripId}`,
+    );
     if (!data.success) throw new Error(data.message);
-    return data.data.tripDetails;
+    const { tripDetails, route, vehicle } = data.data;
+    return { tripDetails, route, vehicle };
   }
 
   async createTrip(body: TripBody): Promise<string> {

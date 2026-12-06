@@ -1,0 +1,63 @@
+.map {
+  height: 320px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.stop,
+.activeStop,
+.dimStop {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heavy);
+  background: var(--ink);
+  color: var(--surface);
+  border: 2px solid var(--surface);
+}
+
+.activeStop {
+  background: var(--accent);
+  color: var(--ink);
+  transform: scale(1.25);
+}
+
+.dimStop {
+  opacity: 0.45;
+}
+
+.minivan {
+  width: 40px;
+  height: 24px;
+  filter: drop-shadow(0 1px 2px rgba(17, 20, 18, 0.4));
+}
+
+.minivanBody {
+  fill: var(--accent);
+}
+
+.minivanWindow {
+  fill: var(--surface);
+}
+
+.minivanWheel {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+
+/* base.css gives every a and button a 44px minimum, which inflates the MapLibre attribution box */
+.map :global(.maplibregl-ctrl-attrib a) {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+}
+
+.map :global(.maplibregl-ctrl-attrib button) {
+  min-width: 0;
+  min-height: 0;
+}

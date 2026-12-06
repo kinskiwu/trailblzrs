@@ -68,6 +68,12 @@ export interface TripRoute {
   geometry: [number, number][];
 }
 
+export interface Trip {
+  tripDetails: TripDay[];
+  route?: TripRoute;
+  vehicle?: VehicleSettings;
+}
+
 export interface MenuItem {
   text: string;
   value: string;
