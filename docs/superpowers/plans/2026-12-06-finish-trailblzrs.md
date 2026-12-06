@@ -434,7 +434,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 - Consumes: `GET /api/parks`, `GET /api/trips/:tripId`, `POST /api/trips` (today's three calls).
 - Produces: `ParksApi` and `TripsApi` classes, each `constructor(private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios)`, the same shape as the server's services. `<ApiProvider apis>` supplies the instances and `useApi()` reads them.
 - Produces: `queries/parks.ts` `useParksPage({ page, state })`; `queries/trips.ts` `useTrip(tripId)` and `useSaveTrip()` (POST; invalidates `['trips']`). Trip queries use `networkMode: 'offlineFirst'`. One `QueryClient` with an in-memory cache and no persister. No `@tanstack/react-query-devtools`: its panel saves state to `localStorage`.
-- Produces: `TripDraftProvider` and `useTripDraft()`, holding the park selections that `ParksContext` holds today. Tasks 11 and 15 add the planned route, vehicle and editing trip id.
+- Produces: `TripDraftProvider` and `useTripDraft()`, holding what consumers read today: the park selections and `visitDate` from `ParksContext`, and `currentTripId` from `TripsContext`, so bare `/trips` still opens the last trip until Task 15 adds the list. Tasks 11 and 15 add the planned route, vehicle and editing trip id.
 - Produces: page, state filter and sort on `/` live in URL search params (`useSearchParams`); changing the state filter resets the page to 1.
 
 - [ ] **Step 1: Write the failing tests** in `client/__tests__/dataLayer.integration.tsx`, rendering through `ApiProvider` with stub API objects and a fresh `QueryClient` with `retry: false`:
@@ -445,15 +445,15 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   ```
 - [ ] **Step 2:** Run `npm test -- dataLayer`. Expected: FAIL.
 - [ ] **Step 3:** Add the API classes, `ApiProvider`, the query hooks and `TripDraftProvider`; move page, state and sort to search params; switch pages and components to the hooks; delete `ParksContext.tsx` and `TripsContext.tsx`.
-- [ ] **Step 4:** Rewrite `Parks.integration.tsx` to pass `ApiProvider` stubs instead of `jest.mock('axios')`.
+- [ ] **Step 4:** Rewrite `Parks.integration.tsx` to pass `ApiProvider` stubs instead of `jest.mock('axios')`, and drop its `jest.mock` calls for the two deleted context modules. Wrap renders in a router so `useSearchParams` works.
 - [ ] **Step 5: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass.
 - [ ] **Step 6: Commit** `refactor(client): tanstack query data layer`.
 
 ### Task 11: Planner screen with car picker and fuel estimate
 
 **Files:**
-- Create: `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`, `client/src/components/CarPicker.tsx`, `client/src/lib/fuel.ts`, `client/__tests__/fuel.test.ts`, `client/__tests__/Plan.integration.tsx`
-- Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/TripDraftContext.tsx`, `client/src/api/PlanApi.ts`, `client/src/api/VehiclesApi.ts`, `client/src/queries/plan.ts`, `client/src/queries/vehicles.ts`, `client/src/types.ts` (mirror Task 8–10 and 22 types)
+- Create: `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`, `client/src/components/CarPicker.tsx`, `client/src/lib/fuel.ts`, `client/__tests__/fuel.test.ts`, `client/__tests__/Plan.integration.tsx`, `client/src/api/PlanApi.ts`, `client/src/api/VehiclesApi.ts`, `client/src/queries/plan.ts`, `client/src/queries/vehicles.ts`
+- Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/TripDraftContext.tsx`, `client/src/api/ApiProvider.tsx` (register the two new classes), `client/src/types.ts` (mirror Task 8–10 and 22 types)
 
 **Interfaces:**
 - Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` (Task 22).
@@ -509,7 +509,7 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 
 **Files:**
 - Create: `client/src/lib/weatherSwaps.ts`, `client/__tests__/weatherSwaps.test.ts`, `client/src/lib/dayRating.ts`, `client/__tests__/dayRating.test.ts`
-- Modify: `client/src/components/Accordion.tsx`, `client/src/pages/Trips.tsx`
+- Modify: `client/src/components/Accordion.tsx`, `client/src/pages/Trips.tsx`, `client/src/api/ParksApi.ts` (alerts call), `client/src/queries/parks.ts` (alerts hook)
 
 **Interfaces:**
 - Consumes: `GET /api/parks/:parkId/alerts` (Task 7) through a per-park query hook (`useQueries`), `TripDay` with `precipitationChance` (Task 3).
@@ -722,7 +722,7 @@ No unit tests (PWA config is excluded by the testing strategy); verification is 
 - [ ] **Step 2:** Add `vite-plugin-pwa`. Config: `registerType: 'prompt'`; manifest `name: 'Trailblzrs'`, `short_name: 'Trailblzrs'`, `display: 'standalone'`, `start_url: '/'`, `theme_color` and `background_color` from the Task 19 tokens (use a neutral placeholder until then), the three icons. Workbox: `navigateFallback: '/index.html'`, `navigateFallbackDenylist: [/^\/api\//]`, runtime caching for `https://www.nps.gov/` images with `CacheFirst`, `maxEntries: 200`, `maxAgeSeconds: 2592000`; `GET /api/trips` and `GET /api/trips/*` with `NetworkFirst`, `networkTimeoutSeconds: 4`, cache `trips`, `maxEntries: 50`. No service-worker caching of map tiles (OpenFreeMap's ToS cap offline downloads).
 - [ ] **Step 3:** `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` link, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` `default`, `theme-color`.
 - [ ] **Step 4:** `UpdatePrompt` uses the plugin's `useRegisterSW` from `virtual:pwa-register/react`: shows "New version available" with a "Reload" button when `needRefresh`.
-- [ ] **Step 5:** Offline reading. After `TripList` loads online, prefetch each listed trip once in the background with `queryClient.prefetchQuery` (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `navigator.onLine` is false, show "Offline: showing the last copy loaded on this device"; when the request fails offline, show "This trip hasn't been opened on this device yet. Connect to load it." Add both cases to `client/__tests__/Trips.integration.tsx` with `navigator.onLine` stubbed and the `ApiProvider` stub resolving or rejecting; run `npm test -- Trips` and expect PASS.
+- [ ] **Step 5:** Offline reading. After `TripList` loads online, prefetch each listed trip once in the background with `queryClient.prefetchQuery` (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `onlineManager.isOnline()` is false, show "Offline: showing the last copy loaded on this device"; when the trip query has no data and is paused or failed offline (`offlineFirst` pauses retries, so an uncached trip stays `pending` with `fetchStatus: 'paused'`), show "This trip hasn't been opened on this device yet. Connect to load it." Add both cases to `client/__tests__/Trips.integration.tsx` with `onlineManager.setOnline(false)` (Query v5 ignores `navigator.onLine`) and the `ApiProvider` stub resolving or rejecting; run `npm test -- Trips` and expect PASS.
 - [ ] **Step 6: Verify.** Run `cd client && npm run build && ls dist | grep -E 'manifest.webmanifest|sw.js'`. Expected: both listed. Then `cd .. && npm run build && npm start`, open `http://localhost:3000`, and run a Lighthouse PWA audit in Chrome. Expected: installable, no manifest errors. In DevTools set Offline, then reload a trip opened earlier. Expected: the itinerary shows with the offline note.
 - [ ] **Step 7: Commit** `feat(client): installable PWA with offline app shell`.
 
