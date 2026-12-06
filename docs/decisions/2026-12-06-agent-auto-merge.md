@@ -28,7 +28,7 @@ These wait for the owner:
 
 ## Amendments
 
-- 2026-12-06: the owner extended auto-merge to every agent PR, in their words: "you have been authorized to review and merge for me going forward."
+- 2026-12-06: the owner extended auto-merge to every agent PR, in their words: "you have been authorized to review and merge for me going forward." Asked whether PRs that change the merge rules, `AGENTS.md`/`CLAUDE.md`, CI workflows or the safeguards config should still wait for them, the owner chose "Agents merge everything".
 
 ## Undo
 
