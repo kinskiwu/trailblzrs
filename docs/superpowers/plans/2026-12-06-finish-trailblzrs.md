@@ -570,8 +570,8 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 ### Task 23: Explore map with park pins
 
 **Files:**
-- Create: `client/src/components/ParksMap.tsx`
-- Modify: `client/src/App.tsx` (route `/map`), `client/src/pages/Parks.tsx` (List / Map segmented control linking `/` and `/map`), `client/src/queries/parks.ts` (expose `geolocation` on parks if not already)
+- Create: `client/src/components/ParksMap.tsx`, `client/src/components/ParksMapView.tsx`, `client/src/components/ParksViewToggle.tsx`, `client/src/components/MapLoadBoundary.tsx` (moved out of `TripRouteMap.tsx`)
+- Modify: `client/src/App.tsx` (route `/map`), `client/src/pages/Parks.tsx` (List / Map segmented control linking `/` and `/map`), `client/src/components/TripMap.tsx` (export `MAP_STYLE`), `client/src/components/TripRouteMap.tsx` (import `MapLoadBoundary`). `client/src/queries/parks.ts` needs no change: `Park.geolocation` is already exposed.
 
 **Interfaces:**
 - Consumes: the MapLibre setup from Task 12; `Park.geolocation`.
