@@ -56,3 +56,36 @@ export interface OptimizedRoute {
   legs: Leg[];
   geometry: [number, number][];
 }
+
+export interface MenuItem {
+  text: string;
+  value: string;
+}
+
+export type BodyType =
+  | 'minivan'
+  | 'suv'
+  | 'pickup'
+  | 'van'
+  | 'wagon'
+  | 'hatchback'
+  | 'sedan'
+  | 'coupe';
+
+export interface VehicleSpec {
+  vehicleId: number;
+  label: string;
+  mpg: number;
+  cityMpg: number;
+  highwayMpg: number;
+  fuelType: string;
+  vehicleClass: string;
+  bodyType: BodyType;
+}
+
+export interface FuelPrices {
+  regular: number;
+  midgrade: number;
+  premium: number;
+  diesel: number;
+}

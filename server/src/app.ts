@@ -4,6 +4,7 @@ import cors from 'cors';
 import parksRouter from './routes/parksRouter.js';
 import forecastRouter from './routes/forecastRouter.js';
 import tripsRouter from './routes/tripsRouter.js';
+import vehiclesRouter from './routes/vehiclesRouter.js';
 import { notFoundError } from './utils/errorResponses.js';
 
 export interface AppOptions {
@@ -26,6 +27,7 @@ export const createApp = ({ clientDist }: AppOptions = {}): Express => {
   app.use('/api/parks', parksRouter);
   app.use('/api/forecast', forecastRouter);
   app.use('/api/trips', tripsRouter);
+  app.use('/api', vehiclesRouter);
 
   // 404 handler route
   app.use('/api', (req, res) => {

@@ -1,0 +1,20 @@
+{
+  "menuItem": [
+    {
+      "text": "4Runner 2WD",
+      "value": "4Runner 2WD"
+    },
+    {
+      "text": "4Runner 4WD",
+      "value": "4Runner 4WD"
+    },
+    {
+      "text": "Sienna 2WD",
+      "value": "Sienna 2WD"
+    },
+    {
+      "text": "Sienna AWD",
+      "value": "Sienna AWD"
+    }
+  ]
+}
