@@ -57,36 +57,43 @@ The app asks before it updates to a new version.
 | Data     | National Park Service, National Weather Service, fueleconomy.gov, OSRM, Geoapify          |
 | Tests    | Jest, Testing Library, supertest                                                          |
 
-## Getting started
+## Local setup
 
-You need Node.js, a [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database) connection string, an [NPS API key](https://www.nps.gov/subjects/developer/get-started.htm) and a [Geoapify API key](https://www.geoapify.com).
+You need Node.js 20, a MongoDB Atlas account, an NPS API key and a Geoapify API key.
+
+Install the dependencies:
 
 ```bash
 git clone https://github.com/kinskiwu/Trailblzrs.git
 cd Trailblzrs
-npm install
-(cd server && npm install)
-(cd client && npm install)
+npm ci
+(cd client && npm ci)
+(cd server && npm ci)
 ```
 
-Create `server/.env`:
+Copy the environment template, then fill in the values below:
 
-```env
-MONGODB_URI=your_mongo_atlas_uri
-NPS_API_KEY=your_nps_api_key
-GEOAPIFY_API_KEY=your_geoapify_api_key
-OSRM_URL=https://router.project-osrm.org
+```bash
+cp server/env.example server/.env
 ```
 
-| Variable           | Required         | Purpose                                                  |
-| ------------------ | ---------------- | -------------------------------------------------------- |
-| `MONGODB_URI`      | Yes              | Stores parks and trips.                                  |
-| `NPS_API_KEY`      | Yes              | Fetches parks and alerts from the National Park Service. |
-| `GEOAPIFY_API_KEY` | For place search | Powers place search for the start and end points.        |
-| `OSRM_URL`         | No               | Routing server. Defaults to the public OSRM demo.        |
-| `PORT`             | No               | Server port. Defaults to 3000.                           |
+| Variable           | Required         | Where to get it                                                                                                                                   |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`      | Yes              | The connection string from [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database). Allow your IP address under Network Access. |
+| `NPS_API_KEY`      | Yes              | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
+| `GEOAPIFY_API_KEY` | For place search | [geoapify.com](https://www.geoapify.com). It powers place search for the start and end points.                                                    |
+| `OSRM_URL`         | No               | Routing server. Defaults to the public OSRM server.                                                                                               |
+| `PORT`             | No               | API port. Defaults to 3000.                                                                                                                       |
 
 Keys stay on the server. The client never receives them.
+
+Start the client and the server together:
+
+```bash
+npm run dev
+```
+
+The client runs at [http://localhost:5173](http://localhost:5173). The API runs at [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
