@@ -156,6 +156,9 @@ export class RoutingService {
     if (!route) {
       throw new RoutingUnavailableError('Google Routes found no route');
     }
+    if (!route.legs || !route.polyline?.geoJsonLinestring?.coordinates) {
+      throw new RoutingUnavailableError('Google Routes route was incomplete');
+    }
     return route;
   }
 }

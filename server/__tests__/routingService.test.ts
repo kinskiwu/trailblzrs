@@ -201,6 +201,15 @@ describe('RoutingService.optimize', () => {
     ).rejects.toBeInstanceOf(RoutingUnavailableError);
   });
 
+  test('a route with no legs or polyline throws RoutingUnavailableError', async () => {
+    await expect(
+      keyedServiceReturning({ routes: [{}] }).service.optimize(
+        [start, parks[0]!],
+        { roundTrip: true },
+      ),
+    ).rejects.toBeInstanceOf(RoutingUnavailableError);
+  });
+
   test('an HTTP failure throws RoutingUnavailableError naming the status and never the key', async () => {
     const failure = new AxiosError(
       'boom',
@@ -289,6 +298,12 @@ describe('RoutingService.directions', () => {
   test('a response with no routes throws RoutingUnavailableError', async () => {
     await expect(
       keyedServiceReturning({}).service.directions(waypoints),
+    ).rejects.toBeInstanceOf(RoutingUnavailableError);
+  });
+
+  test('a route with no legs or polyline throws RoutingUnavailableError', async () => {
+    await expect(
+      keyedServiceReturning({ routes: [{}] }).service.directions(waypoints),
     ).rejects.toBeInstanceOf(RoutingUnavailableError);
   });
 
