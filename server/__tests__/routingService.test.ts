@@ -1,121 +1,303 @@
-import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 import { AxiosError, type AxiosRequestConfig } from 'axios';
 import {
   RoutingService,
   RoutingUnavailableError,
+  UPSTREAM_TIMEOUT_MS,
 } from '../src/services/routingService.js';
-import { createThrottle } from '../src/utils/throttle.js';
-import type { Place } from '../src/types.js';
-import { passThrough } from './support/stubs.js';
+import type { LatLon } from '../src/types.js';
+import { loadFixture } from './fixtures/loadFixture.js';
 
-const osrmTrip = JSON.parse(
-  readFileSync(new URL('./fixtures/osrmTrip.json', import.meta.url), 'utf8'),
-);
+const routesCompute = loadFixture<RoutesResponse>('routesCompute.json');
+const routesDirections = loadFixture<RoutesResponse>('routesDirections.json');
 
-const stubClient = (outcome: { data: unknown } | Error) => {
-  const get =
-    jest.fn<(url: string, config?: AxiosRequestConfig) => Promise<unknown>>();
-  if (outcome instanceof Error) get.mockRejectedValue(outcome);
-  else get.mockResolvedValue(outcome);
-  return { get, client: { get } as unknown as ApiClient };
-};
+interface RoutesResponse {
+  routes: {
+    legs: unknown[];
+    polyline: { geoJsonLinestring: { coordinates: [number, number][] } };
+  }[];
+}
+
 type ApiClient = ConstructorParameters<typeof RoutingService>[0];
 
-const BASE_URL = 'http://osrm.test';
-const points: Place[] = [
-  { label: 'Yosemite', lat: 37.8651, lon: -119.5383 },
-  { label: 'Sequoia', lat: 36.4864, lon: -118.5551 },
-  { label: 'Death Valley', lat: 36.5054, lon: -117.0794 },
-  { label: 'Joshua Tree', lat: 33.8734, lon: -115.901 },
-];
+const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+const API_KEY = 'test-key';
+const PLAN_MASK =
+  'routes.legs.duration,routes.legs.distanceMeters,routes.polyline.geoJsonLinestring,routes.optimizedIntermediateWaypointIndex';
+const REOPEN_MASK =
+  'routes.legs.duration,routes.legs.distanceMeters,routes.polyline.geoJsonLinestring';
 
-const serviceReturning = (data: unknown) => {
-  const { get, client } = stubClient({ data });
-  return { get, service: new RoutingService(client, BASE_URL, passThrough) };
+const stubClient = (outcome: { data: unknown } | Error) => {
+  const post =
+    jest.fn<
+      (
+        url: string,
+        body: unknown,
+        config?: AxiosRequestConfig,
+      ) => Promise<unknown>
+    >();
+  if (outcome instanceof Error) post.mockRejectedValue(outcome);
+  else post.mockResolvedValue(outcome);
+  return { post, client: { post } as unknown as ApiClient };
 };
 
+const serviceReturning = (data: unknown, apiKey: string | undefined) => {
+  const { post, client } = stubClient({ data });
+  return { post, service: new RoutingService(client, apiKey) };
+};
+const keyedServiceReturning = (data: unknown) =>
+  serviceReturning(data, API_KEY);
+
+const latLng = ({ lat, lon }: LatLon) => ({
+  location: { latLng: { latitude: lat, longitude: lon } },
+});
+
+const start: LatLon = { lat: 36.17, lon: -115.14 };
+const end: LatLon = { lat: 40.76, lon: -111.89 };
+const parks: LatLon[] = [
+  { lat: 38.29, lon: -111.26 },
+  { lat: 37.2, lon: -112.98 },
+  { lat: 37.59, lon: -112.19 },
+];
+
 describe('RoutingService.optimize', () => {
-  test('optimize builds the round-trip URL with lon,lat order and source=first', async () => {
-    const { get, service } = serviceReturning(osrmTrip);
+  test('posts to Routes with the key, the plan mask and the timeout', async () => {
+    const { post, service } = keyedServiceReturning(routesCompute);
 
-    await service.optimize(points, { roundTrip: true });
+    await service.optimize([start, ...parks], { roundTrip: true });
 
-    const [url, config] = get.mock.calls[0];
-    expect(url).toBe(
-      `${BASE_URL}/trip/v1/driving/-119.5383,37.8651;-118.5551,36.4864;-117.0794,36.5054;-115.901,33.8734`,
-    );
-    expect(config?.params).toEqual({
-      roundtrip: true,
-      source: 'first',
-      overview: 'full',
-      geometries: 'geojson',
+    const [url, , config] = post.mock.calls[0]!;
+    expect(url).toBe(ROUTES_URL);
+    expect(config?.headers).toMatchObject({
+      'X-Goog-Api-Key': API_KEY,
+      'X-Goog-FieldMask': PLAN_MASK,
     });
-    expect(config?.headers).toMatchObject({ 'User-Agent': 'Trailblzrs/1.0' });
-    expect(config?.timeout).toBeGreaterThan(0);
+    expect(config?.timeout).toBe(8000);
+    expect(UPSTREAM_TIMEOUT_MS).toBe(8000);
   });
 
-  test('optimize maps waypoint_index to order and legs to durationSec/distanceM', async () => {
-    const { service } = serviceReturning(osrmTrip);
+  test('round trip sends the start as origin and destination and the parks as intermediates', async () => {
+    const { post, service } = keyedServiceReturning(routesCompute);
 
-    const route = await service.optimize(points, { roundTrip: true });
+    await service.optimize([start, ...parks], { roundTrip: true });
+
+    expect(post.mock.calls[0]![1]).toEqual({
+      origin: latLng(start),
+      destination: latLng(start),
+      intermediates: parks.map(latLng),
+      optimizeWaypointOrder: true,
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_UNAWARE',
+      polylineEncoding: 'GEO_JSON_LINESTRING',
+    });
+  });
+
+  test('one-way sends the last point as destination and leaves it out of the intermediates', async () => {
+    const { post, service } = keyedServiceReturning(routesCompute);
+
+    await service.optimize([start, ...parks, end], { roundTrip: false });
+
+    expect(post.mock.calls[0]![1]).toMatchObject({
+      origin: latLng(start),
+      destination: latLng(end),
+      intermediates: parks.map(latLng),
+    });
+  });
+
+  test('maps the optimized index to input indices for a round trip', async () => {
+    const { service } = keyedServiceReturning(routesCompute);
+
+    const route = await service.optimize([start, ...parks], {
+      roundTrip: true,
+    });
 
     expect(route.order).toEqual([0, 3, 1, 2]);
-    expect(route.legs).toHaveLength(4);
-    expect(route.legs[0]).toEqual({
-      durationSec: osrmTrip.trips[0].legs[0].duration,
-      distanceM: osrmTrip.trips[0].legs[0].distance,
-    });
-    expect(route.geometry).toEqual(osrmTrip.trips[0].geometry.coordinates);
   });
 
-  test('optimize one-way sends roundtrip=false&source=first&destination=last', async () => {
-    const { get, service } = serviceReturning(osrmTrip);
+  test('maps the optimized index to input indices for a one-way trip, ending on the end', async () => {
+    const { service } = keyedServiceReturning(routesCompute);
 
-    await service.optimize(points, { roundTrip: false });
-
-    expect(get.mock.calls[0][1]?.params).toMatchObject({
-      roundtrip: false,
-      source: 'first',
-      destination: 'last',
+    const route = await service.optimize([start, ...parks, end], {
+      roundTrip: false,
     });
+
+    expect(route.order).toEqual([0, 3, 1, 2, 4]);
+  });
+
+  test('reads legs as seconds and metres and the geometry as longitude, latitude pairs', async () => {
+    const { service } = keyedServiceReturning(routesCompute);
+
+    const route = await service.optimize([start, ...parks], {
+      roundTrip: true,
+    });
+
+    expect(route.legs).toHaveLength(4);
+    expect(route.legs[0]).toEqual({ durationSec: 1234, distanceM: 5000 });
+    expect(route.geometry).toEqual(
+      routesCompute.routes[0]!.polyline.geoJsonLinestring.coordinates,
+    );
+  });
+
+  test('treats a leg with no distance or duration as zero, because Google omits zero values', async () => {
+    const { service } = keyedServiceReturning({
+      routes: [
+        {
+          legs: [{}, { duration: '60s', distanceMeters: 1000 }],
+          polyline: { geoJsonLinestring: { coordinates: [] } },
+        },
+      ],
+    });
+
+    const route = await service.optimize([start, parks[0]!], {
+      roundTrip: true,
+    });
+
+    expect(route.legs).toEqual([
+      { durationSec: 0, distanceM: 0 },
+      { durationSec: 60, distanceM: 1000 },
+    ]);
   });
 
   test.each([
-    ['a non-Ok code', () => serviceReturning({ code: 'NoTrips' }).service],
-    [
-      'an HTTP error',
-      () =>
-        new RoutingService(
-          stubClient(new AxiosError('503')).client,
-          BASE_URL,
-          passThrough,
-        ),
-    ],
-  ])('optimize throws RoutingUnavailableError on %s', async (_name, build) => {
+    ['round trip', true, [0, 1]],
+    ['one-way trip', false, [0, 1, 2]],
+  ])(
+    'one intermediate with no optimized index keeps input order on a %s',
+    async (_name, roundTrip, order) => {
+      const route = await keyedServiceReturning({
+        routes: [
+          {
+            legs: [],
+            polyline: { geoJsonLinestring: { coordinates: [] } },
+          },
+        ],
+      }).service.optimize(
+        roundTrip ? [start, parks[0]!] : [start, parks[0]!, end],
+        { roundTrip },
+      );
+
+      expect(route.order).toEqual(order);
+    },
+  );
+
+  test('three intermediates with no optimized index throw RoutingUnavailableError', async () => {
+    const { routes } = routesCompute;
+    const withoutIndex = {
+      routes: [{ ...routes[0], optimizedIntermediateWaypointIndex: undefined }],
+    };
+
     await expect(
-      build().optimize(points, { roundTrip: true }),
+      keyedServiceReturning(withoutIndex).service.optimize([start, ...parks], {
+        roundTrip: true,
+      }),
     ).rejects.toBeInstanceOf(RoutingUnavailableError);
+  });
+
+  test('a response with no routes throws RoutingUnavailableError', async () => {
+    await expect(
+      keyedServiceReturning({}).service.optimize([start, ...parks], {
+        roundTrip: true,
+      }),
+    ).rejects.toBeInstanceOf(RoutingUnavailableError);
+  });
+
+  test('an HTTP failure throws RoutingUnavailableError naming the status and never the key', async () => {
+    const failure = new AxiosError(
+      'boom',
+      'ERR_BAD_REQUEST',
+      { headers: { 'X-Goog-Api-Key': API_KEY } } as never,
+      undefined,
+      { status: 403 } as never,
+    );
+    const service = new RoutingService(stubClient(failure).client, API_KEY);
+
+    const error = await service
+      .optimize([start, ...parks], { roundTrip: true })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(RoutingUnavailableError);
+    expect((error as Error).message).toContain(
+      'Google Routes answered HTTP 403',
+    );
+    expect((error as Error).message).not.toContain(API_KEY);
+  });
+
+  test('a failure with no response throws RoutingUnavailableError without the key', async () => {
+    const service = new RoutingService(
+      stubClient(new Error(`timeout calling with ${API_KEY}`)).client,
+      API_KEY,
+    );
+
+    const error = await service
+      .optimize([start, ...parks], { roundTrip: true })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(RoutingUnavailableError);
+    expect((error as Error).message).not.toContain(API_KEY);
+  });
+
+  test('without a key it throws and never calls Google', async () => {
+    const { post, service } = serviceReturning(routesCompute, undefined);
+
+    await expect(
+      service.optimize([start, ...parks], { roundTrip: true }),
+    ).rejects.toThrow('GOOGLE_MAPS_SERVER_KEY is not set');
+    expect(post).not.toHaveBeenCalled();
   });
 });
 
-test('createThrottle spaces three calls at least 1000 ms apart', async () => {
-  jest.useFakeTimers();
-  try {
-    const throttle = createThrottle(1000);
-    const startedAt: number[] = [];
-    const call = () =>
-      throttle(async () => {
-        startedAt.push(Date.now());
-      });
+describe('RoutingService.directions', () => {
+  const waypoints = [{ placeId: 'S' }, { lat: 1, lon: 2 }, { placeId: 'S' }];
 
-    const calls = Promise.all([call(), call(), call()]);
-    await jest.advanceTimersByTimeAsync(2500);
-    await calls;
+  test('sends place IDs and coordinates in the given order, with no optimization', async () => {
+    const { post, service } = keyedServiceReturning(routesDirections);
 
-    expect(startedAt[1] - startedAt[0]).toBeGreaterThanOrEqual(1000);
-    expect(startedAt[2] - startedAt[1]).toBeGreaterThanOrEqual(1000);
-  } finally {
-    jest.useRealTimers();
-  }
+    await service.directions(waypoints);
+
+    const [url, body, config] = post.mock.calls[0]!;
+    expect(url).toBe(ROUTES_URL);
+    expect(body).toEqual({
+      origin: { placeId: 'S' },
+      destination: { placeId: 'S' },
+      intermediates: [latLng({ lat: 1, lon: 2 })],
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_UNAWARE',
+      polylineEncoding: 'GEO_JSON_LINESTRING',
+    });
+    expect(body).not.toHaveProperty('optimizeWaypointOrder');
+    expect(config?.headers).toMatchObject({
+      'X-Goog-Api-Key': API_KEY,
+      'X-Goog-FieldMask': REOPEN_MASK,
+    });
+    expect(config?.timeout).toBe(8000);
+  });
+
+  test('returns the legs and geometry', async () => {
+    const { service } = keyedServiceReturning(routesDirections);
+
+    const route = await service.directions(waypoints);
+
+    expect(route.legs).toEqual([
+      { durationSec: 600, distanceM: 12000 },
+      { durationSec: 900, distanceM: 18000 },
+    ]);
+    expect(route.geometry).toEqual(
+      routesDirections.routes[0]!.polyline.geoJsonLinestring.coordinates,
+    );
+  });
+
+  test('a response with no routes throws RoutingUnavailableError', async () => {
+    await expect(
+      keyedServiceReturning({}).service.directions(waypoints),
+    ).rejects.toBeInstanceOf(RoutingUnavailableError);
+  });
+
+  test('without a key it throws and never calls Google', async () => {
+    const { post, service } = serviceReturning(routesDirections, undefined);
+
+    await expect(service.directions(waypoints)).rejects.toThrow(
+      'GOOGLE_MAPS_SERVER_KEY is not set',
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
 });

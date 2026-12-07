@@ -25,10 +25,7 @@ import {
   SEARCH_CACHE_OPTIONS,
 } from './services/geocodingService.js';
 import { ParksService } from './services/parksService.js';
-import {
-  OSRM_MIN_INTERVAL_MS,
-  RoutingService,
-} from './services/routingService.js';
+import { RoutingService } from './services/routingService.js';
 import { TripsService } from './services/tripsService.js';
 import { VehicleService } from './services/vehicleService.js';
 import type { Place } from './types.js';
@@ -46,11 +43,7 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
   );
   const forecastService = new ForecastService(axios, Park);
   const tripsService = new TripsService(Trip);
-  const routingService = new RoutingService(
-    axios,
-    config.osrmUrl,
-    createThrottle(OSRM_MIN_INTERVAL_MS),
-  );
+  const routingService = new RoutingService(axios, config.googleMapsServerKey);
   const geocodingService = new GeocodingService(
     axios,
     config.geoapifyApiKey,

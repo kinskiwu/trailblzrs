@@ -40,10 +40,15 @@ export type ApiResponse<T> =
   | { success: true; data: T }
   | { success: false; message: string; details?: string };
 
-export interface Place {
-  label: string;
+export interface LatLon {
   lat: number;
   lon: number;
+}
+
+export type RouteWaypoint = { placeId: string } | LatLon;
+
+export interface Place extends LatLon {
+  label: string;
 }
 
 export interface Leg {

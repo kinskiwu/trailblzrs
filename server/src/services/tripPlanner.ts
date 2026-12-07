@@ -1,4 +1,4 @@
-import type { PlanRequest, PlanResult, Place } from '../types.js';
+import type { LatLon, PlanRequest, PlanResult } from '../types.js';
 import { planDays } from './dayPlanner.js';
 import type { ParksService } from './parksService.js';
 import { RoutingUnavailableError } from './routingService.js';
@@ -17,7 +17,7 @@ export interface TripPlannerDeps {
 async function loadParkPlaces(
   parkIds: string[],
   parksService: TripPlannerDeps['parksService'],
-): Promise<Place[]> {
+): Promise<LatLon[]> {
   const parks = await parksService.getParksByIds(parkIds);
   const parksById = new Map(parks.map((park) => [park.parkId, park]));
 
@@ -31,7 +31,7 @@ async function loadParkPlaces(
     if (latitude == null || longitude == null) {
       throw new Error(`Park ${parkId} has no coordinates`);
     }
-    return { label: park.name ?? parkId, lat: latitude, lon: longitude };
+    return { lat: latitude, lon: longitude };
   });
 }
 

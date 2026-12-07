@@ -65,7 +65,6 @@ const parkDocs = [
   },
 ];
 const parkPlace = (index: number) => ({
-  label: parkDocs[index]!.name,
   lat: parkDocs[index]!.geolocation.latitude,
   lon: parkDocs[index]!.geolocation.longitude,
 });
@@ -195,7 +194,7 @@ describe('POST /api/plan', () => {
   test('POST /api/plan returns 503 when routing throws RoutingUnavailableError', async () => {
     stubParks();
     routing.optimize.mockRejectedValue(
-      new RoutingUnavailableError('OSRM answered 429'),
+      new RoutingUnavailableError('Google Routes answered HTTP 429'),
     );
 
     const response = await request(app).post('/api/plan').send(validPlan);
@@ -204,7 +203,7 @@ describe('POST /api/plan', () => {
     expect(response.body).toEqual({
       success: false,
       message: 'Service unavailable',
-      details: 'Routing unavailable: OSRM answered 429',
+      details: 'Routing unavailable: Google Routes answered HTTP 429',
     });
   });
 

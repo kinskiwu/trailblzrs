@@ -1,6 +1,5 @@
 import { ConfigError, loadConfig } from '../src/config/loadConfig.js';
 
-const DEFAULT_OSRM_URL = 'https://router.project-osrm.org';
 const required = { MONGODB_URI: 'm', NPS_API_KEY: 'k' };
 
 describe('loadConfig', () => {
@@ -29,13 +28,12 @@ describe('loadConfig', () => {
     }
   });
 
-  test('applies defaults for port, production flag and OSRM url', () => {
+  test('applies defaults for port and production flag', () => {
     expect(loadConfig(required)).toMatchObject({
       mongodbUri: 'm',
       npsApiKey: 'k',
       port: 3000,
       isProduction: false,
-      osrmUrl: DEFAULT_OSRM_URL,
     });
   });
 
@@ -45,19 +43,41 @@ describe('loadConfig', () => {
         ...required,
         PORT: '8080',
         NODE_ENV: 'production',
-        OSRM_URL: 'http://osrm.local',
         GEOAPIFY_API_KEY: 'g',
+        GOOGLE_MAPS_SERVER_KEY: 'gm',
         CLIENT_ORIGIN: 'https://app.example',
       }),
     ).toEqual({
       mongodbUri: 'm',
       npsApiKey: 'k',
       geoapifyApiKey: 'g',
-      osrmUrl: 'http://osrm.local',
+      googleMapsServerKey: 'gm',
       clientOrigin: 'https://app.example',
       port: 8080,
       isProduction: true,
     });
+  });
+
+  test('reads the Google Maps server key', () => {
+    expect(
+      loadConfig({ ...required, GOOGLE_MAPS_SERVER_KEY: 'g' })
+        .googleMapsServerKey,
+    ).toBe('g');
+  });
+
+  test('leaves the Google Maps server key undefined when it is not set', () => {
+    const config = loadConfig(required);
+
+    expect(config).toHaveProperty('googleMapsServerKey', undefined);
+    expect(Object.keys(config).sort()).toEqual([
+      'clientOrigin',
+      'geoapifyApiKey',
+      'googleMapsServerKey',
+      'isProduction',
+      'mongodbUri',
+      'npsApiKey',
+      'port',
+    ]);
   });
 
   test.each(['80a80', '0', '-1', '1.5', '65536', '1e3', '0x50', '+80', ' 80 '])(

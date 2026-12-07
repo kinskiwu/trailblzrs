@@ -1,4 +1,3 @@
-export const DEFAULT_OSRM_URL = 'https://router.project-osrm.org';
 const DEFAULT_PORT = 3000;
 const MAX_PORT = 65535;
 const REQUIRED_VARIABLES = ['MONGODB_URI', 'NPS_API_KEY'] as const;
@@ -7,7 +6,7 @@ export interface Config {
   mongodbUri: string;
   npsApiKey: string;
   geoapifyApiKey?: string;
-  osrmUrl: string;
+  googleMapsServerKey?: string;
   clientOrigin?: string;
   port: number;
   isProduction: boolean;
@@ -37,7 +36,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     mongodbUri: env.MONGODB_URI!,
     npsApiKey: env.NPS_API_KEY!,
     geoapifyApiKey: env.GEOAPIFY_API_KEY || undefined,
-    osrmUrl: env.OSRM_URL || DEFAULT_OSRM_URL,
+    googleMapsServerKey: env.GOOGLE_MAPS_SERVER_KEY || undefined,
     clientOrigin: env.CLIENT_ORIGIN || undefined,
     port: parsePort(env.PORT),
     isProduction: env.NODE_ENV === 'production',

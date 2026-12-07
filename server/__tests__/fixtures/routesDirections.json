@@ -1,0 +1,20 @@
+{
+  "routes": [
+    {
+      "legs": [
+        { "duration": "600s", "distanceMeters": 12000 },
+        { "duration": "900s", "distanceMeters": 18000 }
+      ],
+      "polyline": {
+        "geoJsonLinestring": {
+          "type": "LineString",
+          "coordinates": [
+            [-105.0, 39.7],
+            [2, 1],
+            [-105.0, 39.7]
+          ]
+        }
+      }
+    }
+  ]
+}
