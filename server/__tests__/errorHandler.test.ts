@@ -50,6 +50,17 @@ describe('error middleware', () => {
     expect(response.body.success).toBe(false);
   });
 
+  test.each([
+    ['POST', '/api/trips'],
+    ['PUT', '/api/trips/trip-1'],
+  ] as const)('%s with no body gets a 400, not a 500', async (method, path) => {
+    const response =
+      await request(app)[method.toLowerCase() as 'post' | 'put'](path);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Add at least one park');
+  });
+
   test('an unexpected error becomes a 500 with no internal text', async () => {
     trips.createTrip.mockRejectedValue(
       new Error('Cast to embedded failed at path route.days'),

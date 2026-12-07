@@ -54,11 +54,11 @@ export class TripsController {
   private async tripDetailsFromBody(
     req: Request,
   ): Promise<{ tripDetails: TripDay[]; extras: TripExtras }> {
-    const validation = validateParkSelections(
-      (req.body as { parkSelections?: unknown }).parkSelections,
-    );
+    // Express 5 leaves req.body undefined when the request carries no body.
+    const body = (req.body ?? {}) as { parkSelections?: unknown };
+    const validation = validateParkSelections(body.parkSelections);
     if (!validation.ok) throw new ValidationError(validation.message);
-    const extras = validateTripExtras(req.body);
+    const extras = validateTripExtras(body);
     if (!extras.ok) throw new ValidationError(extras.message);
     const tripDetails = await buildTripDetails(validation.selections, {
       parksService: this.parksService,
