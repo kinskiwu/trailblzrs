@@ -11,7 +11,7 @@ Trailblzrs is a free road-trip planner for one family of about five people. The 
 
 This phase adds family accounts so each person has their own trips. It cleans up the server with the simplest dependency injection that works, and polishes the UX. The polish includes sketch items that were dropped only because there were no accounts.
 
-The audit is `final-arch-audit.md` in the side-session notes of session `local_e45f0d21`. Its finding IDs (H1–H4, M1–M8, L1–L8) are used below.
+The audit is `docs/audits/2026-12-06-architecture-audit.md`. Its finding IDs (H1–H4, M1–M8, L1–L8) are used below.
 
 ## Goals
 
@@ -28,7 +28,7 @@ The audit is `final-arch-audit.md` in the side-session notes of session `local_e
 
 - Public sign-up, social sign-in, magic links, password-reset email, or email verification. Each needs either an outside account or an email sender, and five people do not need them.
 - Sharing edit rights on a trip, or a family-wide trip list.
-- The map provider and how the map draws. The Google Maps spec on branch `claude/spec-google-maps-1d940b` owns that (see "Coordination").
+- The map provider and how the map draws. The Google Maps section of `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md` owns that (see "Coordination").
 - npm workspaces and a shared types package (audit M6, T7). The one drift that shows (NPS alt text) is fixed directly.
 - Splitting `Plan.tsx` (L6), detecting offline from failed requests (L7), and the audit's Unproven items.
 - Choosing a host.
@@ -86,7 +86,7 @@ Ruled out: Auth.js for Express (marked experimental), Lucia (deprecated March 20
 ### 1. Accounts
 
 **Auth server.**
-- `server/src/auth.ts` exports `createAuth({ db, secret, baseUrl, isProduction })`. It returns the Better Auth instance with:
+- `server/src/auth.ts` exports `createAuth({ db, secret, baseUrl, trustedOrigins })`, where `trustedOrigins` is `[CLIENT_ORIGIN]` in development (the Vite dev server) and empty in production. It returns the Better Auth instance with:
   - `emailAndPassword: { enabled: true, disableSignUp: true }`;
   - the Mongo adapter `mongodbAdapter(db)`;
   - `session.expiresIn` set to 30 days, so a phone stays signed in through a trip.
@@ -105,7 +105,7 @@ Ruled out: Auth.js for Express (marked experimental), Lucia (deprecated March 20
 - `users:add -- --email <e> --name <n>` prompts for the password without echoing it, then calls `auth.api.signUpEmail` on the server. Server-side calls are not blocked by `disableSignUp` (verify; see "Left to the builder"). A password must be 8–128 characters.
 - `users:reset-password -- --email <e>` prompts for a new password. This is the only password reset.
 - `seed:dev` creates or updates the dev user `dev@trailblzrs.test`, with the password from `DEV_USER_PASSWORD` in the server's environment file. It refuses to run when `NODE_ENV=production`.
-- `trips:assign-owner -- --email <e>` sets `ownerId` on every trip that has none. Until it runs, those trips open from their link but appear in no list.
+- `trips:assign-owner -- --email <e>` sets `ownerId`, `ownerName` and `coverImage` on every trip that has no `ownerId`. Until it runs, those trips open from their link but appear in no list.
 
 **Config.** `loadConfig(env)` (pure, in `server/src/config/`) reads and validates every variable once:
 - Required: `MONGODB_URI`, `NPS_API_KEY`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`.
@@ -123,11 +123,13 @@ A missing required value stops startup with one message naming every missing var
 - No session: the sign-in screen.
 - Session: the app.
 - Session check fails with a network error: the app in offline mode. Cached trips stay readable, and the offline note shows. Being offline never sends a user to the sign-in screen.
-- A 401 from any API call clears the query cache and shows the sign-in screen.
+- A 401 from any API call clears the query cache and sets the session to `null`, which shows the sign-in screen.
+- The trip draft survives a sign-in by the same user, so a session that expires mid-save loses nothing. When a different user signs in, the draft is reset.
+- The session check times out after 4 s and counts as a network error, so a weak signal shows cached trips instead of a long spinner.
 
 **Sign-out** needs the server.
 - The session cookie is `httpOnly`, so only the server can end it.
-- When `signOut` succeeds, the client clears the TanStack Query cache. It also deletes the service worker's `trips` and `nps-images` caches, so the next person on a shared phone sees nothing of the last one's.
+- When `signOut` succeeds, the client clears the TanStack Query cache and resets the trip draft (selections, `visitDate`, `currentTripId`, name). It also deletes the service worker's `trips` and `nps-images` caches, so the next person on a shared phone sees nothing of the last one's.
 - When `signOut` fails, for example offline, nothing is cleared. The account sheet says "Couldn't sign out. Try again when you're online."
 
 A phone that starts offline shows the cached trips of whoever last signed in on it. That is the offline promise working as intended, because the phone belongs to that person.
@@ -172,8 +174,8 @@ A phone that starts offline shows the cached trips of whoever last signed in on 
 **Validation (M4, L1).**
 - One `requestValidation.ts` holds every validator, and `tripBuilder.ts` keeps only building.
 - Dates use `isCalendarDate`, so `2027-02-30` gets 400.
-- Trip `parkSelections` and plan `parkIds` are capped at 30.
-- `route` is validated: each `days[].date` is a calendar date, and each `days[].parkIds` is a subset of the selections. While trips still store `geometry`, it must be numeric `[lon, lat]` pairs, at most 20,000. The Google Maps spec stops storing geometry, and that check goes with it.
+- Trip `parkSelections` are capped at 30. Plan `parkIds` are capped at 25, the Routes API's waypoint limit, per the Google spec.
+- `route` is validated: each `days[].date` is a calendar date, and each `days[].parkIds` is a subset of the selections. The Google migration lands before this step and stops storing route geometry, so there is no geometry check.
 - `name` is validated. An unknown park ID gets 400 from trips as from plan (M3).
 
 **Upstream calls (H4, M7, L4, L5).**
@@ -196,7 +198,7 @@ A phone that starts offline shows the cached trips of whoever last signed in on 
 - `ParksCatalog.sync()` loads the whole NPS park list into Mongo with one `bulkWrite`. It runs at startup when the collection is empty, then once a day on a timer started in `index.ts`.
 - `GET /api/parks` then reads from Mongo only:
   - `q` searches park names, case-insensitive, across the whole catalog;
-  - `state`, `page` and `limit` filter and page the results, with `limit` clamped to 1–24;
+  - `state`, `page` and `limit` filter and page the results, with `limit` clamped to 1–24. Each park stores the NPS `states` list, and `state` matches any state in it, so a Montana filter still finds Yellowstone;
   - `ids` returns the parks with those IDs.
 - New `GET /api/parks/pins?state=&q=` returns `{ parkId, name, lat, lon }` for every matching park, for the map.
 - Saving a trip no longer depends on anyone having opened a parks page.
@@ -241,7 +243,7 @@ The look stays the approved sketch (`docs/design/ui-sketch.html`) and the tokens
 
 ### 6. Wrong text
 
-The full list is `wrong-text-sweep.md` in the side-session notes of session `local_412dddc3`. All of it is fixed:
+The full list is `docs/audits/2026-12-06-wrong-text-sweep.md`. All of it is fixed:
 - **Typo:** "Eror" at `server/src/utils/errorResponses.ts:28`.
 - **Wrong messages:**
   - `API_KEY is not defined` becomes `NPS_API_KEY is not defined`; `loadConfig` replaces it.
@@ -267,6 +269,7 @@ The full list is `wrong-text-sweep.md` in the side-session notes of session `loc
 
 Each step merges before the next one that depends on it. Steps marked "gate PR" contain only gate files.
 
+0. The `AGENTS.md` rule rewording: the DI rule and the storage rule. Gate PR.
 1. Composition root and test seams. This also fixes the parks test that hits live NPS (M1, H3 part 2).
 2. CI runs every server test (H3 part 1). Gate PR.
 3. Express 5 and one error path (M2, #88, L3).
@@ -279,11 +282,11 @@ Each step merges before the next one that depends on it. Steps marked "gate PR" 
 9. Client sign-in, session gate, sign-out cache clearing and account sheet.
 10. Client UX items 1–3 and 5–13.
 11. Forecast refresh (M5).
-12. Wrong-text fixes, API doc, README and the `AGENTS.md` rule rewording. Small fixes ride along with whichever step touches the file first.
+12. Wrong-text fixes, API doc and README. Small fixes ride along with whichever step touches the file first.
 
 ## Coordination with the Google Maps spec
 
-The Google Maps design is a section of `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md` (draft PR #145, branch `claude/spec-google-maps-1d940b`). It replaces MapLibre and OpenFreeMap with the Maps JavaScript API, Geoapify with Places and Geocoding, and OSRM with the Routes API. Trips then stop storing route geometry, drive times and place labels. This spec does not edit that file.
+The Google Maps design is a section of `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md` (merged in PR #145). It replaces MapLibre and OpenFreeMap with the Maps JavaScript API, Geoapify with Places and Geocoding, and OSRM with the Routes API. Trips then stop storing route geometry, drive times and place labels. This spec does not edit that file.
 
 **That spec owns:**
 - the map provider and rendering: Explore map, trip route map, and cluster drawing with `AdvancedMarker`;
@@ -327,7 +330,8 @@ Test first, through the constructor and provider seams.
 - **Auth:** one integration test runs real Better Auth against `mongodb-memory-server`, added as a dev dependency. It runs inside the test process, so CI needs no Mongo service and no extra gate PR. Its one-time `mongod` download is a package fetch, not a call to an app upstream. The test signs in the seeded user and reaches a protected route.
 - **Client:**
   - the session gate shows sign-in on 401 and the app offline on a network error;
-  - sign-out clears the query cache and both service worker caches, and clears nothing when the sign-out request fails;
+  - sign-out clears the query cache, the trip draft and both service worker caches, and clears nothing when the sign-out request fails;
+  - a different user signing in after a 401 starts with an empty draft;
   - the heart toggles with `aria-pressed`;
   - the greeting uses the first name;
   - search sends `q`;

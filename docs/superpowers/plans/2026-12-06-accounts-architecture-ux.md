@@ -17,7 +17,7 @@
 
 ## Global Constraints
 
-- **Order:** run Tasks 0–3 first. Then the Google Maps migration lands, from the Google section of `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md` and draft PR #145. Then Tasks 4–16. Do not edit that spec file.
+- **Order:** run Tasks 0–3 first. Then the Google Maps migration lands, from the Google section of `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md` (merged in PR #145). Then Tasks 4–16. Decisions: `docs/decisions/2026-12-06-family-accounts.md`. Audit IDs (H1–L8) refer to `docs/audits/2026-12-06-architecture-audit.md`. Do not edit that spec file.
 - **Server DI:** services and controllers take every dependency through the constructor, with no default values. Only `server/src/index.ts` and `server/scripts/*` build real ones. No module reads `process.env`, calls `getEnv()` or throws at import.
 - **Client DI:** the API classes keep their `http = axios` constructor default, unchanged. `ApiProvider` supplies them.
 - **Storage rule:** "Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed."
@@ -25,7 +25,6 @@
 - **Limits:**
   - Trip `parkSelections` at most 30.
   - Plan `parkIds` at most 25, per the Google spec.
-  - Route `geometry` at most 20,000 points, only while trips store it.
   - Trip `name` at most 60 characters, trimmed; an empty name counts as no name.
   - Parks `limit` clamped to 1–24.
   - Throttle queues capped at 50.
@@ -65,13 +64,13 @@
 
 ### Task 0: Rule rewording (gate PR)
 
-**Files:** Modify `AGENTS.md`: the architecture paragraph on server services, and the storage rule line. `CLAUDE.md` mirrors `AGENTS.md`; regenerate it the way the repo does, and do not hand-edit it.
+**Files:** Modify `AGENTS.md`: the architecture paragraph on server services, and the storage rule line. `CLAUDE.md` mirrors `AGENTS.md`: the `sync-claude-md` pre-commit hook regenerates it. Commit both files, and do not hand-edit `CLAUDE.md`.
 
 **Interfaces:** Produces the two rules quoted under Global Constraints, worded as the spec's section 3 and "Browser-storage rule" give them.
 
 - [ ] **Step 1:** Replace "A service defaults each one to the real model, HTTP client or config value, as `TripsService(tripModel = Trip)` and `ParksService(apiClient = axios, apiKey = API_KEY, parkModel = Park)` do, and the routers in `server/src/routes/` build the real instances" with: "Services and controllers take every dependency through the constructor, with no defaults; only `server/src/index.ts` and `server/scripts/` build real ones, and routers are factories that receive their controller."
 - [ ] **Step 2:** Replace the line "Client code never uses `localStorage`, `sessionStorage` or IndexedDB." with the storage rule from Global Constraints.
-- [ ] **Step 3:** Leave the Google and API-key lines untouched; PR #145 owns them. Run `npm run lint`. Commit `docs: reword di and storage rules`. Open a draft PR.
+- [ ] **Step 3:** Leave the Google and API-key lines untouched; the Google spec owns them. Run `npm run lint`. Commit `docs: reword di and storage rules`. Open a draft PR.
 
 ### Task 1: Composition root and test seams (M1, H3 part 2)
 
@@ -120,7 +119,7 @@
 
 - [ ] **Step 1:** Set `tests = "npm test --prefix client && npm test --prefix server"`.
 - [ ] **Step 2:** In `integration_tests.yml`, the server job runs `npm test` (all suites) with no `NPS_API_KEY` env. Keep the client job as is.
-- [ ] **Step 3:** In `AGENTS.md` Commands, delete the sentence about `NPS_API_KEY` being read at import and the `api.infrastructure` note. Write "Server tests need no environment variables."
+- [ ] **Step 3:** In `AGENTS.md` Commands, delete the sentence about `NPS_API_KEY` being read at import and the `api.infrastructure` note. Write "Server tests need no environment variables." The `sync-claude-md` pre-commit hook regenerates `CLAUDE.md`; commit both.
 - [ ] **Step 4:** Push. Expected: the `check` job and "Server Integration Tests" both run all 16 server suites green without secrets. Commit `ci: run every server test without secrets`.
 
 ### Task 3: Express 5 and one error path (M2, #88, L3)
@@ -172,7 +171,7 @@
 **Interfaces:**
 - Produces:
   ```ts
-  export const MAX_TRIP_PARKS = 30; export const MAX_PLAN_PARKS = 25; export const MAX_ROUTE_POINTS = 20_000;
+  export const MAX_TRIP_PARKS = 30; export const MAX_PLAN_PARKS = 25;
   export function validateTripBody(input: unknown): Validation<TripBody>   // TripBody = { parkSelections: ParkSelection[]; route?: TripRoute; vehicle?: VehicleSettings }
   ```
   `validatePlanRequest` keeps its name and uses `MAX_PLAN_PARKS`. `validateParkSelections` and `isNonEmptyString` move out of `tripBuilder.ts`.
@@ -182,12 +181,10 @@
   - 31 selections returns `ok: false`.
   - A route `days[0].parkIds: ['ZZZ']` not in the selections returns `ok: false`.
   - `route.days: 'x'` returns `ok: false`.
-  - `geometry: [['a']]` returns `ok: false`.
-  - 20,001 geometry points returns `ok: false`.
   - A valid body returns `ok: true`.
   - Integration: the test at `trips.integration.ts:132` now expects `400`, with `message` containing `Unknown park` for a park missing from Mongo. `POST /api/plan` with 26 `parkIds` returns 400.
 - [ ] **Step 2:** Run `cd server && npm test -- requestValidation trips.integration plan.integration`. Expected: FAIL.
-- [ ] **Step 3:** Implement `validateTripBody` with `isCalendarDate`. Map `MissingParksError` to `ValidationError('Unknown park IDs', ids.join(','))`. Delete the geometry check in the task that lands after the Google migration stops storing geometry, if that task has already landed.
+- [ ] **Step 3:** Implement `validateTripBody` with `isCalendarDate`. Map `MissingParksError` to `ValidationError('Unknown park IDs', ids.join(','))`. Route validation covers only the fields the Google migration left on trips; there is no geometry check.
 - [ ] **Step 4:** Run `cd server && npm test`. Expected: PASS. Commit `fix(server): validate trip bodies and cap park counts`.
 
 ### Task 5: Upstream timeouts, concurrency, queue caps and CORS (H4, M7, L4, L5, H2 part)
@@ -225,7 +222,7 @@
 
 **Files:**
 - Create: `server/src/services/parksCatalog.ts`, `server/__tests__/parksCatalog.test.ts`.
-- Modify: `server/src/services/parksService.ts`, `server/src/controllers/parksController.ts`, `server/src/routes/parksRouter.ts`, `server/src/models/parkSchema.ts` (add `lat` and `lon` if not stored), `server/src/index.ts`, `server/src/types.ts`, `server/__tests__/parks.integration.ts`.
+- Modify: `server/src/services/parksService.ts`, `server/src/controllers/parksController.ts`, `server/src/routes/parksRouter.ts`, `server/src/models/parkSchema.ts` (add `lat` and `lon` if not stored, and `states: string[]` from NPS `states`), `server/src/index.ts`, `server/src/types.ts`, `server/__tests__/parks.integration.ts`.
 
 **Interfaces:**
 - Produces:
@@ -246,6 +243,7 @@
     - `GET /api/parks?q=yose` returns Yosemite from a stub model seeded with fixture parks.
     - `GET /api/parks?q=St.%20Mary's%20(` returns 200 with an array (Review Focus 3).
     - `GET /api/parks/pins?state=UT` returns every UT fixture park with `lat` and `lon` as numbers.
+    - A Yellowstone fixture with NPS `states: 'WY,MT,ID'` is returned for `state=MT` (the park schema stores `states: string[]`).
     - When the catalog is empty and the stub NPS rejects, `GET /api/parks` returns 503 with the JSON envelope (Review Focus 4).
 - [ ] **Step 2:** Run `cd server && npm test -- parksCatalog parks.integration`. Expected: FAIL.
 - [ ] **Step 3:** Implement:
@@ -263,7 +261,7 @@
   - `server/scripts/addUser.ts`, `server/scripts/resetPassword.ts`, `server/scripts/seedDevUser.ts`;
   - `server/__tests__/auth.integration.ts`, `server/__tests__/requireSession.test.ts`.
 - Modify:
-  - `server/src/config/loadConfig.ts`, adding required `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, and optional `DEV_USER_PASSWORD`;
+  - `server/src/config/loadConfig.ts` and `server/__tests__/loadConfig.test.ts`, adding required `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (the missing-list test grows to four names), and optional `DEV_USER_PASSWORD`;
   - `server/src/app.ts`, `server/src/index.ts`;
   - `server/package.json`: deps `better-auth`, `@better-auth/mongo-adapter`, `express-rate-limit`, `@inquirer/password`; dev dep `mongodb-memory-server`; scripts `users:add`, `users:reset-password`, `seed:dev` run with `tsx`;
   - `server/env.example`;
@@ -272,7 +270,7 @@
 **Interfaces:**
 - Produces:
   ```ts
-  export const createAuth: (o: { db: Db; secret: string; baseUrl: string }) => ReturnType<typeof betterAuth>
+  export const createAuth: (o: { db: Db; secret: string; baseUrl: string; trustedOrigins: string[] }) => ReturnType<typeof betterAuth>  // index.ts passes [config.clientOrigin] in development, [] in production
   export type Auth = ReturnType<typeof createAuth>
   export interface SessionUser { userId: string; name: string }
   export const requireSession: (auth: { api: Pick<Auth['api'], 'getSession'> }) => RequestHandler   // sets res.locals.user: SessionUser, else 401 envelope
@@ -293,6 +291,8 @@
   1. Whether `auth.api.signUpEmail` creates a user when `disableSignUp: true`.
   2. Whether `mongodbAdapter(mongoose.connection.getClient().db())` works.
   3. The REST paths for get-session and sign-out, and the server-side way to set a user's password. Candidates: the admin plugin's `setUserPassword`, or the password hasher plus an `account` update.
+
+  4. The name of the option that lets the Vite dev origin call the auth endpoints (expected: `trustedOrigins`).
 
   If (1) is no, the scripts create users through the method found in (3).
 - [ ] **Step 2: Write failing tests.**
@@ -345,7 +345,7 @@
   - A body `ownerId: 'u2'` from `u1` is ignored.
   - Names: `'   '` stores no name, and 61 characters returns 400.
   - Summaries include `coverImage`.
-  - `assignTripOwner` sets `ownerId` and `ownerName` only on trips without `ownerId`.
+  - `assignTripOwner` sets `ownerId`, `ownerName` and `coverImage` (the first park's catalog image) only on trips without `ownerId`.
 - [ ] **Step 2:** Run `cd server && npm test -- tripsService trips.integration`. Expected: FAIL.
 - [ ] **Step 3:** Implement. The controller reads `res.locals.user`.
 - [ ] **Step 4:** Run `cd server && npm test`. Expected: PASS. Commit `feat(server): scope trips to their owner`.
@@ -395,7 +395,9 @@
   export interface SessionUser { userId: string; name: string }
   class AuthApi { constructor(http = axios); getSession(): Promise<SessionUser | null>; signIn(email: string, password: string): Promise<SessionUser>; signOut(): Promise<void> }
   useSession(): UseQueryResult<SessionUser | null>   // queryKey ['session'], retry: false, networkMode 'offlineFirst'
-  useSignIn(), useSignOut()   // signOut onSuccess: queryClient.clear(), clearOfflineCaches(); onError: keep everything
+  useSignIn(), useSignOut()   // signOut onSuccess: queryClient.clear(), resetDraft(), clearOfflineCaches(); onError: keep everything
+  // AuthApi.getSession uses { timeout: 4000 }; a timeout counts as a network error
+  // TripDraftValue gains resetDraft(): void
   export const CACHE_NAMES = { trips: 'trips', npsImages: 'nps-images' } as const
   export const clearOfflineCaches: (cacheStorage?: Pick<CacheStorage,'delete'>) => Promise<void>
   ```
@@ -405,7 +407,7 @@
   - A network error: the children, with the offline note.
   - A user: the children.
 
-  `TripDraftProvider` wraps `AuthGate`, so the draft survives a sign-in. `main.tsx`'s `QueryCache` and `MutationCache` `onError` set `['session']` to `null` on a 401.
+  `TripDraftProvider` wraps `AuthGate`, so the draft survives a sign-in by the same user. `AuthGate` remembers the last signed-in `userId` in memory and calls `resetDraft()` when a different user signs in. `main.tsx`'s `QueryCache` and `MutationCache` `onError`, on a 401, clear the query cache and set `['session']` to `null`.
 
 - [ ] **Step 1: Write failing tests** (`ApiProvider` stubs, fresh `QueryClient` with `retry: false`):
   - `getSession` resolving `null` shows a "Sign in" button and the admin copy from Global Constraints, with no sign-up link.
@@ -415,6 +417,10 @@
   - With a draft holding 2 parks, a save that returns 401 shows sign-in. After signing in, the draft still holds 2 parks (Review Focus 1).
   - Sign-out success calls `cacheStorage.delete` with `'trips'` and `'nps-images'` and shows sign-in.
   - Sign-out rejecting shows "Couldn't sign out. Try again when you're online." and deletes nothing.
+  - With a draft holding 2 parks and `currentTripId: 'a1'`, sign-out success leaves the draft empty with `currentTripId: null`.
+  - After a 401, signing in as a different user (`u2` after `u1`) starts with an empty draft.
+  - A 401 on any query leaves the query cache empty (`queryClient.getQueryCache().getAll()` has only the session query).
+  - `getSession` taking longer than 4 s renders the app in offline mode, not a spinner.
 - [ ] **Step 2:** Run `cd client && npm test -- AuthGate clearOfflineCaches`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `AuthApi` calls the paths verified in Task 7, with `withCredentials` left at its same-origin default. The account button is a 44 px circle showing the first initial.
 - [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`. Expected: PASS. Take screenshots of sign-in and the account sheet. Commit `feat(client): sign in and out`.
@@ -547,7 +553,7 @@
 ### Task 16: Wrong text, API doc and README
 
 **Files:**
-- Modify the items in `wrong-text-sweep.md`, in the side-session notes of session `local_412dddc3`, that earlier tasks did not already fix. They are listed in spec section 6:
+- Modify the items in `docs/audits/2026-12-06-wrong-text-sweep.md` that earlier tasks did not already fix. They are listed in spec section 6:
   - `server/src/utils/errorResponses.ts:28` ("Eror");
   - `package.json:4`;
   - JSDoc with brace types in `server/src/**/*.ts`;
