@@ -58,7 +58,7 @@ describe('error middleware', () => {
       await request(app)[method.toLowerCase() as 'post' | 'put'](path);
 
     expect(response.status).toBe(400);
-    expect(response.body.message).toBe('Add at least one park');
+    expect(response.body.message).toBe('parkSelections must be an array');
   });
 
   test('an unexpected error becomes a 500 with no internal text', async () => {
