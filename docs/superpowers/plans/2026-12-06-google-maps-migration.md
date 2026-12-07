@@ -57,18 +57,18 @@
 | G1 docs PR (decisions, finish plan) | owner approves this plan | G0, G2 |
 | G2 owner setup and live checks (no PR) | owner approves this plan | G0, G1 |
 | G3 routing | G0, G1; G2 checks 1–3 before merge | G7, G11 |
-| G4 geocoding | G3 | G7, G11 |
+| G4 geocoding | G3; G2 check 6 before merge | G7, G11 |
 | G5 plan limit and stored route | G4 | G7, G11 |
 | G6 trip route endpoint | G5 | G7, G11 |
 | G7 service worker exclusions | G0, G1 | G3–G6, G8–G12 files; must merge before G8 |
-| G8 client data layer and place picker | G7 | G3–G6 (client files only; stubs stand in for the server) |
+| G8 client data layer, place picker and route consumers | G7 | G3–G6 (client files only; stubs stand in for the server) |
 | G9 map components | G8; G2 check 4 | G11 |
 | G10 export | G9 | G11 |
 | G11 legal pages | G0, G1, owner supplies text | G3–G10 (touches `App.tsx` and new files only) |
 | G12 README and sweep | all others | none |
 
 - Strict order inside the server chain (G3, G4, G5, G6): they share `types.ts`, `loadConfig.ts`, `index.ts`, `app.ts` and the README.
-- Strict order inside the client chain (G8, G9, G10): they share `types.ts`, `Plan.tsx`, `Itinerary.tsx` and `ExportMenu.tsx`.
+- Strict order inside the client chain (G8, G9, G10): they share `types.ts`, `Plan.tsx`, `Itinerary.tsx`, `Trips.integration.tsx` and `TripRouteMap.integration.tsx`.
 - The server chain and the client chain share no files. They may run at the same time, but run one focus at a time unless the owner says otherwise.
 - G12 checks the whole result, so it is last.
 - G7 comes before the client chain, not last as in the spec's order, so the service worker never caches a route response, even between merges.
@@ -85,9 +85,9 @@
 ## Review Focus
 
 1. **26 parks selected:** `POST /api/plan` returns 400, and the planner shows "Plan up to 25 parks at a time" without sending the request. Tests in G5 and G8.
-2. **Google's routing fails or its quota is used up** (HTTP 429 or 403, or `{}` with no routes): `POST /api/plan` returns 503 with the JSON envelope and no key in the body. Reopening a saved trip still shows the parks, with "Map and drive times need a connection". Tests in G3, G6 and G9.
+2. **Google's routing fails or its quota is used up** (HTTP 429 or 403, or `{}` with no routes): `POST /api/plan` returns 503 with the JSON envelope and no key in the body. Reopening a saved trip still shows the parks, with "Map and drive times need a connection". Tests in G3, G6 and G8.
 3. **Browser key missing:** every map slot shows "Map unavailable", and the rest of the app works. Test in G9.
-4. **A trip saved before the migration** (old `route` with `start`, `end` and `geometry`, and no `startPlaceId`): `GET /api/trips/:tripId/route` returns 404, and the itinerary lists the parks without a map. Editing it and saving without replanning succeeds, because the PUT omits `route`. Tests in G6, G8 and G9.
+4. **A trip saved before the migration** (old `route` with `start`, `end` and `geometry`, and no `startPlaceId`): `GET /api/trips/:tripId/route` returns 404, and the itinerary lists the parks without a map. Editing it and saving without replanning succeeds, because the PUT omits `route`. Tests in G6 and G8.
 5. **Suggestions come back empty or `suggestions` is absent:** search returns `[]`, not an error. After a selection the next search uses a new session token. Tests in G4 and G8.
 
 ---
@@ -147,7 +147,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 ### Task G3: Config and Routes API routing (retires `OSRM_URL`)
 
 **Files:**
-- Modify: `server/src/services/routingService.ts`, `server/src/services/tripPlanner.ts`, `server/src/types.ts`, `server/src/config/loadConfig.ts`, `server/src/index.ts`, `server/env.example`, `README.md` (the `OSRM_URL` row), `server/__tests__/routingService.test.ts`, `server/__tests__/loadConfig.test.ts`, `server/__tests__/plan.integration.ts` (the `OSRM answered 429` fixture string).
+- Modify: `server/src/services/routingService.ts`, `server/src/services/tripPlanner.ts`, `server/src/types.ts`, `server/src/config/loadConfig.ts`, `server/src/index.ts`, `server/env.example`, `README.md` (the `OSRM_URL` row), `server/__tests__/routingService.test.ts`, `server/__tests__/loadConfig.test.ts`, `server/__tests__/plan.integration.ts` (the `OSRM answered 429` fixture string, and `parkPlace` at lines 56–60, which loses `label` so the `optimize` assertions at lines 90 and 141 match `{ lat, lon }`), and any test from accounts Tasks 1–3 (`server/__tests__/support/stubs.ts`, `errorHandler.test.ts`) that builds `RoutingUnavailableError` with an OSRM reason string.
 - Create: `server/__tests__/fixtures/routesCompute.json`, `server/__tests__/fixtures/routesDirections.json`.
 - Delete: `server/__tests__/fixtures/osrmTrip.json`.
 
@@ -176,7 +176,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - `{}` (no `routes`) throws `RoutingUnavailableError`. A rejected call with `new AxiosError('boom', 'ERR_BAD_REQUEST', { headers: { 'X-Goog-Api-Key': 'test-key' } } as never, undefined, { status: 403 } as never)` throws `RoutingUnavailableError` whose message contains "Google Routes answered HTTP 403" and not `test-key`.
   - `new RoutingService(post, undefined).optimize(...)` throws "GOOGLE_MAPS_SERVER_KEY is not set" and never calls `post`.
   - `directions([{ placeId: 'S' }, { lat: 1, lon: 2 }, { placeId: 'S' }])`: body `origin: { placeId: 'S' }`, `intermediates: [{ location: { latLng: { latitude: 1, longitude: 2 } } }]`, no `optimizeWaypointOrder` key, the reopen mask; returns `{ legs, geometry }` from `routesDirections.json`.
-  - `loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k', GOOGLE_MAPS_SERVER_KEY: 'g' }).googleMapsServerKey === 'g'`; without the variable it is `undefined`; the result has no `osrmUrl`.
+  - `loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k', GOOGLE_MAPS_SERVER_KEY: 'g' }).googleMapsServerKey === 'g'`; without the variable it is `undefined`; `Object.keys(loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k' })).sort()` equals the exact list of `Config` keys, which leaves out the retired URL key.
 - [ ] **Step 2:** Run `cd server && npm test -- routingService loadConfig`. Expected: FAIL.
 - [ ] **Step 3:** Implement per the Interfaces block.
   - Strip errors to a status, as `GeocodingService` does today, because axios errors carry request config.
@@ -184,12 +184,12 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - In `tripPlanner.ts`, `loadParkPlaces` returns `LatLon[]` (`{ lat, lon }` only), so G4's `Place.placeId` does not reach park points.
   - `index.ts` builds `new RoutingService(axios, config.googleMapsServerKey)`.
   - Remove `OSRM_URL` from `server/env.example` and the README table, and add `GOOGLE_MAPS_SERVER_KEY` to both.
-- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`, then `git grep -n -i -E "osrm|getEnv" -- server/src server/__tests__ server/env.example` and `git grep -n "OSRM_URL" -- README.md`. Expected: pass, and both greps print nothing. The README's Data row and Credits still name OSRM until G12. Commit `feat(server): route and order stops with the routes api`.
+- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`. Then, from the repo root, run `git grep -n -i -E "osrm|getEnv" -- server/src server/__tests__ server/env.example` and `git grep -n "OSRM_URL" -- README.md`. Expected: pass, and both greps print nothing. The README's Data row and Credits still name OSRM until G12. Commit `feat(server): route and order stops with the routes api`.
 
 ### Task G4: Places and Geocoding (retires `GEOAPIFY_API_KEY`, the search cache and the throttle)
 
 **Files:**
-- Modify: `server/src/services/geocodingService.ts`, `server/src/controllers/geocodeController.ts`, `server/src/routes/planRouter.ts` (the factory takes the same controllers; adds one route), `server/src/types.ts`, `server/src/config/loadConfig.ts`, `server/src/index.ts`, `server/package.json` (remove `p-throttle`), `server/env.example`, `README.md` (the `GEOAPIFY_API_KEY` row), `server/__tests__/geocodingService.test.ts`, `server/__tests__/loadConfig.test.ts`, `server/__tests__/plan.integration.ts` (the geocode tests).
+- Modify: `server/src/services/geocodingService.ts`, `server/src/controllers/geocodeController.ts`, `server/src/routes/planRouter.ts` (the factory takes the same controllers; adds one route), `server/src/types.ts`, `server/src/config/loadConfig.ts`, `server/src/index.ts`, `server/package.json` (remove `p-throttle`), `server/env.example`, `README.md` (the `GEOAPIFY_API_KEY` row), `server/__tests__/geocodingService.test.ts`, `server/__tests__/loadConfig.test.ts`, `server/__tests__/plan.integration.ts` (the geocode tests), and any test from accounts Tasks 1–3 that builds `GeocodingUnavailableError` with a Geoapify reason string.
 - Create: `server/__tests__/fixtures/placesAutocomplete.json`, `placeDetails.json`, `geocodeReverse.json`.
 - Delete: `server/__tests__/fixtures/geoapifyAutocomplete.json`, `geoapifyReverse.json`, `server/src/utils/throttle.ts`.
 
@@ -220,12 +220,12 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - Integration (`plan.integration.ts`, stub service): `GET /api/geocode?q=zi` returns 400; `?q=zion` with no `sessionToken`, or with `sessionToken=abc`, returns 400; a valid UUID v4 returns 200 and `data.suggestions`. `GET /api/geocode/place` without `placeId` returns 400, and a stub throwing `GeocodingUnavailableError` returns 503.
 - [ ] **Step 2:** Run `cd server && npm test -- geocodingService plan.integration loadConfig`. Expected: FAIL.
 - [ ] **Step 3:** Implement per the Interfaces block. Validate the token with `validate` and `version` from the existing `uuid` package (version 4). Put the `place` route on the router the other geocode routes use. Delete the throttle, the LRU cache and `p-throttle`; keep `lru-cache` (`vehicleService` uses it). Remove `GEOAPIFY_API_KEY` from `Config`, `env.example` and the README table.
-- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`, then `git grep -n -i -E "geoapify|createThrottle|p-throttle|getEnv" -- server/src server/__tests__ server/env.example server/package.json` and `git grep -n "GEOAPIFY_API_KEY" -- README.md`. Expected: pass, and both greps print nothing. The README's Data row, prerequisites and Credits still name Geoapify until G12. Commit `feat(server): search, resolve and reverse places with google`.
+- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`. Then, from the repo root, run `git grep -n -i -E "geoapify|createThrottle|p-throttle|getEnv" -- server/src server/__tests__ server/env.example server/package.json` and `git grep -n "GEOAPIFY_API_KEY" -- README.md`. Expected: pass, and both greps print nothing. The README's Data row, prerequisites and Credits still name Geoapify until G12. Commit `feat(server): search, resolve and reverse places with google`.
 
 ### Task G5: Plan limit and the stored route shape
 
 **Files:**
-- Modify: `server/src/types.ts`, `server/src/models/tripSchema.ts`, `server/src/services/requestValidation.ts`, `server/src/services/tripPlanner.ts` (types only), `server/src/controllers/planController.ts` (only if the limit needs a new message path), `server/__tests__/requestValidation.test.ts` (create if accounts Task 4 has not), `server/__tests__/plan.integration.ts`, `server/__tests__/trips.integration.ts`, `server/__tests__/tripsService.test.ts`.
+- Modify: `server/src/app.ts` (the 5 MB body limit and its comment, "Saved trips carry the full route geometry", go: trips carry no geometry, so `express.json()` keeps its default), `server/src/types.ts`, `server/src/models/tripSchema.ts`, `server/src/services/requestValidation.ts`, `server/src/services/tripPlanner.ts` (types only), `server/src/controllers/planController.ts` (only if the limit needs a new message path), `server/__tests__/requestValidation.test.ts` (create if accounts Task 4 has not), `server/__tests__/plan.integration.ts`, `server/__tests__/trips.integration.ts`, `server/__tests__/tripsService.test.ts`.
 
 **Interfaces:**
 - Produces:
@@ -287,18 +287,22 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - [ ] **Step 1: Write the failing test** with those five false paths and the two true cases.
 - [ ] **Step 2:** Run `cd client && npm test -- isTripRequest`. Expected: FAIL (module missing).
 - [ ] **Step 3:** Move the predicate to `client/src/pwa/isTripRequest.ts`, and make it false for any path ending in `/route`.
-- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`, then `grep -c "/route" client/dist/sw.js`. Expected: PASS, and the count is at least 1, so the built service worker holds the self-contained predicate. Commit `fix(client): keep google-backed responses out of the service worker`.
+- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`. Then, from the repo root, run `grep -c "/route" client/dist/sw.js`. Expected: PASS, and the count is at least 1, so the built service worker holds the self-contained predicate. Commit `fix(client): keep google-backed responses out of the service worker`.
 
-### Task G8: Client data layer and place picker
+### Task G8: Client data layer, place picker and route consumers
+
+G8 changes the route types, so it also updates every component that reads `Trip.route` or saves a route. The map library stays MapLibre until G9.
 
 **Files:**
 - Create: `client/src/lib/storedRoute.ts`, `client/src/lib/sessionToken.ts`, `client/__tests__/storedRoute.test.ts`.
 - Modify:
   - `client/src/types.ts`, `client/src/api/PlanApi.ts`, `client/src/api/TripsApi.ts`;
   - `client/src/queries/plan.ts`, `client/src/queries/trips.ts`;
-  - `client/src/contexts/TripDraftContext.tsx`, `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`;
+  - `client/src/contexts/TripDraftContext.tsx`, `client/src/components/StartPointPicker.tsx`;
+  - `client/src/pages/Parks.tsx` (saves `routeForSave`), `client/src/pages/Plan.tsx` (25-park limit; `TripRouteMap` props), `client/src/pages/Itinerary.tsx` (live route from `useTripRoute`; Edit passes it to `startEditing`);
+  - `client/src/components/TripRouteMap.tsx` (new props; outline without a route line), `client/src/components/visitOrder.ts`, `client/src/components/TripCard.tsx` (no miles from the stored route);
   - `client/__tests__/support/unusedApis.ts` (it lists every `PlanApi` method, so the new ones go in) and the `stubApis` helpers that build `PlanApi` or `TripsApi` stubs;
-  - `client/__tests__/Plan.integration.tsx`, plus the API, hook, draft and picker tests that cover the changed signatures.
+  - `client/__tests__/Parks.integration.tsx`, `Plan.integration.tsx`, `Trips.integration.tsx`, `TripRouteMap.integration.tsx`, plus the API, hook, draft and picker tests that cover the changed signatures.
 
 **Interfaces:**
 - Consumes: the server contracts of G4–G6, as stubs.
@@ -308,47 +312,66 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   export interface Place { placeId: string; label: string; lat: number; lon: number }
   export interface PlaceSuggestion { placeId: string; label: string }
   export interface StoredRoute { startPlaceId: string; endPlaceId: string; roundTrip: boolean; maxDriveHours: number; days: { date: string; parkIds: string[] }[] }   // TripBody.route
-  // Trip.route is StoredRoute | LegacyRoute, where LegacyRoute is the old shape (no startPlaceId) still in MongoDB for trips saved before G5
+  export interface LegacyRoute { days: { date: string; parkIds: string[] }[] }   // what the client reads from a trip saved before G5 (no startPlaceId)
+  // Trip.route: StoredRoute | LegacyRoute.  TripRoute (live, from POST /api/plan and GET /api/trips/:tripId/route) is unchanged.
   export const MAX_PLAN_PARKS = 25
   export const toStoredRoute = (route: TripRoute): StoredRoute
+  export const isStoredRoute = (route: StoredRoute | LegacyRoute | undefined): route is StoredRoute   // has a startPlaceId
   export const newSessionToken = (): string                                 // lib/sessionToken.ts: crypto.randomUUID(); tests mock this module
   PlanApi.searchPlaces(text: string, sessionToken: string): Promise<PlaceSuggestion[]>
   PlanApi.resolvePlace(placeId: string, sessionToken: string): Promise<Place>
   TripsApi.getTripRoute(tripId: string): Promise<TripRoute>
   usePlaceSearch(text: string, enabled: boolean, sessionToken: string)    // query key includes the token
   useResolvePlace()                                                      // mutation { placeId, sessionToken } -> Place
-  useTripRoute(tripId: string | undefined)                               // enabled only online; retry false; in-memory only
-  TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : the edited trip's route when it has a startPlaceId, else null
+  useTripRoute(tripId: string | undefined)                               // enabled only online and when the trip has a stored route; retry false; in-memory only
+  visitOrder(route: { days: { parkIds: string[] }[] }): string[]
+  TripDraftValue.startEditing(trip: Trip, liveRoute?: TripRoute): void   // plannedRoute = liveRoute ?? null
+  TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : isStoredRoute(trip.route) ? trip.route : null
+  TripRouteMap props: { storedRoute: StoredRoute; route?: TripRoute; activeDay?: string }
   ```
 
 - [ ] **Step 1: Write failing tests.**
-  - `toStoredRoute` of a live route keeps only the five fields.
+  - `toStoredRoute` of a live route keeps only the five fields. `isStoredRoute` is false for a route with no `startPlaceId`.
   - `PlanApi`: `searchPlaces('zion', T)` calls `get('/api/geocode', { params: { q: 'zion', sessionToken: T } })` and returns `data.suggestions`; `resolvePlace` calls `/api/geocode/place` with `{ placeId, sessionToken }`; `TripsApi.getTripRoute('abc')` calls `/api/trips/abc/route` and returns `data.route`.
-  - Draft: after `startEditing(trip)` with a stored route, `routeForSave` equals `trip.route`; with a legacy route (no `startPlaceId`) it is `null`, so the PUT omits `route` and passes validation; after `removeParkSelection` or `addParkSelection` it is `null`; after `applyPlan(selections, route)` it equals `toStoredRoute(route)`.
+  - Draft: after `startEditing(trip)` with a stored route, `routeForSave` equals `trip.route`; with a legacy route it is `null`; after `startEditing(trip, live)` it equals `toStoredRoute(live)`; after `removeParkSelection` or `addParkSelection` it is `null`; after `applyPlan(selections, route)` it equals `toStoredRoute(route)`.
   - `StartPointPicker` (stub `PlanApi`, `newSessionToken` mocked to return `'t1'` then `'t2'`): typing "zion" calls `searchPlaces` with `'t1'`; clicking a suggestion calls `resolvePlace` with `'t1'` and then `onChange` with the full `Place`; typing again after the selection calls `searchPlaces` with `'t2'`; the list shows Google attribution and no Geoapify or OpenStreetMap link. A search result with no suggestions renders no list.
-  - `Plan.integration.tsx`: with 26 parks selected the "Plan route" button is disabled and "Plan up to 25 parks at a time" shows; saving a planned trip sends `route` with the five fields; with a trip being edited and no new plan, the page shows the route from the `getTripRoute` stub, and saving sends the stored route unchanged.
+  - `Plan.integration.tsx`: with 26 parks selected the "Plan my route" button is disabled and "Plan up to 25 parks at a time" shows, and `plan` is not called.
+  - `Parks.integration.tsx`: the test "creating a planned trip sends the route and vehicle" now expects `route` with exactly the five stored fields.
+  - `Trips.integration.tsx`, on the `Itinerary` page with a `TripsApi` stub:
+    - The edit test ("Edit loads selections, Save calls PUT with the route") expects the PUT `route` to be `toStoredRoute` of the `getTripRoute` stub's answer. With `getTripRoute` rejecting, it expects the stored route unchanged. For a legacy trip, the PUT has no `route` key.
+    - Online with `getTripRoute` resolved: drive totals, the timeline's `driveDays` and `startLabel`, and the map come from it.
+    - Online with `getTripRoute` rejecting with 503: the park list shows with "Map and drive times need a connection", there are no drive totals, and nothing throws.
+    - Offline: `getTripRoute` is not called, and the outline shows stop dots, no `polyline` element and the same note.
+    - A legacy trip: `getTripRoute` is not called, the parks list shows, and there is no map section.
+  - `TripRouteMap.integration.tsx` renders `TripRouteMap` with `storedRoute` alone (the outline and the note) and with `route` (the map).
+  - `TripCard` for a trip with a stored route shows no miles and does not call `getTripRoute`.
 - [ ] **Step 2:** Run `cd client && npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement. The picker keeps its token in a `useRef` and replaces it with `newSessionToken()` after `resolvePlace` succeeds. `useTripRoute` takes `enabled` from `useIsOnline()`.
-- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`, and `npm run lint` at the root. Expected: PASS. Take screenshots of Plan at 390 and 1280 px. Commit `feat(client): search places by suggestion and resolve, store place ids`.
+- [ ] **Step 3:** Implement.
+  - The picker keeps its token in a `useRef` and replaces it with `newSessionToken()` after `resolvePlace` succeeds.
+  - `useTripRoute` takes `enabled` from `useIsOnline()`.
+  - `tripTotals(route: TripRoute, vehicle?)` stays as it is and only ever gets the live route.
+  - `Parks.tsx` sends `routeForSave` and keeps sending `vehicle` only with a route.
+  - The outline note reads "Map and drive times need a connection".
+- [ ] **Step 4:** From the repo root, run `npm run lint`, then `cd client && npm test && npm run typecheck`. Expected: PASS. Take screenshots of Plan, Itinerary and My trips at 390 and 1280 px. Commit `feat(client): search places by suggestion and resolve, store place ids`.
 
 ### Task G9: Google map components
+
+G9 swaps the map library only. Route data, props and copy are G8's.
 
 **Files:**
 - Create: `client/src/components/GoogleMapsProvider.tsx`, `client/src/components/MapCanvas.tsx`, `client/.env.example`, `client/__tests__/MapCanvas.test.tsx`.
 - Modify:
   - `client/package.json` (add `@vis.gl/react-google-maps`; remove `maplibre-gl` and `react-map-gl`);
   - `client/src/main.tsx`, `client/src/vite-env.d.ts`;
-  - `client/src/components/TripMap.tsx`, `ParksMap.tsx`, `MapMarker.tsx`, `TripRouteMap.tsx` and their CSS modules (the `.maplibregl-*` rules go);
-  - `client/src/pages/Itinerary.tsx`, `client/src/pages/Plan.tsx`, `client/src/components/visitOrder.ts`;
-  - `client/__tests__/ParksMap.integration.tsx`, `MapMarker.test.tsx`, `TripRouteMap.integration.tsx`, `Trips.integration.tsx`.
+  - `client/src/components/TripMap.tsx`, `ParksMap.tsx`, `MapMarker.tsx` and their CSS modules (the `.maplibregl-*` rules go);
+  - `client/__tests__/ParksMap.integration.tsx`, `MapMarker.test.tsx`, `TripRouteMap.integration.tsx` and `Trips.integration.tsx` (their mocks of `react-map-gl/maplibre` become mocks of `@vis.gl/react-google-maps`).
 
 **Interfaces:**
-- Consumes: `useTripRoute`, `StoredRoute` (G8).
+- Consumes: `TripRouteMap` props (G8).
 - Produces:
   ```ts
   <GoogleMapsProvider apiKey?: string mapId?: string>      // wraps APIProvider; with no apiKey, children see "unavailable"
   <MapCanvas className?>{children}</MapCanvas>             // <Map mapId> when available, else <p>Map unavailable</p>
-  TripRouteMap props: { storedRoute: StoredRoute; route?: TripRoute; activeDay?: string }
   ```
   `main.tsx` passes `import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID`. The map components use `AdvancedMarker` and `Polyline` from the library.
 
@@ -356,13 +379,10 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - `MapCanvas` with no key renders "Map unavailable" and no `Map`; with a key it renders `Map` with the `mapId`.
   - `TripMap`: one `AdvancedMarker` per park; `Polyline` gets `path` equal to the geometry converted from `[lng, lat]` to `{ lat, lng }`; `fitBounds` is called once.
   - `ParksMap` renders one marker per park, as the MapLibre test did.
-  - These render the `Itinerary` page (`Trips.integration.tsx`) with a `TripsApi` stub. Online with `getTripRoute` resolved: the map shows. Online with `getTripRoute` rejecting with 503: the park list shows with "Map and drive times need a connection", and nothing throws. Offline: the SVG outline shows stop dots with no `polyline` element, `getTripRoute` is not called, and the same note shows.
-  - `Itinerary` for a trip with a legacy route (no `startPlaceId`; the stub answers 404): parks list, no map section, no crash. Drive totals and the timeline's `driveDays` and `startLabel` come from the live route and are absent without it.
-  - `TripRouteMap.integration.tsx` renders `TripRouteMap` directly with `storedRoute` and with or without `route`.
-  - No test or source file mentions `maplibre`, `react-map-gl` or `openfreemap`.
+  - The G8 `Trips.integration.tsx` and `TripRouteMap.integration.tsx` cases still pass with the new mock.
 - [ ] **Step 2:** Run `cd client && npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement. `TripRouteMap` stops using `route.geometry` in the outline. CSS never hides, moves or restyles Google's logo or terms links (`.gm-style`). The only allowed rule there undoes `base.css`'s 44 px minimum on `a` and `button` inside `.gm-style`, as the `.maplibregl-ctrl-attrib` rules do today. `visitOrder` takes `{ days: { parkIds: string[] }[] }`, which both `StoredRoute` and `TripRoute` fit. The `Itinerary` page calls `useTripRoute(tripId)` and passes the result down.
-- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`, then `git grep -n -i -E "maplibre|react-map-gl|openfreemap" -- client ':!client/package-lock.json'`. Expected: PASS, and the grep prints nothing.
+- [ ] **Step 3:** Implement. CSS never hides, moves or restyles Google's logo or terms links (`.gm-style`). The only allowed rule there undoes `base.css`'s 44 px minimum on `a` and `button` inside `.gm-style`, as the `.maplibregl-ctrl-attrib` rules do today.
+- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`. Then, from the repo root, run `git grep -n -i -E "maplibre|react-map-gl|openfreemap" -- client ':!client/package-lock.json'`. Expected: PASS, and the grep prints nothing.
 - [ ] **Step 5:** Screenshots at 390 and 1280 px, with the owner's key in `client/.env.local`: Explore, Plan with a route, Itinerary, and each with the key removed. Each map screenshot shows the Google logo and terms link.
 - [ ] **Step 6: Check 5.** With the dev server and the owner's key, open the Explore map and run in the browser console: `[Object.keys(localStorage), Object.keys(sessionStorage), await indexedDB.databases()]`. Record the result in the PR. If any entry appears that the app did not write, stop and ask the owner: it conflicts with the storage rule. Commit `feat(client): draw maps with the google maps javascript api`.
 
@@ -372,7 +392,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - Modify: `client/src/lib/exportTrip.ts`, `client/src/components/ExportMenu.tsx`, `client/src/pages/Itinerary.tsx`, `client/src/pages/Plan.tsx`, `client/__tests__/exportTrip.test.ts`, `client/__tests__/ExportMenu.test.tsx`.
 
 **Interfaces:**
-- Consumes: `LatLon`, `StoredRoute`, `useTripRoute` (G8); `visitOrder` (G9).
+- Consumes: `LatLon`, `StoredRoute`, `useTripRoute`, `visitOrder` (G8).
 - Produces:
   ```ts
   toGpx(stops: ExportStop[]): string       // one <wpt> per stop in the given order, no <trk>
@@ -414,7 +434,7 @@ Blocked until the owner supplies the text (open question 5). Google's Places pol
 **Files:** Modify `README.md`, `server/env.example`, `client/.env.example` (both already list their keys; verify).
 
 - [ ] **Step 1:** In `README.md`: Tech table replaces MapLibre with the Maps JavaScript API; Data row replaces OSRM and Geoapify with Google Maps Platform; the prerequisites line asks for a Google Cloud billing account and the two keys; the environment table lists `GOOGLE_MAPS_SERVER_KEY`, `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID`; the "No Google APIs" bullet is replaced by a line on the two keys and the stored-data rule; Credits drop OpenStreetMap, OpenFreeMap, OSRM and Geoapify and credit Google Maps Platform; add links to `/terms` and `/privacy`.
-- [ ] **Step 2: Sweep.** Run `git grep -n -i -E "geoapify|osrm|maplibre|openfreemap|react-map-gl|openstreetmap|no google apis" -- . ':!docs/decisions' ':!docs/audits' ':!docs/design' ':!docs/superpowers' ':!*package-lock.json'`. Expected: nothing.
+- [ ] **Step 2: Sweep.** Run `git grep -n -i -E "geoapify|osrm|maplibre|openfreemap|react-map-gl|openstreetmap|no google apis" -- . ':!docs/decisions' ':!docs/audits' ':!docs/design' ':!docs/superpowers' ':!docs/plans' ':!*package-lock.json'` from the repo root. Expected: nothing.
 - [ ] **Step 3: Whole-repo check.** Run `npm run lint`, then `npm test` and `npm run typecheck` in `client/` and `server/`. Expected: all pass with no keys set.
 - [ ] **Step 4: Owner smoke test** (the owner runs it with real keys): plan a 3-park round trip; save it; reopen it and see the route; in the browser network panel, `/api/trips/<id>/route` shows `Cache-Control: no-store`; then run `mongosh "$MONGODB_URI" --eval 'db.trips.findOne({}, { route: 1 })'` and confirm `route` holds only the five fields. Switch the browser offline and reopen the trip: the parks list and "Map and drive times need a connection" show.
 - [ ] **Step 5:** Commit `docs: update readme for google maps platform`.
@@ -424,7 +444,7 @@ Blocked until the owner supplies the text (open question 5). Google's Places pol
 - **Task 1:** this plan removes `geoapifyApiKey` and `osrmUrl` from `Config` and adds `googleMapsServerKey`.
 - **Task 4:** `MAX_PLAN_PARKS` and the 26-park test already exist after G5. `TripBody.route` is `StoredRoute`, and route validation starts from `validateStoredRoute`.
 - **Task 5:** every Google call already sends `timeout: 8000`, and no throttle remains, so its throttle-cap test does not apply.
-- **Task 7:** the rate limits apply to `/api/geocode*` and `/api/plan`. `GET /api/trips/:tripId/route` has no limit of its own.
+- **Task 7:** the rate limits apply to `/api/geocode*` and `/api/plan`. `GET /api/trips/:tripId/route` has no limit of its own. Its mount order step 2 becomes `express.json()` with the default limit, because G5 drops the 5 MB limit.
 - **Task 8:** `getTripById` becomes `getTripById(tripId, viewerId)`. Task 8 also updates `TripRouteService` and `TripRouteController`: the controller passes `res.locals.user.userId`, and the route endpoint follows the same rule as `GET /api/trips/:tripId` (any signed-in user).
 - **Task 13:** clusters are drawn on the Google map with `AdvancedMarker`.
 - **Task 16:** the API doc lists `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse` and `GET /api/trips/:tripId/route` as G4 and G6 leave them.
@@ -437,5 +457,6 @@ Blocked until the owner supplies the text (open question 5). Google's Places pol
 4. Should `GET /api/trips/:tripId/route` get its own rate limit? Each call bills a Routes request.
 5. When a stored start or end place ID is obsolete, the route answers 404 and the itinerary shows parks without a map. Is that enough, or should the trip offer to re-pick the start?
 6. G9 and G10 commit screenshots that show Google map tiles. Are such screenshots acceptable under the terms?
+7. My trips cards show miles today, from the stored route. A stored route has no miles, so G8 drops them. Fetching a live route per card would bill one Routes request per card. Keep the cards without miles?
 
 TL;DR: 13 tasks. G0 (rule gate PR), G1 (decisions and finish-plan docs) and G2 (owner setup and live checks) come first and run independently. Then the server chain G3 to G6 and the client chain G7 to G10 (G7 first), with G11 (legal pages) on its own and G12 (README and sweep) last.
