@@ -14,12 +14,12 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 - The plan is `docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`, its design is `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md`, and decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
 - Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says. That record overrides the rule below that a PR merges only when the owner says so, except for the cases it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
-- Client code never uses `localStorage`, `sessionStorage` or IndexedDB.
+- Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed.
 - Use no Google APIs. API keys stay in the server's environment file and never reach the client or a log.
 
 ## Architecture and code standards
 
-- Server: services and controllers are classes that take their dependencies through the constructor. A service defaults each one to the real model, HTTP client or config value, as `TripsService(tripModel = Trip)` and `ParksService(apiClient = axios, apiKey = API_KEY, parkModel = Park)` do, and the routers in `server/src/routes/` build the real instances. New server logic takes the same shape, or is a pure function that takes its dependencies as arguments.
+- Server: services and controllers take every dependency through the constructor, with no defaults; only `server/src/index.ts` and `server/scripts/` build real ones, and routers are factories that receive their controller. New server logic takes the same shape, or is a pure function that takes its dependencies as arguments.
 - Client: server data goes through the TanStack Query hooks in `client/src/queries/`, which call the API classes in `client/src/api/`. Those classes take their HTTP client through the constructor, defaulting to axios, as the server's services do; `ApiProvider` supplies them and `useApi()` reads them. The trip draft (park selections, `visitDate`, `currentTripId`) lives in `TripDraftProvider`, read through `useTripDraft()`. Page, state and sort live in the URL search params, read through `useParksFilters()`. Client tests render with `ApiProvider` stubs and a fresh `QueryClient` with `retry: false`.
 - Work test first: write a failing test through those seams, passing stubs where the real model, HTTP client or provider goes, then make it pass.
 - Write clean code and follow SOLID: give each unit one responsibility, and type each dependency as the narrowest interface it uses, such as `Pick<typeof axios, 'get'>`.
