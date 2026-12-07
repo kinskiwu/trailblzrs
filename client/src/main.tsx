@@ -19,6 +19,7 @@ import { ParksApi } from './api/ParksApi';
 import { PlanApi } from './api/PlanApi';
 import { TripsApi } from './api/TripsApi';
 import { VehiclesApi } from './api/VehiclesApi';
+import GoogleMapsProvider from './components/GoogleMapsProvider';
 import UpdatePrompt from './components/UpdatePrompt';
 import { TripDraftProvider } from './contexts/TripDraftContext';
 
@@ -38,10 +39,15 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
-          <BrowserRouter>
-            <App />
-            <UpdatePrompt />
-          </BrowserRouter>
+          <GoogleMapsProvider
+            apiKey={import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY}
+            mapId={import.meta.env.VITE_GOOGLE_MAPS_MAP_ID}
+          >
+            <BrowserRouter>
+              <App />
+              <UpdatePrompt />
+            </BrowserRouter>
+          </GoogleMapsProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>

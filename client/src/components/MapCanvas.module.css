@@ -1,0 +1,15 @@
+.unavailable {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+/* base.css gives every a and button a 44px minimum, which inflates Google's logo and terms box */
+:global(.gm-style) :is(a, button) {
+  min-width: 0;
+  min-height: 0;
+}

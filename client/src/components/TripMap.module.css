@@ -49,15 +49,3 @@
   stroke: var(--surface);
   stroke-width: 1;
 }
-
-/* base.css gives every a and button a 44px minimum, which inflates the MapLibre attribution box */
-.map :global(.maplibregl-ctrl-attrib a) {
-  display: inline;
-  min-width: 0;
-  min-height: 0;
-}
-
-.map :global(.maplibregl-ctrl-attrib button) {
-  min-width: 0;
-  min-height: 0;
-}

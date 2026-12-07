@@ -29,7 +29,15 @@ const route: TripRoute = {
   end: { placeId: 'p1', label: 'Moab', lat: 38.57, lon: -109.55 },
   roundTrip: true,
   maxDriveHours: 6,
-  days: [{ date: '2026-12-10', parkIds: ['arches', 'zion'] }],
+  days: [
+    {
+      date: '2026-12-10',
+      parkIds: ['arches', 'zion'],
+      driveMinutes: 300,
+      distanceMiles: 250,
+      longDrive: false,
+    },
+  ],
   geometry: [
     [-110, 38],
     [-109, 39],

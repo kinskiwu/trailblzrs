@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import Map, { AttributionControl, type MapRef } from 'react-map-gl/maplibre';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import { useEffect, useState } from 'react';
+import { useMap } from '@vis.gl/react-google-maps';
 import { extentOf } from '../lib/routeOutline';
 import { useParkAlerts } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
+import MapCanvas from './MapCanvas';
 import MapMarker from './MapMarker';
-import { MAP_STYLE } from './TripMap';
 import styles from './ParksMap.module.css';
 
 const FIT_PADDING = { top: 160, right: 48, bottom: 220, left: 48 };
@@ -25,12 +24,7 @@ const fitPaddingFor = (containerHeight: number) => {
   };
 };
 const MAX_FIT_ZOOM = 9;
-
-const fitOptionsFor = (containerHeight: number) => ({
-  padding: fitPaddingFor(containerHeight),
-  maxZoom: MAX_FIT_ZOOM,
-});
-const UNITED_STATES_VIEW = { longitude: -98.5, latitude: 39.8, zoom: 3 };
+const UNITED_STATES_VIEW = { center: { lat: 39.8, lng: -98.5 }, zoom: 3 };
 
 interface ParksMapProps {
   parks: Park[];
@@ -52,6 +46,25 @@ const pinOf = (park: Park): Pin[] => {
     : [];
 };
 
+interface FitToBoundsProps {
+  bounds: google.maps.LatLngBoundsLiteral;
+  boundsKey: string;
+}
+
+const FitToBounds = ({ bounds, boundsKey }: FitToBoundsProps) => {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map || !boundsKey) return;
+    map.fitBounds(bounds, fitPaddingFor(map.getDiv().clientHeight));
+    if ((map.getZoom() ?? 0) > MAX_FIT_ZOOM) map.setZoom(MAX_FIT_ZOOM);
+    // bounds is rebuilt every render; boundsKey is its value
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, boundsKey]);
+
+  return null;
+};
+
 const nameOf = (park: Park) => park.name ?? park.parkId;
 
 const ParksMap = ({
@@ -60,7 +73,6 @@ const ParksMap = ({
   canAdd = true,
   onToggle,
 }: ParksMapProps) => {
-  const mapRef = useRef<MapRef>(null);
   const [openParkId, setOpenParkId] = useState<string>();
 
   const pins = parks.flatMap(pinOf);
@@ -77,40 +89,28 @@ const ParksMap = ({
   const { minLon, maxLon, minLat, maxLat } = extentOf(
     pins.map(({ lon, lat }): [number, number] => [lon, lat]),
   );
-  const bounds: [[number, number], [number, number]] = [
-    [minLon, minLat],
-    [maxLon, maxLat],
-  ];
-  const boundsKey = pins.length ? bounds.flat().join(',') : '';
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (boundsKey && map)
-      map.fitBounds(bounds, {
-        ...fitOptionsFor(map.getContainer().clientHeight),
-        duration: 0,
-      });
-    // bounds is rebuilt every render; boundsKey is its value
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [boundsKey]);
+  const bounds = { north: maxLat, south: minLat, east: maxLon, west: minLon };
+  const boundsKey = pins.length ? Object.values(bounds).join(',') : '';
 
   return (
     <div className={styles.map}>
-      <Map
-        ref={mapRef}
-        mapStyle={MAP_STYLE}
-        initialViewState={
-          pins.length
-            ? {
-                bounds,
-                fitBoundsOptions: fitOptionsFor(window.innerHeight),
-              }
-            : UNITED_STATES_VIEW
-        }
-        attributionControl={false}
-        style={{ width: '100%', height: '100%' }}
+      <MapCanvas
+        {...(pins.length
+          ? {
+              defaultBounds: {
+                ...bounds,
+                padding: fitPaddingFor(window.innerHeight),
+              },
+            }
+          : {
+              defaultCenter: UNITED_STATES_VIEW.center,
+              defaultZoom: UNITED_STATES_VIEW.zoom,
+            })}
       >
-        <AttributionControl position='bottom-right' />
+        <FitToBounds
+          bounds={bounds}
+          boundsKey={boundsKey}
+        />
         {pins.map(({ park, lat, lon }) => {
           const pickOrder = selectedIds.indexOf(park.parkId) + 1;
           const isOpen = park.parkId === openParkId;
@@ -118,8 +118,8 @@ const ParksMap = ({
           return (
             <MapMarker
               key={park.parkId}
-              longitude={lon}
-              latitude={lat}
+              lat={lat}
+              lon={lon}
               anchor={showsPhoto ? 'bottom' : 'center'}
             >
               <button
@@ -160,7 +160,7 @@ const ParksMap = ({
             </MapMarker>
           );
         })}
-      </Map>
+      </MapCanvas>
       {unpinned.length > 0 && (
         <p className={styles.notice}>
           Not on the map: {unpinned.map(nameOf).join(', ')}

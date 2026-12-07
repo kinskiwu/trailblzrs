@@ -1,18 +1,30 @@
-import { Marker } from 'react-map-gl/maplibre';
-import type { ComponentProps } from 'react';
+import type { ReactNode } from 'react';
+import { AdvancedMarker } from '@vis.gl/react-google-maps';
 
-type MapMarkerProps = Omit<ComponentProps<typeof Marker>, 'ref'>;
+const ANCHOR_POINTS = {
+  center: ['50%', '50%'],
+  bottom: ['50%', '100%'],
+} as const;
 
-// MapLibre labels every marker wrapper "Map marker" with role button, which hides its own content.
-const withoutWrapperSemantics: ComponentProps<typeof Marker>['ref'] = (
-  marker,
-) => marker?.getElement().setAttribute('role', 'presentation');
+interface MapMarkerProps {
+  lat: number;
+  lon: number;
+  anchor?: keyof typeof ANCHOR_POINTS;
+  children: ReactNode;
+}
 
-const MapMarker = (props: MapMarkerProps) => (
-  <Marker
-    ref={withoutWrapperSemantics}
-    {...props}
-  />
+const MapMarker = ({
+  lat,
+  lon,
+  anchor = 'center',
+  children,
+}: MapMarkerProps) => (
+  <AdvancedMarker
+    position={{ lat, lng: lon }}
+    anchorPoint={[...ANCHOR_POINTS[anchor]]}
+  >
+    {children}
+  </AdvancedMarker>
 );
 
 export default MapMarker;

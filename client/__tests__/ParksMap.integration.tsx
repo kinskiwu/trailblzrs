@@ -51,10 +51,7 @@ const alert = (id: string): ParkAlert => ({
   lastIndexedDate: '2026-12-01',
 });
 
-const renderMap = (
-  alertsByPark: Record<string, ParkAlert[]>,
-  apiKey: string | undefined = 'test-key',
-) =>
+const renderMap = (alertsByPark: Record<string, ParkAlert[]>, hasKey = true) =>
   render(
     <QueryClientProvider
       client={
@@ -81,7 +78,7 @@ const renderMap = (
         }}
       >
         <GoogleMapsProvider
-          apiKey={apiKey}
+          apiKey={hasKey ? 'test-key' : undefined}
           mapId='map-1'
         >
           <ParksMap
@@ -178,7 +175,7 @@ describe('ParksMap pins', () => {
   });
 
   test('draws no pins and says "Map unavailable" with no browser key', () => {
-    renderMap({}, undefined);
+    renderMap({}, false);
 
     expect(screen.getByText('Map unavailable')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Arches' })).toBeNull();
