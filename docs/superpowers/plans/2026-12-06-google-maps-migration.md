@@ -40,12 +40,12 @@
   - Details: `GET https://places.googleapis.com/v1/places/{placeId}`, query `sessionToken`, mask `id,location,formattedAddress`.
   - Reverse: `GET https://maps.googleapis.com/maps/api/geocode/json`, params `latlng` and `key`. Geocoding answers errors in a `status` field (`OK`, `ZERO_RESULTS`, `OVER_QUERY_LIMIT`, `OVER_DAILY_LIMIT`, `REQUEST_DENIED`, `INVALID_REQUEST`, `UNKNOWN_ERROR`); every status except `OK` is an error.
   - Search starts at 3 characters. A session token is a UUID v4 (Google allows at most 36 ASCII characters).
-- **Limits:** plan `parkIds` at most 25 (`MAX_PLAN_PARKS`). Upstream timeout 8,000 ms on every Google call.
+- **Limits:** plan `parkIds` at most 25 (`MAX_PLAN_PARKS`). Upstream timeout 8,000 ms on every Google call, as `UPSTREAM_TIMEOUT_MS = 8000` exported from each service file that calls out (the accounts plan's Task 5 convention).
 - **What is stored (terms of service):** a trip stores `startPlaceId`, `endPlaceId`, `roundTrip`, `maxDriveHours`, and `days` as `{ date, parkIds }`. It never stores Google coordinates, labels, route geometry, `driveMinutes`, `distanceMiles` or `longDrive`. The server never caches Google answers; `GeocodingService` has no cache. The route response sends `Cache-Control: no-store`.
 - **Attribution:** the map keeps its Google logo. A search list shows Google attribution.
 - **Client DI:** API classes keep their `http = axios` default; `ApiProvider` supplies them. Client tests render with `ApiProvider` stubs, a fresh `QueryClient` with `retry: false`, and mock `@vis.gl/react-google-maps`. No test calls Google or needs a key.
 - **Copy, verbatim:** "Map unavailable" (no browser key); "Map and drive times need a connection"; "Plan up to 25 parks at a time".
-- **Storage rule:** client code stores nothing in `localStorage`, `sessionStorage` or IndexedDB.
+- **Storage rule:** "Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed." The live route lives only in the TanStack Query in-memory cache.
 - **Repo workflow:** as in the accounts plan. One issue and one draft PR per task, with the PR template filled in and no labels. Commits all lowercase except identifiers, with no attribution lines. Gate files go in their own PR (G0 only). Client UI PRs commit 390 and 1280 px before and after screenshots under `docs/screenshots/<issue>/`. Say in each PR what existing package or helper was checked.
 - **Done** for every task: `npm run lint` at the root, plus `npm test` and `npm run typecheck` in `client/` and `server/`, all pass. The PR's required checks also pass.
 
@@ -62,7 +62,7 @@
 | G6 trip route endpoint | G5 | G7, G11 |
 | G7 service worker exclusions | G0, G1 | G3–G6, G8–G12 files; must merge before G8 |
 | G8 client data layer and place picker | G7 | G3–G6 (client files only; stubs stand in for the server) |
-| G9 map components | G8; G2 checks 4–5 | G11 |
+| G9 map components | G8; G2 check 4 | G11 |
 | G10 export | G9 | G11 |
 | G11 legal pages | G0, G1, owner supplies text | G3–G10 (touches `App.tsx` and new files only) |
 | G12 README and sweep | all others | none |
@@ -71,13 +71,23 @@
 - Strict order inside the client chain (G8, G9, G10): they share `types.ts`, `Plan.tsx`, `Itinerary.tsx` and `ExportMenu.tsx`.
 - The server chain and the client chain share no files. They may run at the same time, but run one focus at a time unless the owner says otherwise.
 - G12 checks the whole result, so it is last.
+- G7 comes before the client chain, not last as in the spec's order, so the service worker never caches a route response, even between merges.
+
+## Deviations from the spec
+
+- `polylineEncoding: 'GEO_JSON_LINESTRING'` is added to the Routes request body (see Global Constraints).
+- `RoutingService.optimize` takes `LatLon[]` instead of `Place[]`. Callers that pass `Place[]` still compile; park points carry no place ID.
+- `GeocodingService.resolve` takes an optional `sessionToken`, because reopening a trip resolves labels outside any search session.
+- "Open in Google Maps" cuts a day greedily into links of at most 3 waypoints. A link covers at most 5 points (origin, 3 waypoints, destination), so a day of up to 4 parks fits one link, and a long day can make more than two links. The spec says a day "with more than 3 stops splits in two".
+- Reopening a trip of 11 to 25 parks bills as Compute Routes Pro, not Essentials. Essentials covers at most 10 intermediates (developers.google.com/maps/billing-and-pricing/sku-details/routes). The Pro daily quota of 161 therefore covers both planning and reopening large trips.
+- If G2 check 1 shows Google refuses a round trip with equal `origin` and `destination`, G3 stops and asks the owner instead of choosing a workaround.
 
 ## Review Focus
 
 1. **26 parks selected:** `POST /api/plan` returns 400, and the planner shows "Plan up to 25 parks at a time" without sending the request. Tests in G5 and G8.
 2. **Google's routing fails or its quota is used up** (HTTP 429 or 403, or `{}` with no routes): `POST /api/plan` returns 503 with the JSON envelope and no key in the body. Reopening a saved trip still shows the parks, with "Map and drive times need a connection". Tests in G3, G6 and G9.
 3. **Browser key missing:** every map slot shows "Map unavailable", and the rest of the app works. Test in G9.
-4. **A trip saved before the migration** (old `route` with `start`, `end` and `geometry`, and no `startPlaceId`): `GET /api/trips/:tripId/route` returns 404, and the itinerary lists the parks without a map. Tests in G6 and G9.
+4. **A trip saved before the migration** (old `route` with `start`, `end` and `geometry`, and no `startPlaceId`): `GET /api/trips/:tripId/route` returns 404, and the itinerary lists the parks without a map. Editing it and saving without replanning succeeds, because the PUT omits `route`. Tests in G6, G8 and G9.
 5. **Suggestions come back empty or `suggestions` is absent:** search returns `[]`, not an error. After a selection the next search uses a new session token. Tests in G4 and G8.
 
 ---
@@ -110,13 +120,13 @@
   - Tech Stack line and the Global Constraints "External services" bullet (line 24) become: "External services: Google Maps Platform (Maps JavaScript API, Places API (New), Geocoding API, Routes API), NPS, NWS. Two keys: a server key in `server/.env` and a restricted browser key."
   - Review Focus 5 becomes "Google's routing call fails or the daily quota is used up".
   - Phase 2 intro, Task 8, Task 10, Tasks 11 and 24, Tasks 12 and 23, Task 15, Tasks 16 and 17, Task 18, Tasks 20 and 21: apply the spec's table row for each. Point to this plan's task for detail instead of copying it.
-- [ ] **Step 3: Verify.** Run `git grep -n -i -E "openfreemap|osrm|geoapify|maplibre|no google apis" -- docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`. Expected: nothing. Run `npm run lint`. Commit `docs: record the google maps decisions and rewrite the finish plan`. Open a draft PR.
+- [ ] **Step 3: Verify.** Run `git grep -n -i -E "openfreemap|openstreetmap|osrm|geoapify|maplibre|createThrottle|no google apis" -- docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`. Expected: nothing. Run `npm run lint`. Commit `docs: record the google maps decisions and rewrite the finish plan`. Open a draft PR.
 
 ### Task G2: Owner setup and live checks (no PR)
 
 The owner does this. Agents never read the keys. Results go in a comment on the issue of the task that needs them.
 
-- [ ] **Step 1: Cloud console.** Create a billing account and a $5 budget alert. Set per-day quotas: 322 on the Essentials SKUs (Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests) and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; IP restriction if the host has a fixed outbound address). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
+- [ ] **Step 1: Cloud console.** Create a billing account and a $5 budget alert. Set per-day quotas: 322 on Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests and Dynamic Maps (Maps JavaScript API map loads), and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; IP restriction if the host has a fixed outbound address). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
 - [ ] **Step 2:** Put `GOOGLE_MAPS_SERVER_KEY` in `server/.env`. Put `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID` in `client/.env.local`.
 - [ ] **Step 3: Check 1, round trip with `origin` equal to `destination` and optimization (blocks G3).** Run (with the key exported in the shell):
 
@@ -128,10 +138,11 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   | jq '{legs: (.routes[0].legs | length), index: .routes[0].optimizedIntermediateWaypointIndex, first: .routes[0].polyline.geoJsonLinestring.coordinates[0]}'
 ```
 
-  Expected: `legs` is 4, `index` is a permutation of 0, 1, 2, and `first` is close to `[-115.14, 36.17]`. That one result settles check 1 (an accepted round trip) and check 2 (`[lng, lat]` order). If the call is refused, G3 sends a one-way trip with `destination` equal to the start instead; tell the orchestrator.
-- [ ] **Step 4: Check 3, one intermediate (blocks G3).** Repeat Step 3 with only the first intermediate. Record whether `optimizedIntermediateWaypointIndex` is present, absent or empty. G3 treats absent or empty with one intermediate as `[0]`.
+  Expected: `legs` is 4, `index` is a permutation of 0, 1, 2, and `first` is close to `[-115.14, 36.17]`. That one result settles check 1 (an accepted round trip) and check 2 (`[lng, lat]` order). If the call is refused, record the error; G3 waits for the owner's decision.
+- [ ] **Step 4: Check 3, one intermediate (blocks G3).** Repeat Step 3 with only the first intermediate. Record whether `optimizedIntermediateWaypointIndex` is present, absent or empty. G3 treats absent or empty with one intermediate as `[0]` either way, so this check confirms the fixture shape.
 - [ ] **Step 5: Check 4, referrer format (blocks G9).** Record the exact referrer entry that lets the Vite dev server (`http://localhost:5173`) load the map.
 - [ ] **Step 6: Check 5, browser storage (G9 runs it).** Whether the Maps JavaScript API writes to `localStorage`, `sessionStorage` or IndexedDB is checked in G9 Step 6, because the browser key is needed there.
+- [ ] **Step 7: Check 6, Place Details error codes (before G4 merges).** Call `GET https://places.googleapis.com/v1/places/<id>` with header `X-Goog-FieldMask: id` three times: a made-up ID, a truncated real ID, and a real ID with a wrong key. Record each HTTP status and `error.status`. The docs do not give them. G4 maps only a 404 to "place not found".
 
 ### Task G3: Config and Routes API routing (retires `OSRM_URL`)
 
@@ -147,7 +158,8 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   export interface Config { /* accounts fields */ googleMapsServerKey?: string }   // osrmUrl is gone
   export interface LatLon { lat: number; lon: number }
   export type RouteWaypoint = { placeId: string } | LatLon
-  export const UPSTREAM_TIMEOUT_MS = 8000
+  export const UPSTREAM_TIMEOUT_MS = 8000                                   // routingService.ts
+  // tripPlanner.ts: loadParkPlaces(parkIds, parksService): Promise<LatLon[]>   (was Place[]; parks have no place ID)
   export class RoutingService {
     constructor(apiClient: Pick<typeof axios, 'post'>, apiKey: string | undefined)
     optimize(points: LatLon[], opts: { roundTrip: boolean }): Promise<OptimizedRoute>   // points = [start, ...parks, end?]; OptimizedRoute unchanged
@@ -160,19 +172,19 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - Body, round trip with 3 parks: `origin` and `destination` both `{ location: { latLng: { latitude, longitude } } }` of the start, `intermediates` the 3 parks in input order, `optimizeWaypointOrder: true`, `travelMode: 'DRIVE'`, `routingPreference: 'TRAFFIC_UNAWARE'`, `polylineEncoding: 'GEO_JSON_LINESTRING'`. One-way: `destination` is the last point and `intermediates` excludes it.
   - Order mapping: index `[2, 0, 1]` gives `order` `[0, 3, 1, 2]` for a round trip and `[0, 3, 1, 2, 4]` for a one-way trip (input indices; the start is 0, intermediate `i` is input `i + 1`, the end is last).
   - Legs: `"1234s"` and `5000` give `{ durationSec: 1234, distanceM: 5000 }`. Geometry equals the fixture's `coordinates`.
-  - One intermediate with no `optimizedIntermediateWaypointIndex` gives `order` `[0, 1]`. Three intermediates with no index throws `RoutingUnavailableError`.
-  - `{}` (no `routes`) throws `RoutingUnavailableError`. A rejected call with `new AxiosError('boom', 'ERR_BAD_REQUEST', { headers: { 'X-Goog-Api-Key': 'test-key' } }, undefined, { status: 403 })` throws `RoutingUnavailableError` with message "Google Routes answered HTTP 403", and no thrown message contains `test-key`.
+  - One intermediate with no `optimizedIntermediateWaypointIndex` gives `order` `[0, 1]` for a round trip and `[0, 1, 2]` for a one-way trip. Three intermediates with no index throws `RoutingUnavailableError`.
+  - `{}` (no `routes`) throws `RoutingUnavailableError`. A rejected call with `new AxiosError('boom', 'ERR_BAD_REQUEST', { headers: { 'X-Goog-Api-Key': 'test-key' } } as never, undefined, { status: 403 } as never)` throws `RoutingUnavailableError` whose message contains "Google Routes answered HTTP 403" and not `test-key`.
   - `new RoutingService(post, undefined).optimize(...)` throws "GOOGLE_MAPS_SERVER_KEY is not set" and never calls `post`.
   - `directions([{ placeId: 'S' }, { lat: 1, lon: 2 }, { placeId: 'S' }])`: body `origin: { placeId: 'S' }`, `intermediates: [{ location: { latLng: { latitude: 1, longitude: 2 } } }]`, no `optimizeWaypointOrder` key, the reopen mask; returns `{ legs, geometry }` from `routesDirections.json`.
   - `loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k', GOOGLE_MAPS_SERVER_KEY: 'g' }).googleMapsServerKey === 'g'`; without the variable it is `undefined`; the result has no `osrmUrl`.
 - [ ] **Step 2:** Run `cd server && npm test -- routingService loadConfig`. Expected: FAIL.
 - [ ] **Step 3:** Implement per the Interfaces block.
   - Strip errors to a status, as `GeocodingService` does today, because axios errors carry request config.
-  - Delete the `createThrottle` use, `osrmUrl`, the OSRM constants and the `createThrottle` test.
-  - `tripPlanner.ts` only changes the `optimize` call's input type.
+  - Delete the `createThrottle` use, `osrmUrl`, the OSRM constants, any leftover `getEnv` import and the `createThrottle` test.
+  - In `tripPlanner.ts`, `loadParkPlaces` returns `LatLon[]` (`{ lat, lon }` only), so G4's `Place.placeId` does not reach park points.
   - `index.ts` builds `new RoutingService(axios, config.googleMapsServerKey)`.
   - Remove `OSRM_URL` from `server/env.example` and the README table, and add `GOOGLE_MAPS_SERVER_KEY` to both.
-- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`, then `git grep -n -i "osrm" -- server README.md`. Expected: pass, and the grep prints nothing. Commit `feat(server): route and order stops with the routes api`.
+- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`, then `git grep -n -i -E "osrm|getEnv" -- server/src server/__tests__ server/env.example` and `git grep -n "OSRM_URL" -- README.md`. Expected: pass, and both greps print nothing. The README's Data row and Credits still name OSRM until G12. Commit `feat(server): route and order stops with the routes api`.
 
 ### Task G4: Places and Geocoding (retires `GEOAPIFY_API_KEY`, the search cache and the throttle)
 
@@ -182,9 +194,10 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - Delete: `server/__tests__/fixtures/geoapifyAutocomplete.json`, `geoapifyReverse.json`, `server/src/utils/throttle.ts`.
 
 **Interfaces:**
-- Consumes: `UPSTREAM_TIMEOUT_MS` from G3; `NotFoundError`, `ValidationError`.
+- Consumes: `LatLon` (G3); `NotFoundError`, `ValidationError`.
 - Produces:
   ```ts
+  export const UPSTREAM_TIMEOUT_MS = 8000                                   // geocodingService.ts
   export interface Place { placeId: string; label: string; lat: number; lon: number }
   export interface PlaceSuggestion { placeId: string; label: string }
   export class GeocodingService {
@@ -201,13 +214,13 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 
 - [ ] **Step 1: Write failing tests.**
   - `search`: posts to the autocomplete URL with body `{ input: 'zion', includedRegionCodes: ['us'], sessionToken: T }`, `X-Goog-Api-Key`, `timeout: 8000`. The fixture's `suggestions` map to `{ placeId, label }` from `placePrediction.placeId` and `placePrediction.text.text`; a suggestion holding only `queryPrediction` is skipped; more than 5 are cut to 5. A body with no `suggestions` returns `[]`.
-  - `resolve('ChIJabc', T)`: gets `https://places.googleapis.com/v1/places/ChIJabc` with `params: { sessionToken: T }` and `X-Goog-FieldMask: id,location,formattedAddress`; returns `{ placeId: 'ChIJabc', label, lat, lon }`. A `placeId` of `a/b` is requested as `a%2Fb`. A Google 400 or 404 throws `NotFoundError('Place')`. Without a token, `params` has no `sessionToken` key.
+  - `resolve('ChIJabc', T)`: gets `https://places.googleapis.com/v1/places/ChIJabc` with `params: { sessionToken: T }` and `X-Goog-FieldMask: id,location,formattedAddress`; returns `{ placeId: 'ChIJabc', label, lat, lon }`. A `placeId` of `a/b` is requested as `a%2Fb`. A Google 404 throws `NotFoundError('Place')`. A 400 or 403 throws `GeocodingUnavailableError`, because a bad key also fails with one of them. Without a token, `params` has no `sessionToken` key.
   - `reverse(37.2, -112.9)`: gets `https://maps.googleapis.com/maps/api/geocode/json` with `params: { latlng: '37.2,-112.9', key: 'test-key' }`; returns `{ placeId: place_id, label: formatted_address, lat, lon }` from `geometry.location`. `status: 'ZERO_RESULTS'` throws `GeocodingUnavailableError` ("no place found at 37.2,-112.9"). `OVER_QUERY_LIMIT`, `OVER_DAILY_LIMIT`, `REQUEST_DENIED` and any other non-`OK` status throw `GeocodingUnavailableError` ("Google Geocoding answered <status>") and never repeat `error_message`.
   - A rejected `get` with an `AxiosError` whose message and `config.url` contain `key=test-key` throws an error whose message does not contain `test-key`. No key: "GOOGLE_MAPS_SERVER_KEY is not set". Two identical searches call `post` twice (no cache).
   - Integration (`plan.integration.ts`, stub service): `GET /api/geocode?q=zi` returns 400; `?q=zion` with no `sessionToken`, or with `sessionToken=abc`, returns 400; a valid UUID v4 returns 200 and `data.suggestions`. `GET /api/geocode/place` without `placeId` returns 400, and a stub throwing `GeocodingUnavailableError` returns 503.
 - [ ] **Step 2:** Run `cd server && npm test -- geocodingService plan.integration loadConfig`. Expected: FAIL.
 - [ ] **Step 3:** Implement per the Interfaces block. Validate the token with `validate` and `version` from the existing `uuid` package (version 4). Put the `place` route on the router the other geocode routes use. Delete the throttle, the LRU cache and `p-throttle`; keep `lru-cache` (`vehicleService` uses it). Remove `GEOAPIFY_API_KEY` from `Config`, `env.example` and the README table.
-- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`, then `git grep -n -i -E "geoapify|createThrottle|p-throttle" -- server README.md ':!server/package-lock.json'`. Expected: pass, and the grep prints nothing. Commit `feat(server): search, resolve and reverse places with google`.
+- [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`, then `git grep -n -i -E "geoapify|createThrottle|p-throttle|getEnv" -- server/src server/__tests__ server/env.example server/package.json` and `git grep -n "GEOAPIFY_API_KEY" -- README.md`. Expected: pass, and both greps print nothing. The README's Data row, prerequisites and Credits still name Geoapify until G12. Commit `feat(server): search, resolve and reverse places with google`.
 
 ### Task G5: Plan limit and the stored route shape
 
@@ -220,14 +233,14 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   export const MAX_PLAN_PARKS = 25                       // requestValidation.ts
   export interface StoredDay { date: string; parkIds: string[] }
   export interface StoredRoute { startPlaceId: string; endPlaceId: string; roundTrip: boolean; maxDriveHours: number; days: StoredDay[] }
-  export function validateStoredRoute(input: unknown): Validation<StoredRoute>   // copies only these fields
+  export function validateStoredRoute(input: unknown): Validation<StoredRoute>   // copies only these fields; a round trip stores endPlaceId equal to startPlaceId; a day may have parkIds: [] (planDays can add a return-drive day)
   // TripExtras.route and Trip.route become StoredRoute; TripRoute (live, from POST /api/plan) keeps start, end, days: PlannedDay[] and geometry
   ```
   `validatePlace` now also requires a non-empty string `placeId`, so `PlanRequest.start` and `end` are `Place` with `placeId`.
 
 - [ ] **Step 1: Write failing tests.**
   - `validatePlanRequest` with 26 `parkIds` returns `ok: false` with a message containing "25"; 25 returns `ok: true`. A `start` with no `placeId` returns `ok: false`. `POST /api/plan` with 26 parks returns 400 and the stub routing service is never called.
-  - `validateStoredRoute` with a body that also holds `geometry`, `start: { label }`, `driveMinutes` and `longDrive` returns exactly the five stored fields. A missing `startPlaceId` or `days: 'x'` returns `ok: false`.
+  - `validateStoredRoute` with a body that also holds `geometry`, `start: { label }`, `driveMinutes` and `longDrive` returns exactly the five stored fields. A missing `startPlaceId` or `days: 'x'` returns `ok: false`. A round trip whose `endPlaceId` differs from `startPlaceId` returns `ok: false`. A day with `parkIds: []` is accepted.
   - `POST /api/trips` with a route holding `geometry` and `start.label`: the `extras.route` the stub service receives has the five fields and nothing else. `Trip.schema.path('route.geometry')` is `undefined`, and `route.startPlaceId` and `route.days` exist.
 - [ ] **Step 2:** Run `cd server && npm test -- requestValidation plan.integration trips.integration tripsService`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `validateTripExtras` calls `validateStoredRoute` in place of its cast. The schema drops `placeSchema` use for `route`, `geometry`, `driveMinutes`, `distanceMiles` and `longDrive`, and gains `startPlaceId`, `endPlaceId`, `roundTrip`, `maxDriveHours` and `days: [{ date, parkIds }]`. A PUT already replaces the whole `route`, which clears old fields on trips saved before this change.
@@ -254,9 +267,9 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   ```
 
 - [ ] **Step 1: Write failing tests.**
-  - `describeDays`: days `[{ d1, [A, B] }, { d2, [C] }]` with legs of 10, 20, 30 and 40 minutes (600, 1200, 1800, 2400 s) and 16,093.44 m each, `maxDriveMinutes: 35`: day 1 is `driveMinutes: 30, distanceMiles: 20, longDrive: false`; day 2 is `driveMinutes: 70, distanceMiles: 20, longDrive: true`.
+  - `describeDays`: days `[{ d1, [A, B] }, { d2, [C] }]` with legs of 10, 20, 30 and 40 minutes (600, 1200, 1800, 2400 s) and 16,093.44 m each. Day 1 is `driveMinutes: 30, distanceMiles: 20`; day 2 is `driveMinutes: 70, distanceMiles: 20`. `longDrive` follows `planDays`: true when a single leg exceeds the limit. So with `maxDriveMinutes: 45` both days are `longDrive: false` (day 2's total of 70 does not count), and with `maxDriveMinutes: 35` day 2 is `true`. A trailing day with `parkIds: []` takes only the final leg.
   - `getTripRoute`, stored round-trip trip with start `S` and days `[A, B]`: `directions` receives `[{ placeId: 'S' }, A coords, B coords, { placeId: 'S' }]` in visit order, and `resolve` is called once, with `'S'` and no token. The result has `start` and `end` equal to the resolved place, `roundTrip`, `maxDriveHours`, `days` from `describeDays`, and `geometry`. A one-way trip ends with `{ placeId: endPlaceId }` and resolves both IDs.
-  - A missing trip throws `NotFoundError('Trip')`. A trip with no `route`, or a route with no `startPlaceId` (saved before the migration), throws `NotFoundError('Route')`. A `legs` count other than parks plus 1 throws `RoutingUnavailableError`.
+  - A missing trip throws `NotFoundError('Trip')`. A trip with no `route`, or a route with no `startPlaceId` (saved before the migration), throws `NotFoundError('Route')`. A stored park missing from `getParksByIds`, or without coordinates, throws `NotFoundError('Park')`. A `legs` count other than parks plus 1 throws `RoutingUnavailableError`.
   - Integration: `GET /api/trips/abc/route` returns 200 with `Cache-Control: no-store`; unknown trip 404; a stub routing service throwing `RoutingUnavailableError` gives 503 with `success: false` and a body without the test key.
   - Type seam: the stub `tripsService` offers only `getTripById`, so the service cannot write.
 - [ ] **Step 2:** Run `cd server && npm test -- dayPlanner tripRoute`. Expected: FAIL.
@@ -269,49 +282,53 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - Create: `client/src/pwa/isTripRequest.ts`, `client/__tests__/isTripRequest.test.ts`.
 - Modify: `client/vite.config.ts` (import the predicate in place of the inline `isTripRequest`).
 
-**Interfaces:** Produces `isTripRequest({ url }: { url: URL }): boolean`. It is true for `/api/trips` and `/api/trips/<id>`, and false for `/api/trips/<id>/route`, `/api/geocode`, `/api/geocode/place`, `/api/geocode/reverse` and `/api/plan`.
+**Interfaces:** Produces `isTripRequest({ url }: { url: URL }): boolean`. It is true for `/api/trips` and `/api/trips/<id>`, and false for `/api/trips/<id>/route`, `/api/geocode`, `/api/geocode/place`, `/api/geocode/reverse` and `/api/plan`. `generateSW` serialises a function `urlPattern` with `toString()`, so the predicate uses no imports and no module-level constants.
 
-- [ ] **Step 1: Write the failing test** with those six paths and the two true cases.
+- [ ] **Step 1: Write the failing test** with those five false paths and the two true cases.
 - [ ] **Step 2:** Run `cd client && npm test -- isTripRequest`. Expected: FAIL (module missing).
 - [ ] **Step 3:** Move the predicate to `client/src/pwa/isTripRequest.ts`, and make it false for any path ending in `/route`.
-- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`. Expected: PASS. Commit `fix(client): keep google-backed responses out of the service worker`.
+- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`, then `grep -c "/route" client/dist/sw.js`. Expected: PASS, and the count is at least 1, so the built service worker holds the self-contained predicate. Commit `fix(client): keep google-backed responses out of the service worker`.
 
 ### Task G8: Client data layer and place picker
 
 **Files:**
-- Create: `client/src/lib/storedRoute.ts`, `client/__tests__/storedRoute.test.ts`.
+- Create: `client/src/lib/storedRoute.ts`, `client/src/lib/sessionToken.ts`, `client/__tests__/storedRoute.test.ts`.
 - Modify:
   - `client/src/types.ts`, `client/src/api/PlanApi.ts`, `client/src/api/TripsApi.ts`;
   - `client/src/queries/plan.ts`, `client/src/queries/trips.ts`;
   - `client/src/contexts/TripDraftContext.tsx`, `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`;
+  - `client/__tests__/support/unusedApis.ts` (it lists every `PlanApi` method, so the new ones go in) and the `stubApis` helpers that build `PlanApi` or `TripsApi` stubs;
   - `client/__tests__/Plan.integration.tsx`, plus the API, hook, draft and picker tests that cover the changed signatures.
 
 **Interfaces:**
 - Consumes: the server contracts of G4–G6, as stubs.
 - Produces:
   ```ts
+  export interface LatLon { lat: number; lon: number }                     // client/src/types.ts
   export interface Place { placeId: string; label: string; lat: number; lon: number }
   export interface PlaceSuggestion { placeId: string; label: string }
-  export interface StoredRoute { startPlaceId: string; endPlaceId: string; roundTrip: boolean; maxDriveHours: number; days: { date: string; parkIds: string[] }[] }   // Trip.route and TripBody.route
+  export interface StoredRoute { startPlaceId: string; endPlaceId: string; roundTrip: boolean; maxDriveHours: number; days: { date: string; parkIds: string[] }[] }   // TripBody.route
+  // Trip.route is StoredRoute | LegacyRoute, where LegacyRoute is the old shape (no startPlaceId) still in MongoDB for trips saved before G5
   export const MAX_PLAN_PARKS = 25
   export const toStoredRoute = (route: TripRoute): StoredRoute
+  export const newSessionToken = (): string                                 // lib/sessionToken.ts: crypto.randomUUID(); tests mock this module
   PlanApi.searchPlaces(text: string, sessionToken: string): Promise<PlaceSuggestion[]>
   PlanApi.resolvePlace(placeId: string, sessionToken: string): Promise<Place>
   TripsApi.getTripRoute(tripId: string): Promise<TripRoute>
   usePlaceSearch(text: string, enabled: boolean, sessionToken: string)    // query key includes the token
   useResolvePlace()                                                      // mutation { placeId, sessionToken } -> Place
   useTripRoute(tripId: string | undefined)                               // enabled only online; retry false; in-memory only
-  TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : the route of the trip being edited
+  TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : the edited trip's route when it has a startPlaceId, else null
   ```
 
 - [ ] **Step 1: Write failing tests.**
   - `toStoredRoute` of a live route keeps only the five fields.
   - `PlanApi`: `searchPlaces('zion', T)` calls `get('/api/geocode', { params: { q: 'zion', sessionToken: T } })` and returns `data.suggestions`; `resolvePlace` calls `/api/geocode/place` with `{ placeId, sessionToken }`; `TripsApi.getTripRoute('abc')` calls `/api/trips/abc/route` and returns `data.route`.
-  - Draft: after `startEditing(trip)` with a stored route, `routeForSave` equals `trip.route`; after `removeParkSelection` or `addParkSelection` it is `null`; after `applyPlan(selections, route)` it equals `toStoredRoute(route)`.
-  - `StartPointPicker` (stub `PlanApi`): typing "zion" calls `searchPlaces` with one token; clicking a suggestion calls `resolvePlace` with the same token and then `onChange` with the full `Place`; typing again after the selection calls `searchPlaces` with a different token; the list shows Google attribution and no Geoapify or OpenStreetMap link. A search result with no suggestions renders no list.
+  - Draft: after `startEditing(trip)` with a stored route, `routeForSave` equals `trip.route`; with a legacy route (no `startPlaceId`) it is `null`, so the PUT omits `route` and passes validation; after `removeParkSelection` or `addParkSelection` it is `null`; after `applyPlan(selections, route)` it equals `toStoredRoute(route)`.
+  - `StartPointPicker` (stub `PlanApi`, `newSessionToken` mocked to return `'t1'` then `'t2'`): typing "zion" calls `searchPlaces` with `'t1'`; clicking a suggestion calls `resolvePlace` with `'t1'` and then `onChange` with the full `Place`; typing again after the selection calls `searchPlaces` with `'t2'`; the list shows Google attribution and no Geoapify or OpenStreetMap link. A search result with no suggestions renders no list.
   - `Plan.integration.tsx`: with 26 parks selected the "Plan route" button is disabled and "Plan up to 25 parks at a time" shows; saving a planned trip sends `route` with the five fields; with a trip being edited and no new plan, the page shows the route from the `getTripRoute` stub, and saving sends the stored route unchanged.
 - [ ] **Step 2:** Run `cd client && npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement. The picker keeps its token in a `useRef` and replaces it with `crypto.randomUUID()` after `resolvePlace` succeeds. `useTripRoute` takes `enabled` from `useIsOnline()`.
+- [ ] **Step 3:** Implement. The picker keeps its token in a `useRef` and replaces it with `newSessionToken()` after `resolvePlace` succeeds. `useTripRoute` takes `enabled` from `useIsOnline()`.
 - [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`, and `npm run lint` at the root. Expected: PASS. Take screenshots of Plan at 390 and 1280 px. Commit `feat(client): search places by suggestion and resolve, store place ids`.
 
 ### Task G9: Google map components
@@ -339,13 +356,14 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - `MapCanvas` with no key renders "Map unavailable" and no `Map`; with a key it renders `Map` with the `mapId`.
   - `TripMap`: one `AdvancedMarker` per park; `Polyline` gets `path` equal to the geometry converted from `[lng, lat]` to `{ lat, lng }`; `fitBounds` is called once.
   - `ParksMap` renders one marker per park, as the MapLibre test did.
-  - `TripRouteMap` online with `getTripRoute` resolved: the map shows. Online with `getTripRoute` rejecting with 503: the park list shows with "Map and drive times need a connection", and nothing throws. Offline: the SVG outline shows stop dots with no `polyline` element, `getTripRoute` is not called, and the same note shows.
+  - These render the `Itinerary` page (`Trips.integration.tsx`) with a `TripsApi` stub. Online with `getTripRoute` resolved: the map shows. Online with `getTripRoute` rejecting with 503: the park list shows with "Map and drive times need a connection", and nothing throws. Offline: the SVG outline shows stop dots with no `polyline` element, `getTripRoute` is not called, and the same note shows.
   - `Itinerary` for a trip with a legacy route (no `startPlaceId`; the stub answers 404): parks list, no map section, no crash. Drive totals and the timeline's `driveDays` and `startLabel` come from the live route and are absent without it.
+  - `TripRouteMap.integration.tsx` renders `TripRouteMap` directly with `storedRoute` and with or without `route`.
   - No test or source file mentions `maplibre`, `react-map-gl` or `openfreemap`.
 - [ ] **Step 2:** Run `cd client && npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement. `TripRouteMap` stops using `route.geometry` in the outline. `visitOrder` takes `{ days: { parkIds: string[] }[] }`, which both `StoredRoute` and `TripRoute` fit. The `Itinerary` page calls `useTripRoute(tripId)` and passes the result down.
+- [ ] **Step 3:** Implement. `TripRouteMap` stops using `route.geometry` in the outline. CSS never hides, moves or restyles Google's logo or terms links (`.gm-style`). The only allowed rule there undoes `base.css`'s 44 px minimum on `a` and `button` inside `.gm-style`, as the `.maplibregl-ctrl-attrib` rules do today. `visitOrder` takes `{ days: { parkIds: string[] }[] }`, which both `StoredRoute` and `TripRoute` fit. The `Itinerary` page calls `useTripRoute(tripId)` and passes the result down.
 - [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`, then `git grep -n -i -E "maplibre|react-map-gl|openfreemap" -- client ':!client/package-lock.json'`. Expected: PASS, and the grep prints nothing.
-- [ ] **Step 5:** Screenshots at 390 and 1280 px, with the owner's key in `client/.env.local`: Explore, Plan with a route, Itinerary, and each with the key removed.
+- [ ] **Step 5:** Screenshots at 390 and 1280 px, with the owner's key in `client/.env.local`: Explore, Plan with a route, Itinerary, and each with the key removed. Each map screenshot shows the Google logo and terms link.
 - [ ] **Step 6: Check 5.** With the dev server and the owner's key, open the Explore map and run in the browser console: `[Object.keys(localStorage), Object.keys(sessionStorage), await indexedDB.databases()]`. Record the result in the PR. If any entry appears that the app did not write, stop and ask the owner: it conflicts with the storage rule. Commit `feat(client): draw maps with the google maps javascript api`.
 
 ### Task G10: Export: GPX of stops and "Open in Google Maps"
@@ -354,6 +372,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - Modify: `client/src/lib/exportTrip.ts`, `client/src/components/ExportMenu.tsx`, `client/src/pages/Itinerary.tsx`, `client/src/pages/Plan.tsx`, `client/__tests__/exportTrip.test.ts`, `client/__tests__/ExportMenu.test.tsx`.
 
 **Interfaces:**
+- Consumes: `LatLon`, `StoredRoute`, `useTripRoute` (G8); `visitOrder` (G9).
 - Produces:
   ```ts
   toGpx(stops: ExportStop[]): string       // one <wpt> per stop in the given order, no <trk>
@@ -361,13 +380,14 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   ```
   `ExportMenu` takes `route?: TripRoute` (live) only for the links.
 
-Link rule: take the points `[start, ...every park in day order, end]`. Three parks or fewer make one link: `origin` is the start, `destination` the end, the parks are `waypoints`. Otherwise each day is a slice that begins at the previous day's last stop (day 1 begins at the start) and ends at the day's last park; the last day's slice also ends at the end point. A link has at most 3 waypoints, so a longer slice is cut greedily: a link takes the slice's first point as origin, the next 3 as waypoints and the one after as destination, and the next link starts at that destination. Format: `https://www.google.com/maps/dir/?api=1&origin=<lat>,<lon>&destination=<lat>,<lon>&waypoints=<lat>,<lon>%7C<lat>,<lon>&travelmode=driving`, with the `waypoints` parameter left out when there are none.
+Link rule: take the points `[start, ...every park in day order, end]`. Three parks or fewer make one link: `origin` is the start, `destination` the end, the parks are `waypoints`. Otherwise each day is a slice that begins at the previous day's last stop (day 1 begins at the start) and ends at the day's last park; the last day's slice also ends at the end point. A day with no parks adds no slice of its own; if it is the last day, the end point joins the previous day's slice. A link has at most 3 waypoints, so a longer slice is cut greedily: a link takes the slice's first point as origin, the next 3 as waypoints and the one after as destination, and the next link starts at that destination. Format: `https://www.google.com/maps/dir/?api=1&origin=<lat>,<lon>&destination=<lat>,<lon>&waypoints=<lat>,<lon>%7C<lat>,<lon>&travelmode=driving`, with the `waypoints` parameter left out when there are none.
 
 - [ ] **Step 1: Write failing tests.**
   - `toGpx`: 2 stops give 2 `<wpt>` in order and the string contains no `<trk`. Names are XML-escaped as today.
   - URLs, round trip, start `40,-111`, parks `37.2,-112.9` and `37.6,-112.2` in one day: exactly `https://www.google.com/maps/dir/?api=1&origin=40,-111&destination=40,-111&waypoints=37.2,-112.9%7C37.6,-112.2&travelmode=driving`.
   - 6 parks A–F over days `[A,B,C]`, `[D,E,F]`, one-way to end `E1`: 2 links. Link 1 origin is start, waypoints A and B, destination C. Link 2 origin is C, waypoints D, E and F, destination `E1`.
   - 6 parks in one day, round trip: 2 links. Link 1 origin is start, waypoints A, B, C, destination D. Link 2 origin is D, waypoints E and F, destination start.
+  - Days `[A,B,C,D]`, `[]`, one-way to `E1`: 2 links (start to D through A, B, C; then D to `E1`).
   - 25 parks over 8 days: every URL is at most 2,048 characters.
   - `ExportMenu`: "Download GPX" shows for a trip with stops and no `route`; "Open in Google Maps" shows only when `route` is given, so it is hidden offline and while the route loads.
 - [ ] **Step 2:** Run `cd client && npm test -- exportTrip ExportMenu`. Expected: FAIL.
@@ -405,7 +425,17 @@ Blocked until the owner supplies the text (open question 5). Google's Places pol
 - **Task 4:** `MAX_PLAN_PARKS` and the 26-park test already exist after G5. `TripBody.route` is `StoredRoute`, and route validation starts from `validateStoredRoute`.
 - **Task 5:** every Google call already sends `timeout: 8000`, and no throttle remains, so its throttle-cap test does not apply.
 - **Task 7:** the rate limits apply to `/api/geocode*` and `/api/plan`. `GET /api/trips/:tripId/route` has no limit of its own.
+- **Task 8:** `getTripById` becomes `getTripById(tripId, viewerId)`. Task 8 also updates `TripRouteService` and `TripRouteController`: the controller passes `res.locals.user.userId`, and the route endpoint follows the same rule as `GET /api/trips/:tripId` (any signed-in user).
 - **Task 13:** clusters are drawn on the Google map with `AdvancedMarker`.
 - **Task 16:** the API doc lists `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse` and `GET /api/trips/:tripId/route` as G4 and G6 leave them.
+
+## Open questions for the owner
+
+1. The spec's six open questions: MapLibre on any screen, the budget and quotas, the host, storing Google's visit order, who writes the legal text, and a GPX file without a track. G1 records each answer, and G11 waits on the legal text.
+2. Should `GOOGLE_MAPS_SERVER_KEY` be required at startup? The plan keeps it optional, so the server starts without it and Google calls answer 503.
+3. Should the link rule follow the spec's "a day with more than 3 stops splits in two" literally? The plan's rule fits up to 4 parks in a day link (see "Deviations").
+4. Should `GET /api/trips/:tripId/route` get its own rate limit? Each call bills a Routes request.
+5. When a stored start or end place ID is obsolete, the route answers 404 and the itinerary shows parks without a map. Is that enough, or should the trip offer to re-pick the start?
+6. G9 and G10 commit screenshots that show Google map tiles. Are such screenshots acceptable under the terms?
 
 TL;DR: 13 tasks. G0 (rule gate PR), G1 (decisions and finish-plan docs) and G2 (owner setup and live checks) come first and run independently. Then the server chain G3 to G6 and the client chain G7 to G10 (G7 first), with G11 (legal pages) on its own and G12 (README and sweep) last.
