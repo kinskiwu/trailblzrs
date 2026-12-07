@@ -1,36 +1,14 @@
 import { Router } from 'express';
-import type { RequestHandler } from 'express';
 import type { ParksController } from '../controllers/parksController.js';
-
-const respondWith =
-  (field: 'parks' | 'alerts'): RequestHandler =>
-  (_, res) => {
-    if (res.locals.error) {
-      return res.status(res.locals.error.status).json({
-        success: false,
-        message: res.locals.error.message,
-        details: res.locals.error.details,
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: { [field]: res.locals[field] },
-    });
-  };
 
 export const createParksRouter = (parksController: ParksController) => {
   const parksRouter = Router();
 
   // GET /api/parks?page=1&limit=6 - Retrieve paginated list of parks
-  parksRouter.get('/', parksController.getParks, respondWith('parks'));
+  parksRouter.get('/', parksController.getParks);
 
   // GET /api/parks/:parkId/alerts - Retrieve current NPS alerts for a park
-  parksRouter.get(
-    '/:parkId/alerts',
-    parksController.getAlerts,
-    respondWith('alerts'),
-  );
+  parksRouter.get('/:parkId/alerts', parksController.getAlerts);
 
   return parksRouter;
 };

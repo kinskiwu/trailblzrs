@@ -1,10 +1,6 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import type { ForecastService } from '../services/forecastService.js';
-import {
-  badRequestError,
-  errorMessage,
-  serverError,
-} from '../utils/errorResponses.js';
+import { ValidationError } from '../utils/httpErrors.js';
 
 export class ForecastController {
   constructor(
@@ -15,34 +11,18 @@ export class ForecastController {
 
   /**
    * Fetches the weather forecast for a given park and date
-   * @param {Request} req - Express request object
-   * @param {Response} res - Express response object
-   * @param {NextFunction} next - Express next function
    */
-  async getForecast(req: Request, res: Response, next: NextFunction) {
-    try {
-      const { parkId, visitDate } = req.query as Record<string, string>;
+  async getForecast(req: Request, res: Response) {
+    const { parkId, visitDate } = req.query as Record<string, string>;
 
-      if (!parkId || !visitDate) {
-        res.locals.error = badRequestError(
-          'Both parkId and visitDate are required',
-        );
-        return next();
-      }
-
-      const forecast = await this.forecastService.getForecastByParkId(
-        parkId,
-        visitDate,
-      );
-
-      res.locals.forecastData = forecast;
-      next();
-    } catch (err) {
-      res.locals.error = serverError(
-        'Failed to fetch forecast data',
-        errorMessage(err),
-      );
-      next();
+    if (!parkId || !visitDate) {
+      throw new ValidationError('Both parkId and visitDate are required');
     }
+
+    const forecast = await this.forecastService.getForecastByParkId(
+      parkId,
+      visitDate,
+    );
+    res.status(200).json({ success: true, data: forecast });
   }
 }

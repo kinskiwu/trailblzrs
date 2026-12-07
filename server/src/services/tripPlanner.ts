@@ -3,17 +3,11 @@ import { planDays } from './dayPlanner.js';
 import type { ParksService } from './parksService.js';
 import { RoutingUnavailableError } from './routingService.js';
 import type { RoutingService } from './routingService.js';
+import { ValidationError } from '../utils/httpErrors.js';
 
 const VISIT_MINUTES = 180;
 const DAY_MINUTES = 720;
 const MINUTES_PER_HOUR = 60;
-
-export class UnknownParksError extends Error {
-  constructor(public readonly parkIds: string[]) {
-    super(`Unknown parks: ${parkIds.join(', ')}`);
-    this.name = 'UnknownParksError';
-  }
-}
 
 export interface TripPlannerDeps {
   routingService: Pick<RoutingService, 'optimize'>;
@@ -28,7 +22,8 @@ async function loadParkPlaces(
   const parksById = new Map(parks.map((park) => [park.parkId, park]));
 
   const unknownIds = parkIds.filter((parkId) => !parksById.has(parkId));
-  if (unknownIds.length > 0) throw new UnknownParksError(unknownIds);
+  if (unknownIds.length > 0)
+    throw new ValidationError(`Unknown parks: ${unknownIds.join(', ')}`);
 
   return parkIds.map((parkId) => {
     const park = parksById.get(parkId)!;

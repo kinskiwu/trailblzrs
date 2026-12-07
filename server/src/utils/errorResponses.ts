@@ -1,5 +1,3 @@
-import type { Response } from 'express';
-
 export interface ApiError {
   status: number;
   message: string;
@@ -25,7 +23,7 @@ export const badRequestError = (
 });
 
 /**
- * Eror response for 404 Not Found
+ * Error response for 404 Not Found
  * @param {string} resource - The resource that wasn't found
  * @returns {Object} Error object
  */
@@ -35,24 +33,8 @@ export const notFoundError = (resource = 'Resource'): ApiError => ({
   details: null,
 });
 
-/**
- * Error response for 500 Server Error
- * @param {string} message - Error message
- * @param {any} details - Additional error details
- * @returns {Object} Error object
- */
-export const serverError = (
-  message = 'Internal server error',
-  details: string | null = null,
-): ApiError => ({
-  status: 500,
-  message,
+export const serviceUnavailableError = (details: string | null): ApiError => ({
+  status: 503,
+  message: 'Service unavailable',
   details,
 });
-
-export const sendError = (res: Response, error: ApiError) =>
-  res.status(error.status).json({
-    success: false,
-    message: error.message,
-    details: error.details,
-  });

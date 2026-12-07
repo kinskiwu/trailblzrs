@@ -2,6 +2,10 @@ import axios from 'axios';
 import { LRUCache } from 'lru-cache';
 import type { Perf } from 'lru-cache';
 import type { BodyType, FuelPrices, MenuItem, VehicleSpec } from '../types.js';
+import {
+  NotFoundError,
+  UpstreamUnavailableError,
+} from '../utils/httpErrors.js';
 
 const BASE_URL = 'https://www.fueleconomy.gov/ws/rest';
 const REQUEST_TIMEOUT_MS = 8000;
@@ -44,9 +48,7 @@ export const bodyTypeFromClass = (vehicleClass: string): BodyType =>
   BODY_TYPE_RULES.find(([pattern]) => pattern.test(vehicleClass))?.[1] ??
   'sedan';
 
-export class UpstreamUnavailableError extends Error {}
 export class UpstreamNotFoundError extends UpstreamUnavailableError {}
-export class VehicleNotFoundError extends Error {}
 
 const toPositiveNumber = (value: string, field: string): number => {
   const number = Number(value);
@@ -93,7 +95,7 @@ export class VehicleService {
       const raw = await this.fetch<RawVehicle>(`vehicle/${vehicleId}`).catch(
         (error) => {
           throw error instanceof UpstreamNotFoundError
-            ? new VehicleNotFoundError('Vehicle not found')
+            ? new NotFoundError('Vehicle')
             : error;
         },
       );

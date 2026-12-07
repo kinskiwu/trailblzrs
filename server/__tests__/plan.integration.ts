@@ -192,7 +192,7 @@ describe('POST /api/plan', () => {
     expect(response.body.message).toBe('Unknown parks: grsa');
   });
 
-  test('POST /api/plan returns 503 "Route planning is unavailable right now. You can still pick dates by hand." when routing throws RoutingUnavailableError', async () => {
+  test('POST /api/plan returns 503 when routing throws RoutingUnavailableError', async () => {
     stubParks();
     routing.optimize.mockRejectedValue(
       new RoutingUnavailableError('OSRM answered 429'),
@@ -201,9 +201,11 @@ describe('POST /api/plan', () => {
     const response = await request(app).post('/api/plan').send(validPlan);
 
     expect(response.status).toBe(503);
-    expect(response.body.message).toBe(
-      'Route planning is unavailable right now. You can still pick dates by hand.',
-    );
+    expect(response.body).toEqual({
+      success: false,
+      message: 'Service unavailable',
+      details: 'Routing unavailable: OSRM answered 429',
+    });
   });
 
   test('POST /api/plan returns 503 when routing visits one park twice', async () => {

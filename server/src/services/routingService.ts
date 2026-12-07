@@ -1,6 +1,7 @@
 import type axios from 'axios';
 import type { OptimizedRoute, Place } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
+import { UpstreamUnavailableError } from '../utils/httpErrors.js';
 import type { Throttle } from '../utils/throttle.js';
 
 export const OSRM_MIN_INTERVAL_MS = 1000;
@@ -16,7 +17,7 @@ interface OsrmTripResponse {
   }[];
 }
 
-export class RoutingUnavailableError extends Error {
+export class RoutingUnavailableError extends UpstreamUnavailableError {
   constructor(reason: string) {
     super(`Routing unavailable: ${reason}`);
     this.name = 'RoutingUnavailableError';

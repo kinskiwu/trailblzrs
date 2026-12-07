@@ -1,10 +1,9 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import type { ForecastService } from '../services/forecastService.js';
 import type { ParksService } from '../services/parksService.js';
 import type { TripsService } from '../services/tripsService.js';
 import type { TripDay, TripExtras } from '../types.js';
 import {
-  MissingParksError,
   buildTripDetails,
   validateParkSelections,
 } from '../services/tripBuilder.js';
@@ -12,13 +11,7 @@ import {
   validateTripExtras,
   validateTripListLimit,
 } from '../services/requestValidation.js';
-import {
-  type ApiError,
-  badRequestError,
-  errorMessage,
-  notFoundError,
-  serverError,
-} from '../utils/errorResponses.js';
+import { NotFoundError, ValidationError } from '../utils/httpErrors.js';
 
 export class TripsController {
   constructor(
@@ -38,133 +31,62 @@ export class TripsController {
   /**
    * Creates a new trip
    */
-  async createTrip(req: Request, res: Response, next: NextFunction) {
-    const built = await this.tripDetailsFromBody(req, 'create');
-    if (!built.ok) {
-      res.locals.error = built.error;
-      return next();
-    }
-    try {
-      const { tripId } = await this.tripsService.createTrip(
-        built.tripDetails,
-        built.extras,
-      );
-      res.locals.tripId = tripId;
-    } catch (err) {
-      res.locals.error = serverError(
-        'Failed to create trip',
-        errorMessage(err),
-      );
-    }
-    next();
+  async createTrip(req: Request, res: Response) {
+    const { tripDetails, extras } = await this.tripDetailsFromBody(req);
+    const { tripId } = await this.tripsService.createTrip(tripDetails, extras);
+    res.status(201).json({ success: true, data: { tripId } });
   }
 
   /**
    * Replaces an existing trip; a route or vehicle the body omits is cleared
    */
-  async updateTrip(req: Request, res: Response, next: NextFunction) {
-    const built = await this.tripDetailsFromBody(req, 'update');
-    if (!built.ok) {
-      res.locals.error = built.error;
-      return next();
-    }
-    try {
-      const updated = await this.tripsService.updateTrip(
-        req.params.tripId!,
-        built.tripDetails,
-        built.extras,
-      );
-      if (updated) res.locals.tripId = updated.tripId;
-      else res.locals.error = notFoundError('Trip');
-    } catch (err) {
-      res.locals.error = serverError(
-        'Failed to update trip',
-        errorMessage(err),
-      );
-    }
-    next();
+  async updateTrip(req: Request<{ tripId: string }>, res: Response) {
+    const { tripDetails, extras } = await this.tripDetailsFromBody(req);
+    const updated = await this.tripsService.updateTrip(
+      req.params.tripId,
+      tripDetails,
+      extras,
+    );
+    if (!updated) throw new NotFoundError('Trip');
+    res.status(200).json({ success: true, data: { tripId: updated.tripId } });
   }
 
   private async tripDetailsFromBody(
     req: Request,
-    action: 'create' | 'update',
-  ): Promise<
-    | { ok: true; tripDetails: TripDay[]; extras: TripExtras }
-    | { ok: false; error: ApiError }
-  > {
+  ): Promise<{ tripDetails: TripDay[]; extras: TripExtras }> {
     const validation = validateParkSelections(
       (req.body as { parkSelections?: unknown }).parkSelections,
     );
-    if (!validation.ok) {
-      return { ok: false, error: badRequestError(validation.message) };
-    }
+    if (!validation.ok) throw new ValidationError(validation.message);
     const extras = validateTripExtras(req.body);
-    if (!extras.ok) {
-      return { ok: false, error: badRequestError(extras.message) };
-    }
-    try {
-      const tripDetails = await buildTripDetails(validation.selections, {
-        parksService: this.parksService,
-        forecastService: this.forecastService,
-      });
-      return { ok: true, tripDetails, extras: extras.value };
-    } catch (err) {
-      const failure = `Failed to ${action} trip`;
-      if (err instanceof MissingParksError) {
-        console.error(err.message);
-        return {
-          ok: false,
-          error: serverError(
-            failure,
-            'Missing parks in database. Ensure all parks are fetched via GET /api/parks first.',
-          ),
-        };
-      }
-      return { ok: false, error: serverError(failure, errorMessage(err)) };
-    }
+    if (!extras.ok) throw new ValidationError(extras.message);
+    const tripDetails = await buildTripDetails(validation.selections, {
+      parksService: this.parksService,
+      forecastService: this.forecastService,
+    });
+    return { tripDetails, extras: extras.value };
   }
 
   /**
    * Lists trip summaries, newest first
    */
-  async listTrips(req: Request, res: Response, next: NextFunction) {
+  async listTrips(req: Request, res: Response) {
     const limit = validateTripListLimit(req.query.limit);
-    if (!limit.ok) {
-      res.locals.error = badRequestError(limit.message);
-      return next();
-    }
-    try {
-      res.locals.trips = await this.tripsService.listTrips(limit.value);
-    } catch (err) {
-      res.locals.error = serverError('Failed to list trips', errorMessage(err));
-    }
-    next();
+    if (!limit.ok) throw new ValidationError(limit.message);
+    const trips = await this.tripsService.listTrips(limit.value);
+    res.status(200).json({ success: true, data: { trips } });
   }
 
   /**
    * Fetches trip details by trip ID
    */
-  async getTripById(req: Request, res: Response, next: NextFunction) {
-    try {
-      const { tripId } = req.params;
+  async getTripById(req: Request<{ tripId: string }>, res: Response) {
+    const { tripId } = req.params;
+    if (!tripId) throw new ValidationError('Trip ID is required');
 
-      if (!tripId) {
-        res.locals.error = badRequestError('Trip ID is required');
-        return next();
-      }
+    const trip = await this.tripsService.getTripById(tripId);
+    if (!trip) throw new NotFoundError('Trip');
 
-      const trip = await this.tripsService.getTripById(tripId);
-
-      if (!trip) {
-        res.locals.error = notFoundError('Trip');
-        return next();
-      }
-
-      res.locals.trip = trip;
-      next();
-    } catch (err) {
-      res.locals.error = serverError('Failed to fetch trip', errorMessage(err));
-      next();
-    }
+    res.status(200).json({ success: true, data: trip });
   }
 }

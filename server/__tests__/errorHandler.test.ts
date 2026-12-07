@@ -1,0 +1,135 @@
+import { jest } from '@jest/globals';
+import request from 'supertest';
+import type { Express } from 'express';
+import { GeocodeController } from '../src/controllers/geocodeController.js';
+import { TripsController } from '../src/controllers/tripsController.js';
+import { Router } from 'express';
+import { createPlanRouter } from '../src/routes/planRouter.js';
+import { createTripsRouter } from '../src/routes/tripsRouter.js';
+import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
+import type { GeocodingService } from '../src/services/geocodingService.js';
+import {
+  ForbiddenError,
+  NotFoundError,
+  UpstreamUnavailableError,
+  ValidationError,
+} from '../src/utils/httpErrors.js';
+import { buildTestApp } from './support/buildTestApp.js';
+import {
+  fakeForecastService,
+  fakeParksService,
+  fakeTripsService,
+} from './support/stubs.js';
+
+const selection = { parkId: 'park-1', visitDate: '2025-04-15' };
+
+describe('error middleware', () => {
+  let trips: ReturnType<typeof fakeTripsService>;
+  let parks: ReturnType<typeof fakeParksService>;
+  let app: Express;
+
+  beforeEach(() => {
+    trips = fakeTripsService();
+    parks = fakeParksService();
+    parks.getParksByIds.mockResolvedValue([{ parkId: 'park-1' }] as never);
+    app = buildTestApp({
+      trips: createTripsRouter(
+        new TripsController(trips, parks, fakeForecastService()),
+      ),
+    });
+  });
+
+  test('malformed JSON gets a 400 in the JSON envelope', async () => {
+    const response = await request(app)
+      .post('/api/trips')
+      .set('Content-Type', 'application/json')
+      .send('{"parkSelections":');
+
+    expect(response.status).toBe(400);
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.body.success).toBe(false);
+  });
+
+  test('an unexpected error becomes a 500 with no internal text', async () => {
+    trips.createTrip.mockRejectedValue(
+      new Error('Cast to embedded failed at path route.days'),
+    );
+
+    const response = await request(app)
+      .post('/api/trips')
+      .send({ parkSelections: [selection] });
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      success: false,
+      message: 'Something went wrong',
+      details: null,
+    });
+    expect(JSON.stringify(response.body)).not.toContain('Cast to');
+  });
+
+  test('a geocoding outage becomes a 503', async () => {
+    const geocoding = {
+      search: jest
+        .fn<GeocodingService['search']>()
+        .mockRejectedValue(new GeocodingUnavailableError('timeout')),
+      reverse: jest.fn<GeocodingService['reverse']>(),
+    };
+    const geocodeApp = buildTestApp({
+      plan: createPlanRouter(
+        { plan: jest.fn() } as never,
+        new GeocodeController(geocoding),
+      ),
+    });
+
+    const response = await request(geocodeApp).get('/api/geocode?q=yosemite');
+
+    expect(response.status).toBe(503);
+    expect(response.body.success).toBe(false);
+  });
+});
+
+describe('error middleware mapping', () => {
+  const appThrowing = (error: unknown) => {
+    const router = Router();
+    router.get('/boom', async () => {
+      throw error;
+    });
+    return buildTestApp({ plan: router });
+  };
+
+  test.each([
+    [new ValidationError('Bad input', 'why'), 400, 'Bad input', 'why'],
+    [new ValidationError('Bad input'), 400, 'Bad input', null],
+    [new ForbiddenError(), 403, 'Not allowed', null],
+    [new NotFoundError('Trip'), 404, 'Trip not found', null],
+    [
+      new UpstreamUnavailableError('NWS is down'),
+      503,
+      'Service unavailable',
+      'NWS is down',
+    ],
+  ])('%s maps to %i', async (error, status, message, details) => {
+    const response = await request(appThrowing(error)).get('/api/boom');
+
+    expect(response.status).toBe(status);
+    expect(response.body).toEqual({ success: false, message, details });
+  });
+
+  test('a body over the limit gets a 413 in the JSON envelope', async () => {
+    const response = await request(buildTestApp())
+      .post('/api/trips')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ pad: 'x'.repeat(6 * 1024 * 1024) }));
+
+    expect(response.status).toBe(413);
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.body.success).toBe(false);
+  });
+
+  test('geocoding and routing outages are upstream outages', () => {
+    expect(new GeocodingUnavailableError('x')).toBeInstanceOf(
+      UpstreamUnavailableError,
+    );
+  });
+});

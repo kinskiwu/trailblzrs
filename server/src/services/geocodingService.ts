@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { LRUCache } from 'lru-cache';
 import type { Place } from '../types.js';
+import { UpstreamUnavailableError } from '../utils/httpErrors.js';
 import type { Throttle } from '../utils/throttle.js';
 
 const GEOAPIFY_URL = 'https://api.geoapify.com/v1/geocode';
@@ -22,7 +23,7 @@ interface GeoapifyResult {
 
 type SearchCache = Pick<LRUCache<string, Place[]>, 'get' | 'set'>;
 
-export class GeocodingUnavailableError extends Error {
+export class GeocodingUnavailableError extends UpstreamUnavailableError {
   constructor(reason: string) {
     super(`Geocoding unavailable: ${reason}`);
     this.name = 'GeocodingUnavailableError';

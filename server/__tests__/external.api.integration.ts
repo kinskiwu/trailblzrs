@@ -52,7 +52,8 @@ describe('External API Resilience', () => {
 
       expect(response.status).toBe(500);
       expect(response.body.success).toBe(false);
-      expect(response.body.message).toContain('Failed to fetch parks');
+      expect(response.body.message).toBe('Something went wrong');
+      expect(response.body.details).toBeNull();
     });
 
     test('keeps the API key out of the error log', async () => {
@@ -102,7 +103,8 @@ describe('External API Resilience', () => {
 
       expect(response.status).toBe(500);
       expect(response.body.success).toBe(false);
-      expect(response.body.message).toContain('Failed to fetch forecast data');
+      expect(response.body.message).toBe('Something went wrong');
+      expect(response.body.details).toBeNull();
     });
 
     test('handles missing park error', async () => {

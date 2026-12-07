@@ -2,6 +2,7 @@ import type axios from 'axios';
 import type { Park } from '../models/parkSchema.js';
 import type { ParkAlert } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
+import { NotFoundError } from '../utils/httpErrors.js';
 
 const BASE_URL = 'https://developer.nps.gov/api/v1/parks';
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
@@ -24,12 +25,6 @@ interface NpsPark {
 
 interface NpsAlert extends ParkAlert {
   parkCode: string;
-}
-
-export class ParkNotFoundError extends Error {
-  constructor(parkId: string) {
-    super(`Park ${parkId} not found`);
-  }
 }
 
 const parkCodeOf = (park: {
@@ -142,7 +137,7 @@ export class ParksService {
   /**
    * Fetches current NPS alerts for a stored park, cached for 15 minutes.
    * An NPS failure yields an empty list so callers still render.
-   * @throws {ParkNotFoundError} when the park is not in the database
+   * @throws {NotFoundError} when the park is not in the database
    */
   async getAlerts(parkId: string): Promise<ParkAlert[]> {
     const cached = this.alertsCache.get(parkId);
@@ -152,7 +147,7 @@ export class ParksService {
 
     const park = await this.parkModel.findOne({ parkId });
     if (!park) {
-      throw new ParkNotFoundError(parkId);
+      throw new NotFoundError('Park');
     }
 
     try {

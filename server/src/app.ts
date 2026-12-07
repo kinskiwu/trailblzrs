@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Express, Router } from 'express';
 import cors from 'cors';
+import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundError } from './utils/errorResponses.js';
 
 export interface AppRouters {
@@ -50,10 +51,12 @@ export const createApp = ({ routers, clientDist }: AppDeps): Express => {
 
   if (clientDist) {
     app.use(express.static(clientDist));
-    app.get('*', (_, res) => {
+    app.get('/{*splat}', (_, res) => {
       res.sendFile('index.html', { root: clientDist });
     });
   }
+
+  app.use(errorHandler);
 
   return app;
 };
