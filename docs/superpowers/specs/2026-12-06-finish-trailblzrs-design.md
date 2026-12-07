@@ -306,7 +306,7 @@ Controls:
 
 ### Impact on code and tests
 
-The services keep taking their dependencies through the constructor, with the real client and key as defaults. Routers build the real instances, as in `server/src/routes/planRouter.ts`.
+The services keep taking their client and key through the constructor. The server's composition point builds the real instances.
 
 - `RoutingService(apiClient: Pick<typeof axios, 'post'>, apiKey)`. `optimize(points, { roundTrip })` keeps its signature. A new `directions(stops)` serves trip reopening.
 - `GeocodingService(apiClient: Pick<typeof axios, 'get' | 'post'>, apiKey)`. `search(query, sessionToken)` returns `PlaceSuggestion[]`, `resolve(placeId, sessionToken)` returns a `Place`, and `reverse(lat, lon)` keeps its shape.
