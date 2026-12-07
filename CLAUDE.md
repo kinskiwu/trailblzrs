@@ -17,7 +17,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 - Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says. That record overrides the rule below that a PR merges only when the owner says so, except for the cases it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
 - Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed.
-- Use no Google APIs. API keys stay in the server's environment file and never reach the client or a log.
+- Google Maps Platform is allowed. `GOOGLE_MAPS_SERVER_KEY` stays in the server's environment file. The browser key `VITE_GOOGLE_MAPS_BROWSER_KEY` is public by design and is limited by HTTP referrer and by API. No key reaches a log, an error message or a test fixture. Trips store Google place IDs and no other Google content.
 
 ## Architecture and code standards
 
