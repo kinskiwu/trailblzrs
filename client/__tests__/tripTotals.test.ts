@@ -1,7 +1,12 @@
 import { tripTotals } from '../src/lib/tripTotals';
 import type { TripRoute, VehicleSettings } from '../src/types';
 
-const place = { label: 'Denver, CO', lat: 39.74, lon: -104.99 };
+const place = {
+  placeId: 'denver',
+  label: 'Denver, CO',
+  lat: 39.74,
+  lon: -104.99,
+};
 const day = (distanceMiles: number, driveMinutes: number) => ({
   date: '2026-12-10',
   parkIds: [],

@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import StartPointPicker from '../src/components/StartPointPicker';
+import { newSessionToken } from '../src/lib/sessionToken';
+import type { Place } from '../src/types';
+import { unusedApis } from './support/unusedApis';
+
+jest.mock('../src/lib/sessionToken', () => ({ newSessionToken: jest.fn() }));
+
+const zion: Place = {
+  placeId: 'p1',
+  label: 'Zion National Park, UT',
+  lat: 37.2,
+  lon: -112.9,
+};
+
+const setup = (searchResult = [{ placeId: 'p1', label: zion.label }]) => {
+  (newSessionToken as jest.Mock).mockReset();
+  (newSessionToken as jest.Mock)
+    .mockReturnValueOnce('t1')
+    .mockReturnValueOnce('t2')
+    .mockReturnValue('later');
+  const searchPlaces = jest.fn().mockResolvedValue(searchResult);
+  const resolvePlace = jest.fn().mockResolvedValue(zion);
+  const apis: Apis = {
+    ...unusedApis,
+    plan: { ...unusedApis.plan, searchPlaces, resolvePlace },
+    parks: {
+      getParks: jest.fn(),
+      getParksByIds: jest.fn(),
+      getAlerts: jest.fn(),
+    },
+    trips: {
+      getTrip: jest.fn(),
+      listTrips: jest.fn(),
+      createTrip: jest.fn(),
+      updateTrip: jest.fn(),
+      getTripRoute: jest.fn(),
+    },
+  };
+  const onChange = jest.fn();
+  const Harness = () => {
+    const [value, setValue] = useState<Place | null>(null);
+    return (
+      <StartPointPicker
+        label='Start'
+        value={value}
+        onChange={(place) => {
+          onChange(place);
+          setValue(place);
+        }}
+      />
+    );
+  };
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <ApiProvider apis={apis}>
+        <Harness />
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+  return { searchPlaces, resolvePlace, onChange };
+};
+
+const type = (text: string) =>
+  fireEvent.change(screen.getByLabelText('Start'), { target: { value: text } });
+
+describe('StartPointPicker', () => {
+  test('searches with the session token and shows Google attribution, not Geoapify', async () => {
+    const { searchPlaces } = setup();
+
+    type('zion');
+
+    await screen.findByRole('button', { name: zion.label });
+    expect(searchPlaces).toHaveBeenCalledWith('zion', 't1');
+    expect(screen.getByText(/Google/)).toBeInTheDocument();
+    expect(screen.queryByText(/Geoapify/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/OpenStreetMap/)).not.toBeInTheDocument();
+  });
+
+  test('choosing a suggestion resolves it under the same token and returns the full place', async () => {
+    const { resolvePlace, onChange } = setup();
+    type('zion');
+
+    fireEvent.click(await screen.findByRole('button', { name: zion.label }));
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(zion));
+    expect(resolvePlace).toHaveBeenCalledWith('p1', 't1');
+  });
+
+  test('the next search after a selection uses a new token', async () => {
+    const { searchPlaces, onChange } = setup();
+    type('zion');
+    fireEvent.click(await screen.findByRole('button', { name: zion.label }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(zion));
+
+    type('zion lodge');
+
+    await waitFor(() =>
+      expect(searchPlaces).toHaveBeenCalledWith('zion lodge', 't2'),
+    );
+  });
+
+  test('a search with no suggestions renders no list', async () => {
+    const { searchPlaces } = setup([]);
+
+    type('zion');
+
+    await waitFor(() => expect(searchPlaces).toHaveBeenCalled());
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Google/)).not.toBeInTheDocument();
+  });
+});

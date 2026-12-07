@@ -22,7 +22,7 @@ const trip: TripDay[] = [
   { date: '2026-12-10', parkDetails: [], forecastDetails: [] },
 ];
 
-const place = { label: 'Home', lat: 37.77, lon: -122.42 };
+const place = { placeId: 'home', label: 'Home', lat: 37.77, lon: -122.42 };
 const route: TripRoute = {
   start: place,
   end: place,
@@ -109,8 +109,16 @@ describe('ExportMenu', () => {
     );
   });
 
-  test('Download GPX is hidden when the trip has no route', () => {
+  test('Download GPX shows for a trip with stops and no route', () => {
     setup({ route: undefined });
+
+    expect(
+      screen.getByRole('button', { name: 'Download GPX' }),
+    ).toBeInTheDocument();
+  });
+
+  test('Download GPX is hidden while the trip has no stops', () => {
+    setup({ stops: [] });
 
     expect(
       screen.queryByRole('button', { name: 'Download GPX' }),
@@ -121,14 +129,14 @@ describe('ExportMenu', () => {
   });
 
   test('Download GPX saves trailblzrs-<startDate>.gpx with the GPX document', async () => {
-    const { download } = setup();
+    const { download } = setup({ route: undefined });
 
     fireEvent.click(screen.getByRole('button', { name: 'Download GPX' }));
 
     expect(download).toHaveBeenCalledWith({
       name: 'trailblzrs-2026-12-10.gpx',
       type: 'application/gpx+xml',
-      content: toGpx(route, stops),
+      content: toGpx(stops),
     });
   });
 

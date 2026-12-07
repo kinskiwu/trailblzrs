@@ -12,7 +12,7 @@ import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
-import type { TripRoute } from '../src/types';
+import type { StoredRoute, TripRoute } from '../src/types';
 
 jest.mock('../src/components/TripMap', () => {
   const { createElement } = jest.requireActual('react');
@@ -22,9 +22,24 @@ jest.mock('../src/components/TripMap', () => {
   };
 });
 
-const SAVED_ROUTE: TripRoute = {
-  start: { label: 'Fresno, CA', lat: 36.74, lon: -119.79 },
-  end: { label: 'Fresno, CA', lat: 36.74, lon: -119.79 },
+const FRESNO = {
+  placeId: 'fresno-id',
+  label: 'Fresno, CA',
+  lat: 36.74,
+  lon: -119.79,
+};
+
+const SAVED_ROUTE: StoredRoute = {
+  startPlaceId: 'fresno-id',
+  endPlaceId: 'fresno-id',
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [{ date: '2025-03-10', parkIds: ['yose'] }],
+};
+
+const LIVE_ROUTE: TripRoute = {
+  start: FRESNO,
+  end: FRESNO,
   roundTrip: true,
   maxDriveHours: 6,
   geometry: [
@@ -63,6 +78,8 @@ const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
       listTrips: overrides.listTrips ?? jest.fn().mockResolvedValue([]),
       createTrip: overrides.createTrip ?? jest.fn().mockResolvedValue('trip-1'),
       updateTrip: overrides.updateTrip ?? jest.fn().mockResolvedValue('trip-1'),
+      getTripRoute:
+        overrides.getTripRoute ?? jest.fn().mockResolvedValue(LIVE_ROUTE),
     },
   };
   return { apis, getParks: getParks as jest.Mock };
@@ -138,7 +155,7 @@ describe('client data layer', () => {
     expect(screen.getAllByText(/Failed to load trip/)).toHaveLength(1);
   });
 
-  test('a saved trip with a route shows the trip map and one without does not', async () => {
+  test('a saved trip with a stored route shows the trip map from the live route and one without does not', async () => {
     const day = { date: '2025-03-10', parkDetails: [], forecastDetails: [] };
     const withRoute = stubApis({
       getTrip: jest
@@ -147,6 +164,7 @@ describe('client data layer', () => {
     });
     const first = renderAt('/trips/abc', withRoute.apis);
     expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
+    expect(withRoute.apis.trips.getTripRoute).toHaveBeenCalledWith('abc');
     first.unmount();
 
     const withoutRoute = stubApis({

@@ -72,8 +72,13 @@ const TripPage = () => {
 };
 
 const route: TripRoute = {
-  start: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
-  end: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
+  start: {
+    placeId: 'denver-id',
+    label: 'Denver, CO',
+    lat: 39.74,
+    lon: -104.99,
+  },
+  end: { placeId: 'denver-id', label: 'Denver, CO', lat: 39.74, lon: -104.99 },
   roundTrip: true,
   maxDriveHours: 6,
   days: [],
@@ -148,6 +153,7 @@ const renderParksPage = ({
             listTrips: jest.fn(),
             createTrip: apis.createTrip ?? jest.fn(),
             updateTrip: jest.fn(),
+            getTripRoute: jest.fn(),
           },
         }}
       >
@@ -271,7 +277,13 @@ describe('Parks Page Integration', () => {
     await screen.findByText('trip new-trip-123 with 0 selections');
     expect(createTrip).toHaveBeenCalledWith({
       parkSelections: fiveSelections,
-      route,
+      route: {
+        startPlaceId: 'denver-id',
+        endPlaceId: 'denver-id',
+        roundTrip: true,
+        maxDriveHours: 6,
+        days: [],
+      },
       vehicle,
     });
   });

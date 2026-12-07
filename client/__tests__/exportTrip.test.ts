@@ -1,27 +1,5 @@
 import { toExportStops, toGpx, toIcs } from '../src/lib/exportTrip';
-import type { PlannedDay, TripDay, TripRoute } from '../src/types';
-
-const place = { label: 'Home', lat: 37.77, lon: -122.42 };
-
-const plannedDay = (date: string, parkIds: string[]): PlannedDay => ({
-  date,
-  parkIds,
-  driveMinutes: 120,
-  distanceMiles: 100,
-  longDrive: false,
-});
-
-const routeOf = (
-  days: PlannedDay[],
-  geometry: [number, number][] = [[-119.5383, 37.8651]],
-): TripRoute => ({
-  start: place,
-  end: place,
-  roundTrip: true,
-  maxDriveHours: 6,
-  days,
-  geometry,
-});
+import type { TripDay } from '../src/types';
 
 const stop = (parkId: string, name: string, lat: number, lon: number) => ({
   parkId,
@@ -46,30 +24,19 @@ const parseGpx = (gpx: string) =>
   new DOMParser().parseFromString(gpx, 'application/xml');
 
 describe('toGpx', () => {
-  test('writes one waypoint per stop in visit order and a track point per geometry point', () => {
-    const route = routeOf(
-      [
-        plannedDay('2026-12-06', ['yose']),
-        plannedDay('2026-12-07', ['seki', 'drto']),
-      ],
-      [
-        [-119.5, 37.8],
-        [-118.5, 36.5],
-        [-117.5, 35.5],
-      ],
-    );
+  test('writes one waypoint per stop in the given order and no track', () => {
     const stops = [
-      stop('drto', 'Death Valley', 36.2, -116.8),
       stop('yose', 'Yosemite', 37.8, -119.5),
       stop('seki', 'Sequoia', 36.5, -118.5),
     ];
 
-    const doc = parseGpx(toGpx(route, stops));
+    const gpx = toGpx(stops);
+    const doc = parseGpx(gpx);
 
     const waypointNames = [...doc.querySelectorAll('wpt > name')].map(
       (n) => n.textContent,
     );
-    expect(waypointNames).toEqual(['Yosemite', 'Sequoia', 'Death Valley']);
+    expect(waypointNames).toEqual(['Yosemite', 'Sequoia']);
     const waypointCoordinates = [...doc.querySelectorAll('wpt')].map((w) => [
       w.getAttribute('lat'),
       w.getAttribute('lon'),
@@ -77,28 +44,20 @@ describe('toGpx', () => {
     expect(waypointCoordinates).toEqual([
       ['37.8', '-119.5'],
       ['36.5', '-118.5'],
-      ['36.2', '-116.8'],
     ]);
-    expect(doc.querySelectorAll('trk')).toHaveLength(1);
-    expect(doc.querySelectorAll('trkseg')).toHaveLength(1);
-    expect(doc.querySelectorAll('trkpt')).toHaveLength(3);
-    const gpx = doc.documentElement;
-    expect(gpx.getAttribute('version')).toBe('1.1');
-    expect(gpx.getAttribute('creator')).toBe('Trailblzrs');
-    expect(gpx.getAttribute('xmlns')).toBe('http://www.topografix.com/GPX/1/1');
-  });
-
-  test('swaps geometry [lon, lat] into lat and lon attributes', () => {
-    const gpx = toGpx(routeOf([], [[-119.5383, 37.8651]]), []);
-
-    expect(gpx).toContain('<trkpt lat="37.8651" lon="-119.5383"');
+    expect(gpx).not.toContain('<trk');
+    const root = doc.documentElement;
+    expect(root.getAttribute('version')).toBe('1.1');
+    expect(root.getAttribute('creator')).toBe('Trailblzrs');
+    expect(root.getAttribute('xmlns')).toBe(
+      'http://www.topografix.com/GPX/1/1',
+    );
   });
 
   test('XML-escapes a park name', () => {
-    const route = routeOf([plannedDay('2026-12-06', ['seki'])]);
     const name = `Sequoia & Kings Canyon <"Giant" 'Forest'>`;
 
-    const gpx = toGpx(route, [stop('seki', name, 36.5, -118.5)]);
+    const gpx = toGpx([stop('seki', name, 36.5, -118.5)]);
 
     expect(gpx).toContain(
       '<name>Sequoia &amp; Kings Canyon &lt;&quot;Giant&quot; &apos;Forest&apos;&gt;</name>',

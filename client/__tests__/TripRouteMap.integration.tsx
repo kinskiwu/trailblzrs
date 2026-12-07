@@ -1,4 +1,4 @@
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import TripRouteMap from '../src/components/TripRouteMap';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { toStoredRoute } from '../src/lib/storedRoute';
 import type { Park, TripRoute } from '../src/types';
 import { unusedApis } from './support/unusedApis';
 
@@ -28,9 +29,16 @@ jest.mock('../src/components/TripMap', () => {
   };
 });
 
+const FRESNO = {
+  placeId: 'fresno-id',
+  label: 'Fresno, CA',
+  lat: 36.74,
+  lon: -119.79,
+};
+
 const ROUTE: TripRoute = {
-  start: { label: 'Fresno, CA', lat: 36.74, lon: -119.79 },
-  end: { label: 'Fresno, CA', lat: 36.74, lon: -119.79 },
+  start: FRESNO,
+  end: FRESNO,
   roundTrip: true,
   maxDriveHours: 6,
   geometry: [
@@ -65,7 +73,7 @@ const park = (parkId: string, name: string, latitude: number | null): Park => ({
   geolocation: { latitude, longitude: latitude === null ? null : -115 },
 });
 
-const renderMap = (route: TripRoute = ROUTE, activeDay?: string) => {
+const renderMap = (route: TripRoute | null = ROUTE, activeDay?: string) => {
   const getParksByIds = jest
     .fn()
     .mockResolvedValue([
@@ -85,16 +93,18 @@ const renderMap = (route: TripRoute = ROUTE, activeDay?: string) => {
       listTrips: jest.fn(),
       createTrip: jest.fn(),
       updateTrip: jest.fn(),
+      getTripRoute: jest.fn(),
     },
   };
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const tree = (shown: TripRoute, shownDay?: string) => (
+  const tree = (shown: TripRoute | null, shownDay?: string) => (
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripRouteMap
-          route={shown}
+          storedRoute={toStoredRoute(shown ?? ROUTE)}
+          route={shown ?? undefined}
           activeDay={shownDay}
         />
       </ApiProvider>
@@ -103,7 +113,7 @@ const renderMap = (route: TripRoute = ROUTE, activeDay?: string) => {
   const view = render(tree(route, activeDay));
   return {
     getParksByIds,
-    rerender: (shown: TripRoute, shownDay?: string) =>
+    rerender: (shown: TripRoute | null, shownDay?: string) =>
       view.rerender(tree(shown, shownDay)),
   };
 };
@@ -155,11 +165,13 @@ describe('TripRouteMap', () => {
     );
   });
 
-  test('offline: shows the route outline and park list instead of the map', async () => {
+  test('offline: shows the stop dots, the park list and the connection note, with no route line', async () => {
     act(() => onlineManager.setOnline(false));
     renderMap();
 
-    expect(screen.getByText('Map tiles need a connection')).toBeInTheDocument();
+    expect(
+      screen.getByText('Map and drive times need a connection'),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
     const names = await screen.findAllByRole('listitem');
     expect(names.map((item) => item.textContent)).toEqual([
@@ -167,5 +179,18 @@ describe('TripRouteMap', () => {
       '2. Zion National Park',
       '3. Hidden Park',
     ]);
+    await waitFor(() =>
+      expect(document.querySelectorAll('svg circle')).toHaveLength(2),
+    );
+    expect(document.querySelector('polyline')).toBeNull();
+  });
+
+  test('online with the stored route alone: shows the outline and the note, not the map', async () => {
+    renderMap(null);
+
+    expect(
+      await screen.findByText('Map and drive times need a connection'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
   });
 });

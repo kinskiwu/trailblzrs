@@ -83,6 +83,7 @@ const renderMap = (alertsByPark: Record<string, ParkAlert[]>) =>
             listTrips: jest.fn(),
             createTrip: jest.fn(),
             updateTrip: jest.fn(),
+            getTripRoute: jest.fn(),
           },
         }}
       >

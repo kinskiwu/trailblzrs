@@ -25,6 +25,10 @@ import type {
   VehicleSpec,
 } from '../src/types';
 
+jest.mock('../src/lib/sessionToken', () => ({
+  newSessionToken: jest.fn(() => 't1'),
+}));
+
 jest.mock('../src/components/TripMap', () => {
   const { createElement } = jest.requireActual('react');
   return {
@@ -33,7 +37,13 @@ jest.mock('../src/components/TripMap', () => {
   };
 });
 
-const DENVER: Place = { label: 'Denver, CO', lat: 39.74, lon: -104.99 };
+const DENVER: Place = {
+  placeId: 'denver-id',
+  label: 'Denver, CO',
+  lat: 39.74,
+  lon: -104.99,
+};
+const DENVER_SUGGESTION = { placeId: DENVER.placeId, label: DENVER.label };
 const SELECTIONS: ParkSelection[] = [
   { parkId: 'yose', visitDate: '2026-12-06' },
   { parkId: 'zion', visitDate: '2026-12-06' },
@@ -103,10 +113,12 @@ const stubApis = (
     listTrips: jest.fn(),
     createTrip: jest.fn(),
     updateTrip: jest.fn(),
+    getTripRoute: jest.fn(),
   },
   plan: {
     plan: jest.fn().mockResolvedValue(planResult(2)),
-    searchPlaces: jest.fn().mockResolvedValue([DENVER]),
+    searchPlaces: jest.fn().mockResolvedValue([DENVER_SUGGESTION]),
+    resolvePlace: jest.fn().mockResolvedValue(DENVER),
     reversePlace: jest.fn().mockResolvedValue(DENVER),
     ...overrides.plan,
   },
@@ -140,11 +152,15 @@ const DraftProbe = () => {
   );
 };
 
-const renderPlan = (apis: Apis = stubApis(), entries: string[] = ['/plan']) =>
+const renderPlan = (
+  apis: Apis = stubApis(),
+  entries: string[] = ['/plan'],
+  selections: ParkSelection[] = SELECTIONS,
+) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
-        <TripDraftProvider initialSelections={SELECTIONS}>
+        <TripDraftProvider initialSelections={selections}>
           <MemoryRouter
             initialEntries={entries}
             initialIndex={entries.length - 1}
@@ -287,6 +303,12 @@ describe('Plan screen', () => {
     const end = screen.getByLabelText('End');
     fireEvent.change(end, { target: { value: 'den' } });
     fireEvent.click(await screen.findByRole('button', { name: DENVER.label }));
+    await waitFor(() => expect(end).toHaveValue(DENVER.label));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Plan my route' }),
+      ).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
 
     await waitFor(() =>
@@ -396,14 +418,13 @@ describe('Plan screen', () => {
     fireEvent.change(search, { target: { value: 'de' } });
     fireEvent.change(search, { target: { value: 'den' } });
     const result = await screen.findByRole('button', { name: DENVER.label });
-    expect(screen.getByRole('link', { name: 'Geoapify' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: /OpenStreetMap/ }),
-    ).toBeInTheDocument();
     fireEvent.click(result);
 
     expect(apis.plan.searchPlaces).toHaveBeenCalledTimes(1);
-    expect(apis.plan.searchPlaces).toHaveBeenCalledWith('den');
+    expect(apis.plan.searchPlaces).toHaveBeenCalledWith('den', 't1');
+    await waitFor(() =>
+      expect(apis.plan.resolvePlace).toHaveBeenCalledWith('denver-id', 't1'),
+    );
     expect(search).toHaveValue(DENVER.label);
   });
 
@@ -435,6 +456,41 @@ describe('Plan screen', () => {
         maxDriveHours: 6,
       }),
     );
+  });
+
+  test('26 parks disable Plan my route, show the limit and send no request', async () => {
+    const apis = stubApis();
+    const parks = Array.from({ length: 26 }, (_, index) => ({
+      parkId: `park${index}`,
+      visitDate: '2026-12-06',
+    }));
+    renderPlan(apis, ['/plan'], parks);
+    await screen.findByText('36 mpg');
+    await locateStart();
+
+    expect(
+      screen.getByRole('button', { name: 'Plan my route' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText('Plan up to 25 parks at a time'),
+    ).toBeInTheDocument();
+    expect(apis.plan.plan).not.toHaveBeenCalled();
+  });
+
+  test('25 parks can be planned and show no limit message', async () => {
+    const apis = stubApis();
+    const parks = Array.from({ length: 25 }, (_, index) => ({
+      parkId: `park${index}`,
+      visitDate: '2026-12-06',
+    }));
+    renderPlan(apis, ['/plan'], parks);
+    await screen.findByText('36 mpg');
+    await locateStart();
+
+    expect(screen.getByRole('button', { name: 'Plan my route' })).toBeEnabled();
+    expect(
+      screen.queryByText('Plan up to 25 parks at a time'),
+    ).not.toBeInTheDocument();
   });
 
   test('Plan shows the trip map for the planned route', async () => {

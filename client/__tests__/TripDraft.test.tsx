@@ -1,0 +1,130 @@
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import {
+  TripDraftProvider,
+  useTripDraft,
+} from '../src/contexts/TripDraftContext';
+import { toStoredRoute } from '../src/lib/storedRoute';
+import type { StoredRoute, Trip, TripRoute } from '../src/types';
+
+const home = { placeId: 'home', label: 'Home', lat: 37.77, lon: -122.42 };
+
+const live: TripRoute = {
+  start: home,
+  end: home,
+  roundTrip: true,
+  maxDriveHours: 6,
+  geometry: [[-119.5, 37.8]],
+  days: [
+    {
+      date: '2026-12-06',
+      parkIds: ['yose'],
+      driveMinutes: 120,
+      distanceMiles: 100,
+      longDrive: false,
+    },
+  ],
+};
+
+const stored: StoredRoute = {
+  startPlaceId: 'saved-start',
+  endPlaceId: 'saved-start',
+  roundTrip: true,
+  maxDriveHours: 5,
+  days: [{ date: '2026-12-06', parkIds: ['yose'] }],
+};
+
+const tripWith = (route: Trip['route']): Trip => ({
+  tripId: 'abc',
+  tripDetails: [
+    {
+      date: '2026-12-06',
+      parkDetails: [
+        {
+          parkId: 'yose',
+          parkName: 'Yosemite',
+          state: 'CA',
+          npsLink: '',
+          directions: '',
+        },
+      ],
+      forecastDetails: [],
+    },
+  ],
+  route,
+  createdAt: '',
+  updatedAt: '',
+});
+
+const setup = () =>
+  renderHook(() => useTripDraft(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <TripDraftProvider>{children}</TripDraftProvider>
+    ),
+  });
+
+describe('trip draft route', () => {
+  test('editing a stored-route trip saves that route unchanged', () => {
+    const { result } = setup();
+
+    act(() => result.current.startEditing(tripWith(stored)));
+
+    expect(result.current.routeForSave).toEqual(stored);
+    expect(result.current.plannedRoute).toBeNull();
+  });
+
+  test('editing a legacy-route trip saves no route', () => {
+    const { result } = setup();
+
+    act(() =>
+      result.current.startEditing(
+        tripWith({ days: [{ date: '2026-12-06', parkIds: ['yose'] }] }),
+      ),
+    );
+
+    expect(result.current.routeForSave).toBeNull();
+  });
+
+  test('editing with the live route saves the live route in stored form', () => {
+    const { result } = setup();
+
+    act(() => result.current.startEditing(tripWith(stored), live));
+
+    expect(result.current.plannedRoute).toEqual(live);
+    expect(result.current.routeForSave).toEqual(toStoredRoute(live));
+  });
+
+  test('applying a plan saves the planned route in stored form', () => {
+    const { result } = setup();
+
+    act(() =>
+      result.current.applyPlan([{ parkId: 'yose', visitDate: 'd' }], live),
+    );
+
+    expect(result.current.routeForSave).toEqual(toStoredRoute(live));
+  });
+
+  test.each([
+    [
+      'adding a park',
+      (d: ReturnType<typeof useTripDraft>) =>
+        d.addParkSelection('seki', '2026-12-07'),
+    ],
+    [
+      'removing a park',
+      (d: ReturnType<typeof useTripDraft>) => d.removeParkSelection('yose'),
+    ],
+    [
+      'clearing the parks',
+      (d: ReturnType<typeof useTripDraft>) => d.clearParkSelections(),
+    ],
+  ])('%s drops both the planned and the editing route', (_name, change) => {
+    const { result } = setup();
+    act(() => result.current.startEditing(tripWith(stored), live));
+
+    act(() => change(result.current));
+
+    expect(result.current.routeForSave).toBeNull();
+    expect(result.current.plannedRoute).toBeNull();
+  });
+});

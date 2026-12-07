@@ -18,6 +18,7 @@ import type {
   Forecast,
   ParkAlert,
   ParkSelection,
+  StoredRoute,
   Trip,
   TripRoute,
   TripSummary,
@@ -27,10 +28,13 @@ import { mockParks } from '../__mocks__/mockParks';
 import { formatDateRange } from '../src/lib/tripLabel';
 import { unusedApis } from './support/unusedApis';
 
-jest.mock('../src/components/TripMap', () => ({
-  __esModule: true,
-  default: () => null,
-}));
+jest.mock('../src/components/TripMap', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: () => createElement('div', { 'data-testid': 'trip-map' }),
+  };
+});
 
 const NULL_FORECAST: Forecast = {
   high: null,
@@ -58,13 +62,49 @@ const parkSelections: ParkSelection[] = [
   { parkId: 'e', visitDate: '2026-12-11' },
 ];
 
-const route: TripRoute = {
-  start: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
-  end: { label: 'Denver, CO', lat: 39.74, lon: -104.99 },
+const DENVER = {
+  placeId: 'denver-id',
+  label: 'Denver, CO',
+  lat: 39.74,
+  lon: -104.99,
+};
+
+const storedRoute: StoredRoute = {
+  startPlaceId: 'denver-id',
+  endPlaceId: 'denver-id',
   roundTrip: true,
   maxDriveHours: 6,
-  days: [],
-  geometry: [],
+  days: [
+    { date: '2026-12-10', parkIds: ['a', 'b'] },
+    { date: '2026-12-11', parkIds: ['c', 'd', 'e'] },
+  ],
+};
+
+const liveRoute: TripRoute = {
+  start: DENVER,
+  end: DENVER,
+  roundTrip: true,
+  maxDriveHours: 6,
+  geometry: [
+    [-104.99, 39.74],
+    [-105.5, 40.1],
+  ],
+  days: [
+    {
+      date: '2026-12-10',
+      parkIds: ['a', 'b'],
+      driveMinutes: 60,
+      distanceMiles: 40,
+      longDrive: false,
+    },
+    {
+      date: '2026-12-11',
+      parkIds: ['c', 'd', 'e'],
+      driveMinutes: 90,
+      distanceMiles: 60,
+      longDrive: false,
+    },
+  ],
 };
 
 const vehicle: VehicleSettings = {
@@ -90,7 +130,7 @@ const dayOf = (date: string): Trip['tripDetails'][number] => {
 const savedTrip: Trip = {
   tripId: 'trip-1',
   tripDetails: [dayOf('2026-12-10'), dayOf('2026-12-11')],
-  route,
+  route: storedRoute,
   vehicle,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-02T00:00:00.000Z',
@@ -99,21 +139,22 @@ const savedTrip: Trip = {
 const axiosFailure = (message: string, response?: { status: number }) =>
   Object.assign(new Error(message), { isAxiosError: true, response });
 
-const routedTrip: Trip = {
+const legacyTrip: Trip = {
   ...savedTrip,
   route: {
-    ...route,
     days: [
-      {
-        date: '2026-12-10',
-        parkIds: ['a'],
-        driveMinutes: 60,
-        distanceMiles: 40,
-        longDrive: false,
-      },
+      { date: '2026-12-10', parkIds: ['a', 'b'] },
+      { date: '2026-12-11', parkIds: ['c', 'd', 'e'] },
     ],
   },
 };
+
+const parkWithCoordinates = (parkId: string) => ({
+  ...mockParks[0],
+  parkId,
+  name: `Park ${parkId}`,
+  geolocation: { latitude: 37.5, longitude: -119.5 },
+});
 
 const stubApis = (
   trips: Partial<Apis['trips']> = {},
@@ -131,6 +172,7 @@ const stubApis = (
     listTrips: jest.fn().mockResolvedValue([]),
     createTrip: jest.fn(),
     updateTrip: jest.fn().mockResolvedValue('trip-1'),
+    getTripRoute: jest.fn().mockResolvedValue(liveRoute),
     ...trips,
   },
 });
@@ -179,6 +221,13 @@ const summary = (
   updatedAt: '2026-12-02T00:00:00.000Z',
 });
 
+const readBlob = (blob: Blob) =>
+  new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.readAsText(blob);
+  });
+
 const startEditing = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
   await screen.findByText('5 parks picked');
@@ -194,9 +243,13 @@ describe('Trips integration', () => {
     jest.restoreAllMocks();
   });
 
-  test('edit trip: Edit loads selections, Save calls PUT with the route and returns to the itinerary', async () => {
-    const apis = stubApis();
+  test('edit trip: Edit loads selections, Save calls PUT with the stored form of the live route and returns to the itinerary', async () => {
+    const getTripRoute = jest
+      .fn()
+      .mockResolvedValue({ ...liveRoute, maxDriveHours: 7 });
+    const apis = stubApis({ getTripRoute });
     renderAt('/trips/trip-1', apis);
+    await screen.findByRole('group', { name: 'Trip totals' });
 
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));
@@ -204,10 +257,42 @@ describe('Trips integration', () => {
     expect(await findItineraryTitle()).toBeInTheDocument();
     expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
       parkSelections,
-      route,
+      route: { ...storedRoute, maxDriveHours: 7 },
       vehicle,
     });
     expect(apis.trips.createTrip).not.toHaveBeenCalled();
+  });
+
+  test('edit trip: with the live route unavailable, Save sends the stored route unchanged', async () => {
+    const getTripRoute = jest
+      .fn()
+      .mockRejectedValue(axiosFailure('Unavailable', { status: 503 }));
+    const apis = stubApis({ getTripRoute });
+    renderAt('/trips/trip-1', apis);
+    await screen.findByText('Map and drive times need a connection');
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+
+    expect(await findItineraryTitle()).toBeInTheDocument();
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
+      parkSelections,
+      route: storedRoute,
+      vehicle,
+    });
+  });
+
+  test('edit trip: a trip saved before the migration is saved without a route', async () => {
+    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(legacyTrip) });
+    renderAt('/trips/trip-1', apis);
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+
+    await findItineraryTitle();
+    const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
+    expect(body).not.toHaveProperty('route');
+    expect(body.parkSelections).toEqual(parkSelections);
   });
 
   test('save failure keeps the selections and shows an error with Retry', async () => {
@@ -339,6 +424,7 @@ describe('Trips integration', () => {
     });
 
     expect(card).toHaveTextContent('In 3 days');
+    expect(card).not.toHaveTextContent(/\bmi\b/);
     expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
     await waitFor(() =>
       expect(card.querySelector('img')).toHaveAttribute(
@@ -346,6 +432,25 @@ describe('Trips integration', () => {
         'https://img.test/a.jpg',
       ),
     );
+  });
+
+  test('a trip card with a stored route shows no miles and never asks for the live route', async () => {
+    const start = inDays(3);
+    const apis = stubApis({
+      listTrips: jest
+        .fn()
+        .mockResolvedValue([summary('trip-1', start, inDays(5), 5)]),
+    });
+    renderAt('/trips', apis);
+
+    const card = await screen.findByRole('link', {
+      name: new RegExp(formatDateRange(start, inDays(5))),
+    });
+    await waitFor(() => expect(apis.trips.getTrip).toHaveBeenCalled());
+
+    expect(card).toHaveTextContent('5 parks');
+    expect(card).not.toHaveTextContent(/\bmi\b/);
+    expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
   });
 
   test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {
@@ -409,13 +514,23 @@ describe('Trips integration', () => {
   });
 
   test('the itinerary offers the export menu in place of the Google Sheet button', async () => {
-    renderAt('/trips/trip-1', stubApis());
+    renderAt(
+      '/trips/trip-1',
+      stubApis(
+        {},
+        {
+          getParksByIds: jest
+            .fn()
+            .mockResolvedValue([parkWithCoordinates('a')]),
+        },
+      ),
+    );
 
     expect(
       await screen.findByRole('button', { name: 'Share trip' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Download GPX' }),
+      await screen.findByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Add to calendar' }),
@@ -423,14 +538,15 @@ describe('Trips integration', () => {
     expect(screen.queryByText(/Google Sheet/)).not.toBeInTheDocument();
   });
 
-  test('Download GPX waits for the route parks, so the file never lacks its waypoints', async () => {
-    let resolveParks: (parks: typeof mockParks) => void = () => {};
+  test('Download GPX waits only for the park list, so the file never lacks its waypoints', async () => {
+    let resolveParks: (parks: unknown[]) => void = () => {};
     const getParksByIds = jest.fn().mockReturnValue(
-      new Promise<typeof mockParks>((resolve) => {
+      new Promise<unknown[]>((resolve) => {
         resolveParks = resolve;
       }),
     );
-    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(routedTrip) });
+    const getTripRoute = jest.fn().mockRejectedValue(new Error('offline'));
+    const apis = stubApis({ getTripRoute });
     apis.parks.getParksByIds = getParksByIds;
     renderAt('/trips/trip-1', apis);
 
@@ -439,15 +555,49 @@ describe('Trips integration', () => {
       screen.queryByRole('button', { name: 'Download GPX' }),
     ).not.toBeInTheDocument();
 
-    resolveParks(mockParks);
+    resolveParks([parkWithCoordinates('a')]);
 
     expect(
       await screen.findByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
   });
 
+  test('the GPX file holds the stops in route order and no track', async () => {
+    const blobs: Blob[] = [];
+    Object.assign(URL, {
+      createObjectURL: (blob: Blob) => blobs.push(blob) && 'blob:gpx',
+      revokeObjectURL: jest.fn(),
+    });
+    jest
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    const apis = stubApis(
+      {},
+      {
+        getParksByIds: jest
+          .fn()
+          .mockResolvedValue([
+            parkWithCoordinates('b'),
+            parkWithCoordinates('a'),
+          ]),
+      },
+    );
+    renderAt('/trips/trip-1', apis);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Download GPX' }),
+    );
+
+    const gpx = await readBlob(blobs[0]);
+    expect(gpx.match(/<name>(.*?)<\/name>/g)).toEqual([
+      '<name>Park a</name>',
+      '<name>Park b</name>',
+    ]);
+    expect(gpx).not.toContain('<trk');
+  });
+
   test('Download GPX is hidden when the route parks fail to load, so no file lacks its waypoints', async () => {
-    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(routedTrip) });
+    const apis = stubApis();
     apis.parks.getParksByIds = jest
       .fn()
       .mockRejectedValue(new Error('Network Error'));
@@ -763,27 +913,29 @@ describe('Trips integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test("a trip with a route shows each day's drive time and miles", async () => {
-    const withDays: Trip = {
-      ...savedTrip,
-      route: {
-        ...route,
-        days: [
-          {
-            date: '2026-12-10',
-            parkIds: ['a', 'b'],
-            driveMinutes: 150,
-            distanceMiles: 141.4,
-            longDrive: false,
-          },
-        ],
-      },
-    };
-    renderTrip(withDays);
+  test("online, the live route gives each day's drive time, the start label, the totals and the map", async () => {
+    const getTripRoute = jest.fn().mockResolvedValue({
+      ...liveRoute,
+      days: [
+        {
+          ...liveRoute.days[0],
+          driveMinutes: 150,
+          distanceMiles: 141.4,
+        },
+        liveRoute.days[1],
+      ],
+    });
+    const apis = stubApis({ getTripRoute });
+    renderAt('/trips/trip-1', apis);
 
     expect(
       await screen.findByText('2 h 30 min · 141 mi from Denver, CO'),
     ).toBeInTheDocument();
+    expect(screen.getByTestId('trip-map')).toBeInTheDocument();
+    const stats = screen.getByRole('group', { name: 'Trip totals' });
+    expect(within(stats).getByText('201')).toBeInTheDocument();
+    expect(within(stats).getByText('4 h')).toBeInTheDocument();
+    expect(getTripRoute).toHaveBeenCalledWith('trip-1');
   });
 
   test('the cover shows the first park photo, the date range and where the trip starts', async () => {
@@ -797,42 +949,89 @@ describe('Trips integration', () => {
     ];
     renderAt(
       '/trips/trip-1',
-      stubApis(
-        { getTrip: jest.fn().mockResolvedValue(routedTrip) },
-        { getParksByIds: jest.fn().mockResolvedValue(parks) },
-      ),
+      stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
     expect(await screen.findByRole('img', { name: 'Park a' })).toHaveAttribute(
       'src',
       'https://img.test/a.jpg',
     );
-    expect(screen.getByText('5 parks · from Denver, CO')).toBeInTheDocument();
+    expect(
+      await screen.findByText('5 parks · from Denver, CO'),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Back to My trips' }),
     ).toHaveAttribute('href', '/trips');
   });
 
   test('the stats strip shows miles, driving time and fuel cost from the stored vehicle', async () => {
-    renderTrip(routedTrip);
+    renderTrip(savedTrip);
 
     const stats = await screen.findByRole('group', { name: 'Trip totals' });
 
-    expect(within(stats).getByText('40')).toBeInTheDocument();
+    expect(within(stats).getByText('100')).toBeInTheDocument();
     expect(within(stats).getByText('miles')).toBeInTheDocument();
-    expect(within(stats).getByText('1 h')).toBeInTheDocument();
-    expect(within(stats).getByText('$4')).toBeInTheDocument();
+    expect(within(stats).getByText('2 h 30 min')).toBeInTheDocument();
+    expect(within(stats).getByText('$10')).toBeInTheDocument();
     expect(within(stats).getByText('fuel')).toBeInTheDocument();
   });
 
-  test('a trip whose route has no planned days has no stats strip', async () => {
-    renderTrip(savedTrip);
+  test('online with the route service down: the parks list, the connection note, no totals and no map', async () => {
+    const getTripRoute = jest
+      .fn()
+      .mockRejectedValue(axiosFailure('Service Unavailable', { status: 503 }));
+    renderAt('/trips/trip-1', stubApis({ getTripRoute }));
 
-    await findItineraryTitle();
-
+    expect(
+      await screen.findByText('Map and drive times need a connection'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Park a' })).toBeInTheDocument();
     expect(
       screen.queryByRole('group', { name: 'Trip totals' }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+  });
+
+  test('offline: the live route is not requested, and the outline shows stop dots, no route line and the note', async () => {
+    onlineManager.setOnline(false);
+    const apis = stubApis(
+      {},
+      {
+        getParksByIds: jest
+          .fn()
+          .mockResolvedValue([
+            parkWithCoordinates('a'),
+            parkWithCoordinates('b'),
+          ]),
+      },
+    );
+    renderAt('/trips/trip-1', apis);
+
+    expect(
+      await screen.findByText('Map and drive times need a connection'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.querySelectorAll('svg circle').length).toBeGreaterThan(0),
+    );
+    expect(document.querySelector('polyline')).toBeNull();
+    expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
+  });
+
+  test('a trip saved before the migration lists its parks with no map section and asks for no live route', async () => {
+    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(legacyTrip) });
+    renderAt('/trips/trip-1', apis);
+
+    expect(
+      await screen.findByRole('article', { name: 'Park a' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Map and drive times need a connection'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Trip totals' }),
+    ).not.toBeInTheDocument();
+    expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
   });
 
   test('each day has a pill that toggles on and off', async () => {
