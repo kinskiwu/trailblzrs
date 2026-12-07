@@ -83,7 +83,8 @@ cp server/env.example server/.env
 | `NPS_API_KEY`      | Yes              | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
 | `GEOAPIFY_API_KEY` | For place search | [geoapify.com](https://www.geoapify.com). It powers place search for the start and end points.                                                    |
 | `OSRM_URL`         | No               | Routing server. Defaults to the public OSRM server.                                                                                               |
-| `PORT`             | No               | Server port. Defaults to 3000. The dev proxy expects 3000.                                                                                        |
+
+These values are for local development. Create a separate Atlas cluster and database for them, such as `trailblzrs-dev`. Production sets its own variables on the host.
 
 Keys stay on the server. The client never receives them.
 
