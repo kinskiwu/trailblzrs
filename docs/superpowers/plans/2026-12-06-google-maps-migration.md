@@ -78,7 +78,7 @@
 - `polylineEncoding: 'GEO_JSON_LINESTRING'` is added to the Routes request body (see Global Constraints).
 - `RoutingService.optimize` takes `LatLon[]` instead of `Place[]`. Callers that pass `Place[]` still compile; park points carry no place ID.
 - `GeocodingService.resolve` takes an optional `sessionToken`, because reopening a trip resolves labels outside any search session.
-- "Open in Google Maps" cuts a day greedily into links of at most 3 waypoints. A link covers at most 5 points (origin, 3 waypoints, destination). So a day before the last fits one link with up to 4 parks, the last day (which also takes the end point) with up to 3, and a long day can make more than two links. The spec says a day "with more than 3 stops splits in two".
+- "Open in Google Maps" follows the spec's split rule. When a half of a long day still has more than 3 waypoints (a day of 8 or more parks), that half splits in two again, because a link holds at most 3 waypoints.
 - Reopening a trip of 11 to 25 parks bills as Compute Routes Pro, not Essentials. Essentials covers at most 10 intermediates (developers.google.com/maps/billing-and-pricing/sku-details/routes). The Pro daily quota of 161 therefore covers both planning and reopening large trips.
 - If G2 check 1 shows Google refuses a round trip with equal `origin` and `destination`, G3 stops and asks the owner instead of choosing a workaround.
 
@@ -112,10 +112,10 @@
 **Interfaces:** Produces the three decisions G3–G11 cite. Each record follows `docs/decisions/2026-12-06-family-accounts.md`: title, "Date: 2026-12-06. Decided by: repo owner.", then bullets with the owner's words where they gave them.
 
 - [ ] **Step 1:** Write the records:
-  - `google-maps-platform`: the owner chose Google Maps Platform for map, place search, reverse lookup and routing. It replaces the non-goal "Any Google API" in the finish spec and the plan's "no Google APIs" constraint. It records the owner's answers to open questions 1 (no MapLibre on any screen), 2 (budget and per-day quotas) and 3 (host) from the spec.
-  - `google-content-not-stored`: trips store place IDs only, and the route is rebuilt on open. It records the answer to question 4 (the visit order and dates a trip stores).
-  - `gpx-stops-only`: the GPX file holds stops and no track. It records the answer to question 6.
-  Write only answers the owner has given. Where an answer is missing, stop and ask the orchestrator.
+  - `google-maps-platform`: the owner chose Google Maps Platform for map, place search, reverse lookup and routing. It replaces the non-goal "Any Google API" in the finish spec and the plan's "no Google APIs" constraint. It records decisions S1 (no MapLibre on any screen), S2 (budget and per-day quotas) and S3 (host undecided; no IP restriction yet) from this plan's "Decisions".
+  - `google-content-not-stored`: trips store place IDs only, and the route is rebuilt on open. It records decision S4 (the visit order and dates a trip stores).
+  - `gpx-stops-only`: the GPX file holds stops and no track. It records decision S6.
+  Quote the owner's approval as "Decisions" gives it.
 - [ ] **Step 2:** Rewrite the finish plan rows from the spec's "Plan changes" table, so each part describes the current design and carries no "replaced" or "removed" note:
   - Tech Stack line and the Global Constraints "External services" bullet (line 24) become: "External services: Google Maps Platform (Maps JavaScript API, Places API (New), Geocoding API, Routes API), NPS, NWS. Two keys: a server key in `server/.env` and a restricted browser key."
   - Review Focus 5 becomes "Google's routing call fails or the daily quota is used up".
@@ -126,7 +126,7 @@
 
 The owner does this. Agents never read the keys. Results go in a comment on the issue of the task that needs them.
 
-- [ ] **Step 1: Cloud console.** Create a billing account and a $5 budget alert. Set per-day quotas: 322 on Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests and Dynamic Maps (Maps JavaScript API map loads), and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; IP restriction if the host has a fixed outbound address). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
+- [ ] **Step 1: Cloud console.** Create a billing account and a $5 budget alert. Set per-day quotas: 322 on Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests and Dynamic Maps (Maps JavaScript API map loads), and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; no IP restriction until the host is chosen, decision S3). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
 - [ ] **Step 2: Keys wait for G9.** Put `GOOGLE_MAPS_SERVER_KEY` in `server/.env`, and `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID` in `client/.env.local`, only once G9 has merged. The one exception is G9's own branch, which runs with the keys locally for its Steps 5 and 6. Until then a half-migrated `main` could save Google geometry (G3 before G5) or draw a Google route on MapLibre (G3 before G9). Without the key, every Google call answers 503 and nothing Google reaches the app. Two flows on `main` stay broken while it is half-migrated: place search from G4 until G8 (the request and response shapes change), and saving an edit of a trip with a pre-migration route from G5 until G8 (the client still sends the old route shape, which G5 rejects with 400). The checks below use the key from the owner's shell only.
 - [ ] **Step 3: Check 1, round trip with `origin` equal to `destination` and optimization (blocks G3).** Run (with the key exported in the shell):
 
@@ -276,6 +276,8 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - [ ] **Step 3:** Implement. `describeDays` reuses the `closeDay` rounding of `planDays`. The controller sets the header and lets thrown errors reach `errorHandler`. `index.ts` builds the four dependencies, the service, controller and router.
 - [ ] **Step 4:** Run `cd server && npm test && npm run typecheck`. Expected: PASS. Commit `feat(server): rebuild a saved trip's route on open`.
 
+G6 adds no rate limiting. The route endpoint's own limit (decision P4) lands with accounts plan Task 7.
+
 ### Task G7: Service worker leaves Google-backed responses alone
 
 **Files:**
@@ -407,14 +409,23 @@ G9 swaps the map library only. Route data, props and copy are G8's.
   buildGoogleMapsUrls(i: { start: LatLon; end: LatLon; days: LatLon[][] }): string[]
   ```
 
-Link rule: take the points `[start, ...every park in day order, end]`. Three parks or fewer make one link: `origin` is the start, `destination` the end, the parks are `waypoints`. Otherwise each day is a slice that begins at the previous day's last stop (day 1 begins at the start) and ends at the day's last park; the last day's slice also ends at the end point. A day with no parks adds no slice of its own; if it is the last day, the end point joins the previous day's slice. A link has at most 3 waypoints, so a longer slice is cut greedily: a link takes the slice's first point as origin, the next 3 as waypoints and the one after as destination, and the next link starts at that destination. Format: `https://www.google.com/maps/dir/?api=1&origin=<lat>,<lon>&destination=<lat>,<lon>&waypoints=<lat>,<lon>%7C<lat>,<lon>&travelmode=driving`, with the `waypoints` parameter left out when there are none.
+Link rule (decision P3):
+- A trip of 3 parks or fewer makes one link: `origin` is the start, `destination` the end, and the parks are `waypoints`.
+- Otherwise each day makes its own link. A day's stops are its parks. The link starts at the previous day's last park; day 1 starts at the start point. It ends at the day's last park, and the last day's link ends at the end point.
+- A day with no parks makes no link. The exception is an empty last day: it makes one link from the previous day's last park to the end point.
+- A day with more than 3 stops splits in two. The first link takes the first half of the day's parks, rounded up, and ends at the last of them. The second link starts there and takes the rest.
+- A half that still has more than 3 waypoints splits in two the same way. Only a day of 8 or more parks can reach this.
+
+Format: `https://www.google.com/maps/dir/?api=1&origin=<lat>,<lon>&destination=<lat>,<lon>&waypoints=<lat>,<lon>%7C<lat>,<lon>&travelmode=driving`, with the `waypoints` parameter left out when there are none.
 
 - [ ] **Step 1: Write failing tests.**
   - URLs, round trip, start `40,-111`, parks `37.2,-112.9` and `37.6,-112.2` in one day: exactly `https://www.google.com/maps/dir/?api=1&origin=40,-111&destination=40,-111&waypoints=37.2,-112.9%7C37.6,-112.2&travelmode=driving`.
   - 6 parks A–F over days `[A,B,C]`, `[D,E,F]`, one-way to end `E1`: 2 links. Link 1 origin is start, waypoints A and B, destination C. Link 2 origin is C, waypoints D, E and F, destination `E1`.
-  - 6 parks in one day, round trip: 2 links. Link 1 origin is start, waypoints A, B, C, destination D. Link 2 origin is D, waypoints E and F, destination start.
-  - Days `[A,B,C,D]`, `[]`, one-way to `E1`: 2 links (start to D through A, B, C; then D to `E1`).
-  - 25 parks over 8 days: every URL is at most 2,048 characters.
+  - 6 parks in one day, round trip: 2 links. Link 1 origin is start, waypoints A and B, destination C. Link 2 origin is C, waypoints D, E and F, destination start.
+  - 4 parks in one day, round trip: 2 links. Link 1 origin is start, waypoint A, destination B. Link 2 origin is B, waypoints C and D, destination start.
+  - Days `[A,B,C,D]`, `[]`, one-way to `E1`: 3 links. Link 1 is start to B through A. Link 2 is B to D through C. Link 3 is D to `E1` with no `waypoints` parameter.
+  - 8 parks A–H in one day, round trip: 3 links. Link 1 is start to D through A, B and C. Link 2 is D to F through E. Link 3 is F to start through G and H.
+  - 25 parks over 8 days: every URL is at most 2,048 characters and has at most 3 waypoints.
   - `ExportMenu`: "Open in Google Maps" shows only when `route` is given, so it is hidden offline and while the route loads. "Download GPX" is unaffected.
 - [ ] **Step 2:** Run `cd client && npm test -- exportTrip ExportMenu`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Park coordinates come from NPS; start and end come from the live route that `Itinerary` passes.
@@ -422,7 +433,7 @@ Link rule: take the points `[start, ...every park in day order, end]`. Three par
 
 ### Task G11: Terms of Use and Privacy Policy pages
 
-Blocked until the owner supplies the text (open question 5). Google's Places policies require both pages to incorporate Google's terms.
+Blocked until the owner supplies the text (decision S5). Google's Places policies require both pages to incorporate Google's terms.
 
 **Files:**
 - Create: `client/src/pages/Terms.tsx`, `client/src/pages/Privacy.tsx`, `client/src/components/LegalLinks.tsx`, `client/__tests__/Legal.integration.tsx`.
@@ -450,19 +461,28 @@ Blocked until the owner supplies the text (open question 5). Google's Places pol
 - **Task 1 (already merged; for the record):** this plan removes `geoapifyApiKey` and `osrmUrl` from `Config` and adds `googleMapsServerKey`. Task 7 adds its own `Config` fields on top.
 - **Task 4:** `MAX_PLAN_PARKS` and the 26-park test already exist after G5. `TripBody.route` is `StoredRoute`, and route validation starts from `validateStoredRoute`.
 - **Task 5:** every Google call already sends `timeout: 8000`, and no throttle remains, so its throttle-cap test does not apply.
-- **Task 7:** the rate limits apply to `/api/geocode*` and `/api/plan`. `GET /api/trips/:tripId/route` has no limit of its own. Its mount order step 2 becomes `express.json()` with the default limit, because G5 drops the 5 MB limit.
+- **Task 7:** the rate limits apply to `/api/geocode*` and `/api/plan`. `GET /api/trips/:tripId/route` also gets its own limit of 20 per user per minute, like `/api/plan` (decision P4). Its mount order step 2 becomes `express.json()` with the default limit, because G5 drops the 5 MB limit.
 - **Task 8:** `getTripById` becomes `getTripById(tripId, viewerId)`. Task 8 also updates `TripRouteService` and `TripRouteController`: the controller passes `res.locals.user.userId`, and the route endpoint follows the same rule as `GET /api/trips/:tripId` (any signed-in user).
 - **Task 13:** clusters are drawn on the Google map with `AdvancedMarker`.
 - **Task 16:** the API doc lists `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse` and `GET /api/trips/:tripId/route` as G4 and G6 leave them.
 
-## Open questions for the owner
+## Decisions
 
-1. The spec's six open questions: MapLibre on any screen, the budget and quotas, the host, storing Google's visit order, who writes the legal text, and a GPX file without a track. G1 records each answer, and G11 waits on the legal text.
-2. Should `GOOGLE_MAPS_SERVER_KEY` be required at startup? The plan keeps it optional, so the server starts without it and Google calls answer 503.
-3. Should the link rule follow the spec's "a day with more than 3 stops splits in two" literally? The plan's rule fits up to 4 parks in one link for a day before the last (see "Deviations").
-4. Should `GET /api/trips/:tripId/route` get its own rate limit? Each call bills a Routes request.
-5. When a stored start or end place ID is obsolete, the route answers 404 and the itinerary shows parks without a map. Is that enough, or should the trip offer to re-pick the start?
-6. G9 and G10 commit screenshots that show Google map tiles. Are such screenshots acceptable under the terms?
-7. My trips cards show miles today, from the stored route. A stored route has no miles, so G8 drops them. Fetching a live route per card would bill one Routes request per card. Keep the cards without miles?
+The owner approved these on 2026-12-06, in their words: "Approve as recommended".
+
+- **S1, MapLibre on any screen:** no. Every map is a Google map.
+- **S2, budget:** a $5 budget alert plus the spec's per-day quotas (G2 Step 1).
+- **S3, host:** undecided. Until the host is chosen, the server key has only its API restriction and no IP restriction.
+- **S4, Google's visit order and dates in a trip:** accepted. A trip stores them as `days`.
+- **S5, Terms of Use and Privacy Policy text:** the owner writes it. G11 waits for it.
+- **S6, GPX:** stops only, with no route line.
+- **P2, `GOOGLE_MAPS_SERVER_KEY`:** optional at startup. Without it, Google calls answer 503.
+- **P3, "Open in Google Maps" links:** follow the spec: a day with more than 3 stops splits in two (G10's link rule).
+- **P4, rate limit on `GET /api/trips/:tripId/route`:** its own limit, 20 per user per minute like `/api/plan`. It lands with accounts plan Task 7's rate limits, not in a Google task.
+- **P5, obsolete place ID:** showing the parks without a map is enough.
+- **P6, screenshots with Google map tiles:** may be committed while the repo is private.
+- **P7, My trips cards:** no miles, and no Routes call per card.
+- **P8, G0's rule line:** keeps "Trips store Google place IDs and no other Google content."
+- **Spec deviations:** `polylineEncoding: 'GEO_JSON_LINESTRING'`, and reopening a trip of 11 to 25 parks billing as Compute Routes Pro, are accepted.
 
 TL;DR: 13 tasks. G0 (rule gate PR), G1 (decisions and finish-plan docs) and G2 (owner setup and live checks) come first and run independently. Then the server chain G3 to G6 and the client chain G7 to G10 (G7 first), with G11 (legal pages) on its own and G12 (README and sweep) last.
