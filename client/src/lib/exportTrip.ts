@@ -1,5 +1,5 @@
 import { createEvents, type DateArray } from 'ics';
-import type { Park, TripDay, TripRoute } from '../types';
+import type { Park, TripDay } from '../types';
 
 export interface ExportStop {
   parkId: string;
@@ -33,24 +33,16 @@ const XML_ESCAPES: Record<string, string> = {
 const escapeXml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
 
-export function toGpx(route: TripRoute, stops: ExportStop[]): string {
-  const stopById = new Map(stops.map((stop) => [stop.parkId, stop]));
-  const waypoints = route.days
-    .flatMap((day) => day.parkIds)
-    .flatMap((parkId) => stopById.get(parkId) ?? [])
-    .map(
-      (stop) =>
-        `<wpt lat="${stop.lat}" lon="${stop.lon}"><name>${escapeXml(stop.name)}</name></wpt>`,
-    );
-  const trackPoints = route.geometry.map(
-    ([lon, lat]) => `<trkpt lat="${lat}" lon="${lon}"/>`,
+export function toGpx(stops: ExportStop[]): string {
+  const waypoints = stops.map(
+    (stop) =>
+      `<wpt lat="${stop.lat}" lon="${stop.lon}"><name>${escapeXml(stop.name)}</name></wpt>`,
   );
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.com/GPX/1/1">',
     ...waypoints,
-    `<trk><trkseg>${trackPoints.join('')}</trkseg></trk>`,
     '</gpx>',
     '',
   ].join('\n');

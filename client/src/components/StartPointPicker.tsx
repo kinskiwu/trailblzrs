@@ -1,9 +1,15 @@
 import { useId, useState, type ChangeEvent } from 'react';
-import { usePlaceSearch, useReversePlace } from '../queries/plan';
-import type { Place } from '../types';
+import { newSessionToken } from '../lib/sessionToken';
+import {
+  usePlaceSearch,
+  useResolvePlace,
+  useReversePlace,
+} from '../queries/plan';
+import type { Place, PlaceSuggestion } from '../types';
 import { IconPin } from './icons';
 import styles from './StartPointPicker.module.css';
 
+const PLACE_UNAVAILABLE = "Couldn't load that place. Try another.";
 const LOCATION_OFF =
   'Location is off for this site. Search for your start point instead.';
 
@@ -23,13 +29,27 @@ const StartPointPicker = ({
   const inputId = useId();
   const [text, setText] = useState(value?.label ?? '');
   const [notice, setNotice] = useState<string | null>(null);
-  const search = usePlaceSearch(text, value === null);
+  const [sessionToken, setSessionToken] = useState(newSessionToken);
+  const search = usePlaceSearch(text, value === null, sessionToken);
+  const resolve = useResolvePlace();
   const reverse = useReversePlace();
 
   const choose = (place: Place) => {
     setText(place.label);
     onChange(place);
   };
+
+  const chooseSuggestion = ({ placeId }: PlaceSuggestion) =>
+    resolve.mutate(
+      { placeId, sessionToken },
+      {
+        onSuccess: (place) => {
+          setSessionToken(newSessionToken());
+          choose(place);
+        },
+        onError: () => setNotice(PLACE_UNAVAILABLE),
+      },
+    );
 
   const handleTextChange = (event: ChangeEvent<HTMLInputElement>) => {
     setText(event.target.value);
@@ -53,7 +73,7 @@ const StartPointPicker = ({
     );
   };
 
-  const places = value ? [] : (search.data ?? []);
+  const suggestions = value ? [] : (search.data ?? []);
 
   return (
     <div className={styles.picker}>
@@ -92,25 +112,22 @@ const StartPointPicker = ({
           {notice}
         </p>
       )}
-      {places.length > 0 && (
+      {suggestions.length > 0 && (
         <>
           <ul className={styles.results}>
-            {places.map((place) => (
-              <li key={`${place.label},${place.lat},${place.lon}`}>
+            {suggestions.map((suggestion) => (
+              <li key={suggestion.placeId}>
                 <button
                   type='button'
-                  onClick={() => choose(place)}
+                  disabled={resolve.isPending}
+                  onClick={() => chooseSuggestion(suggestion)}
                 >
-                  {place.label}
+                  {suggestion.label}
                 </button>
               </li>
             ))}
           </ul>
-          <p className={styles.attribution}>
-            Search by <a href='https://www.geoapify.com/'>Geoapify</a>, ©{' '}
-            <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>{' '}
-            contributors
-          </p>
+          <p className={styles.attribution}>Powered by Google</p>
         </>
       )}
     </div>

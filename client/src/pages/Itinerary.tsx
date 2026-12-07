@@ -16,11 +16,12 @@ import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { isNetworkError } from '../lib/isNetworkError';
 import { shareTrip, type ShareNotice } from '../lib/shareTrip';
+import { isStoredRoute } from '../lib/storedRoute';
 import { dayAnchor, formatDateRange, formatWeekday } from '../lib/tripLabel';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
 import { useParksByIds } from '../queries/parks';
-import { useTrip } from '../queries/trips';
+import { useTrip, useTripRoute } from '../queries/trips';
 import type { TripDay } from '../types';
 import styles from './Itinerary.module.css';
 
@@ -43,6 +44,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
 
   const { data, isPending, error } = useTrip(tripId);
   const tripDetails = data?.tripDetails ?? [];
+  const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
+  const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
   const parkIds = data?.route
     ? visitOrder(data.route)
     : uniqueParkIds(tripDetails);
@@ -73,8 +76,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     ? formatDateRange(dates[0], dates[dates.length - 1])
     : 'Your itinerary';
   const parkCount = uniqueParkIds(tripDetails).length;
-  const totals = data?.route?.days.length
-    ? tripTotals(data.route, data.vehicle)
+  const totals = liveRoute?.days.length
+    ? tripTotals(liveRoute, data?.vehicle)
     : undefined;
 
   const pickDay = (date: string) => {
@@ -125,7 +128,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           <h1>{title}</h1>
           <p>
             {`${parkCount} ${parkCount === 1 ? 'park' : 'parks'}`}
-            {data?.route && ` · from ${data.route.start.label}`}
+            {liveRoute && ` · from ${liveRoute.start.label}`}
           </p>
         </div>
       </header>
@@ -171,9 +174,10 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               )}
             </div>
           )}
-          {data?.route && (
+          {storedRoute && (
             <TripRouteMap
-              route={data.route}
+              storedRoute={storedRoute}
+              route={liveRoute}
               activeDay={activeDay}
             />
           )}
@@ -191,8 +195,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                   aria-pressed={activeDay === date}
                   onClick={() => pickDay(date)}
                 >
-                  {formatWeekday(date)}{' '}
-                  <b>{Number(date.slice(8, 10))}</b>
+                  {formatWeekday(date)} <b>{Number(date.slice(8, 10))}</b>
                 </button>
               ))}
             </div>
@@ -200,8 +203,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         </div>
         <ItineraryTimeline
           tripDetails={tripDetails}
-          driveDays={data?.route?.days}
-          startLabel={data?.route?.start.label}
+          driveDays={liveRoute?.days}
+          startLabel={liveRoute?.start.label}
           parks={parks}
         />
       </div>
@@ -215,15 +218,18 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             <ExportMenu
               tripId={tripId}
               trip={tripDetails}
-              route={loadingParks || parksFailed ? undefined : data?.route}
-              stops={toExportStops(parkIds, tripParks)}
+              stops={
+                loadingParks || parksFailed
+                  ? []
+                  : toExportStops(parkIds, tripParks)
+              }
               leading={
                 data && (
                   <button
                     type='button'
                     className={styles.edit}
                     onClick={() => {
-                      startEditing(data);
+                      startEditing(data, liveRoute);
                       navigate('/parks');
                     }}
                   >

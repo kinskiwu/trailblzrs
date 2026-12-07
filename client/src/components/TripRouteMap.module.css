@@ -24,13 +24,6 @@
   height: auto;
 }
 
-.outline-line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
 .outline-stop {
   fill: var(--ink);
 }

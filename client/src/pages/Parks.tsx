@@ -46,7 +46,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
     parkSelections,
     clearParkSelections,
     setCurrentTripId,
-    plannedRoute,
+    routeForSave,
     vehicle,
     editingTripId,
     stopEditing,
@@ -64,8 +64,8 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
     try {
       const tripId = await saveTrip({
         parkSelections,
-        ...(plannedRoute && { route: plannedRoute }),
-        ...(plannedRoute && vehicle && { vehicle }),
+        ...(routeForSave && { route: routeForSave }),
+        ...(routeForSave && vehicle && { vehicle }),
       });
       setCurrentTripId(tripId);
       stopEditing();

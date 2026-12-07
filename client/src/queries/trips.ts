@@ -4,6 +4,7 @@ import { useApi, type Apis } from '../api/ApiProvider';
 import type { TripBody } from '../api/TripsApi';
 import { whenServiceWorkerControlsPage } from '../lib/serviceWorkerControl';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useIsOnline } from '../lib/useIsOnline';
 
 const tripQueryOptions = (trips: Apis['trips'], tripId: string) => ({
   queryKey: ['trips', tripId],
@@ -21,6 +22,19 @@ export const useTrip = (tripId: string | null, fetchIfMissing = true) => {
     ...tripQueryOptions(trips, tripId as string),
     enabled: tripId !== null && fetchIfMissing,
     staleTime: TRIP_STALE_MS,
+  });
+};
+
+// The live route is rebuilt by the server on every open and is never persisted.
+export const useTripRoute = (tripId: string | undefined, enabled: boolean) => {
+  const { trips } = useApi();
+  const online = useIsOnline();
+  return useQuery({
+    queryKey: ['trips', tripId, 'route'],
+    queryFn: () => trips.getTripRoute(tripId as string),
+    enabled: enabled && online && tripId !== undefined,
+    staleTime: TRIP_STALE_MS,
+    retry: false,
   });
 };
 

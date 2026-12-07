@@ -37,7 +37,6 @@ const downloadFile = ({ name, type, content }: ExportFile) => {
 const ExportMenu = ({
   tripId,
   trip,
-  route,
   stops,
   target = navigator,
   download = downloadFile,
@@ -68,7 +67,7 @@ const ExportMenu = ({
         Share trip
       </button>
       <div className={styles.secondaries}>
-        {route && (
+        {stops.length > 0 && (
           <button
             type='button'
             className={styles.secondary}
@@ -76,7 +75,7 @@ const ExportMenu = ({
               save({
                 name: `trailblzrs-${startDate}.gpx`,
                 type: 'application/gpx+xml',
-                content: toGpx(route, stops),
+                content: toGpx(stops),
               })
             }
           >

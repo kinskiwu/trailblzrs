@@ -1,5 +1,11 @@
 import axios from 'axios';
-import type { ApiResponse, PlanRequest, PlanResult, Place } from '../types';
+import type {
+  ApiResponse,
+  Place,
+  PlaceSuggestion,
+  PlanRequest,
+  PlanResult,
+} from '../types';
 
 export class RoutePlanningUnavailableError extends Error {}
 
@@ -27,13 +33,24 @@ export class PlanApi {
     }
   }
 
-  async searchPlaces(text: string): Promise<Place[]> {
-    const { data } = await this.http.get<ApiResponse<{ places: Place[] }>>(
-      '/api/geocode',
-      { params: { q: text } },
+  async searchPlaces(
+    text: string,
+    sessionToken: string,
+  ): Promise<PlaceSuggestion[]> {
+    const { data } = await this.http.get<
+      ApiResponse<{ suggestions: PlaceSuggestion[] }>
+    >('/api/geocode', { params: { q: text, sessionToken } });
+    if (!data.success) throw new Error(data.message);
+    return data.data.suggestions;
+  }
+
+  async resolvePlace(placeId: string, sessionToken: string): Promise<Place> {
+    const { data } = await this.http.get<ApiResponse<{ place: Place }>>(
+      '/api/geocode/place',
+      { params: { placeId, sessionToken } },
     );
     if (!data.success) throw new Error(data.message);
-    return data.data.places;
+    return data.data.place;
   }
 
   async reversePlace(lat: number, lon: number): Promise<Place> {

@@ -15,16 +15,34 @@ export const usePlanTrip = () => {
   });
 };
 
-export const usePlaceSearch = (text: string, enabled: boolean) => {
+export const usePlaceSearch = (
+  text: string,
+  enabled: boolean,
+  sessionToken: string,
+) => {
   const { plan } = useApi();
   const [debouncedText] = useDebounce(text.trim(), PLACE_SEARCH_DEBOUNCE_MS);
   return useQuery({
-    queryKey: ['places', debouncedText],
-    queryFn: () => plan.searchPlaces(debouncedText),
+    queryKey: ['places', debouncedText, sessionToken],
+    queryFn: () => plan.searchPlaces(debouncedText, sessionToken),
     enabled: enabled && debouncedText.length >= PLACE_SEARCH_MIN_CHARACTERS,
     staleTime: PLACE_SEARCH_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
+  });
+};
+
+export const useResolvePlace = () => {
+  const { plan } = useApi();
+  return useMutation({
+    mutationFn: ({
+      placeId,
+      sessionToken,
+    }: {
+      placeId: string;
+      sessionToken: string;
+    }) => plan.resolvePlace(placeId, sessionToken),
+    networkMode: 'offlineFirst',
   });
 };
 

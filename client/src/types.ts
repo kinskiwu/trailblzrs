@@ -39,7 +39,7 @@ export interface TripDay {
 export interface Trip {
   tripId: string;
   tripDetails: TripDay[];
-  route?: TripRoute;
+  route?: StoredRoute | LegacyRoute;
   vehicle?: VehicleSettings;
   createdAt: string;
   updatedAt: string;
@@ -72,10 +72,21 @@ export interface Park {
   geolocation?: { latitude?: number | null; longitude?: number | null };
 }
 
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+
 export interface Place {
+  placeId: string;
   label: string;
   lat: number;
   lon: number;
+}
+
+export interface PlaceSuggestion {
+  placeId: string;
+  label: string;
 }
 
 export interface PlannedDay {
@@ -93,6 +104,24 @@ export interface TripRoute {
   maxDriveHours: number;
   days: PlannedDay[];
   geometry: [number, number][];
+}
+
+export interface StoredDay {
+  date: string;
+  parkIds: string[];
+}
+
+export interface StoredRoute {
+  startPlaceId: string;
+  endPlaceId: string;
+  roundTrip: boolean;
+  maxDriveHours: number;
+  days: StoredDay[];
+}
+
+// What the client reads from a trip saved before the server stored place ids.
+export interface LegacyRoute {
+  days: StoredDay[];
 }
 
 export interface MenuItem {

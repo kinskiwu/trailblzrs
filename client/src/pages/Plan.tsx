@@ -20,6 +20,7 @@ import {
   hasGallonPrice,
   isUsableVehicle,
 } from '../lib/fuel';
+import { MAX_PLAN_PARKS, toStoredRoute } from '../lib/storedRoute';
 import { usePlanTrip } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { PlanRequest, Place, VehicleSettings } from '../types';
@@ -39,6 +40,8 @@ const MANUAL_VEHICLE_ID = 0;
 const MIN_TRAVELERS = 1;
 const MAX_TRAVELERS = 15;
 const FIRST_ENTRY_KEY = 'default';
+
+const PARK_LIMIT_MESSAGE = `Plan up to ${MAX_PLAN_PARKS} parks at a time`;
 
 const ROUTING_UNAVAILABLE =
   'Route planning is unavailable right now. You can still pick dates by hand.';
@@ -108,8 +111,10 @@ const Plan = () => {
           maxDriveHours,
         }
       : null;
+  const overParkLimit = parkIds.length > MAX_PLAN_PARKS;
   const canPlan =
     request !== null &&
+    !overParkLimit &&
     startDate >= isoDate(0) &&
     startDate <= isoDate(MAX_START_DAYS_AHEAD) &&
     !planTrip.isPending;
@@ -171,6 +176,14 @@ const Plan = () => {
           `${countOf(parkIds.length, 'park')} selected`
         )}
       </p>
+      {overParkLimit && (
+        <p
+          role='alert'
+          className={styles.error}
+        >
+          {PARK_LIMIT_MESSAGE}
+        </p>
+      )}
 
       <div className={styles.layout}>
         <div className={styles.form}>
@@ -369,7 +382,10 @@ const Plan = () => {
                   </li>
                 ))}
               </ol>
-              <TripRouteMap route={result.route} />
+              <TripRouteMap
+                storedRoute={toStoredRoute(result.route)}
+                route={result.route}
+              />
               {fuel && (
                 <section
                   className={styles.estimate}

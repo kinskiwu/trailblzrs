@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { formatDateRange, startsInLabel } from '../lib/tripLabel';
-import { tripTotals } from '../lib/tripTotals';
 import { useParksByIds } from '../queries/parks';
 import { useTrip } from '../queries/trips';
 import type { TripSummary } from '../types';
@@ -20,7 +19,6 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
   const { data: parks = [] } = useParksByIds(firstParkId ? [firstParkId] : []);
 
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
-  const miles = trip?.route && tripTotals(trip.route).miles;
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
 
   return (
@@ -31,11 +29,7 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
       <PhotoCard
         image={parks[0]?.image}
         title={formatDateRange(summary.startDate, summary.endDate)}
-        subtitle={
-          miles
-            ? `${parkCount} · ${Math.round(miles).toLocaleString('en-US')} mi`
-            : parkCount
-        }
+        subtitle={parkCount}
         badge={
           <>
             {startsIn && (

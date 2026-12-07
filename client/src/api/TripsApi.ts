@@ -2,6 +2,7 @@ import axios from 'axios';
 import type {
   ApiResponse,
   ParkSelection,
+  StoredRoute,
   Trip,
   TripRoute,
   TripSummary,
@@ -10,7 +11,7 @@ import type {
 
 export interface TripBody {
   parkSelections: ParkSelection[];
-  route?: TripRoute;
+  route?: StoredRoute;
   vehicle?: VehicleSettings;
 }
 
@@ -25,6 +26,14 @@ export class TripsApi {
     );
     if (!data.success) throw new Error(data.message);
     return data.data;
+  }
+
+  async getTripRoute(tripId: string): Promise<TripRoute> {
+    const { data } = await this.http.get<ApiResponse<{ route: TripRoute }>>(
+      `/api/trips/${tripId}/route`,
+    );
+    if (!data.success) throw new Error(data.message);
+    return data.data.route;
   }
 
   async listTrips(): Promise<TripSummary[]> {
