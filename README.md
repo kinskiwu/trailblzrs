@@ -83,7 +83,7 @@ cp server/env.example server/.env
 | `NPS_API_KEY`      | Yes              | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
 | `GEOAPIFY_API_KEY` | For place search | [geoapify.com](https://www.geoapify.com). It powers place search for the start and end points.                                                    |
 | `OSRM_URL`         | No               | Routing server. Defaults to the public OSRM server.                                                                                               |
-| `PORT`             | No               | API port. Defaults to 3000.                                                                                                                       |
+| `PORT`             | No               | Server port. Defaults to 3000. The dev proxy expects 3000.                                                                                        |
 
 Keys stay on the server. The client never receives them.
 
@@ -93,7 +93,7 @@ Start the client and the server together:
 npm run dev
 ```
 
-The client runs at [http://localhost:5173](http://localhost:5173). The API runs at [http://localhost:3000](http://localhost:3000).
+The client runs at [http://localhost:5173](http://localhost:5173). The server runs at [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
@@ -103,7 +103,7 @@ Run these from the repo root unless noted.
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | `npm run dev`       | Starts the client on [http://localhost:5173](http://localhost:5173) and the server together. |
 | `npm run build`     | Builds the client into `client/dist` and compiles the server.                                |
-| `npm start`         | Serves the API and the built client from one process on port 3000.                           |
+| `npm start`         | Serves the API and the built client from one process on port 3000 by default.                |
 | `npm run lint`      | Runs ESLint and Stylelint.                                                                   |
 | `npm run format`    | Formats the code with Prettier.                                                              |
 | `npm test`          | Runs the tests. Run it inside `client/` or `server/`.                                        |
