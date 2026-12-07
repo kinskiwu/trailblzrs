@@ -189,7 +189,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 ### Task G4: Places and Geocoding (retires `GEOAPIFY_API_KEY`, the search cache and the throttle)
 
 **Files:**
-- Modify: `server/src/services/geocodingService.ts`, `server/src/controllers/geocodeController.ts`, `server/src/routes/planRouter.ts` (the factory takes the same controllers; adds one route), `server/src/types.ts`, `server/src/config/loadConfig.ts`, `server/src/index.ts`, `server/package.json` (remove `p-throttle`), `server/env.example`, `README.md` (the `GEOAPIFY_API_KEY` row), `server/__tests__/geocodingService.test.ts`, `server/__tests__/loadConfig.test.ts`, `server/__tests__/plan.integration.ts` (the geocode tests), and any test from accounts Tasks 1–3 that builds `GeocodingUnavailableError` with a Geoapify reason string.
+- Modify: `server/src/services/geocodingService.ts`, `server/src/controllers/geocodeController.ts`, `server/src/routes/planRouter.ts` (the factory takes the same controllers; adds one route), `server/src/types.ts`, `server/src/config/loadConfig.ts`, `server/src/index.ts`, `server/package.json` and `server/package-lock.json` (`npm uninstall p-throttle`), `server/env.example`, `README.md` (the `GEOAPIFY_API_KEY` row), `server/__tests__/geocodingService.test.ts`, `server/__tests__/loadConfig.test.ts`, `server/__tests__/plan.integration.ts` (the geocode tests), and any test from accounts Tasks 1–3 that builds `GeocodingUnavailableError` with a Geoapify reason string.
 - Create: `server/__tests__/fixtures/placesAutocomplete.json`, `placeDetails.json`, `geocodeReverse.json`.
 - Delete: `server/__tests__/fixtures/geoapifyAutocomplete.json`, `geoapifyReverse.json`, `server/src/utils/throttle.ts`.
 
@@ -329,7 +329,8 @@ G8 changes the route types, so it also updates every component that reads `Trip.
   useTripRoute(tripId: string | undefined, enabled: boolean)             // runs only when enabled and online; Itinerary passes isStoredRoute(trip.route); retry false; in-memory only
   visitOrder(route: { days: { parkIds: string[] }[] }): string[]
   toGpx(stops: ExportStop[]): string                                     // one <wpt> per stop in the given order, no <trk>
-  ExportMenu props: route?: TripRoute (live) stays for G10's links; "Download GPX" shows for any trip with stops
+  ExportMenu props: route?: TripRoute (live) stays in the props type for G10's links but is not destructured until G10 (lint bans unused vars); "Download GPX" shows for any trip with stops
+  // every suite that renders StartPointPicker mocks lib/sessionToken, so no test depends on jsdom's crypto.randomUUID
   // draft state: editingRoute: StoredRoute | null, set by startEditing (null for a legacy route), cleared with plannedRoute by add, remove and clear
   TripDraftValue.startEditing(trip: Trip, liveRoute?: TripRoute): void   // plannedRoute = liveRoute ?? null
   TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : editingRoute
@@ -369,7 +370,7 @@ G9 swaps the map library only. Route data, props and copy are G8's.
 **Files:**
 - Create: `client/src/components/GoogleMapsProvider.tsx`, `client/src/components/MapCanvas.tsx`, `client/.env.example`, `client/__tests__/MapCanvas.test.tsx`, `client/__tests__/TripMap.test.tsx` (the integration suites mock `../src/components/TripMap`, so `TripMap` gets its own test).
 - Modify:
-  - `client/package.json` (add `@vis.gl/react-google-maps`; remove `maplibre-gl` and `react-map-gl`);
+  - `client/package.json` and `client/package-lock.json` (`npm install @vis.gl/react-google-maps@^1.10.2`, `npm uninstall maplibre-gl react-map-gl`);
   - `client/src/main.tsx`, `client/src/vite-env.d.ts`;
   - `client/src/components/TripMap.tsx`, `ParksMap.tsx`, `MapMarker.tsx` and their CSS modules (the `.maplibregl-*` rules go);
   - `client/__tests__/ParksMap.integration.tsx` and `MapMarker.test.tsx` (their mocks of `react-map-gl/maplibre` become mocks of `@vis.gl/react-google-maps`).
@@ -383,7 +384,7 @@ G9 swaps the map library only. Route data, props and copy are G8's.
   ```
   `main.tsx` passes `import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID`. The map components use `AdvancedMarker` and `Polyline` from the library.
 
-- [ ] **Step 1: Write failing tests**, mocking `@vis.gl/react-google-maps` (`APIProvider`, `Map`, `AdvancedMarker`, `Polyline`, `useMap` returning `{ fitBounds: jest.fn() }`).
+- [ ] **Step 1: Write failing tests**, mocking `@vis.gl/react-google-maps` (`APIProvider`, `Map`, `AdvancedMarker`, `Polyline`, and `useMap` returning one hoisted `{ fitBounds }` object, so the same `jest.fn()` is seen on every render).
   - `MapCanvas` with no key renders "Map unavailable" and no `Map`; with a key it renders `Map` with the `mapId`.
   - `TripMap`: one `AdvancedMarker` per park; `Polyline` gets `path` equal to the geometry converted from `[lng, lat]` to `{ lat, lng }`; `fitBounds` is called once.
   - `ParksMap` renders one marker per park, as the MapLibre test did. Suites that render a map wrap it in `GoogleMapsProvider` with `apiKey: 'test-key'` (the library is mocked, so no call leaves the test), or they get "Map unavailable" and no markers.
@@ -446,7 +447,7 @@ Blocked until the owner supplies the text (open question 5). Google's Places pol
 
 ## Hand-offs to the accounts plan
 
-- **Task 1:** this plan removes `geoapifyApiKey` and `osrmUrl` from `Config` and adds `googleMapsServerKey`.
+- **Task 1 (already merged; for the record):** this plan removes `geoapifyApiKey` and `osrmUrl` from `Config` and adds `googleMapsServerKey`. Task 7 adds its own `Config` fields on top.
 - **Task 4:** `MAX_PLAN_PARKS` and the 26-park test already exist after G5. `TripBody.route` is `StoredRoute`, and route validation starts from `validateStoredRoute`.
 - **Task 5:** every Google call already sends `timeout: 8000`, and no throttle remains, so its throttle-cap test does not apply.
 - **Task 7:** the rate limits apply to `/api/geocode*` and `/api/plan`. `GET /api/trips/:tripId/route` has no limit of its own. Its mount order step 2 becomes `express.json()` with the default limit, because G5 drops the 5 MB limit.
