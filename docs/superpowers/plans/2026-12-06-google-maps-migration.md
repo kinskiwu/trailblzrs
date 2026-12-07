@@ -62,14 +62,14 @@
 | G6 trip route endpoint | G5 | G7, G11 |
 | G7 service worker exclusions | G0, G1 | G3–G6, G8–G12 files; must merge before G8 |
 | G8 client data layer, place picker and route consumers | G7 | G3–G6 (client files only; stubs stand in for the server) |
-| G9 map components | G8; G2 check 4 | G11 |
-| G10 export | G9 | G11 |
+| G9 map components | G8; G2 Step 1 (keys exist) | G11 |
+| G10 Google Maps links | G9 | G11 |
 | G11 legal pages | G0, G1, owner supplies text | G3–G10 (touches `App.tsx` and new files only) |
 | G12 README and sweep | all others | none |
 
 - Strict order inside the server chain (G3, G4, G5, G6): they share `types.ts`, `loadConfig.ts`, `index.ts`, `app.ts` and the README.
 - Strict order inside the client chain (G8, G9, G10): they share `types.ts`, `Plan.tsx`, `Itinerary.tsx`, `Trips.integration.tsx` and `TripRouteMap.integration.tsx`.
-- The server chain and the client chain share no files. They may run at the same time, but run one focus at a time unless the owner says otherwise.
+- The server chain and the client chain share no files. They may run at the same time, but run one focus at a time unless the owner says otherwise. Either way, `main` is half-migrated until G8 merges, which is why the keys wait (G2 Step 2).
 - G12 checks the whole result, so it is last.
 - G7 comes before the client chain, not last as in the spec's order, so the service worker never caches a route response, even between merges.
 
@@ -127,7 +127,7 @@
 The owner does this. Agents never read the keys. Results go in a comment on the issue of the task that needs them.
 
 - [ ] **Step 1: Cloud console.** Create a billing account and a $5 budget alert. Set per-day quotas: 322 on Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests and Dynamic Maps (Maps JavaScript API map loads), and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; IP restriction if the host has a fixed outbound address). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
-- [ ] **Step 2:** Put `GOOGLE_MAPS_SERVER_KEY` in `server/.env`. Put `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID` in `client/.env.local`.
+- [ ] **Step 2: Keys wait for G3 to G8.** Put `GOOGLE_MAPS_SERVER_KEY` in `server/.env`, and `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID` in `client/.env.local`, only once G3 to G8 have merged. Until then a half-migrated `main` could save Google geometry (G3 before G5) or draw a Google route on MapLibre (G3 before G9). Without the key, every Google call answers 503 and nothing Google reaches the app. Place search on `main` is broken from G4 until G8 merges, because the request and response shapes change. The checks below use the key from the owner's shell only.
 - [ ] **Step 3: Check 1, round trip with `origin` equal to `destination` and optimization (blocks G3).** Run (with the key exported in the shell):
 
 ```bash
@@ -140,7 +140,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 
   Expected: `legs` is 4, `index` is a permutation of 0, 1, 2, and `first` is close to `[-115.14, 36.17]`. That one result settles check 1 (an accepted round trip) and check 2 (`[lng, lat]` order). If the call is refused, record the error; G3 waits for the owner's decision.
 - [ ] **Step 4: Check 3, one intermediate (blocks G3).** Repeat Step 3 with only the first intermediate. Record whether `optimizedIntermediateWaypointIndex` is present, absent or empty. G3 treats absent or empty with one intermediate as `[0]` either way, so this check confirms the fixture shape.
-- [ ] **Step 5: Check 4, referrer format (blocks G9).** Record the exact referrer entry that lets the Vite dev server (`http://localhost:5173`) load the map.
+- [ ] **Step 5: Check 4, referrer format (G9 runs it).** No Google map exists before G9, so G9 Step 5 records the referrer entry that lets the Vite dev server (`http://localhost:5173`) load the map.
 - [ ] **Step 6: Check 5, browser storage (G9 runs it).** Whether the Maps JavaScript API writes to `localStorage`, `sessionStorage` or IndexedDB is checked in G9 Step 6, because the browser key is needed there.
 - [ ] **Step 7: Check 6, Place Details error codes (before G4 merges).** Call `GET https://places.googleapis.com/v1/places/<id>` with header `X-Goog-FieldMask: id` three times: a made-up ID, a truncated real ID, and a real ID with a wrong key. Record each HTTP status and `error.status`. The docs do not give them. G4 maps only a 404 to "place not found".
 
@@ -176,7 +176,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   - `{}` (no `routes`) throws `RoutingUnavailableError`. A rejected call with `new AxiosError('boom', 'ERR_BAD_REQUEST', { headers: { 'X-Goog-Api-Key': 'test-key' } } as never, undefined, { status: 403 } as never)` throws `RoutingUnavailableError` whose message contains "Google Routes answered HTTP 403" and not `test-key`.
   - `new RoutingService(post, undefined).optimize(...)` throws "GOOGLE_MAPS_SERVER_KEY is not set" and never calls `post`.
   - `directions([{ placeId: 'S' }, { lat: 1, lon: 2 }, { placeId: 'S' }])`: body `origin: { placeId: 'S' }`, `intermediates: [{ location: { latLng: { latitude: 1, longitude: 2 } } }]`, no `optimizeWaypointOrder` key, the reopen mask; returns `{ legs, geometry }` from `routesDirections.json`.
-  - `loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k', GOOGLE_MAPS_SERVER_KEY: 'g' }).googleMapsServerKey === 'g'`; without the variable it is `undefined`; `Object.keys(loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k' })).sort()` equals the exact list of `Config` keys, which leaves out the retired URL key.
+  - `loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k', GOOGLE_MAPS_SERVER_KEY: 'g' }).googleMapsServerKey === 'g'`; without the variable the key is present with the value `undefined`; `Object.keys(loadConfig({ MONGODB_URI: 'm', NPS_API_KEY: 'k' })).sort()` equals the exact list of `Config` keys, which leaves out the retired URL key.
 - [ ] **Step 2:** Run `cd server && npm test -- routingService loadConfig`. Expected: FAIL.
 - [ ] **Step 3:** Implement per the Interfaces block.
   - Strip errors to a status, as `GeocodingService` does today, because axios errors carry request config.
@@ -225,7 +225,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 ### Task G5: Plan limit and the stored route shape
 
 **Files:**
-- Modify: `server/src/app.ts` (the 5 MB body limit and its comment, "Saved trips carry the full route geometry", go: trips carry no geometry, so `express.json()` keeps its default), `server/src/types.ts`, `server/src/models/tripSchema.ts`, `server/src/services/requestValidation.ts`, `server/src/services/tripPlanner.ts` (types only), `server/src/controllers/planController.ts` (only if the limit needs a new message path), `server/__tests__/requestValidation.test.ts` (create if accounts Task 4 has not), `server/__tests__/plan.integration.ts`, `server/__tests__/trips.integration.ts`, `server/__tests__/tripsService.test.ts`.
+- Modify: `server/src/app.ts` (the 5 MB body limit and its comment, "Saved trips carry the full route geometry", go: trips carry no geometry, so `express.json()` keeps its default; the test at `server/__tests__/plan.integration.ts:345-358` that posts 20,000 geometry points goes with it), `server/src/types.ts`, `server/src/models/tripSchema.ts`, `server/src/services/requestValidation.ts`, `server/src/services/tripPlanner.ts` (types only), `server/src/controllers/planController.ts` (only if the limit needs a new message path), `server/__tests__/requestValidation.test.ts` (create if accounts Task 4 has not), `server/__tests__/plan.integration.ts`, `server/__tests__/trips.integration.ts`, `server/__tests__/tripsService.test.ts`.
 
 **Interfaces:**
 - Produces:
@@ -250,7 +250,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 
 **Files:**
 - Create: `server/src/services/tripRouteService.ts`, `server/src/controllers/tripRouteController.ts`, `server/src/routes/tripRouteRouter.ts`, `server/__tests__/tripRouteService.test.ts`, `server/__tests__/tripRoute.integration.ts`.
-- Modify: `server/src/services/dayPlanner.ts`, `server/__tests__/dayPlanner.test.ts`, `server/src/app.ts` (`AppRouters.tripRoute`, mounted at `/api/trips`), `server/src/index.ts`.
+- Modify: `server/src/services/dayPlanner.ts`, `server/__tests__/dayPlanner.test.ts`, `server/src/app.ts` (`AppRouters.tripRoute`, mounted at `/api/trips`), `server/src/index.ts`, and `server/__tests__/support/buildTestApp.ts` if it fills missing routers from a fixed key list.
 
 **Interfaces:**
 - Consumes: `RoutingService.directions`, `GeocodingService.resolve` (G3, G4); `StoredRoute` (G5); `NotFoundError`.
@@ -301,6 +301,7 @@ G8 changes the route types, so it also updates every component that reads `Trip.
   - `client/src/contexts/TripDraftContext.tsx`, `client/src/components/StartPointPicker.tsx`;
   - `client/src/pages/Parks.tsx` (saves `routeForSave`), `client/src/pages/Plan.tsx` (25-park limit; `TripRouteMap` props), `client/src/pages/Itinerary.tsx` (live route from `useTripRoute`; Edit passes it to `startEditing`);
   - `client/src/components/TripRouteMap.tsx` (new props; outline without a route line), `client/src/components/visitOrder.ts`, `client/src/components/TripCard.tsx` (no miles from the stored route);
+  - `client/src/lib/exportTrip.ts` and `client/src/components/ExportMenu.tsx` (GPX of stops only, no longer gated on a route), `client/__tests__/exportTrip.test.ts`, `client/__tests__/ExportMenu.test.tsx`;
   - `client/__tests__/support/unusedApis.ts` (it lists every `PlanApi` method, so the new ones go in) and the `stubApis` helpers that build `PlanApi` or `TripsApi` stubs;
   - `client/__tests__/Parks.integration.tsx`, `Plan.integration.tsx`, `Trips.integration.tsx`, `TripRouteMap.integration.tsx`, plus the API, hook, draft and picker tests that cover the changed signatures.
 
@@ -323,10 +324,13 @@ G8 changes the route types, so it also updates every component that reads `Trip.
   TripsApi.getTripRoute(tripId: string): Promise<TripRoute>
   usePlaceSearch(text: string, enabled: boolean, sessionToken: string)    // query key includes the token
   useResolvePlace()                                                      // mutation { placeId, sessionToken } -> Place
-  useTripRoute(tripId: string | undefined)                               // enabled only online and when the trip has a stored route; retry false; in-memory only
+  useTripRoute(tripId: string | undefined, enabled: boolean)             // runs only when enabled and online; Itinerary passes isStoredRoute(trip.route); retry false; in-memory only
   visitOrder(route: { days: { parkIds: string[] }[] }): string[]
+  toGpx(stops: ExportStop[]): string                                     // one <wpt> per stop in the given order, no <trk>
+  ExportMenu props: route?: TripRoute (live) stays for G10's links; "Download GPX" shows for any trip with stops
+  // draft state: editingRoute: StoredRoute | null, set by startEditing (null for a legacy route), cleared with plannedRoute by add, remove and clear
   TripDraftValue.startEditing(trip: Trip, liveRoute?: TripRoute): void   // plannedRoute = liveRoute ?? null
-  TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : isStoredRoute(trip.route) ? trip.route : null
+  TripDraftValue.routeForSave: StoredRoute | null    // plannedRoute ? toStoredRoute(plannedRoute) : editingRoute
   TripRouteMap props: { storedRoute: StoredRoute; route?: TripRoute; activeDay?: string }
   ```
 
@@ -345,6 +349,8 @@ G8 changes the route types, so it also updates every component that reads `Trip.
     - A legacy trip: `getTripRoute` is not called, the parks list shows, and there is no map section.
   - `TripRouteMap.integration.tsx` renders `TripRouteMap` with `storedRoute` alone (the outline and the note) and with `route` (the map).
   - `TripCard` for a trip with a stored route shows no miles and does not call `getTripRoute`.
+  - `toGpx`: 2 stops give 2 `<wpt>` in order, and the string contains no `<trk`. Names are XML-escaped as today.
+  - `ExportMenu`: "Download GPX" shows for a trip with stops and no `route`. The two `Trips.integration.tsx` GPX tests (today at lines 426 and 449, "Download GPX waits for / is hidden when the route parks…") follow the new rule: GPX waits only for the park list, and its file has no `<trk>`. GPX order comes from `visitOrder` of the stored route when there is one, else from the trip's day order.
 - [ ] **Step 2:** Run `cd client && npm test`. Expected: FAIL.
 - [ ] **Step 3:** Implement.
   - The picker keeps its token in a `useRef` and replaces it with `newSessionToken()` after `resolvePlace` succeeds.
@@ -352,19 +358,19 @@ G8 changes the route types, so it also updates every component that reads `Trip.
   - `tripTotals(route: TripRoute, vehicle?)` stays as it is and only ever gets the live route.
   - `Parks.tsx` sends `routeForSave` and keeps sending `vehicle` only with a route.
   - The outline note reads "Map and drive times need a connection".
-- [ ] **Step 4:** From the repo root, run `npm run lint`, then `cd client && npm test && npm run typecheck`. Expected: PASS. Take screenshots of Plan, Itinerary and My trips at 390 and 1280 px. Commit `feat(client): search places by suggestion and resolve, store place ids`.
+- [ ] **Step 4:** From the repo root, run `npm run lint`, then `cd client && npm test && npm run typecheck`. Expected: PASS. Take screenshots of Plan, Itinerary and My trips at 390 and 1280 px. Commit `feat(client): store place ids, search by suggestion, gpx of stops`.
 
 ### Task G9: Google map components
 
 G9 swaps the map library only. Route data, props and copy are G8's.
 
 **Files:**
-- Create: `client/src/components/GoogleMapsProvider.tsx`, `client/src/components/MapCanvas.tsx`, `client/.env.example`, `client/__tests__/MapCanvas.test.tsx`.
+- Create: `client/src/components/GoogleMapsProvider.tsx`, `client/src/components/MapCanvas.tsx`, `client/.env.example`, `client/__tests__/MapCanvas.test.tsx`, `client/__tests__/TripMap.test.tsx` (the integration suites mock `../src/components/TripMap`, so `TripMap` gets its own test).
 - Modify:
   - `client/package.json` (add `@vis.gl/react-google-maps`; remove `maplibre-gl` and `react-map-gl`);
   - `client/src/main.tsx`, `client/src/vite-env.d.ts`;
   - `client/src/components/TripMap.tsx`, `ParksMap.tsx`, `MapMarker.tsx` and their CSS modules (the `.maplibregl-*` rules go);
-  - `client/__tests__/ParksMap.integration.tsx`, `MapMarker.test.tsx`, `TripRouteMap.integration.tsx` and `Trips.integration.tsx` (their mocks of `react-map-gl/maplibre` become mocks of `@vis.gl/react-google-maps`).
+  - `client/__tests__/ParksMap.integration.tsx` and `MapMarker.test.tsx` (their mocks of `react-map-gl/maplibre` become mocks of `@vis.gl/react-google-maps`).
 
 **Interfaces:**
 - Consumes: `TripRouteMap` props (G8).
@@ -379,40 +385,37 @@ G9 swaps the map library only. Route data, props and copy are G8's.
   - `MapCanvas` with no key renders "Map unavailable" and no `Map`; with a key it renders `Map` with the `mapId`.
   - `TripMap`: one `AdvancedMarker` per park; `Polyline` gets `path` equal to the geometry converted from `[lng, lat]` to `{ lat, lng }`; `fitBounds` is called once.
   - `ParksMap` renders one marker per park, as the MapLibre test did.
-  - The G8 `Trips.integration.tsx` and `TripRouteMap.integration.tsx` cases still pass with the new mock.
+  - The G8 `Trips.integration.tsx` and `TripRouteMap.integration.tsx` cases still pass unchanged (they mock `TripMap` itself).
 - [ ] **Step 2:** Run `cd client && npm test`. Expected: FAIL.
 - [ ] **Step 3:** Implement. CSS never hides, moves or restyles Google's logo or terms links (`.gm-style`). The only allowed rule there undoes `base.css`'s 44 px minimum on `a` and `button` inside `.gm-style`, as the `.maplibregl-ctrl-attrib` rules do today.
 - [ ] **Step 4:** Run `cd client && npm test && npm run typecheck && npm run build`. Then, from the repo root, run `git grep -n -i -E "maplibre|react-map-gl|openfreemap" -- client ':!client/package-lock.json'`. Expected: PASS, and the grep prints nothing.
-- [ ] **Step 5:** Screenshots at 390 and 1280 px, with the owner's key in `client/.env.local`: Explore, Plan with a route, Itinerary, and each with the key removed. Each map screenshot shows the Google logo and terms link.
+- [ ] **Step 5:** With the owner's keys in place (G3 to G8 have merged), record check 4: the referrer entry that lets `http://localhost:5173` load the map. Then take screenshots at 390 and 1280 px: Explore, Plan with a route, Itinerary, and each with the browser key removed. Each map screenshot shows the Google logo and terms link.
 - [ ] **Step 6: Check 5.** With the dev server and the owner's key, open the Explore map and run in the browser console: `[Object.keys(localStorage), Object.keys(sessionStorage), await indexedDB.databases()]`. Record the result in the PR. If any entry appears that the app did not write, stop and ask the owner: it conflicts with the storage rule. Commit `feat(client): draw maps with the google maps javascript api`.
 
-### Task G10: Export: GPX of stops and "Open in Google Maps"
+### Task G10: "Open in Google Maps" links
 
 **Files:**
-- Modify: `client/src/lib/exportTrip.ts`, `client/src/components/ExportMenu.tsx`, `client/src/pages/Itinerary.tsx`, `client/src/pages/Plan.tsx`, `client/__tests__/exportTrip.test.ts`, `client/__tests__/ExportMenu.test.tsx`.
+- Modify: `client/src/lib/exportTrip.ts`, `client/src/components/ExportMenu.tsx`, `client/src/pages/Itinerary.tsx`, `client/__tests__/exportTrip.test.ts`, `client/__tests__/ExportMenu.test.tsx`.
 
 **Interfaces:**
-- Consumes: `LatLon`, `StoredRoute`, `useTripRoute`, `visitOrder` (G8).
+- Consumes: `LatLon`, `useTripRoute`, `visitOrder`, `ExportMenu`'s `route?: TripRoute` prop (G8).
 - Produces:
   ```ts
-  toGpx(stops: ExportStop[]): string       // one <wpt> per stop in the given order, no <trk>
   buildGoogleMapsUrls(i: { start: LatLon; end: LatLon; days: LatLon[][] }): string[]
   ```
-  `ExportMenu` takes `route?: TripRoute` (live) only for the links.
 
 Link rule: take the points `[start, ...every park in day order, end]`. Three parks or fewer make one link: `origin` is the start, `destination` the end, the parks are `waypoints`. Otherwise each day is a slice that begins at the previous day's last stop (day 1 begins at the start) and ends at the day's last park; the last day's slice also ends at the end point. A day with no parks adds no slice of its own; if it is the last day, the end point joins the previous day's slice. A link has at most 3 waypoints, so a longer slice is cut greedily: a link takes the slice's first point as origin, the next 3 as waypoints and the one after as destination, and the next link starts at that destination. Format: `https://www.google.com/maps/dir/?api=1&origin=<lat>,<lon>&destination=<lat>,<lon>&waypoints=<lat>,<lon>%7C<lat>,<lon>&travelmode=driving`, with the `waypoints` parameter left out when there are none.
 
 - [ ] **Step 1: Write failing tests.**
-  - `toGpx`: 2 stops give 2 `<wpt>` in order and the string contains no `<trk`. Names are XML-escaped as today.
   - URLs, round trip, start `40,-111`, parks `37.2,-112.9` and `37.6,-112.2` in one day: exactly `https://www.google.com/maps/dir/?api=1&origin=40,-111&destination=40,-111&waypoints=37.2,-112.9%7C37.6,-112.2&travelmode=driving`.
   - 6 parks A–F over days `[A,B,C]`, `[D,E,F]`, one-way to end `E1`: 2 links. Link 1 origin is start, waypoints A and B, destination C. Link 2 origin is C, waypoints D, E and F, destination `E1`.
   - 6 parks in one day, round trip: 2 links. Link 1 origin is start, waypoints A, B, C, destination D. Link 2 origin is D, waypoints E and F, destination start.
   - Days `[A,B,C,D]`, `[]`, one-way to `E1`: 2 links (start to D through A, B, C; then D to `E1`).
   - 25 parks over 8 days: every URL is at most 2,048 characters.
-  - `ExportMenu`: "Download GPX" shows for a trip with stops and no `route`; "Open in Google Maps" shows only when `route` is given, so it is hidden offline and while the route loads.
+  - `ExportMenu`: "Open in Google Maps" shows only when `route` is given, so it is hidden offline and while the route loads. "Download GPX" is unaffected.
 - [ ] **Step 2:** Run `cd client && npm test -- exportTrip ExportMenu`. Expected: FAIL.
-- [ ] **Step 3:** Implement. GPX order comes from `visitOrder` of the stored route when there is one, else from the trip's day order. Park coordinates come from NPS; start and end come from the live route.
-- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`. Expected: PASS. Screenshots of the export menu at 390 and 1280 px. Commit `feat(client): gpx of stops and open in google maps links`.
+- [ ] **Step 3:** Implement. Park coordinates come from NPS; start and end come from the live route that `Itinerary` passes.
+- [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`. Expected: PASS. Screenshots of the export menu at 390 and 1280 px. Commit `feat(client): open the trip in google maps`.
 
 ### Task G11: Terms of Use and Privacy Policy pages
 
