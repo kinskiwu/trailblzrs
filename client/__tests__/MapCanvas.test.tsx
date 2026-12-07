@@ -39,6 +39,21 @@ describe('MapCanvas', () => {
     expect(mockApiProvider).not.toHaveBeenCalled();
   });
 
+  test('says "Map unavailable" and draws no map when there is a key but no map id', () => {
+    render(
+      <GoogleMapsProvider apiKey='test-key'>
+        <MapCanvas>
+          <p>child</p>
+        </MapCanvas>
+      </GoogleMapsProvider>,
+    );
+
+    expect(screen.getByText('Map unavailable')).toBeInTheDocument();
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    expect(screen.queryByText('child')).not.toBeInTheDocument();
+    expect(mockApiProvider).not.toHaveBeenCalled();
+  });
+
   test('says "Map unavailable" outside a provider', () => {
     render(<MapCanvas />);
 
