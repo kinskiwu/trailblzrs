@@ -16,10 +16,13 @@ const GoogleMapsProvider = ({
   apiKey,
   mapId,
   children,
-}: GoogleMapsProviderProps) => (
-  <GoogleMapsConfigContext value={{ apiKey, mapId }}>
-    {apiKey ? <APIProvider apiKey={apiKey}>{children}</APIProvider> : children}
-  </GoogleMapsConfigContext>
-);
+}: GoogleMapsProviderProps) =>
+  apiKey && mapId ? (
+    <GoogleMapsConfigContext value={{ apiKey, mapId }}>
+      <APIProvider apiKey={apiKey}>{children}</APIProvider>
+    </GoogleMapsConfigContext>
+  ) : (
+    <GoogleMapsConfigContext value={{}}>{children}</GoogleMapsConfigContext>
+  );
 
 export default GoogleMapsProvider;
