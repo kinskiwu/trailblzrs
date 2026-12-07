@@ -1,5 +1,5 @@
-import axios from 'axios';
-import { Park } from '../models/parkSchema.js';
+import type axios from 'axios';
+import type { Park } from '../models/parkSchema.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import type { Forecast } from '../types.js';
 import {
@@ -19,8 +19,8 @@ export class ForecastService {
   };
 
   constructor(
-    private apiClient: Pick<typeof axios, 'get'> = axios,
-    private parkModel: Pick<typeof Park, 'findOne'> = Park,
+    private apiClient: Pick<typeof axios, 'get'>,
+    private parkModel: Pick<typeof Park, 'findOne'>,
   ) {}
 
   /**

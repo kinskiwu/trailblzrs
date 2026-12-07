@@ -1,6 +1,5 @@
 import { Router } from 'express';
-import { VehiclesController } from '../controllers/vehiclesController.js';
-import { VehicleService } from '../services/vehicleService.js';
+import type { VehiclesController } from '../controllers/vehiclesController.js';
 
 export const createVehiclesRouter = (controller: VehiclesController) => {
   const router = Router();
@@ -14,7 +13,3 @@ export const createVehiclesRouter = (controller: VehiclesController) => {
 
   return router;
 };
-
-export default createVehiclesRouter(
-  new VehiclesController(new VehicleService()),
-);

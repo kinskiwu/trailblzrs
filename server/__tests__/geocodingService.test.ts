@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 import { AxiosError, type AxiosRequestConfig } from 'axios';
+import { LRUCache } from 'lru-cache';
 import {
   GeocodingService,
   GeocodingUnavailableError,
+  SEARCH_CACHE_OPTIONS,
 } from '../src/services/geocodingService.js';
+import type { Place } from '../src/types.js';
 
 const fixture = (name: string) =>
   JSON.parse(
@@ -28,7 +31,13 @@ const stubClient = (outcome: { data: unknown } | Error) => {
 
 const serviceFor = (outcome: { data: unknown } | Error, apiKey = API_KEY) => {
   const { get, client } = stubClient(outcome);
-  return { get, service: new GeocodingService(client, apiKey, passThrough) };
+  const service = new GeocodingService(
+    client,
+    apiKey,
+    passThrough,
+    new LRUCache<string, Place[]>(SEARCH_CACHE_OPTIONS),
+  );
+  return { get, service };
 };
 
 describe('GeocodingService', () => {

@@ -1,72 +1,54 @@
 import { inspect } from 'node:util';
 import request from 'supertest';
-import express from 'express';
 import { jest } from '@jest/globals';
-import type { Router } from 'express';
-import './setup.js';
+import { ForecastController } from '../src/controllers/forecastController.js';
+import { ParksController } from '../src/controllers/parksController.js';
+import { createForecastRouter } from '../src/routes/forecastRouter.js';
+import { createParksRouter } from '../src/routes/parksRouter.js';
+import { ForecastService } from '../src/services/forecastService.js';
+import { ParksService } from '../src/services/parksService.js';
+import { buildTestApp } from './support/buildTestApp.js';
+import { failingAxios, stubParkModel } from './support/stubs.js';
 
-let parksRouter: Router;
-let ParksService: typeof import('../src/services/parksService.js').ParksService;
-let forecastRouter: Router;
-let ForecastService: typeof import('../src/services/forecastService.js').ForecastService;
-let Park: typeof import('./setup.js').Park;
-let originalConsoleError: typeof console.error;
+const apiKey = 'secret-nps-key';
+let consoleError: jest.SpiedFunction<typeof console.error>;
 
-beforeAll(async () => {
-  // Import all needed modules
-  const parksRouterModule = await import('../src/routes/parksRouter.js');
-  const parksServiceModule = await import('../src/services/parksService.js');
-  const forecastRouterModule = await import('../src/routes/forecastRouter.js');
-  const forecastServiceModule = await import(
-    '../src/services/forecastService.js'
+beforeEach(() => {
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  consoleError.mockRestore();
+});
+
+const parksAppFailingWith = (error: Error) => {
+  const service = new ParksService(
+    failingAxios(error).client,
+    apiKey,
+    stubParkModel().model,
+    () => 0,
   );
-  const setupModule = await import('./setup.js');
+  return buildTestApp({
+    parks: createParksRouter(new ParksController(service)),
+  });
+};
 
-  parksRouter = parksRouterModule.default;
-  ParksService = parksServiceModule.ParksService;
-  forecastRouter = forecastRouterModule.default;
-  ForecastService = forecastServiceModule.ForecastService;
-  Park = setupModule.Park;
-
-  // Store original console.error to restore it after tests
-  originalConsoleError = console.error;
-});
-
-afterAll(() => {
-  // Restore original console behavior
-  console.error = originalConsoleError;
-});
-
-// Create app
-const app = express();
-app.use(express.json());
+const forecastApp = (park: unknown, error = new Error('NWS API Error')) => {
+  const service = new ForecastService(
+    failingAxios(error).client,
+    stubParkModel([], park).model,
+  );
+  return buildTestApp({
+    forecast: createForecastRouter(new ForecastController(service)),
+  });
+};
 
 describe('External API Resilience', () => {
-  beforeEach(() => {
-    // Suppress console errors during tests
-    console.error = jest.fn();
-
-    // Remove any previously mounted routers to avoid test interference
-    const expressApp = app as unknown as {
-      _router: { stack: { name: string }[] };
-    };
-    expressApp._router.stack = expressApp._router.stack.filter(
-      (layer) => layer.name !== 'router',
-    );
-
-    jest.clearAllMocks();
-  });
-
   describe('Parks API', () => {
-    beforeEach(() => {
-      app.use('/api/parks', parksRouter);
-    });
-
     test('handles generic API error', async () => {
-      jest.spyOn(ParksService.prototype, 'getParks').mockImplementation(() => {
-        throw new Error('API Error');
-      });
-      const response = await request(app).get('/api/parks');
+      const response = await request(
+        parksAppFailingWith(new Error('API Error')),
+      ).get('/api/parks');
 
       expect(response.status).toBe(500);
       expect(response.body.success).toBe(false);
@@ -74,52 +56,25 @@ describe('External API Resilience', () => {
     });
 
     test('keeps the API key out of the error log', async () => {
-      jest.restoreAllMocks();
-      const apiKey = 'secret-nps-key';
-      const failingClient = {
-        get: async () => {
-          throw Object.assign(
-            new Error('Request failed with status code 429'),
-            {
-              config: { params: { api_key: apiKey } },
-            },
-          );
-        },
-      } as unknown as ConstructorParameters<typeof ParksService>[0];
+      const error = Object.assign(
+        new Error('Request failed with status code 429'),
+        { config: { params: { api_key: apiKey } } },
+      );
 
-      await expect(
-        new ParksService(failingClient, apiKey).getParks(),
-      ).rejects.toThrow('Failed to fetch parks');
+      await request(parksAppFailingWith(error)).get('/api/parks');
 
-      const logged = inspect((console.error as jest.Mock).mock.calls, {
-        depth: null,
-      });
+      const logged = inspect(consoleError.mock.calls, { depth: null });
+      expect(consoleError).toHaveBeenCalled();
       expect(logged).not.toContain(apiKey);
     });
 
-    test('handles timeout error', async () => {
-      // Simulate a network timeout error with specific error code
-      jest.spyOn(ParksService.prototype, 'getParks').mockImplementation(() => {
-        throw Object.assign(new Error('Request timed out'), {
-          code: 'ETIMEDOUT', // timeout error code
-        });
-      });
-
-      const response = await request(app).get('/api/parks');
-
-      expect(response.status).toBe(500);
-      expect(response.body.success).toBe(false);
-    });
-
-    test('handles network error', async () => {
-      // Simulate DNS resolution failure
-      jest.spyOn(ParksService.prototype, 'getParks').mockImplementation(() => {
-        throw Object.assign(new Error('Network Error'), {
-          code: 'ENOTFOUND', // DNS lookup failure code
-        });
-      });
-
-      const response = await request(app).get('/api/parks');
+    test.each([
+      ['timeout', 'Request timed out', 'ETIMEDOUT'],
+      ['network', 'Network Error', 'ENOTFOUND'],
+    ])('handles %s error', async (_, message, code) => {
+      const response = await request(
+        parksAppFailingWith(Object.assign(new Error(message), { code })),
+      ).get('/api/parks');
 
       expect(response.status).toBe(500);
       expect(response.body.success).toBe(false);
@@ -127,22 +82,13 @@ describe('External API Resilience', () => {
   });
 
   describe('Forecast API', () => {
-    beforeEach(() => {
-      app.use('/api/forecast', forecastRouter);
-
-      // Mock successful park lookup for most tests
-      Park.findOne.mockResolvedValue({
-        parkId: 'test-park',
-        geolocation: {
-          latitude: 35.6,
-          longitude: -120.7,
-        },
-      });
-    });
+    const park = {
+      parkId: 'test-park',
+      geolocation: { latitude: 35.6, longitude: -120.7 },
+    };
 
     test('handles missing required parameters', async () => {
-      // Test parameter validation by omitting required query params
-      const response = await request(app).get('/api/forecast');
+      const response = await request(forecastApp(park)).get('/api/forecast');
 
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
@@ -150,14 +96,7 @@ describe('External API Resilience', () => {
     });
 
     test('handles NWS API error', async () => {
-      // Force National Weather Service API call to fail
-      jest
-        .spyOn(ForecastService.prototype, 'getForecastFromNWSApi')
-        .mockImplementation(() => {
-          throw new Error('NWS API Error');
-        });
-
-      const response = await request(app).get(
+      const response = await request(forecastApp(park)).get(
         '/api/forecast?parkId=test-park&visitDate=2025-05-01',
       );
 
@@ -167,10 +106,7 @@ describe('External API Resilience', () => {
     });
 
     test('handles missing park error', async () => {
-      // Override park lookup to return null (park not found)
-      Park.findOne.mockResolvedValue(null);
-
-      const response = await request(app).get(
+      const response = await request(forecastApp(null)).get(
         '/api/forecast?parkId=nonexistent&visitDate=2025-05-01',
       );
 

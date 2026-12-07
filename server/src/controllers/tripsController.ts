@@ -22,9 +22,12 @@ import {
 
 export class TripsController {
   constructor(
-    private tripsService: TripsService,
-    private parksService: ParksService,
-    private forecastService: ForecastService,
+    private tripsService: Pick<
+      TripsService,
+      'createTrip' | 'updateTrip' | 'getTripById' | 'listTrips'
+    >,
+    private parksService: Pick<ParksService, 'getParksByIds'>,
+    private forecastService: Pick<ForecastService, 'getForecastByParkId'>,
   ) {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);

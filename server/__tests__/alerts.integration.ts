@@ -1,39 +1,35 @@
 import request from 'supertest';
-import express from 'express';
 import type { Express } from 'express';
-import { mockAxios, Park } from './setup.js';
+import { ParksController } from '../src/controllers/parksController.js';
+import { createParksRouter } from '../src/routes/parksRouter.js';
+import { ParksService } from '../src/services/parksService.js';
 import alertsFixture from './fixtures/npsAlerts.json' with { type: 'json' };
+import { buildTestApp } from './support/buildTestApp.js';
+import { stubAxios, stubParkModel } from './support/stubs.js';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 const apiKey = 'test-key';
 
-let ParksService: typeof import('../src/services/parksService.js').ParksService;
-let ParksController: typeof import('../src/controllers/parksController.js').ParksController;
-let createParksRouter: typeof import('../src/routes/parksRouter.js').createParksRouter;
-
-beforeAll(async () => {
-  ({ ParksService } = await import('../src/services/parksService.js'));
-  ({ ParksController } = await import('../src/controllers/parksController.js'));
-  ({ createParksRouter } = await import('../src/routes/parksRouter.js'));
-});
-
 describe('Park alerts API', () => {
-  let apiClient: ReturnType<typeof mockAxios>;
+  let apiClient: ReturnType<typeof stubAxios>['get'];
+  let Park: ReturnType<typeof stubParkModel>;
   let clock: number;
   let app: Express;
 
   beforeEach(() => {
-    apiClient = mockAxios();
+    const npsApi = stubAxios();
+    apiClient = npsApi.get;
+    Park = stubParkModel();
     clock = 0;
-    Park.findOne.mockReset();
     const service = new ParksService(
-      apiClient as never,
+      npsApi.client,
       apiKey,
-      Park as never,
+      Park.model,
       () => clock,
     );
-    app = express();
-    app.use('/api/parks', createParksRouter(new ParksController(service)));
+    app = buildTestApp({
+      parks: createParksRouter(new ParksController(service)),
+    });
   });
 
   test('GET /api/parks/:parkId/alerts maps NPS alerts to ParkAlert', async () => {
@@ -41,7 +37,7 @@ describe('Park alerts API', () => {
       parkId: 'p1',
       npsLink: 'https://www.nps.gov/yose',
     });
-    apiClient.get.mockResolvedValue({ data: alertsFixture });
+    apiClient.mockResolvedValue({ data: alertsFixture });
 
     const response = await request(app).get('/api/parks/p1/alerts');
 
@@ -70,7 +66,7 @@ describe('Park alerts API', () => {
         ],
       },
     });
-    expect(apiClient.get).toHaveBeenCalledWith(
+    expect(apiClient).toHaveBeenCalledWith(
       'https://developer.nps.gov/api/v1/alerts',
       {
         params: { parkCode: 'yose' },
@@ -82,7 +78,7 @@ describe('Park alerts API', () => {
 
   test('returns an empty list when the park has no alerts', async () => {
     Park.findOne.mockResolvedValue({ parkId: 'p1', parkCode: 'zion' });
-    apiClient.get.mockResolvedValue({ data: { total: '0', data: [] } });
+    apiClient.mockResolvedValue({ data: { total: '0', data: [] } });
 
     const response = await request(app).get('/api/parks/p1/alerts');
 
@@ -97,14 +93,14 @@ describe('Park alerts API', () => {
 
     expect(response.status).toBe(404);
     expect(response.body.success).toBe(false);
-    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(apiClient).not.toHaveBeenCalled();
   });
 
   test.each([429, 503])(
     'an NPS %i returns 200 with an empty list, so the itinerary still renders',
     async (status) => {
       Park.findOne.mockResolvedValue({ parkId: 'p1', parkCode: 'zion' });
-      apiClient.get.mockRejectedValue(
+      apiClient.mockRejectedValue(
         Object.assign(new Error(`Request failed with status code ${status}`), {
           response: { status },
         }),
@@ -119,19 +115,19 @@ describe('Park alerts API', () => {
 
   test('alerts are cached in memory for 15 minutes per park', async () => {
     Park.findOne.mockResolvedValue({ parkId: 'p1', parkCode: 'zion' });
-    apiClient.get.mockResolvedValue({ data: alertsFixture });
+    apiClient.mockResolvedValue({ data: alertsFixture });
 
     await request(app).get('/api/parks/p1/alerts');
     clock = FIFTEEN_MINUTES_MS - 1;
     await request(app).get('/api/parks/p1/alerts');
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient).toHaveBeenCalledTimes(1);
 
     clock = FIFTEEN_MINUTES_MS;
     await request(app).get('/api/parks/p1/alerts');
-    expect(apiClient.get).toHaveBeenCalledTimes(2);
+    expect(apiClient).toHaveBeenCalledTimes(2);
 
     Park.findOne.mockResolvedValue({ parkId: 'p2', parkCode: 'yose' });
     await request(app).get('/api/parks/p2/alerts');
-    expect(apiClient.get).toHaveBeenCalledTimes(3);
+    expect(apiClient).toHaveBeenCalledTimes(3);
   });
 });

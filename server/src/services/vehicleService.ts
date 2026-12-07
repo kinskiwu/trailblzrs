@@ -62,7 +62,7 @@ export class VehicleService {
   private cache: LRUCache<string, object>;
 
   constructor(
-    private apiClient: Pick<typeof axios, 'get'> = axios,
+    private apiClient: Pick<typeof axios, 'get'>,
     clock?: Perf,
   ) {
     this.cache = new LRUCache({

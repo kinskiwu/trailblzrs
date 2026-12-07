@@ -1,24 +1,12 @@
-import axios from 'axios';
-import { getEnv } from '../config/dotenvConfig.js';
-import { Park } from '../models/parkSchema.js';
+import type axios from 'axios';
+import type { Park } from '../models/parkSchema.js';
 import type { ParkAlert } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
-
-getEnv();
 
 const BASE_URL = 'https://developer.nps.gov/api/v1/parks';
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
 const ALERTS_CACHE_TTL_MS = 15 * 60 * 1000;
 const NPS_TIMEOUT_MS = 8000;
-const npsApiKey = process.env.NPS_API_KEY;
-
-if (!npsApiKey) {
-  throw new Error(
-    'API_KEY is not defined. Please set the NPS_API_KEY environment variable.',
-  );
-}
-
-const API_KEY: string = npsApiKey;
 
 interface NpsPark {
   id: string;
@@ -56,13 +44,13 @@ export class ParksService {
   >();
 
   constructor(
-    private apiClient: Pick<typeof axios, 'get'> = axios,
-    private apiKey = API_KEY,
+    private apiClient: Pick<typeof axios, 'get'>,
+    private apiKey: string,
     private parkModel: Pick<
       typeof Park,
       'findOneAndUpdate' | 'find' | 'findOne'
-    > = Park,
-    private now: () => number = Date.now,
+    >,
+    private now: () => number,
   ) {}
 
   /**

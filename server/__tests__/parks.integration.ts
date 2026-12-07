@@ -1,43 +1,34 @@
 import request from 'supertest';
-import express from 'express';
-import { jest } from '@jest/globals';
-import type { Router } from 'express';
-import { mockAxios } from './setup.js';
+import { ParksController } from '../src/controllers/parksController.js';
+import { createParksRouter } from '../src/routes/parksRouter.js';
+import { ParksService } from '../src/services/parksService.js';
+import { buildTestApp } from './support/buildTestApp.js';
+import { stubAxios, stubParkModel } from './support/stubs.js';
 
-let parksRouter: Router;
-let ParksService: typeof import('../src/services/parksService.js').ParksService;
+const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 
-beforeAll(async () => {
-  // Import router and service modules
-  const routerModule = await import('../src/routes/parksRouter.js');
-  const serviceModule = await import('../src/services/parksService.js');
-
-  parksRouter = routerModule.default;
-  ParksService = serviceModule.ParksService;
-});
-
-// Create app
-const app = express();
-app.use(express.json());
+const appWith = (
+  responses: Record<string, unknown>,
+  stored: unknown[] = [],
+) => {
+  const npsApi = stubAxios(responses);
+  const parkModel = stubParkModel(stored);
+  const service = new ParksService(
+    npsApi.client,
+    'test-key',
+    parkModel.model,
+    () => 0,
+  );
+  const app = buildTestApp({
+    parks: createParksRouter(new ParksController(service)),
+  });
+  return { app, npsApi, parkModel };
+};
 
 describe('Parks API', () => {
-  let axiosMock: ReturnType<typeof mockAxios>;
-
-  beforeEach(() => {
-    // Mount parks router for each test
-    app.use('/api/parks', parksRouter);
-
-    // Create mock axios instance and inject into service
-    axiosMock = mockAxios();
-    Object.assign(ParksService.prototype, { apiClient: axiosMock });
-
-    jest.clearAllMocks();
-  });
-
   test('GET /api/parks returns parks', async () => {
-    // Mock NPS API response structure with minimal required fields
-    axiosMock.get.mockResolvedValue({
-      data: {
+    const { app } = appWith({
+      [NPS_PARKS_URL]: {
         data: [
           {
             id: '1',
@@ -50,30 +41,37 @@ describe('Parks API', () => {
     });
 
     const response = await request(app).get('/api/parks');
+
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(Array.isArray(response.body.data.parks)).toBe(true);
+    expect(response.body.data.parks).toHaveLength(1);
+    expect(response.body.data.parks[0]).toMatchObject({
+      parkId: '1',
+      name: 'Mock Park',
+    });
   });
 
   test('GET /api/parks?ids= returns the stored parks for those ids without calling NPS', async () => {
     const stored = [
       { parkId: 'yose', name: 'Yosemite', geolocation: { latitude: 37.8 } },
     ];
-    const byIds = jest
-      .spyOn(ParksService.prototype, 'getParksByIds')
-      .mockResolvedValue(stored as never);
+    const { app, npsApi, parkModel } = appWith({}, stored);
 
     const response = await request(app).get('/api/parks?ids=yose, zion,');
 
     expect(response.status).toBe(200);
-    expect(byIds).toHaveBeenCalledWith(['yose', 'zion']);
+    expect(parkModel.find).toHaveBeenCalledWith({
+      parkId: { $in: ['yose', 'zion'] },
+    });
     expect(response.body.data.parks).toEqual(stored);
-    expect(axiosMock.get).not.toHaveBeenCalled();
+    expect(npsApi.get).not.toHaveBeenCalled();
   });
 
   test.each(['ids=,', 'ids=yose&ids=zion'])(
     'GET /api/parks?%s is a 400',
     async (query) => {
+      const { app } = appWith({});
+
       const response = await request(app).get(`/api/parks?${query}`);
 
       expect(response.status).toBe(400);
@@ -82,12 +80,10 @@ describe('Parks API', () => {
   );
 
   test('GET /api/parks handles API failure', async () => {
-    // Override entire getParks method to ensure error happens
-    jest
-      .spyOn(ParksService.prototype, 'getParks')
-      .mockRejectedValue(new Error('API down'));
+    const { app } = appWith({});
 
     const response = await request(app).get('/api/parks');
+
     expect(response.status).toBe(500);
     expect(response.body.success).toBe(false);
   });

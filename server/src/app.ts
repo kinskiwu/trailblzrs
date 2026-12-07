@@ -1,18 +1,22 @@
 import express from 'express';
-import type { Express } from 'express';
+import type { Express, Router } from 'express';
 import cors from 'cors';
-import parksRouter from './routes/parksRouter.js';
-import forecastRouter from './routes/forecastRouter.js';
-import tripsRouter from './routes/tripsRouter.js';
-import vehiclesRouter from './routes/vehiclesRouter.js';
-import planRouter from './routes/planRouter.js';
 import { notFoundError } from './utils/errorResponses.js';
 
-export interface AppOptions {
+export interface AppRouters {
+  parks: Router;
+  forecast: Router;
+  trips: Router;
+  vehicles: Router;
+  plan: Router;
+}
+
+export interface AppDeps {
+  routers: AppRouters;
   clientDist?: string;
 }
 
-export const createApp = ({ clientDist }: AppOptions = {}): Express => {
+export const createApp = ({ routers, clientDist }: AppDeps): Express => {
   const app = express();
 
   // Middleware
@@ -26,11 +30,11 @@ export const createApp = ({ clientDist }: AppOptions = {}): Express => {
   });
 
   // API routes
-  app.use('/api/parks', parksRouter);
-  app.use('/api/forecast', forecastRouter);
-  app.use('/api/trips', tripsRouter);
-  app.use('/api', vehiclesRouter);
-  app.use('/api', planRouter);
+  app.use('/api/parks', routers.parks);
+  app.use('/api/forecast', routers.forecast);
+  app.use('/api/trips', routers.trips);
+  app.use('/api', routers.vehicles);
+  app.use('/api', routers.plan);
 
   // 404 handler route
   app.use('/api', (req, res) => {

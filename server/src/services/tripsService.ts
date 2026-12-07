@@ -1,5 +1,4 @@
-import { Trip } from '../models/tripSchema.js';
-import type { TripDetails } from '../models/tripSchema.js';
+import type { Trip, TripDetails } from '../models/tripSchema.js';
 import type { TripDay, TripExtras, TripSummary } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import { v4 as uuidv4 } from 'uuid';
@@ -41,7 +40,12 @@ const unsetOmittedExtras = (extras: TripExtras) => {
 };
 
 export class TripsService {
-  constructor(private tripModel: typeof Trip = Trip) {}
+  constructor(
+    private tripModel: Pick<
+      typeof Trip,
+      'findOneAndUpdate' | 'find' | 'findOne'
+    >,
+  ) {}
 
   /**
    * Creates a new trip with trip details

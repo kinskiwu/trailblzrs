@@ -1,16 +1,16 @@
 import axios from 'axios';
-import { LRUCache } from 'lru-cache';
-import { getEnv } from '../config/dotenvConfig.js';
+import type { LRUCache } from 'lru-cache';
 import type { Place } from '../types.js';
-import { createThrottle, type Throttle } from '../utils/throttle.js';
-
-getEnv();
+import type { Throttle } from '../utils/throttle.js';
 
 const GEOAPIFY_URL = 'https://api.geoapify.com/v1/geocode';
-const GEOAPIFY_MIN_INTERVAL_MS = 200;
+export const GEOAPIFY_MIN_INTERVAL_MS = 200;
 const SEARCH_RESULT_LIMIT = 5;
-const SEARCH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const SEARCH_CACHE_MAX_ENTRIES = 500;
+// Geoapify FAQ (geoapify.com/geocoding-api): results may be stored if attribution is kept.
+export const SEARCH_CACHE_OPTIONS = {
+  max: 500,
+  ttl: 24 * 60 * 60 * 1000,
+};
 const REQUEST_TIMEOUT_MS = 8000;
 const USER_AGENT = 'Trailblzrs/1.0';
 
@@ -37,14 +37,10 @@ const toPlace = ({ formatted, lat, lon }: GeoapifyResult): Place => ({
 
 export class GeocodingService {
   constructor(
-    private apiClient: Pick<typeof axios, 'get'> = axios,
-    private apiKey: string | undefined = process.env.GEOAPIFY_API_KEY,
-    private throttle: Throttle = createThrottle(GEOAPIFY_MIN_INTERVAL_MS),
-    // Geoapify FAQ (geoapify.com/geocoding-api): results may be stored if attribution is kept.
-    private searchCache: SearchCache = new LRUCache<string, Place[]>({
-      max: SEARCH_CACHE_MAX_ENTRIES,
-      ttl: SEARCH_CACHE_TTL_MS,
-    }),
+    private apiClient: Pick<typeof axios, 'get'>,
+    private apiKey: string | undefined,
+    private throttle: Throttle,
+    private searchCache: SearchCache,
   ) {}
 
   async search(query: string): Promise<Place[]> {

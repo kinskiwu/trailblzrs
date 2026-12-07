@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
-import { ParksController } from '../controllers/parksController.js';
-import { ParksService } from '../services/parksService.js';
+import type { ParksController } from '../controllers/parksController.js';
 
 const respondWith =
   (field: 'parks' | 'alerts'): RequestHandler =>
@@ -35,5 +34,3 @@ export const createParksRouter = (parksController: ParksController) => {
 
   return parksRouter;
 };
-
-export default createParksRouter(new ParksController(new ParksService()));

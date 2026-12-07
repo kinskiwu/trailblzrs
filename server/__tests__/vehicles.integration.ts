@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
-import express from 'express';
 import axios, { AxiosError } from 'axios';
 import { jest } from '@jest/globals';
 import {
@@ -10,6 +9,7 @@ import {
 import { VehiclesController } from '../src/controllers/vehiclesController.js';
 import { createVehiclesRouter } from '../src/routes/vehiclesRouter.js';
 import type { BodyType } from '../src/types.js';
+import { buildTestApp } from './support/buildTestApp.js';
 
 const BASE_URL = 'https://www.fueleconomy.gov/ws/rest';
 const MINUTE_MS = 60_000;
@@ -35,8 +35,9 @@ const buildApp = () => {
     { get } as unknown as Pick<typeof axios, 'get'>,
     clock,
   );
-  const app = express();
-  app.use('/api', createVehiclesRouter(new VehiclesController(service)));
+  const app = buildTestApp({
+    vehicles: createVehiclesRouter(new VehiclesController(service)),
+  });
   return { app, get, clock, service };
 };
 

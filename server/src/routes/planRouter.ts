@@ -1,9 +1,6 @@
 import { Router } from 'express';
-import { GeocodeController } from '../controllers/geocodeController.js';
-import { PlanController } from '../controllers/planController.js';
-import { GeocodingService } from '../services/geocodingService.js';
-import { ParksService } from '../services/parksService.js';
-import { RoutingService } from '../services/routingService.js';
+import type { GeocodeController } from '../controllers/geocodeController.js';
+import type { PlanController } from '../controllers/planController.js';
 
 export const createPlanRouter = (
   planController: PlanController,
@@ -17,11 +14,3 @@ export const createPlanRouter = (
 
   return router;
 };
-
-export default createPlanRouter(
-  new PlanController({
-    routingService: new RoutingService(),
-    parksService: new ParksService(),
-  }),
-  new GeocodeController(new GeocodingService()),
-);

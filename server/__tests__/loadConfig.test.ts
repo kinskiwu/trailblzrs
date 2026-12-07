@@ -1,0 +1,62 @@
+import { ConfigError, loadConfig } from '../src/config/loadConfig.js';
+
+const DEFAULT_OSRM_URL = 'https://router.project-osrm.org';
+const required = { MONGODB_URI: 'm', NPS_API_KEY: 'k' };
+
+describe('loadConfig', () => {
+  test('names every missing variable without echoing any value', () => {
+    expect.assertions(3);
+    try {
+      loadConfig({});
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConfigError);
+      expect((error as ConfigError).missing).toEqual([
+        'MONGODB_URI',
+        'NPS_API_KEY',
+      ]);
+      expect((error as ConfigError).message).toBe(
+        'Missing environment variables: MONGODB_URI, NPS_API_KEY',
+      );
+    }
+  });
+
+  test('does not leak values of present variables when another is missing', () => {
+    expect.assertions(1);
+    try {
+      loadConfig({ NPS_API_KEY: 'super-secret-key' });
+    } catch (error) {
+      expect((error as ConfigError).message).not.toContain('super-secret-key');
+    }
+  });
+
+  test('applies defaults for port, production flag and OSRM url', () => {
+    expect(loadConfig(required)).toMatchObject({
+      mongodbUri: 'm',
+      npsApiKey: 'k',
+      port: 3000,
+      isProduction: false,
+      osrmUrl: DEFAULT_OSRM_URL,
+    });
+  });
+
+  test('reads optional values and the production flag', () => {
+    expect(
+      loadConfig({
+        ...required,
+        PORT: '8080',
+        NODE_ENV: 'production',
+        OSRM_URL: 'http://osrm.local',
+        GEOAPIFY_API_KEY: 'g',
+        CLIENT_ORIGIN: 'https://app.example',
+      }),
+    ).toEqual({
+      mongodbUri: 'm',
+      npsApiKey: 'k',
+      geoapifyApiKey: 'g',
+      osrmUrl: 'http://osrm.local',
+      clientOrigin: 'https://app.example',
+      port: 8080,
+      isProduction: true,
+    });
+  });
+});

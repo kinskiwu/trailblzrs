@@ -1,13 +1,9 @@
-import axios from 'axios';
-import { getEnv } from '../config/dotenvConfig.js';
+import type axios from 'axios';
 import type { OptimizedRoute, Place } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
-import { createThrottle, type Throttle } from '../utils/throttle.js';
+import type { Throttle } from '../utils/throttle.js';
 
-getEnv();
-
-const DEFAULT_OSRM_URL = 'https://router.project-osrm.org';
-const OSRM_MIN_INTERVAL_MS = 1000;
+export const OSRM_MIN_INTERVAL_MS = 1000;
 const REQUEST_TIMEOUT_MS = 8000;
 const USER_AGENT = 'Trailblzrs/1.0';
 
@@ -29,9 +25,9 @@ export class RoutingUnavailableError extends Error {
 
 export class RoutingService {
   constructor(
-    private apiClient: Pick<typeof axios, 'get'> = axios,
-    private baseUrl = process.env.OSRM_URL || DEFAULT_OSRM_URL,
-    private throttle: Throttle = createThrottle(OSRM_MIN_INTERVAL_MS),
+    private apiClient: Pick<typeof axios, 'get'>,
+    private baseUrl: string,
+    private throttle: Throttle,
   ) {}
 
   /** The first point is the start; a one-way trip ends at the last point. */

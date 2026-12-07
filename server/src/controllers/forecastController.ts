@@ -7,7 +7,9 @@ import {
 } from '../utils/errorResponses.js';
 
 export class ForecastController {
-  constructor(private forecastService: ForecastService) {
+  constructor(
+    private forecastService: Pick<ForecastService, 'getForecastByParkId'>,
+  ) {
     this.getForecast = this.getForecast.bind(this);
   }
 

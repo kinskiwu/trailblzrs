@@ -11,7 +11,12 @@ import {
 } from '../utils/errorResponses.js';
 
 export class ParksController {
-  constructor(private parksService: ParksService) {
+  constructor(
+    private parksService: Pick<
+      ParksService,
+      'getParks' | 'getParksByIds' | 'getAlerts'
+    >,
+  ) {
     this.getParks = this.getParks.bind(this);
     this.getAlerts = this.getAlerts.bind(this);
   }

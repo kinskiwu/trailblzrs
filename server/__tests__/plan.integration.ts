@@ -1,37 +1,48 @@
 import request from 'supertest';
-import express from 'express';
+import type { Express } from 'express';
+import { GeocodeController } from '../src/controllers/geocodeController.js';
+import { PlanController } from '../src/controllers/planController.js';
+import { TripsController } from '../src/controllers/tripsController.js';
+import { createPlanRouter } from '../src/routes/planRouter.js';
+import { createTripsRouter } from '../src/routes/tripsRouter.js';
+import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
+import type { GeocodingService } from '../src/services/geocodingService.js';
+import { RoutingUnavailableError } from '../src/services/routingService.js';
+import type { RoutingService } from '../src/services/routingService.js';
 import { jest } from '@jest/globals';
-import type { Router } from 'express';
+import { buildTestApp } from './support/buildTestApp.js';
+import {
+  fakeForecastService,
+  fakeParksService,
+  fakeTripsService,
+} from './support/stubs.js';
 
-let planRouter: Router;
-let tripsRouter: Router;
-let RoutingService: typeof import('../src/services/routingService.js').RoutingService;
-let RoutingUnavailableError: typeof import('../src/services/routingService.js').RoutingUnavailableError;
-let GeocodingService: typeof import('../src/services/geocodingService.js').GeocodingService;
-let GeocodingUnavailableError: typeof import('../src/services/geocodingService.js').GeocodingUnavailableError;
-let ParksService: typeof import('../src/services/parksService.js').ParksService;
-let ForecastService: typeof import('../src/services/forecastService.js').ForecastService;
-let TripsService: typeof import('../src/services/tripsService.js').TripsService;
+let app: Express;
+let routing: { optimize: jest.Mock<RoutingService['optimize']> };
+let geocoding: {
+  search: jest.Mock<GeocodingService['search']>;
+  reverse: jest.Mock<GeocodingService['reverse']>;
+};
+let parks: ReturnType<typeof fakeParksService>;
+let forecast: ReturnType<typeof fakeForecastService>;
+let trips: ReturnType<typeof fakeTripsService>;
 
-const app = express();
-
-beforeAll(async () => {
-  planRouter = (await import('../src/routes/planRouter.js')).default;
-  tripsRouter = (await import('../src/routes/tripsRouter.js')).default;
-  const routing = await import('../src/services/routingService.js');
-  RoutingService = routing.RoutingService;
-  RoutingUnavailableError = routing.RoutingUnavailableError;
-  const geocoding = await import('../src/services/geocodingService.js');
-  GeocodingService = geocoding.GeocodingService;
-  GeocodingUnavailableError = geocoding.GeocodingUnavailableError;
-  ParksService = (await import('../src/services/parksService.js')).ParksService;
-  ForecastService = (await import('../src/services/forecastService.js'))
-    .ForecastService;
-  TripsService = (await import('../src/services/tripsService.js')).TripsService;
-
-  app.use(express.json());
-  app.use('/api', planRouter);
-  app.use('/api/trips', tripsRouter);
+beforeEach(() => {
+  routing = { optimize: jest.fn<RoutingService['optimize']>() };
+  geocoding = {
+    search: jest.fn<GeocodingService['search']>(),
+    reverse: jest.fn<GeocodingService['reverse']>(),
+  };
+  parks = fakeParksService();
+  forecast = fakeForecastService();
+  trips = fakeTripsService();
+  app = buildTestApp({
+    plan: createPlanRouter(
+      new PlanController({ routingService: routing, parksService: parks }),
+      new GeocodeController(geocoding),
+    ),
+    trips: createTripsRouter(new TripsController(trips, parks, forecast)),
+  });
 });
 
 const start = { label: 'Denver, CO', lat: 39.74, lon: -104.99 };
@@ -67,22 +78,16 @@ const validPlan = {
 };
 
 const stubParks = (docs: unknown[] = parkDocs) =>
-  jest
-    .spyOn(ParksService.prototype, 'getParksByIds')
-    .mockResolvedValue(docs as never);
+  parks.getParksByIds.mockResolvedValue(docs as never);
 
 describe('POST /api/plan', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   test('POST /api/plan returns route, dated parkSelections and daysNeeded', async () => {
     stubParks();
-    const optimize = jest
-      .spyOn(RoutingService.prototype, 'optimize')
-      .mockResolvedValue({
-        order: [0, 2, 1],
-        legs: [hour, hour, hour],
-        geometry,
-      });
+    const optimize = routing.optimize.mockResolvedValue({
+      order: [0, 2, 1],
+      legs: [hour, hour, hour],
+      geometry,
+    });
 
     const response = await request(app).post('/api/plan').send(validPlan);
 
@@ -120,17 +125,15 @@ describe('POST /api/plan', () => {
 
   test('POST /api/plan one-way ends at the end place, keeps it out of the parks, and spills to the next day', async () => {
     stubParks();
-    const optimize = jest
-      .spyOn(RoutingService.prototype, 'optimize')
-      .mockResolvedValue({
-        order: [0, 1, 2, 3],
-        legs: [
-          { durationSec: 2 * 3600, distanceM: 150_000 },
-          { durationSec: 2 * 3600, distanceM: 150_000 },
-          { durationSec: 1800, distanceM: 50_000 },
-        ],
-        geometry,
-      });
+    const optimize = routing.optimize.mockResolvedValue({
+      order: [0, 1, 2, 3],
+      legs: [
+        { durationSec: 2 * 3600, distanceM: 150_000 },
+        { durationSec: 2 * 3600, distanceM: 150_000 },
+        { durationSec: 1800, distanceM: 50_000 },
+      ],
+      geometry,
+    });
 
     const response = await request(app)
       .post('/api/plan')
@@ -160,7 +163,7 @@ describe('POST /api/plan', () => {
     ['a non-boolean roundTrip', { roundTrip: 'yes' }],
     ['a duplicate park', { parkIds: ['romo', 'romo'] }],
   ])('POST /api/plan rejects %s with 400', async (_, override) => {
-    const optimize = jest.spyOn(RoutingService.prototype, 'optimize');
+    const optimize = routing.optimize;
 
     const response = await request(app)
       .post('/api/plan')
@@ -191,9 +194,9 @@ describe('POST /api/plan', () => {
 
   test('POST /api/plan returns 503 "Route planning is unavailable right now. You can still pick dates by hand." when routing throws RoutingUnavailableError', async () => {
     stubParks();
-    jest
-      .spyOn(RoutingService.prototype, 'optimize')
-      .mockRejectedValue(new RoutingUnavailableError('OSRM answered 429'));
+    routing.optimize.mockRejectedValue(
+      new RoutingUnavailableError('OSRM answered 429'),
+    );
 
     const response = await request(app).post('/api/plan').send(validPlan);
 
@@ -205,7 +208,7 @@ describe('POST /api/plan', () => {
 
   test('POST /api/plan returns 503 when routing visits one park twice', async () => {
     stubParks();
-    jest.spyOn(RoutingService.prototype, 'optimize').mockResolvedValue({
+    routing.optimize.mockResolvedValue({
       order: [0, 1, 1],
       legs: [hour, hour, hour],
       geometry,
@@ -218,7 +221,7 @@ describe('POST /api/plan', () => {
 
   test('POST /api/plan returns 503 when routing returns the wrong number of legs', async () => {
     stubParks();
-    jest.spyOn(RoutingService.prototype, 'optimize').mockResolvedValue({
+    routing.optimize.mockResolvedValue({
       order: [0, 1, 2],
       legs: [hour],
       geometry,
@@ -231,8 +234,6 @@ describe('POST /api/plan', () => {
 });
 
 describe('trips with route and vehicle', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   const route = {
     start,
     end: start,
@@ -261,17 +262,13 @@ describe('trips with route and vehicle', () => {
 
   const stubTripBuild = () => {
     stubParks([parkDocs[0]]);
-    jest
-      .spyOn(ForecastService.prototype, 'getForecastByParkId')
-      .mockRejectedValue(new Error('NWS down'));
+    forecast.getForecastByParkId.mockRejectedValue(new Error('NWS down'));
   };
 
   test('POST /api/trips with route and vehicle stores both and GET returns them', async () => {
     stubTripBuild();
-    const createTrip = jest
-      .spyOn(TripsService.prototype, 'createTrip')
-      .mockResolvedValue({ tripId: 'trip-1' });
-    jest.spyOn(TripsService.prototype, 'getTripById').mockResolvedValue({
+    const createTrip = trips.createTrip.mockResolvedValue({ tripId: 'trip-1' });
+    trips.getTripById.mockResolvedValue({
       tripId: 'trip-1',
       tripDetails: [],
       route,
@@ -291,9 +288,7 @@ describe('trips with route and vehicle', () => {
 
   test('PUT /api/trips/:tripId stores route and vehicle', async () => {
     stubTripBuild();
-    const updateTrip = jest
-      .spyOn(TripsService.prototype, 'updateTrip')
-      .mockResolvedValue({ tripId: 'trip-1' });
+    const updateTrip = trips.updateTrip.mockResolvedValue({ tripId: 'trip-1' });
 
     const response = await request(app)
       .put('/api/trips/trip-1')
@@ -305,9 +300,7 @@ describe('trips with route and vehicle', () => {
 
   test('POST /api/trips without route and vehicle passes no extras', async () => {
     stubTripBuild();
-    const createTrip = jest
-      .spyOn(TripsService.prototype, 'createTrip')
-      .mockResolvedValue({ tripId: 'trip-1' });
+    const createTrip = trips.createTrip.mockResolvedValue({ tripId: 'trip-1' });
 
     await request(app).post('/api/trips').send({ parkSelections });
 
@@ -323,7 +316,7 @@ describe('trips with route and vehicle', () => {
     ['a negative price', { pricePerGallon: -1 }],
     ['a price of 21', { pricePerGallon: 21 }],
   ])('POST /api/trips rejects %s with 400', async (_, override) => {
-    const createTrip = jest.spyOn(TripsService.prototype, 'createTrip');
+    const createTrip = trips.createTrip;
 
     const response = await request(app)
       .post('/api/trips')
@@ -344,13 +337,12 @@ describe('trips with route and vehicle', () => {
 
 describe('large route bodies', () => {
   test('POST /api/trips accepts a route with 20000 geometry points', async () => {
-    const { createApp } = await import('../src/app.js');
     const geometry = Array.from({ length: 20_000 }, (_, i) => [
       -105 + i / 1e5,
       40,
     ]);
 
-    const response = await request(createApp())
+    const response = await request(app)
       .post('/api/trips')
       .send({ parkSelections: [], route: { geometry } });
 
@@ -360,10 +352,8 @@ describe('large route bodies', () => {
 });
 
 describe('geocode endpoints', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   test('GET /api/geocode requires q of at least 3 characters', async () => {
-    const search = jest.spyOn(GeocodingService.prototype, 'search');
+    const search = geocoding.search;
 
     const response = await request(app).get('/api/geocode').query({ q: 'de' });
 
@@ -372,7 +362,7 @@ describe('geocode endpoints', () => {
   });
 
   test('GET /api/geocode returns places', async () => {
-    jest.spyOn(GeocodingService.prototype, 'search').mockResolvedValue([start]);
+    geocoding.search.mockResolvedValue([start]);
 
     const response = await request(app).get('/api/geocode').query({ q: 'den' });
 
@@ -381,11 +371,9 @@ describe('geocode endpoints', () => {
   });
 
   test('GET /api/geocode returns 503 when geocoding is unavailable', async () => {
-    jest
-      .spyOn(GeocodingService.prototype, 'search')
-      .mockRejectedValue(
-        new GeocodingUnavailableError('Geoapify answered HTTP 429'),
-      );
+    geocoding.search.mockRejectedValue(
+      new GeocodingUnavailableError('Geoapify answered HTTP 429'),
+    );
 
     const response = await request(app).get('/api/geocode').query({ q: 'den' });
 
@@ -393,9 +381,7 @@ describe('geocode endpoints', () => {
   });
 
   test('GET /api/geocode/reverse returns the place', async () => {
-    const reverse = jest
-      .spyOn(GeocodingService.prototype, 'reverse')
-      .mockResolvedValue(start);
+    const reverse = geocoding.reverse.mockResolvedValue(start);
 
     const response = await request(app)
       .get('/api/geocode/reverse')
