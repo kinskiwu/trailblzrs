@@ -1,12 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { isTripRequest } from './src/pwa/isTripRequest';
 
 const THEME_COLOR = '#f6f6f3';
 const THIRTY_DAYS_IN_SECONDS = 30 * 24 * 60 * 60;
-
-const isTripRequest = ({ url }: { url: URL }) =>
-  url.pathname === '/api/trips' || url.pathname.startsWith('/api/trips/');
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
