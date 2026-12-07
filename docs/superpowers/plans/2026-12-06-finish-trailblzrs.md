@@ -6,7 +6,7 @@
 
 **Architecture:** Express + Mongoose API and a React 19 + Vite client, both in strict TypeScript. Trip building moves into one server function shared by POST and PUT. All trip data and settings live in MongoDB; the client never uses `localStorage` or `sessionStorage`. Offline reading comes from the service worker's cache of trip API responses. In production one Express process serves the API and `client/dist`.
 
-**Tech Stack:** TypeScript (strict), React 19, Vite 6, react-router 7, Express 4, Mongoose 8 (MongoDB Atlas), Jest 29 (ts-jest ESM on server, babel-jest on client), supertest, Testing Library, vite-plugin-pwa, MapLibre GL JS + react-map-gl, OpenFreeMap tiles, OSRM, Geoapify.
+**Tech Stack:** TypeScript (strict), React 19, Vite 6, react-router 7, Express 4, Mongoose 8 (MongoDB Atlas), Jest 29 (ts-jest ESM on server, babel-jest on client), supertest, Testing Library, vite-plugin-pwa, Google Maps Platform (`@vis.gl/react-google-maps`, Places API (New), Geocoding API, Routes API).
 
 **Tickets:** one GitHub issue per task, one milestone per phase; one branch and pull request per issue, closing it with `Closes #<n>`. Follow the agent-safeguards `conventions` skill for issues, branches, commits and PRs, and run its `spec-check` skill before opening each task's issue.
 
@@ -21,7 +21,7 @@
 - A trip needs at least 1 park selection. Each selection: `parkId` non-empty string, `visitDate` matching `^\d{4}-\d{2}-\d{2}$`.
 - Date picker caps new dates at today + 7. A planned trip spans at most 14 days.
 - Persistence: MongoDB only. No `localStorage`, `sessionStorage` or IndexedDB in client code.
-- External services, all free, no Google APIs: OpenFreeMap vector tiles (`https://tiles.openfreemap.org/styles/liberty`, no key), OSRM demo for routing (at most 1 request per second, non-commercial), Geoapify for place search (free key `GEOAPIFY_API_KEY` in `server/.env`), NPS, NWS. Server-side calls only, throttled and cached; tiles are the one browser-side call.
+- External services: Google Maps Platform (Maps JavaScript API, Places API (New), Geocoding API, Routes API), NPS, NWS. Two keys: a server key in `server/.env` and a restricted browser key. The Google design and tasks are in `docs/superpowers/plans/2026-12-06-google-maps-migration.md`.
 - Vehicle: the user picks their actual car (year, make, model, trim) from fueleconomy.gov; MPG comes from that record and the default gas price from fueleconomy.gov's national average for the car's fuel type. Default car: 2025 Toyota Sienna 2WD (fueleconomy.gov id `48904`, 36 mpg combined), 7 passengers. Default daily drive limit: 6 hours.
 - Copy, exact: "Forecast available within 7 days of your visit", "Offline: showing the last copy loaded on this device", "This trip hasn't been opened on this device yet. Connect to load it.", day ratings "Great day", "Okay day", "Rough day".
 - Tap targets at least 44 by 44 px; WCAG AA contrast.
@@ -34,7 +34,7 @@
 2. **Evening forecast periods in western time zones.** A period starting `2026-12-06T18:00:00-08:00` belongs to 2026-12-06, not 2026-12-07. (Task 3)
 3. **Saving fails (API or MongoDB down).** An error shows and the park selections stay, so the user can retry without re-picking. (Task 15)
 4. **A trip link opened offline on a device that never loaded it, including on Wi-Fi with no internet.** Shows the "hasn't been opened on this device" copy, not a spinner or a crash. (Task 18)
-5. **The free routing server is down or rate-limits us.** The planner says so and offers manual date picking; nothing else breaks. (Tasks 10 and 11)
+5. **Google's routing call fails or the daily quota is used up.** The planner says so and offers manual date picking; nothing else breaks. (Tasks 10 and 11)
 
 ## Parallel waves
 
@@ -286,9 +286,9 @@ Fixtures: trim a real response for one point to 4 periods and 30 hourly humidity
 
 ## Phase 2: Road trip planner (minivan)
 
-All external services here are free. NPS and Geoapify need keys, kept in `server/.env` (`NPS_API_KEY`, `GEOAPIFY_API_KEY`). Server code calls them, never the browser, so one place holds keys, sets the User-Agent, throttles and caches. `OSRM_URL` comes from env with default `https://router.project-osrm.org`, so routing can move to another OSRM-compatible host without code changes.
+External services here are Google Maps Platform and NPS. Two Google keys: `GOOGLE_MAPS_SERVER_KEY` in `server/.env`, and a restricted browser key `VITE_GOOGLE_MAPS_BROWSER_KEY` in `client/.env.local`, with the Map ID `VITE_GOOGLE_MAPS_MAP_ID`. NPS needs `NPS_API_KEY` in `server/.env`. The server calls Routes, Places, Geocoding and NPS, so one place holds the server keys and sets the User-Agent. Routes API allows 3,000 queries a minute, so no call is throttled. Google answers are never cached.
 
-Service picks (researched 2026-12-06): OpenFreeMap tiles (no key, no stated rate limit, openfreemap.org/tos/); OSRM demo `/trip` (no key, tested live; OpenRouteService was the alternative, but its free limits could not be confirmed); Geoapify place search (free 3,000 credits per day, 5 requests per second, allows typeahead, geoapify.com/pricing/; Nominatim forbids autocomplete).
+Service picks (2026-12-06): Google Maps Platform for the map, place search, reverse lookup and routing, because its terms bar using its geocoding, places and routing content with a non-Google map. The choice is in `docs/decisions/2026-12-06-google-maps-platform.md`, the design in the spec's "Google Maps Platform" section, and the tasks in `docs/superpowers/plans/2026-12-06-google-maps-migration.md`.
 
 ### Task 7: Park alerts from NPS
 
@@ -317,38 +317,41 @@ Fields verified live on 2026-12-06: `category, description, id, lastIndexedDate,
 ### Task 8: Routing and geocoding services
 
 **Files:**
-- Create: `server/src/services/routingService.ts`, `server/src/services/geocodingService.ts`, `server/src/utils/throttle.ts`, `server/__tests__/routingService.test.ts`, `server/__tests__/geocodingService.test.ts`, `server/__tests__/fixtures/osrmTrip.json`, `server/__tests__/fixtures/geoapifyAutocomplete.json`, `server/__tests__/fixtures/geoapifyReverse.json`
+- Create: `server/src/services/routingService.ts`, `server/src/services/geocodingService.ts`, `server/__tests__/routingService.test.ts`, `server/__tests__/geocodingService.test.ts`, `server/__tests__/fixtures/routesCompute.json`, `server/__tests__/fixtures/routesDirections.json`, `server/__tests__/fixtures/placesAutocomplete.json`, `server/__tests__/fixtures/placeDetails.json`, `server/__tests__/fixtures/geocodeReverse.json`
 
 **Interfaces:**
 - Produces in `types.ts`:
   ```ts
-  export interface Place { label: string; lat: number; lon: number }
+  export interface LatLon { lat: number; lon: number }
+  export interface Place { placeId: string; label: string; lat: number; lon: number }
+  export interface PlaceSuggestion { placeId: string; label: string }
   export interface Leg { durationSec: number; distanceM: number }
   export interface OptimizedRoute { order: number[]; legs: Leg[]; geometry: [number, number][] } // order: input index per visit position; geometry [lon, lat]
   ```
-- Produces: `RoutingService.optimize(points: Place[], opts: { roundTrip: boolean }): Promise<OptimizedRoute>`. First point is the start. Round trip: `GET {OSRM_URL}/trip/v1/driving/{lon,lat;...}?roundtrip=true&source=first&overview=full&geometries=geojson`. One-way: the last point is the end, `roundtrip=false&source=first&destination=last`. `order` comes from `waypoints[i].waypoint_index`; legs from `trips[0].legs[]` (`duration` seconds, `distance` metres).
-- Produces: `GeocodingService.search(query: string): Promise<Place[]>` (at most 5 US results, via Geoapify `GET https://api.geoapify.com/v1/geocode/autocomplete?text=<q>&limit=5&filter=countrycode:us&format=json&apiKey=<key>`) and `reverse(lat: number, lon: number): Promise<Place>` (via `/v1/geocode/reverse?lat=&lon=&format=json&apiKey=`). `Place.label` is the result's `formatted`.
-- Produces: `createThrottle(minIntervalMs: number): <T>(fn: () => Promise<T>) => Promise<T>`, which queues calls at least `minIntervalMs` apart.
+- Produces: `RoutingService(apiClient: Pick<typeof axios, 'post'>, apiKey)` with `optimize(points: LatLon[], opts: { roundTrip: boolean }): Promise<OptimizedRoute>` (the first point is the start) and `directions(waypoints)`, which rebuilds a saved trip's route without optimization. Both call Routes API `computeRoutes` with the key in `X-Goog-Api-Key` and a field mask in `X-Goog-FieldMask`. `order` comes from `optimizedIntermediateWaypointIndex`, legs from `routes[0].legs[]` (`duration` is a string such as `"1234s"`), and geometry from `polyline.geoJsonLinestring`.
+- Produces: `GeocodingService(apiClient: Pick<typeof axios, 'get' | 'post'>, apiKey)` with `search(query, sessionToken): Promise<PlaceSuggestion[]>` (Places API (New) Autocomplete, at most 5 US suggestions), `resolve(placeId, sessionToken?): Promise<Place>` (Place Details) and `reverse(lat, lon): Promise<Place>` (Geocoding API). It keeps no cache.
+- Every Google call sends `timeout: 8000`, and no call is throttled.
 
-Verified 2026-12-06: the OSRM demo serves `/trip` (live call returned `waypoints[].waypoint_index` and `trips[0].legs[]`). Its policy: "reasonable, non-commercial use", at most 1 request per second, no uptime guarantee (github.com/Project-OSRM/osrm-backend/wiki/Demo-server).
+The request shapes, masks and error mapping are in `docs/superpowers/plans/2026-12-06-google-maps-migration.md`, Tasks G3 and G4.
 
-- [ ] **Step 1:** Read the Geoapify autocomplete and reverse geocoding docs (apidocs.geoapify.com) and terms, and the OSRM docs for `source`/`destination` with `roundtrip=false`. Confirm the URLs and response fields above and Geoapify's caching rules; record the caching rule as a one-line comment in `geocodingService.ts`. If they contradict this task, stop and report.
+- [ ] **Step 1:** Read the Routes API, Places API (New) and Geocoding API docs (developers.google.com/maps) and confirm the URLs, field masks and response fields. If they contradict this task, stop and report.
 - [ ] **Step 2: Write the failing tests** (axios stubbed with the fixtures):
   ```ts
-  test('optimize builds the round-trip URL with lon,lat order and source=first', async () => {});
-  test('optimize maps waypoint_index to order and legs to durationSec/distanceM', async () => {});
-  test('optimize one-way sends roundtrip=false&source=first&destination=last', async () => {});
-  test('optimize throws RoutingUnavailableError on a non-Ok code or HTTP error', async () => {});
-  test('search maps Geoapify results to at most 5 Places with formatted labels', async () => {});
-  test('search never exposes the API key in thrown error messages', async () => {});
-  test('identical searches within 24 h hit the cache, not HTTP', async () => {});
-  test('createThrottle spaces three calls at least 1000 ms apart', async () => { /* jest fake timers */ });
-  test('GeocodingService throws GeocodingUnavailableError when GEOAPIFY_API_KEY is missing', () => {});
+  test('optimize builds the computeRoutes body, headers and field mask for a round trip', async () => {});
+  test('optimize maps optimizedIntermediateWaypointIndex to order and legs to durationSec/distanceM', async () => {});
+  test('optimize one-way sends the last point as the destination', async () => {});
+  test('optimize throws RoutingUnavailableError on a response with no routes or an HTTP error', async () => {});
+  test('directions keeps the given waypoint order and sends no optimizeWaypointOrder', async () => {});
+  test('search maps suggestions to at most 5 PlaceSuggestions and passes the session token', async () => {});
+  test('resolve returns the Place with its coordinates', async () => {});
+  test('reverse throws GeocodingUnavailableError on any status but OK', async () => {});
+  test('no thrown error message contains the API key', async () => {});
+  test('both services throw their unavailable error when the key is missing', () => {});
   ```
 - [ ] **Step 3:** Run `npm test -- routingService geocodingService`. Expected: FAIL.
-- [ ] **Step 4:** Implement. OSRM calls go through `createThrottle(1000)`; Geoapify through `createThrottle(200)`. User-Agent: `Trailblzrs/1.0`. Add `GEOAPIFY_API_KEY` and `OSRM_URL` to `dotenvConfig` and the README env list.
+- [ ] **Step 4:** Implement. Strip axios errors to a status, because they carry the request config. Add `GOOGLE_MAPS_SERVER_KEY` to `loadConfig` and the README env list.
 - [ ] **Step 5:** Run `npm test && npm run typecheck`. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(server): OSRM routing and Geoapify geocoding services`.
+- [ ] **Step 6: Commit** `feat(server): google routing and geocoding services`.
 
 ### Task 9: Day planner
 
@@ -394,20 +397,25 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 ### Task 10: `POST /api/plan`, geocode endpoints, route stored on trips
 
 **Files:**
-- Create: `server/src/routes/planRouter.ts`, `server/src/controllers/planController.ts`, `server/__tests__/plan.integration.ts`
-- Modify: `server/src/app.ts`, `server/src/models/tripSchema.ts` (optional `route`), `server/src/controllers/tripsController.ts` (POST and PUT accept optional `route`; GET returns it)
+- Create: `server/src/routes/planRouter.ts`, `server/src/controllers/planController.ts`, `server/src/services/tripRouteService.ts`, `server/src/controllers/tripRouteController.ts`, `server/src/routes/tripRouteRouter.ts`, `server/__tests__/plan.integration.ts`, `server/__tests__/tripRoute.integration.ts`
+- Modify: `server/src/app.ts`, `server/src/models/tripSchema.ts` (optional `route`, the stored shape), `server/src/controllers/tripsController.ts` (POST and PUT accept optional `route`; GET returns it)
 
 **Interfaces:**
 - Consumes: `RoutingService`, `GeocodingService` (Task 8), `planDays` (Task 9), `ParksService.getParksByIds`.
 - Produces in `types.ts`:
   ```ts
-  export interface TripRoute { start: Place; end: Place; roundTrip: boolean; maxDriveHours: number; days: PlannedDay[]; geometry: [number, number][] }
+  export interface TripRoute { start: Place; end: Place; roundTrip: boolean; maxDriveHours: number; days: PlannedDay[]; geometry: [number, number][] } // live: returned by POST /api/plan and GET /api/trips/:tripId/route, never stored
+  export interface StoredDay { date: string; parkIds: string[] }
+  export interface StoredRoute { startPlaceId: string; endPlaceId: string; roundTrip: boolean; maxDriveHours: number; days: StoredDay[] } // what a trip stores: no coordinates, labels, geometry or drive times
   export interface VehicleSettings { vehicleId: number /* fueleconomy.gov id */; label: string /* "2025 Toyota Sienna 2WD" */; mpg: number; fuelType: string; passengers: number; pricePerGallon: number }
-  export interface Trip { tripId: string; tripDetails: TripDay[]; route?: TripRoute; vehicle?: VehicleSettings }
+  export interface Trip { tripId: string; tripDetails: TripDay[]; route?: StoredRoute; vehicle?: VehicleSettings }
   ```
-- POST and PUT `/api/trips` accept optional `route` and `vehicle`. `vehicle` is validated: `vehicleId` positive integer, `mpg` 5–150, `passengers` 1–15, `pricePerGallon` 0–20; otherwise 400.
-- Produces: `POST /api/plan` with body `{ start: Place; end?: Place; roundTrip: boolean; parkIds: string[]; startDate: string; maxDriveHours: number }` returns 200 `{ success: true, data: { route: TripRoute; parkSelections: ParkSelection[]; daysNeeded: number } }`. `parkSelections` assigns each park its planned date, ready for `POST /api/trips`.
-- Produces: `GET /api/geocode?q=` returns `{ data: { places: Place[] } }`; `GET /api/geocode/reverse?lat=&lon=` returns `{ data: { place: Place } }`.
+- POST and PUT `/api/trips` accept optional `route` (validated and copied down to the `StoredRoute` fields) and `vehicle`. `vehicle` is validated: `vehicleId` positive integer, `mpg` 5–150, `passengers` 1–15, `pricePerGallon` 0–20; otherwise 400.
+- Produces: `POST /api/plan` with body `{ start: Place; end?: Place; roundTrip: boolean; parkIds: string[]; startDate: string; maxDriveHours: number }`, at most 25 `parkIds`, returns 200 `{ success: true, data: { route: TripRoute; parkSelections: ParkSelection[]; daysNeeded: number } }`. `parkSelections` assigns each park its planned date, ready for `POST /api/trips`.
+- Produces: `GET /api/geocode?q=&sessionToken=` returns `{ data: { suggestions: PlaceSuggestion[] } }`; `GET /api/geocode/place?placeId=&sessionToken=` returns `{ data: { place: Place } }`; `GET /api/geocode/reverse?lat=&lon=` returns `{ data: { place: Place } }`.
+- Produces: `GET /api/trips/:tripId/route` returns `{ data: { route: TripRoute } }` with `Cache-Control: no-store`. It sends the stored visit order to `RoutingService.directions` with no optimization and reads the start and end labels with `GeocodingService.resolve`. A trip with no stored `startPlaceId` answers 404. The route is never written to MongoDB or cached by the server.
+
+The stored route shape, the limit and the endpoint are detailed in Tasks G5 and G6 of `docs/superpowers/plans/2026-12-06-google-maps-migration.md`.
 
 - [ ] **Step 1: Write the failing tests** (services stubbed on their prototypes, as in `trips.integration`):
   ```ts
@@ -417,12 +425,16 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('POST /api/plan returns 503 "Route planning is unavailable right now. You can still pick dates by hand." when routing throws RoutingUnavailableError', async () => {});
   test('POST /api/trips with route and vehicle stores both and GET returns them', async () => {});
   test('POST /api/trips rejects mpg 0 or passengers 20 with 400', async () => {});
-  test('GET /api/geocode requires q of at least 3 characters', async () => {});
+  test('POST /api/plan rejects more than 25 parkIds with 400', async () => {});
+  test('POST /api/trips stores only the StoredRoute fields and drops geometry and labels', async () => {});
+  test('GET /api/geocode requires q of at least 3 characters and a UUID v4 sessionToken', async () => {});
+  test('GET /api/geocode/place resolves a placeId to a Place', async () => {});
+  test('GET /api/trips/:tripId/route returns the live route with no-store, and 404 for a trip with no stored route', async () => {});
   ```
 - [ ] **Step 2:** Run `npm test -- plan`. Expected: FAIL.
-- [ ] **Step 3:** Implement. The controller maps `OptimizedRoute.order` back to park IDs (index 0 is the start; for one-way the last point is the end), then calls `planDays`.
+- [ ] **Step 3:** Implement. The controller maps `OptimizedRoute.order` back to park IDs (index 0 is the start; for one-way the last point is the end), then calls `planDays`. `TripRouteService` rebuilds a saved trip's route from `StoredRoute.days` and describes its days with the same rounding as `planDays`.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(server): route planning endpoint and geocoding`.
+- [ ] **Step 5: Commit** `feat(server): route planning endpoint, geocoding and trip route rebuild`.
 
 ### Task 24: Client data layer
 
@@ -436,6 +448,7 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 - Produces: `ParksApi` and `TripsApi` classes, each `constructor(private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios)`, the same shape as the server's services. `<ApiProvider apis>` supplies the instances and `useApi()` reads them.
 - Produces: `queries/parks.ts` `useParksPage({ page, state })`; `queries/trips.ts` `useTrip(tripId)` and `useSaveTrip()` (POST; invalidates `['trips']`). `ParksApi.getParks({ page, state })`, `TripsApi.getTrip(tripId)` and `TripsApi.createTrip(body)`; Task 15 adds `TripsApi.listTrips()` and `TripsApi.updateTrip(tripId, body)`. Trip queries, `useParksPage` and `useSaveTrip` use `networkMode: 'offlineFirst'`, and the trip and parks queries set `retry: false`. One `QueryClient` with an in-memory cache and no persister. `main.tsx` calls `onlineManager.setOnline(navigator.onLine)` at boot, because Query v5 starts online and only hears later `online` and `offline` events. No `@tanstack/react-query-devtools`: its panel saves state to `localStorage`.
 - Produces: `TripDraftProvider` and `useTripDraft()`, holding what consumers read today: the park selections and `visitDate` from `ParksContext`, and `currentTripId` from `TripsContext`, so bare `/trips` still opens the last trip until Task 15 adds the list. Tasks 11 and 15 add the planned route, vehicle and editing trip id.
+- Later tasks add `PlanApi` with `usePlaceSearch` and `useResolvePlace` (Task 11), and `TripsApi.getTripRoute` with `useTripRoute` (Task 15), on the same pattern. `useTripRoute` runs only online, never retries, and holds the live route in the in-memory query cache only. Detail: Task G8 of `docs/superpowers/plans/2026-12-06-google-maps-migration.md`.
 - Produces: page, state filter and sort on `/` live in URL search params (`useSearchParams`); changing the state filter resets the page to 1.
 
 - [ ] **Step 1: Write the failing tests** in `client/__tests__/dataLayer.integration.tsx`, rendering through `ApiProvider` with stub API objects and a fresh `QueryClient` with `retry: false`:
@@ -453,11 +466,11 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
 ### Task 11: Planner screen with car picker and fuel estimate
 
 **Files:**
-- Create: `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`, `client/src/components/CarPicker.tsx`, `client/src/lib/fuel.ts`, `client/__tests__/fuel.test.ts`, `client/__tests__/Plan.integration.tsx`, `client/src/api/PlanApi.ts`, `client/src/api/VehiclesApi.ts`, `client/src/queries/plan.ts`, `client/src/queries/vehicles.ts`
+- Create: `client/src/pages/Plan.tsx`, `client/src/components/StartPointPicker.tsx`, `client/src/components/CarPicker.tsx`, `client/src/lib/fuel.ts`, `client/src/lib/sessionToken.ts`, `client/src/lib/storedRoute.ts`, `client/__tests__/fuel.test.ts`, `client/__tests__/Plan.integration.tsx`, `client/src/api/PlanApi.ts`, `client/src/api/VehiclesApi.ts`, `client/src/queries/plan.ts`, `client/src/queries/vehicles.ts`
 - Modify: `client/src/App.tsx` (route `/plan`), `client/src/pages/Parks.tsx` ("Plan road trip" button, enabled at 1 or more selected parks), `client/src/contexts/TripDraftContext.tsx`, `client/src/api/ApiProvider.tsx` (register the two new classes), `client/src/types.ts` (mirror Task 8–10 and 22 types)
 
 **Interfaces:**
-- Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` and `GET /api/fuel-prices` (Task 22).
+- Consumes: `POST /api/plan`, `GET /api/geocode`, `GET /api/geocode/place`, `GET /api/geocode/reverse` (Task 10); `GET /api/vehicles/*` and `GET /api/fuel-prices` (Task 22).
 - Produces: `client/src/lib/fuel.ts`:
   ```ts
   export const DEFAULT_VEHICLE_ID = 48904; // 2025 Toyota Sienna 2WD, fueleconomy.gov
@@ -465,7 +478,8 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   export function estimateFuel(input: { miles: number; mpg: number; pricePerGallon: number; passengers: number }): { gallons: number; cost: number; costPerPerson: number }; // gallons 1 decimal, money 2 decimals
   ```
 - Produces: `<CarPicker value={VehicleSettings} onChange={(v: VehicleSettings) => void} />`: a sheet opened from the car card's "Change", with year, make, model, trim selects fed by Task 22; choosing a trim loads its MPG and sets the gas price to the national average for its fuel type (editable).
-- Produces: `useTripDraft().applyPlan(selections: ParkSelection[], route: TripRoute): void`, plus `plannedRoute: TripRoute | null`. `POST /api/plan` is a mutation; vehicle menus are dependent queries (`enabled` per step) with a long `staleTime`; place search is a query keyed on the debounced text. Create and update pass `route` and `vehicle` along.
+- Produces: `useTripDraft().applyPlan(selections: ParkSelection[], route: TripRoute): void`, plus `plannedRoute: TripRoute | null`. `POST /api/plan` is a mutation; vehicle menus are dependent queries (`enabled` per step) with a long `staleTime`. Create and update pass the stored route (`toStoredRoute(plannedRoute)`, the `StoredRoute` fields only) and `vehicle` along.
+- Produces: `<StartPointPicker>` searches in two steps under one session token. `usePlaceSearch(text, enabled, sessionToken)` is a query keyed on the debounced text and the token, and returns suggestions. Choosing a suggestion calls `useResolvePlace()`, which returns the `Place` and ends the session; the next search gets a new token from `newSessionToken()` (a UUID v4). The suggestion list shows Google attribution. Detail: Task G8 of `docs/superpowers/plans/2026-12-06-google-maps-migration.md`.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
@@ -476,6 +490,8 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('car picker: editing the gas price keeps the chosen car', async () => {});
   test('plan screen: "Use my location" fills the start via reverse geocode', async () => { /* navigator.geolocation stubbed */ });
   test('plan screen: denied location shows the place search', async () => {});
+  test('plan screen: choosing a suggestion resolves it to a place with the same session token, and the next search uses a new token', async () => {});
+  test('plan screen: more than 25 parks shows "Plan up to 25 parks at a time" and sends no request', async () => {});
   test('plan screen: Plan shows total miles, per-day drive time and miles, and the fuel estimate for the chosen car', async () => {});
   test('plan screen: daysNeeded 16 shows "This trip needs 16 days; the limit is 14. Remove a park or raise the daily drive limit." and disables "Use this plan"', async () => {});
   test('plan screen: 503 shows the unavailable copy and a "Pick dates by hand" link back to /parks', async () => {});
@@ -483,26 +499,26 @@ daysNeeded = number of days; days = all days (the caller warns when daysNeeded >
   test('plan screen: "Use this plan" fills selections with planned dates and returns to /parks', async () => {});
   ```
 - [ ] **Step 2:** Run `cd client && npm test -- fuel Plan`. Expected: FAIL.
-- [ ] **Step 3:** Implement. When `daysNeeded` exceeds 14, show "This trip needs <n> days; the limit is 14. Remove a park or raise the daily drive limit." and disable "Use this plan". Controls: start (location, or search as you type with a 300 ms debounce from 3 characters), round trip or one-way (end picker when one-way), start date (today to today + 7), daily drive limit (1–12 h, default 6), car (CarPicker, default Sienna), passengers (default 7), gas price (prefilled, editable). Distance comes from the route; fuel = distance ÷ the car's combined MPG. Vehicle settings travel with the trip as `vehicle` (Task 10) and are saved in MongoDB; editing a trip restores them.
+- [ ] **Step 3:** Implement. When `daysNeeded` exceeds 14, show "This trip needs <n> days; the limit is 14. Remove a park or raise the daily drive limit." and disable "Use this plan". Controls: start (location, or search as you type with a 300 ms debounce from 3 characters, then a selection that resolves the suggestion), round trip or one-way (end picker when one-way), start date (today to today + 7), daily drive limit (1–12 h, default 6), car (CarPicker, default Sienna), passengers (default 7), gas price (prefilled, editable). Distance comes from the route; fuel = distance ÷ the car's combined MPG. Vehicle settings travel with the trip as `vehicle` (Task 10) and are saved in MongoDB; editing a trip restores them.
 - [ ] **Step 4:** Run `npm test && npm run typecheck`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(client): road trip planner with car picker and fuel estimate`.
 
 ### Task 12: Trip map with the minivan route
 
 **Files:**
-- Create: `client/src/components/TripMap.tsx`, `client/src/components/minivanIcon.ts`
-- Modify: `client/src/pages/Plan.tsx`, `client/src/pages/Trips.tsx`, `client/package.json` (`maplibre-gl`, `react-map-gl@^8.1.3`)
+- Create: `client/src/components/TripMap.tsx`, `client/src/components/minivanIcon.ts`, `client/src/components/GoogleMapsProvider.tsx`, `client/src/components/MapCanvas.tsx`
+- Modify: `client/src/pages/Plan.tsx`, `client/src/pages/Trips.tsx`, `client/package.json` (`@vis.gl/react-google-maps`)
 
 **Interfaces:**
 - Consumes: `TripRoute` (Task 10).
-- Produces: `<TripMap route={TripRoute} parks={{ parkId: string; name: string; lat: number; lon: number }[]} activeDay?: string />`. Uses `Map` from `react-map-gl/maplibre` with `mapStyle="https://tiles.openfreemap.org/styles/liberty"`; draws the route as a GeoJSON `line` layer from `geometry` (already `[lon, lat]`), a numbered `Marker` per park, and a minivan `Marker` (inline SVG) at the start; fits bounds to the route. With `activeDay`, that day's parks are highlighted.
+- Produces: `<TripMap route={TripRoute} parks={{ parkId: string; name: string; lat: number; lon: number }[]} activeDay?: string />`. It draws inside `MapCanvas`, a `Map` from `@vis.gl/react-google-maps` with the Map ID `VITE_GOOGLE_MAPS_MAP_ID`, under `GoogleMapsProvider`, which takes the browser key `VITE_GOOGLE_MAPS_BROWSER_KEY`. It draws the route with `Polyline` from `geometry` (`[lng, lat]` pairs converted to `{ lat, lng }`), a numbered `AdvancedMarker` per park, and a minivan `AdvancedMarker` (inline SVG) at the start; it fits bounds to the route. With `activeDay`, that day's parks are highlighted. With no browser key the map slot shows "Map unavailable". The Google logo and terms link stay visible.
 
-Verified on npm 2026-12-06: react-map-gl 8.1.3, React `>=16.3`, `maplibre-gl` optional peer `>=1.13.0`. OpenFreeMap: no key; its ToS cap offline downloads, so the service worker does not cache tiles.
+Verified 2026-12-06: `@vis.gl/react-google-maps` 1.10.2 supports React 19 (npm registry). `AdvancedMarker` needs a Map ID. The service worker never caches Google responses.
 
-No unit tests: this is a display component, and WebGL does not render in jsdom. Mock `TripMap` in the page tests.
+The map itself is a display component, and Google's script does not load in jsdom. Mock `TripMap` in the page tests. Task G9 of `docs/superpowers/plans/2026-12-06-google-maps-migration.md` tests the map components against a mocked `@vis.gl/react-google-maps`.
 
-- [ ] **Step 1:** Read the OpenFreeMap quick start (openfreemap.org/quick_start/) and confirm the style URL and the attribution it shows. Then implement, keeping MapLibre's attribution control on. Lazy-load the map with `React.lazy` so MapLibre stays out of the main bundle.
-- [ ] **Step 2:** Offline: when `navigator.onLine` is false, render the route and park list as a simple SVG outline instead of the map, with the note "Map tiles need a connection".
+- [ ] **Step 1:** Read the `@vis.gl/react-google-maps` README (github.com/visgl/react-google-maps) and confirm the component names and props above. Then implement, keeping Google's logo and terms links untouched. Lazy-load the map with `React.lazy` so the map code stays out of the main bundle.
+- [ ] **Step 2:** Offline: when `navigator.onLine` is false, render the park list as a simple SVG outline instead of the map, with the note "Map and drive times need a connection". The outline has no route line.
 - [ ] **Step 3: Verify.** Run `npm run typecheck && npm test && npm run build`. Expected: pass. Run the app, plan a 5-park trip from Yosemite Valley, and check that the route draws, the minivan marks the start, and tapping a day highlights its parks at 390 px width.
 - [ ] **Step 4: Commit** `feat(client): trip map with minivan route`.
 
@@ -571,13 +587,13 @@ No unit tests: this is a display component, and WebGL does not render in jsdom. 
 
 **Files:**
 - Create: `client/src/components/ParksMap.tsx`, `client/src/components/ParksMapView.tsx`, `client/src/components/ParksViewToggle.tsx`, `client/src/components/MapLoadBoundary.tsx` (moved out of `TripRouteMap.tsx`)
-- Modify: `client/src/App.tsx` (route `/map`), `client/src/pages/Parks.tsx` (List / Map segmented control linking `/` and `/map`), `client/src/components/TripMap.tsx` (export `MAP_STYLE`), `client/src/components/TripRouteMap.tsx` (import `MapLoadBoundary`). `client/src/queries/parks.ts` needs no change: `Park.geolocation` is already exposed.
+- Modify: `client/src/App.tsx` (route `/map`), `client/src/pages/Parks.tsx` (List / Map segmented control linking `/` and `/map`), `client/src/components/TripRouteMap.tsx` (import `MapLoadBoundary`). `client/src/queries/parks.ts` needs no change: `Park.geolocation` is already exposed.
 
 **Interfaces:**
-- Consumes: the MapLibre setup from Task 12; `Park.geolocation`.
-- Produces: `<ParksMap parks={Park[]} selectedIds={string[]} onToggle={(parkId: string) => void} />`: one pin per park with coordinates; selected pins show their pick order; tapping a pin opens a bottom card (name, state, photo, Add/Remove). Parks without coordinates are listed under the map as "Not on the map".
+- Consumes: the Google map setup from Task 12 (`GoogleMapsProvider`, `MapCanvas`); `Park.geolocation`.
+- Produces: `<ParksMap parks={Park[]} selectedIds={string[]} onToggle={(parkId: string) => void} />`: one `AdvancedMarker` pin per park with coordinates; selected pins show their pick order; tapping a pin opens a bottom card (name, state, photo, Add/Remove). Parks without coordinates are listed under the map as "Not on the map".
 
-Display component: no unit test for the map itself (WebGL). One page test with `ParksMap` mocked.
+Display component: no unit test for the map itself (Google's script does not load in jsdom). One page test with `ParksMap` mocked.
 
 - [ ] **Step 1: Write the failing test** in `client/__tests__/Parks.integration.tsx`:
   ```ts
@@ -623,10 +639,10 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
 - Create: `client/src/components/TripList.tsx`, `client/__tests__/Trips.integration.tsx`
 
 **Interfaces:**
-- Consumes: `GET /api/trips` (Task 14); `PUT /api/trips/:tripId` (Task 5); `Trip`, `TripRoute`, `VehicleSettings` (Task 10).
+- Consumes: `GET /api/trips` (Task 14); `PUT /api/trips/:tripId` (Task 5); `GET /api/trips/:tripId/route` (Task 10); `Trip`, `StoredRoute`, `TripRoute`, `VehicleSettings` (Task 10).
 - Produces:
-  - `queries/trips.ts`: `useTrip(id)`, `useTripList()` (`TripSummary[]`), `useSaveTrip()` (PUT when editing, else POST; passes `route` and `vehicle`; invalidates `['trips']`). In-memory cache only; nothing is written to browser storage.
-  - `useTripDraft()`: `editingTripId: string | null`, `startEditing(trip: Trip): void` (loads selections, route and vehicle), `stopEditing(): void`. A failed save leaves the draft as it was.
+  - `queries/trips.ts`: `useTrip(id)`, `useTripRoute(id, enabled)` (the live route, fetched fresh each time a stored trip opens online), `useTripList()` (`TripSummary[]`), `useSaveTrip()` (PUT when editing, else POST; passes `routeForSave`, a `StoredRoute`, and `vehicle`; invalidates `['trips']`). In-memory cache only; nothing is written to browser storage.
+  - `useTripDraft()`: `editingTripId: string | null`, `startEditing(trip: Trip, liveRoute?: TripRoute): void` (loads selections and vehicle; the route is the stored `StoredRoute` plus the live route the itinerary fetched), `stopEditing(): void`. A failed save leaves the draft as it was. Saving without replanning sends the stored route again; a trip with no stored route saves with none.
 
 - [ ] **Step 1: Write the failing tests** in `Trips.integration.tsx`, rendering through `ApiProvider` stubs as `Parks.integration` does (Task 24):
   ```ts
@@ -639,6 +655,8 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
   });
   test('bare /trips lists trips from GET /api/trips newest first and links to each', async () => {});
   test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {});
+  test('edit trip: Edit passes the live route fetched on open, and Save sends the stored route fields only', async () => {});
+  test('a trip saved with no stored route lists its parks with no map, and saves after an edit', async () => {});
   test('a park with null forecast shows "Forecast available within 7 days of your visit"', async () => {});
   test('client code never touches localStorage', async () => {
     const spy = jest.spyOn(Storage.prototype, 'setItem');
@@ -662,20 +680,22 @@ All trip data and settings live in MongoDB. There are no accounts, so the list s
 - Modify: `client/src/types.ts` (add `Place`, `PlannedDay`, `TripRoute`), `client/package.json` and lockfile (add `ics`), `client/jest.config.js` (map `nanoid` to its CommonJS build)
 
 **Interfaces:**
-- Consumes: `TripDay` (Task 2), `TripRoute` (Task 10, copied into `client/src/types.ts`).
-- Produces: `toGpx(route: TripRoute, stops: { parkId: string; name: string; lat: number; lon: number }[]): string`, `toIcs(trip: TripDay[], tripId: string): string`.
+- Consumes: `TripDay` (Task 2), `Place` and `TripRoute` (Task 10, copied into `client/src/types.ts`).
+- Produces: `toGpx(stops: { parkId: string; name: string; lat: number; lon: number }[]): string`, `toIcs(trip: TripDay[], tripId: string): string`, `buildGoogleMapsUrls(i: { start: LatLon; end: LatLon; days: LatLon[][] }): string[]`.
 
-GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.com/GPX/1/1">`, one `<wpt lat lon>` with `<name>` per stop in visit order (the order of `route.days[].parkIds`), then one `<trk>` with a single `<trkseg>` of `<trkpt>` from `route.geometry`, which is `[lon, lat]`. Names are XML-escaped (`& < > " '`). ICS: `VCALENDAR` with `PRODID:-//Trailblzrs//EN`, one all-day `VEVENT` per day (`DTSTART;VALUE=DATE:20261206`, `DTEND` the next day), `SUMMARY` = park names joined by `, `, `UID` = `<tripId>-<yyyymmdd>@trailblzrs`, CRLF line endings.
+GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.com/GPX/1/1">`, one `<wpt lat lon>` with `<name>` per stop in the given order (visit order), and no `<trk>`: the route line comes from Google's Routes API, and Google's terms bar exporting it (`docs/decisions/2026-12-06-gpx-stops-only.md`). Names are XML-escaped (`& < > " '`). Open in Google Maps: `https://www.google.com/maps/dir/?api=1&origin=<lat>,<lon>&destination=<lat>,<lon>&waypoints=<lat>,<lon>%7C<lat>,<lon>&travelmode=driving`, which needs no key. A link holds at most 3 waypoints and 2,048 characters. A trip of 3 parks or fewer makes one link; a longer trip makes one link per day, and a day with more than 3 stops splits in two. A day's link starts at the previous day's last stop, and day 1 starts at the start point. The rule is in Task G10 of `docs/superpowers/plans/2026-12-06-google-maps-migration.md`. ICS: `VCALENDAR` with `PRODID:-//Trailblzrs//EN`, one all-day `VEVENT` per day (`DTSTART;VALUE=DATE:20261206`, `DTEND` the next day), `SUMMARY` = park names joined by `, `, `UID` = `<tripId>-<yyyymmdd>@trailblzrs`, CRLF line endings.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
-  test('toGpx writes one waypoint per stop in visit order and a track point per geometry point', () => {});
-  test('toGpx swaps geometry [lon, lat] into lat and lon attributes', () => {
-    // [-119.5383, 37.8651] -> <trkpt lat="37.8651" lon="-119.5383">
+  test('toGpx writes one waypoint per stop in the given order and no track', () => {});
+  test('toGpx writes each stop as lat and lon attributes', () => {
+    // { lat: 37.8651, lon: -119.5383 } -> <wpt lat="37.8651" lon="-119.5383">
   });
   test('toGpx XML-escapes a park name', () => { /* 'Sequoia & Kings Canyon' -> 'Sequoia &amp; Kings Canyon' */ });
   test('toIcs emits one all-day event per day with next-day DTEND and CRLF', () => {});
   test('toIcs DTEND rolls over month end', () => { /* 2026-12-31 -> 20270101 */ });
+  test('buildGoogleMapsUrls makes one link for 3 parks or fewer, and one per day for a longer trip', () => {});
+  test('buildGoogleMapsUrls splits a day of more than 3 stops, and no link has more than 3 waypoints or 2,048 characters', () => {});
   ```
 - [ ] **Step 2:** Run `npm test -- exportTrip`. Expected: FAIL.
 - [ ] **Step 3:** Implement.
@@ -690,14 +710,15 @@ GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.c
 - Modify: `client/src/pages/Trips.tsx`
 
 **Interfaces:**
-- Consumes: `toGpx`, `toIcs` (Task 16); `Park.geolocation` for stop coordinates, mapped to `{ lat: latitude, lon: longitude }`.
-- Produces: `<ExportMenu tripId={string} trip={TripDay[]} route?={TripRoute} stops={{ parkId: string; name: string; lat: number; lon: number }[]} />` with buttons "Share trip", "Download GPX" (only when `route` is set), "Add to calendar". File names `trailblzrs-<startDate>.gpx` and `.ics`.
+- Consumes: `toGpx`, `toIcs`, `buildGoogleMapsUrls` (Task 16); `Park.geolocation` for stop coordinates, mapped to `{ lat: latitude, lon: longitude }`.
+- Produces: `<ExportMenu tripId={string} trip={TripDay[]} route?={TripRoute} stops={{ parkId: string; name: string; lat: number; lon: number }[]} />` with buttons "Share trip", "Download GPX" (any trip with stops), "Add to calendar" and "Open in Google Maps" (only when `route`, the live route, is loaded, so it is hidden offline and while the route loads; a long trip shows one link per day). File names `trailblzrs-<startDate>.gpx` and `.ics`.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
   test('Share uses navigator.share with the trip link', async () => {});
   test('Share without navigator.share copies the link and shows "Link copied"', async () => {});
-  test('Download GPX is hidden when the trip has no route', async () => {});
+  test('Download GPX shows for a trip with stops and no live route', async () => {});
+  test('Open in Google Maps shows only when the live route is loaded', async () => {});
   test('cancelling the share sheet (AbortError) shows no error', async () => {});
   ```
 - [ ] **Step 2:** Run `npm test -- ExportMenu`. Expected: FAIL.
@@ -721,11 +742,11 @@ GPX 1.1: `<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.c
 No unit tests (PWA config is excluded by the testing strategy); verification is a build check plus a Lighthouse run.
 
 - [ ] **Step 1:** Before configuring, read the current `vite-plugin-pwa` docs (vite-pwa-org.netlify.app) and confirm the option names used below against them.
-- [ ] **Step 2:** Add `vite-plugin-pwa`. Config: `registerType: 'prompt'`; manifest `name: 'Trailblzrs'`, `short_name: 'Trailblzrs'`, `display: 'standalone'`, `start_url: '/'`, `theme_color` and `background_color` from the Task 19 tokens (use a neutral placeholder until then), the three icons. Workbox: `navigateFallback: '/index.html'`, `navigateFallbackDenylist: [/^\/api\//]`, runtime caching for `https://www.nps.gov/` images with `CacheFirst`, `maxEntries: 200`, `maxAgeSeconds: 2592000`; `GET /api/trips` and `GET /api/trips/*` with `NetworkFirst`, `networkTimeoutSeconds: 4`, cache `trips`, `maxEntries: 50`. No service-worker caching of map tiles (OpenFreeMap's ToS cap offline downloads).
+- [ ] **Step 2:** Add `vite-plugin-pwa`. Config: `registerType: 'prompt'`; manifest `name: 'Trailblzrs'`, `short_name: 'Trailblzrs'`, `display: 'standalone'`, `start_url: '/'`, `theme_color` and `background_color` from the Task 19 tokens (use a neutral placeholder until then), the three icons. Workbox: `navigateFallback: '/index.html'`, `navigateFallbackDenylist: [/^\/api\//]`, runtime caching for `https://www.nps.gov/` images with `CacheFirst`, `maxEntries: 200`, `maxAgeSeconds: 2592000`; `GET /api/trips` and `GET /api/trips/<id>` with `NetworkFirst`, `networkTimeoutSeconds: 4`, cache `trips`, `maxEntries: 50`. The service worker never caches Google-backed responses: `GET /api/geocode*`, `POST /api/plan` and `GET /api/trips/<id>/route` match no runtime-caching rule, so a route is never kept (`docs/decisions/2026-12-06-google-content-not-stored.md`).
 - [ ] **Step 3:** `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` link, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` `default`, `theme-color`.
 - [ ] **Step 4:** `UpdatePrompt` uses the plugin's `useRegisterSW` from `virtual:pwa-register/react`: shows "New version available" with a "Reload" button when `needRefresh`.
 - [ ] **Step 5:** Offline reading. After `TripList` loads online, prefetch each listed trip once in the background with `queryClient.prefetchQuery` (at most 10, one at a time) so the service worker caches it. In `Trips.tsx`, when a trip loads while `onlineManager.isOnline()` is false, show "Offline: showing the last copy loaded on this device"; when the trip query has no data and failed either while `onlineManager.isOnline()` is false or with a network error, meaning no response from the server (on Wi-Fi with no internet the browser still reports online; `useTrip` uses `networkMode: 'offlineFirst'` and `retry: false`, so an uncached trip fails once instead of pausing), show "This trip hasn't been opened on this device yet. Connect to load it." Add the offline cases to `client/__tests__/Trips.integration.tsx` with `onlineManager.setOnline(false)`, plus a rejected request with no response while online, and a rejected request with a response, which still shows the load error, (Query v5 ignores `navigator.onLine` after boot; Task 24 syncs it once in `main.tsx`), reset with `setOnline(true)` in `afterEach`, and the `ApiProvider` stub resolving or rejecting; run `npm test -- Trips` and expect PASS.
-- [ ] **Step 6: Verify.** Run `cd client && npm run build && ls dist | grep -E 'manifest.webmanifest|sw.js'`. Expected: both listed. Then serve the built client (`cd .. && npm run build && npm start`, or `npx vite preview` in `client/` with the API reachable) and drive headless Chrome over the DevTools protocol. Expected: `Page.getInstallabilityErrors` and the manifest errors are empty; the service worker is active and controls the page; `/api/trips/<id>` is in the `trips` cache after the trip list loads; with the server stopped, reloading a trip opened earlier serves the itinerary, and an `offline` event on the window shows the offline note. Lighthouse 12 dropped its PWA category, so there is no Lighthouse audit.
+- [ ] **Step 6: Verify.** Run `cd client && npm run build && ls dist | grep -E 'manifest.webmanifest|sw.js'`. Expected: both listed. Then serve the built client (`cd .. && npm run build && npm start`, or `npx vite preview` in `client/` with the API reachable) and drive headless Chrome over the DevTools protocol. Expected: `Page.getInstallabilityErrors` and the manifest errors are empty; the service worker is active and controls the page; `/api/trips/<id>` is in the `trips` cache after the trip list loads and no `/route` entry is; with the server stopped, reloading a trip opened earlier serves the itinerary, and an `offline` event on the window shows the offline note. Lighthouse 12 dropped its PWA category, so there is no Lighthouse audit.
 - [ ] **Step 7: Commit** `feat(client): installable PWA with offline app shell`.
 
 ---
@@ -776,14 +797,14 @@ The approved design is `docs/design/ui-sketch.html` (owner-approved 2026-12-06):
 - [ ] **Step 1: Styling setup.**
   - `client/vite.config.ts`: `css.devSourcemap: true` (Vite 6's name; Vite 8 calls it `dev.sourcemap`, vite.dev/config/shared-options), `css.modules.localsConvention: 'camelCaseOnly'`, and `css.modules.generateScopedName` giving file-and-class names in dev and the default hash in build.
   - `base.css`: wrap its rules in `@layer base`.
-  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0`; the `check` job runs on `ubuntu-26.04`, which ships Node 24.22.3. `.stylelintrc.json` extends `stylelint-config-standard`; sets the top-level `referenceFiles` to `["client/src/styles/tokens.css"]`; turns on `color-no-hex` and `no-unknown-custom-properties`; sets `property-no-vendor-prefix` to `[true, { "ignoreProperties": ["-webkit-text-size-adjust"] }]`, because iOS Safari supports only the prefixed property; sets `selector-pseudo-class-no-unknown` to ignore `:global`, which the map modules use for MapLibre's own classes; and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`. Class names in modules are kebab-case; `camelCaseOnly` exposes them as camelCase.
+  - Add `stylelint` and `stylelint-config-standard` as root dev dependencies. Stylelint 18 needs Node `^22.22.2 || ^24.15.0 || >=26.0.0`; the `check` job runs on `ubuntu-26.04`, which ships Node 24.22.3. `.stylelintrc.json` extends `stylelint-config-standard`; sets the top-level `referenceFiles` to `["client/src/styles/tokens.css"]`; turns on `color-no-hex` and `no-unknown-custom-properties`; sets `property-no-vendor-prefix` to `[true, { "ignoreProperties": ["-webkit-text-size-adjust"] }]`, because iOS Safari supports only the prefixed property; sets `selector-pseudo-class-no-unknown` to ignore `:global`, which the map modules use for Google's `.gm-style` class; and has an `overrides` entry that turns `color-no-hex` off for `tokens.css`. Class names in modules are kebab-case; `camelCaseOnly` exposes them as camelCase.
   - Run `npx stylelint "client/src/**/*.css" --fix` once. It rewrites Task 19's `tokens.css` to the standard config's notation (`#fff`, `rgb(17 20 18 / 4%)`, blank-line rules for custom properties); after it, lint passes with no errors. New CSS uses the same notation, so the PhotoCard gradient ends at `rgb(0 0 0 / 65%)`.
   - Root `lint` script: `eslint ... && stylelint "client/src/**/*.css"`.
   - `client/src/vite-env.d.ts` and `vite/client` in `tsconfig.json` already type `*.module.css`, and `client/jest.config.js` already maps it through `identity-obj-proxy`; neither changes.
 
 Screen by screen (match the sketch; copy as written there):
 - [ ] **Step 2: Explore (`/`).** "Where to?" greeting header, pill search with dark filter button that opens a sheet with state, visit date and sort (Name, Most activities), a chip row with "All", a "Featured" hero `PhotoCard` (360 px, add/check button), "Near your route" becomes "More parks": horizontal mini cards (160 by 190 px photos) from the same page, and `TripTray` docked at the bottom with the park photos from `useParksByIds`. The hero and mini cards carry no weather and no heart.
-- [ ] **Step 3: Map (`/map`, Task 23's `ParksMap`).** Full-bleed map, search and List/Map segmented control floating on top; picked parks as 46 px circular photo pins with an orange ring and their order number; other parks as small dark dots; tapping a pin raises the peek card (photo, name, state, alert count, add button). Map attribution stays visible.
+- [ ] **Step 3: Map (`/map`, Task 23's `ParksMap`).** Full-bleed map, search and List/Map segmented control floating on top; picked parks as 46 px circular photo pins (`AdvancedMarker`) with an orange ring and their order number; other parks as small dark dots; tapping a pin raises the peek card (photo, name, state, alert count, add button). Map colours come from the Map ID's style in the Cloud console, not from CSS. Google's logo and terms link stay visible.
 - [ ] **Step 4: Plan (`/plan`).** Back button and title; "Route" grouped card (start with "Current" location action, leave-on date), Round trip / One-way segmented control, daily-drive slider; "Your car" card with `CarImage`, name, class and trim, "Change"; three spec tiles (combined mpg, fuel type, US average gas price); travelers stepper; dark estimate card (big total cost, then gallons, per person, days and parks); full-width "Plan my route" button docked at the bottom.
 - [ ] **Step 5: Itinerary (`/trips/:tripId`).** 300 px cover photo (first park's image) under a transparent status bar, frosted back and share buttons, the date range as the title, with park count and start place under it, over the photo; content sheet with 28 px top radius overlapping the cover; stats strip (miles, driving hours, fuel); route map (Task 12); day pills; timeline: dashed drive legs with car icon and "time · miles", stop cards with 72 px photo, day label and weather row; alert notes in `--alert-soft`; weather swap tips in `--accent-soft`; dark bottom tray with Edit and Share trip (Task 17 menu).
 - [ ] **Step 6: Trips (`/trips`).** Title with count and add button; Upcoming / Past chips; full-width photo trip cards (210 px; the third and later at 150 px) titled with the date range ("Dec 7 – 12"), with "In <n> days" and, when the trip stores a vehicle, a car pill with its name; offline note. The photo is the first park's, the pill and the miles come from the trip loaded with `useTrip`. Tests: `test('formatDateRange shows "Dec 7 – 12" within a month and "Dec 28 – Jan 3" across months', ...)`, `test('daysUntil counts whole days from today and is negative for past trips', ...)` and a My trips test that a card shows the date range and the stored vehicle's name.
@@ -801,7 +822,7 @@ Screen by screen (match the sketch; copy as written there):
 - [ ] **Step 1:** Run a Lighthouse accessibility audit on Explore, Map, Plan, Itinerary and Trips. Expected: no failing audits. If Vercel's `web-design-guidelines` skill is installed, run it over `client/src` too.
 - [ ] **Step 2:** Keyboard and screen reader pass: every action reachable by Tab with a visible focus ring; segmented controls are radio groups; pins and photo cards have accessible names; text over photos keeps AA contrast via the gradient.
 - [ ] **Step 3:** Fix the findings; run `npm test && npm run build`. Expected: pass.
-- [ ] **Step 4:** Update `README.md`: features as built, screenshots from Task 20, TypeScript stack, scripts, env vars (`MONGODB_URI`, `NPS_API_KEY`, `GEOAPIFY_API_KEY`, optional `OSRM_URL`), PWA install steps for iOS (Share, then Add to Home Screen) and Android, and data credits (NPS photos and data, NWS, fueleconomy.gov, OpenStreetMap contributors, OpenFreeMap, OSRM, Geoapify). Turn the Roadmap into the feature list. Git history stays untouched.
+- [ ] **Step 4:** Update `README.md`: features as built, screenshots from Task 20, TypeScript stack, scripts, env vars (`MONGODB_URI`, `NPS_API_KEY`, `GOOGLE_MAPS_SERVER_KEY`, `VITE_GOOGLE_MAPS_BROWSER_KEY`, `VITE_GOOGLE_MAPS_MAP_ID`), PWA install steps for iOS (Share, then Add to Home Screen) and Android, and data credits (NPS photos and data, NWS, fueleconomy.gov, Google Maps Platform). The README links the Terms of Use and Privacy Policy pages (`/terms`, `/privacy`), which Task G11 of `docs/superpowers/plans/2026-12-06-google-maps-migration.md` adds and which incorporate Google's terms. Turn the Roadmap into the feature list. Git history stays untouched.
 - [ ] **Step 5: Commit** `chore: accessibility fixes and README update`.
 
 ---
