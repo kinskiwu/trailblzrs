@@ -1,36 +1,54 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import MapMarker from '../src/components/MapMarker';
 
-const mockMarkerElement = document.createElement('div');
+const mockAdvancedMarker = jest.fn();
 
-jest.mock('react-map-gl/maplibre', () => {
+jest.mock('@vis.gl/react-google-maps', () => {
   const { createElement } = jest.requireActual('react');
   return {
     __esModule: true,
-    Marker: ({
-      ref,
-      children,
-    }: {
-      ref: (marker: unknown) => void;
-      children: unknown;
-    }) => {
-      ref({ getElement: () => mockMarkerElement });
-      return createElement('span', null, children);
+    AdvancedMarker: (props: { children: unknown }) => {
+      mockAdvancedMarker(props);
+      return createElement('div', null, props.children);
     },
   };
 });
 
 describe('MapMarker', () => {
-  test('strips the wrapper semantics MapLibre adds, so the content keeps its own name', () => {
+  beforeEach(() => mockAdvancedMarker.mockClear());
+
+  test('places its content at the point, centred on it', () => {
     render(
       <MapMarker
-        longitude={0}
-        latitude={0}
+        lat={38.7}
+        lon={-109.6}
       >
         <button>Stop 1</button>
       </MapMarker>,
     );
 
-    expect(mockMarkerElement).toHaveAttribute('role', 'presentation');
+    expect(screen.getByRole('button', { name: 'Stop 1' })).toBeVisible();
+    expect(mockAdvancedMarker).toHaveBeenCalledWith(
+      expect.objectContaining({
+        position: { lat: 38.7, lng: -109.6 },
+        anchorPoint: ['50%', '50%'],
+      }),
+    );
+  });
+
+  test('anchors the bottom edge of its content to the point on request', () => {
+    render(
+      <MapMarker
+        lat={1}
+        lon={2}
+        anchor='bottom'
+      >
+        <button>Zion</button>
+      </MapMarker>,
+    );
+
+    expect(mockAdvancedMarker).toHaveBeenCalledWith(
+      expect.objectContaining({ anchorPoint: ['50%', '100%'] }),
+    );
   });
 });

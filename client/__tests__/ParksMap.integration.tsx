@@ -1,45 +1,35 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import ParksMap from '../src/components/ParksMap';
 import { ApiProvider } from '../src/api/ApiProvider';
 import type { Park, ParkAlert } from '../src/types';
 import { unusedApis } from './support/unusedApis';
 
-jest.mock('../src/components/TripMap', () => ({
-  __esModule: true,
-  MAP_STYLE: 'test-style',
-}));
-
-const mockFitBounds = jest.fn();
+const mockMap = {
+  fitBounds: jest.fn(),
+  getDiv: () => ({ clientHeight: mockContainerHeight }),
+  getZoom: jest.fn(),
+  setZoom: jest.fn(),
+};
 let mockContainerHeight = 800;
-let mockInitialViewState: {
-  fitBoundsOptions: { padding: Record<string, number>; maxZoom: number };
+let mockMapProps: {
+  defaultBounds: { padding: Record<string, number> };
 };
 
-jest.mock('react-map-gl/maplibre', () => {
-  const { createElement, forwardRef, useImperativeHandle } =
-    jest.requireActual('react');
+jest.mock('@vis.gl/react-google-maps', () => {
+  const { createElement } = jest.requireActual('react');
   return {
     __esModule: true,
-    default: forwardRef(
-      (
-        {
-          children,
-          initialViewState,
-        }: { children: unknown; initialViewState: typeof mockInitialViewState },
-        ref: unknown,
-      ) => {
-        mockInitialViewState = initialViewState;
-        useImperativeHandle(ref as never, () => ({
-          fitBounds: mockFitBounds,
-          getContainer: () => ({ clientHeight: mockContainerHeight }),
-        }));
-        return createElement('div', null, children);
-      },
-    ),
-    Marker: ({ children }: { children: unknown }) =>
+    APIProvider: ({ children }: { children: unknown }) =>
       createElement('div', null, children),
-    AttributionControl: () => null,
+    Map: (props: { children: unknown; defaultBounds: never }) => {
+      mockMapProps = props;
+      return createElement('div', null, props.children);
+    },
+    AdvancedMarker: ({ children }: { children: unknown }) =>
+      createElement('div', null, children),
+    useMap: () => mockMap,
   };
 });
 
@@ -61,7 +51,10 @@ const alert = (id: string): ParkAlert => ({
   lastIndexedDate: '2026-12-01',
 });
 
-const renderMap = (alertsByPark: Record<string, ParkAlert[]>) =>
+const renderMap = (
+  alertsByPark: Record<string, ParkAlert[]>,
+  apiKey: string | undefined = 'test-key',
+) =>
   render(
     <QueryClientProvider
       client={
@@ -87,18 +80,25 @@ const renderMap = (alertsByPark: Record<string, ParkAlert[]>) =>
           },
         }}
       >
-        <ParksMap
-          parks={[park('arches', 'Arches'), park('zion', 'Zion')]}
-          selectedIds={[]}
-          onToggle={jest.fn()}
-        />
+        <GoogleMapsProvider
+          apiKey={apiKey}
+          mapId='map-1'
+        >
+          <ParksMap
+            parks={[park('arches', 'Arches'), park('zion', 'Zion')]}
+            selectedIds={[]}
+            onToggle={jest.fn()}
+          />
+        </GoogleMapsProvider>
       </ApiProvider>
     </QueryClientProvider>,
   );
 
 describe('ParksMap fit padding', () => {
   beforeEach(() => {
-    mockFitBounds.mockClear();
+    mockMap.fitBounds.mockClear();
+    mockMap.getZoom.mockReset();
+    mockMap.setZoom.mockClear();
     mockContainerHeight = 800;
     window.innerHeight = 800;
   });
@@ -106,7 +106,7 @@ describe('ParksMap fit padding', () => {
   test('the first view is padded too, so no pin sits on the screen edge', () => {
     renderMap({});
 
-    expect(mockInitialViewState.fitBoundsOptions.padding).toEqual({
+    expect(mockMapProps.defaultBounds.padding).toEqual({
       top: 160,
       right: 48,
       bottom: 220,
@@ -119,7 +119,7 @@ describe('ParksMap fit padding', () => {
 
     renderMap({});
 
-    const { padding } = mockInitialViewState.fitBoundsOptions;
+    const { padding } = mockMapProps.defaultBounds;
     expect(padding.top).toBeCloseTo(96);
     expect(padding.bottom).toBeCloseTo(132);
   });
@@ -127,11 +127,9 @@ describe('ParksMap fit padding', () => {
   test('keeps clear of the search bar and the tray on a tall map', () => {
     renderMap({});
 
-    expect(mockFitBounds).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        padding: { top: 160, right: 48, bottom: 220, left: 48 },
-      }),
+    expect(mockMap.fitBounds).toHaveBeenCalledWith(
+      { north: 38.7, south: 38.7, east: -109.6, west: -109.6 },
+      { top: 160, right: 48, bottom: 220, left: 48 },
     );
   });
 
@@ -140,11 +138,50 @@ describe('ParksMap fit padding', () => {
 
     renderMap({});
 
-    const { padding } = mockFitBounds.mock.calls[0][1];
+    const padding = mockMap.fitBounds.mock.calls[0][1];
     expect(padding.top).toBeCloseTo(96);
     expect(padding.bottom).toBeCloseTo(132);
     expect(padding.left).toBe(48);
     expect(padding.right).toBe(48);
+  });
+});
+
+describe('ParksMap fit zoom', () => {
+  beforeEach(() => {
+    mockMap.setZoom.mockClear();
+    mockMap.getZoom.mockReset();
+  });
+
+  test('pulls a tight fit back to zoom 9', () => {
+    mockMap.getZoom.mockReturnValue(14);
+
+    renderMap({});
+
+    expect(mockMap.setZoom).toHaveBeenCalledWith(9);
+  });
+
+  test('leaves a wide fit alone', () => {
+    mockMap.getZoom.mockReturnValue(5);
+
+    renderMap({});
+
+    expect(mockMap.setZoom).not.toHaveBeenCalled();
+  });
+});
+
+describe('ParksMap pins', () => {
+  test('draws one pin per park', () => {
+    renderMap({});
+
+    expect(screen.getByRole('button', { name: 'Arches' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Zion' })).toBeVisible();
+  });
+
+  test('draws no pins and says "Map unavailable" with no browser key', () => {
+    renderMap({}, undefined);
+
+    expect(screen.getByText('Map unavailable')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Arches' })).toBeNull();
   });
 });
 
