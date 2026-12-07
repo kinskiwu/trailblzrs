@@ -112,7 +112,7 @@ Ruled out: Auth.js for Express (marked experimental), Lucia (deprecated March 20
 - Optional: `CLIENT_ORIGIN`, `DEV_USER_PASSWORD`, `PORT`, `NODE_ENV`.
 - Map and routing keys follow the Google Maps spec: `GEOAPIFY_API_KEY` and `OSRM_URL` today, `GOOGLE_MAPS_SERVER_KEY` after it lands. `loadConfig` reads whichever set is current.
 
-A missing required value stops startup with one message naming every missing variable, never its value. `README.md` and `server/.env.example` list them.
+A missing required value stops startup with one message naming every missing variable, never its value. `README.md` and `server/env.example` list them.
 
 **Client.**
 - `AuthApi` in `client/src/api/` calls the Better Auth REST endpoints with axios, like the other API classes: `getSession`, `signIn(email, password)` and `signOut`.
@@ -136,7 +136,7 @@ A phone that starts offline shows the cached trips of whoever last signed in on 
 
 - The trip schema gains `ownerId: string` (the Better Auth user id, indexed) and `name: string` (optional, at most 60 characters, trimmed).
 - `POST /api/trips` sets `ownerId` from `res.locals.user`. The body never carries it.
-- `GET /api/trips` returns only trips with `ownerId` equal to the caller. Each summary gains `name`, `ownerName` and `coverImage`, where `coverImage` is the first park's photo URL (see section 5).
+- `GET /api/trips` returns only trips with `ownerId` equal to the caller. Each summary gains `name` and `coverImage`, where `coverImage` is the first park's photo URL (see section 5). The trip stores `ownerName`, copied from the session at save time.
 - `GET /api/trips/:tripId` returns any trip to any signed-in user. The response gains `isOwner: boolean`, and the client shows Edit only when it is true.
 - `PUT /api/trips/:tripId` returns 404 when the trip does not exist and 403 when the caller is not its owner. It never changes `ownerId`.
 
