@@ -1,5 +1,6 @@
 export const DEFAULT_OSRM_URL = 'https://router.project-osrm.org';
 const DEFAULT_PORT = 3000;
+const MAX_PORT = 65535;
 const REQUIRED_VARIABLES = ['MONGODB_URI', 'NPS_API_KEY'] as const;
 
 export interface Config {
@@ -19,6 +20,15 @@ export class ConfigError extends Error {
   }
 }
 
+const parsePort = (value: string | undefined): number => {
+  if (!value) return DEFAULT_PORT;
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > MAX_PORT) {
+    throw new Error(`PORT must be an integer from 1 to ${MAX_PORT}`);
+  }
+  return port;
+};
+
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const missing = REQUIRED_VARIABLES.filter((name) => !env[name]);
   if (missing.length > 0) throw new ConfigError(missing);
@@ -29,7 +39,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     geoapifyApiKey: env.GEOAPIFY_API_KEY || undefined,
     osrmUrl: env.OSRM_URL || DEFAULT_OSRM_URL,
     clientOrigin: env.CLIENT_ORIGIN || undefined,
-    port: Number(env.PORT) || DEFAULT_PORT,
+    port: parsePort(env.PORT),
     isProduction: env.NODE_ENV === 'production',
   };
 }

@@ -7,6 +7,7 @@ import {
 } from '../src/services/routingService.js';
 import { createThrottle } from '../src/utils/throttle.js';
 import type { Place } from '../src/types.js';
+import { passThrough } from './support/stubs.js';
 
 const osrmTrip = JSON.parse(
   readFileSync(new URL('./fixtures/osrmTrip.json', import.meta.url), 'utf8'),
@@ -28,7 +29,6 @@ const points: Place[] = [
   { label: 'Death Valley', lat: 36.5054, lon: -117.0794 },
   { label: 'Joshua Tree', lat: 33.8734, lon: -115.901 },
 ];
-const passThrough = <T>(fn: () => Promise<T>) => fn();
 
 const serviceReturning = (data: unknown) => {
   const { get, client } = stubClient({ data });

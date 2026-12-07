@@ -8,6 +8,7 @@ import {
   SEARCH_CACHE_OPTIONS,
 } from '../src/services/geocodingService.js';
 import type { Place } from '../src/types.js';
+import { passThrough } from './support/stubs.js';
 
 const fixture = (name: string) =>
   JSON.parse(
@@ -19,7 +20,6 @@ const reverseResult = fixture('geoapifyReverse');
 type ApiClient = ConstructorParameters<typeof GeocodingService>[0];
 
 const API_KEY = 'secret-key-123';
-const passThrough = <T>(fn: () => Promise<T>) => fn();
 
 const stubClient = (outcome: { data: unknown } | Error) => {
   const get =

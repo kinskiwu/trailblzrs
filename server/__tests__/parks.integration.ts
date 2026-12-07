@@ -3,15 +3,14 @@ import { ParksController } from '../src/controllers/parksController.js';
 import { createParksRouter } from '../src/routes/parksRouter.js';
 import { ParksService } from '../src/services/parksService.js';
 import { buildTestApp } from './support/buildTestApp.js';
-import { stubAxios, stubParkModel } from './support/stubs.js';
+import { failingAxios, stubAxios, stubParkModel } from './support/stubs.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 
 const appWith = (
-  responses: Record<string, unknown>,
+  npsApi: Pick<ReturnType<typeof stubAxios>, 'get' | 'client'>,
   stored: unknown[] = [],
 ) => {
-  const npsApi = stubAxios(responses);
   const parkModel = stubParkModel(stored);
   const service = new ParksService(
     npsApi.client,
@@ -27,18 +26,20 @@ const appWith = (
 
 describe('Parks API', () => {
   test('GET /api/parks returns parks', async () => {
-    const { app } = appWith({
-      [NPS_PARKS_URL]: {
-        data: [
-          {
-            id: '1',
-            fullName: 'Mock Park',
-            images: [{ url: 'img.jpg' }],
-            addresses: [{ stateCode: 'TS' }],
-          },
-        ],
-      },
-    });
+    const { app } = appWith(
+      stubAxios({
+        [NPS_PARKS_URL]: {
+          data: [
+            {
+              id: '1',
+              fullName: 'Mock Park',
+              images: [{ url: 'img.jpg' }],
+              addresses: [{ stateCode: 'TS' }],
+            },
+          ],
+        },
+      }),
+    );
 
     const response = await request(app).get('/api/parks');
 
@@ -55,7 +56,7 @@ describe('Parks API', () => {
     const stored = [
       { parkId: 'yose', name: 'Yosemite', geolocation: { latitude: 37.8 } },
     ];
-    const { app, npsApi, parkModel } = appWith({}, stored);
+    const { app, npsApi, parkModel } = appWith(stubAxios(), stored);
 
     const response = await request(app).get('/api/parks?ids=yose, zion,');
 
@@ -70,7 +71,7 @@ describe('Parks API', () => {
   test.each(['ids=,', 'ids=yose&ids=zion'])(
     'GET /api/parks?%s is a 400',
     async (query) => {
-      const { app } = appWith({});
+      const { app } = appWith(stubAxios());
 
       const response = await request(app).get(`/api/parks?${query}`);
 
@@ -80,7 +81,7 @@ describe('Parks API', () => {
   );
 
   test('GET /api/parks handles API failure', async () => {
-    const { app } = appWith({});
+    const { app } = appWith(failingAxios(new Error('API down')));
 
     const response = await request(app).get('/api/parks');
 

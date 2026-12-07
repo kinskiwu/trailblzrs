@@ -59,4 +59,17 @@ describe('loadConfig', () => {
       isProduction: true,
     });
   });
+
+  test.each(['80a80', '0', '-1', '1.5', '65536'])(
+    'rejects PORT=%s instead of falling back to the default',
+    (port) => {
+      expect(() => loadConfig({ ...required, PORT: port })).toThrow(
+        'PORT must be an integer from 1 to 65535',
+      );
+    },
+  );
+
+  test('treats an empty PORT as unset', () => {
+    expect(loadConfig({ ...required, PORT: '' }).port).toBe(3000);
+  });
 });

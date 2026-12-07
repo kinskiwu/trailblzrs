@@ -43,7 +43,17 @@ const queryParams = <K extends string>(req: Request, names: K[]) => {
 };
 
 export class VehiclesController {
-  constructor(private vehicleService: VehicleService) {
+  constructor(
+    private vehicleService: Pick<
+      VehicleService,
+      | 'getYears'
+      | 'getMakes'
+      | 'getModels'
+      | 'getOptions'
+      | 'getVehicle'
+      | 'getFuelPrices'
+    >,
+  ) {
     this.getYears = this.getYears.bind(this);
     this.getMakes = this.getMakes.bind(this);
     this.getModels = this.getModels.bind(this);
