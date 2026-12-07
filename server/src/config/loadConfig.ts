@@ -23,7 +23,7 @@ export class ConfigError extends Error {
 const parsePort = (value: string | undefined): number => {
   if (!value) return DEFAULT_PORT;
   const port = Number(value);
-  if (!Number.isInteger(port) || port < 1 || port > MAX_PORT) {
+  if (!/^\d+$/.test(value) || port < 1 || port > MAX_PORT) {
     throw new Error(`PORT must be an integer from 1 to ${MAX_PORT}`);
   }
   return port;

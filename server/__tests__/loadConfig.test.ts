@@ -60,7 +60,7 @@ describe('loadConfig', () => {
     });
   });
 
-  test.each(['80a80', '0', '-1', '1.5', '65536'])(
+  test.each(['80a80', '0', '-1', '1.5', '65536', '1e3', '0x50', '+80', ' 80 '])(
     'rejects PORT=%s instead of falling back to the default',
     (port) => {
       expect(() => loadConfig({ ...required, PORT: port })).toThrow(
