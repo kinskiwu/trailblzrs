@@ -114,6 +114,33 @@ describe('TripMap', () => {
     );
   });
 
+  test('fits the map again when the route changes', () => {
+    const { rerender } = renderTripMap();
+    rerender(
+      <GoogleMapsProvider
+        apiKey='test-key'
+        mapId='map-1'
+      >
+        <TripMap
+          route={{
+            ...route,
+            geometry: [
+              [-100, 30],
+              [-99, 31],
+            ],
+          }}
+          parks={parks}
+        />
+      </GoogleMapsProvider>,
+    );
+
+    expect(mockMap.fitBounds).toHaveBeenCalledTimes(2);
+    expect(mockMap.fitBounds).toHaveBeenLastCalledWith(
+      { north: 31, south: 30, east: -99, west: -100 },
+      expect.anything(),
+    );
+  });
+
   test('says "Map unavailable" with no browser key', () => {
     render(
       <GoogleMapsProvider>
