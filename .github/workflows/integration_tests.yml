@@ -67,8 +67,5 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Run integration tests
-        env:
-          NPS_API_KEY: ${{ secrets.NPS_API_KEY }}
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-        run: npm test -- --testMatch="**/__tests__/**/*.integration.?(ts)"
+      - name: Run tests
+        run: npm test

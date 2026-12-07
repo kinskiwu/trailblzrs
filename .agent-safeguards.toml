@@ -8,4 +8,4 @@ full = ["install", "lint", "tests", "instructions-lint", "gate-change", "pr-evid
 [commands]
 install = "npm ci && npm ci --prefix client && npm ci --prefix server"
 lint = "npm run lint"
-tests = "npm test --prefix client && npm test --prefix server -- api.infrastructure"
+tests = "npm test --prefix client && npm test --prefix server"

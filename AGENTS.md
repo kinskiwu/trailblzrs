@@ -5,7 +5,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 ## Commands
 
 - Lint: `npm run lint` at the repo root.
-- Test: `npm test` in `client/` and in `server/`. The server tests need `NPS_API_KEY` in the server's environment file, because the server's `parksService` module reads it at import; no server test reads `MONGODB_URI`. Only the `api.infrastructure` suite runs without the key.
+- Test: `npm test` in `client/` and in `server/`. Server tests need no environment variables.
 - Typecheck: `npm run typecheck` in `client/` and in `server/`, once the TypeScript conversion adds it.
 - This repo has no `just check`. Where the kit rules below say `just check`, run lint and the tests above.
 
@@ -20,7 +20,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 ## Architecture and code standards
 
 - Server: services and controllers take every dependency through the constructor, with no defaults; only `server/src/index.ts` and the scripts in server/scripts build real ones, and routers are factories that receive their controller. New server logic takes the same shape, or is a pure function that takes its dependencies as arguments.
-- Client: server data goes through the TanStack Query hooks in `client/src/queries/`, which call the API classes in `client/src/api/`. Those classes take their HTTP client through the constructor, defaulting to axios, as the server's services do; `ApiProvider` supplies them and `useApi()` reads them. The trip draft (park selections, `visitDate`, `currentTripId`) lives in `TripDraftProvider`, read through `useTripDraft()`. Page, state and sort live in the URL search params, read through `useParksFilters()`. Client tests render with `ApiProvider` stubs and a fresh `QueryClient` with `retry: false`.
+- Client: server data goes through the TanStack Query hooks in `client/src/queries/`, which call the API classes in `client/src/api/`. Those classes take their HTTP client through the constructor, defaulting to axios; `ApiProvider` supplies them and `useApi()` reads them. The trip draft (park selections, `visitDate`, `currentTripId`) lives in `TripDraftProvider`, read through `useTripDraft()`. Page, state and sort live in the URL search params, read through `useParksFilters()`. Client tests render with `ApiProvider` stubs and a fresh `QueryClient` with `retry: false`.
 - Work test first: write a failing test through those seams, passing stubs where the real model, HTTP client or provider goes, then make it pass.
 - Write clean code and follow SOLID: give each unit one responsibility, and type each dependency as the narrowest interface it uses, such as `Pick<typeof axios, 'get'>`.
 - Before writing a helper, script or tool, search for a reputable, maintained package or one the repo already has, and use it. Write your own only when none fits, and say in the PR what you checked.
