@@ -180,6 +180,20 @@ describe('RoutingService.optimize', () => {
     },
   );
 
+  test('one intermediate with an index of [0], as Google answers live, keeps input order', async () => {
+    const route = await keyedServiceReturning({
+      routes: [
+        {
+          legs: [],
+          polyline: { geoJsonLinestring: { coordinates: [] } },
+          optimizedIntermediateWaypointIndex: [0],
+        },
+      ],
+    }).service.optimize([start, parks[0]!], { roundTrip: true });
+
+    expect(route.order).toEqual([0, 1]);
+  });
+
   test('three intermediates with no optimized index throw RoutingUnavailableError', async () => {
     const { routes } = routesCompute;
     const withoutIndex = {
