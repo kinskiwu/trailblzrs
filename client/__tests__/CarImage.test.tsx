@@ -21,6 +21,25 @@ const readIcon = (bodyType: BodyType) =>
     'utf8',
   );
 
+const VIEW_BOX_BOTTOM = 19;
+
+const lowestPoint = (svg: string) => {
+  const d = /\sd="([^"]+)"/.exec(svg)?.[1] ?? '';
+  let lowest = 0;
+  for (const [, command, args] of d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
+    const numbers = args.match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+    if (command === 'V') lowest = Math.max(lowest, ...numbers);
+    else if (command === 'H' || command === 'Z') continue;
+    else if (command === 'A')
+      for (let i = 6; i < numbers.length; i += 7)
+        lowest = Math.max(lowest, numbers[i]);
+    else
+      for (let i = 1; i < numbers.length; i += 2)
+        lowest = Math.max(lowest, numbers[i]);
+  }
+  return lowest;
+};
+
 describe('car icon assets', () => {
   test.each(BODY_TYPES)(
     '%s is a flat icon on the shared 24px grid',
@@ -31,6 +50,12 @@ describe('car icon assets', () => {
       expect(svg).not.toMatch(/Gradient|<defs|<ellipse/);
     },
   );
+
+  test.each(BODY_TYPES)('%s fits inside the viewBox', (bodyType) => {
+    expect(lowestPoint(readIcon(bodyType))).toBeLessThanOrEqual(
+      VIEW_BOX_BOTTOM,
+    );
+  });
 
   test('every body type has its own silhouette', () => {
     const outlines = BODY_TYPES.map((bodyType) => readIcon(bodyType));
