@@ -1,15 +1,17 @@
 import { lazy, Suspense } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { filterParks, useParksFilters, useParksPage } from '../queries/parks';
+import { useParkPins, useParksFilters } from '../queries/parks';
 import MapLoadBoundary from './MapLoadBoundary';
-import Pagination from './Pagination';
 import styles from './ParksMapView.module.css';
 
 const ParksMap = lazy(() => import('./ParksMap'));
 
 const ParksMapView = () => {
-  const { page, state, query } = useParksFilters();
-  const { data, isPending, isError } = useParksPage({ page, state });
+  const { state, searchText } = useParksFilters();
+  const { data, isPending, isError } = useParkPins({
+    state: state ?? undefined,
+    q: searchText,
+  });
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
     useTripDraft();
 
@@ -41,16 +43,13 @@ const ParksMapView = () => {
           fallback={<div className={styles.placeholder}>Loading map...</div>}
         >
           <ParksMap
-            parks={filterParks(data, query)}
+            pins={data}
             selectedIds={selectedIds}
             canAdd={Boolean(visitDate)}
             onToggle={toggle}
           />
         </Suspense>
       </MapLoadBoundary>
-      <div className={styles.pages}>
-        <Pagination />
-      </div>
     </>
   );
 };

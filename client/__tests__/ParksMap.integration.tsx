@@ -25,7 +25,7 @@ jest.mock('@vis.gl/react-google-maps', () => {
     __esModule: true,
     APIProvider: ({ children }: { children: unknown }) =>
       createElement('div', null, children),
-    Map: (props: { children: unknown; defaultBounds: never }) => {
+    Map: (props: { children: unknown } & typeof mockMapProps) => {
       mockMapProps = props;
       return createElement('div', null, props.children);
     },
@@ -48,8 +48,8 @@ const pin = (
 });
 
 const ARCHES = pin('arches', 'Arches', 38.7, -109.6);
-const ZION = pin('zion', 'Zion', 37.3, -113);
-const YELLOWSTONE = pin('yellowstone', 'Yellowstone', 44.4, -110.5);
+const ACADIA = pin('acadia', 'Acadia', 44.35, -68.2);
+const OLYMPIC = pin('olympic', 'Olympic', 48, -123.5);
 const ONE_KM_FROM_ARCHES = pin('canyonlands', 'Canyonlands', 38.709, -109.6);
 
 const details: Record<string, Park> = {
@@ -81,7 +81,7 @@ interface RenderOptions {
 
 const renderMap = ({
   alertsByPark = {},
-  pins = [ARCHES, ZION],
+  pins = [ARCHES, ACADIA],
   selectedIds = [],
   hasKey = true,
 }: RenderOptions = {}) =>
@@ -164,7 +164,7 @@ describe('ParksMap fit padding', () => {
     renderMap();
 
     expect(mockMap.fitBounds).toHaveBeenCalledWith(
-      { north: 38.7, south: 37.3, east: -109.6, west: -113 },
+      { north: 44.35, south: 38.7, east: -68.2, west: -109.6 },
       { top: 160, right: 48, bottom: 220, left: 48 },
     );
   });
@@ -207,11 +207,11 @@ describe('ParksMap fit zoom', () => {
 
 describe('ParksMap pins', () => {
   test('draws one marker per pin', () => {
-    renderMap({ pins: [ARCHES, ZION, YELLOWSTONE] });
+    renderMap({ pins: [ARCHES, ACADIA, OLYMPIC] });
 
     expect(screen.getByRole('button', { name: 'Arches' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Zion' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Yellowstone' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Acadia' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Olympic' })).toBeVisible();
   });
 
   test('draws no pins and says "Map unavailable" with no browser key', () => {
@@ -222,9 +222,11 @@ describe('ParksMap pins', () => {
   });
 
   test('numbers a picked pin in visit order', () => {
-    renderMap({ selectedIds: ['zion', 'arches'] });
+    renderMap({ selectedIds: ['acadia', 'arches'] });
 
-    expect(screen.getByRole('button', { name: 'Zion, pick 1' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Acadia, pick 1' }),
+    ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Arches, pick 2' }),
     ).toBeVisible();
@@ -305,8 +307,8 @@ describe('ParksMap peek card', () => {
 
   test('shows nothing about alerts when the park has none', async () => {
     renderMap({ alertsByPark: { arches: [alert('a')] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Zion' }));
-    await screen.findByRole('region', { name: 'Zion' });
+    fireEvent.click(screen.getByRole('button', { name: 'Acadia' }));
+    await screen.findByRole('region', { name: 'Acadia' });
     expect(screen.queryByText(/alert/)).not.toBeInTheDocument();
   });
 

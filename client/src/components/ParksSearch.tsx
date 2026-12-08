@@ -22,8 +22,8 @@ const ParksSearch = ({
         <input
           type='search'
           className={styles.input}
-          aria-label='Search parks on this page'
-          placeholder='Search parks on this page'
+          aria-label='Search national parks'
+          placeholder='Search national parks'
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

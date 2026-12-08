@@ -13,6 +13,21 @@
   cursor: pointer;
 }
 
+.map .cluster {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 3px solid white;
+  border-radius: var(--r-pill);
+  background: var(--dark);
+  box-shadow: var(--shadow-pin);
+  color: white;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heavy);
+  cursor: pointer;
+}
+
 .bubble {
   position: relative;
   display: block;
@@ -69,19 +84,6 @@
   color: white;
   font-size: var(--text-caption-sm);
   font-weight: var(--weight-heavy);
-}
-
-.notice {
-  position: absolute;
-  top: 190px;
-  right: var(--gutter);
-  left: var(--gutter);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink-2);
-  font-size: var(--text-caption);
 }
 
 .peek {
@@ -141,14 +143,6 @@
 }
 
 @media (width >= 1024px) {
-  .notice {
-    top: 266px;
-    right: auto;
-    left: 50%;
-    max-width: 560px;
-    transform: translateX(-50%);
-  }
-
   .peek {
     right: auto;
     left: 50%;

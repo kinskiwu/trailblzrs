@@ -10,7 +10,7 @@ const pin = (parkId: string, lat: number, lon: number): ParkPin => ({
 
 const NEAR_A = pin('a', 38.7, -109.6);
 const ONE_KM_FROM_A = pin('b', 38.709, -109.6);
-const FAR = pin('far', 44.4, -110.5);
+const FAR = pin('far', 44.35, -68.2);
 
 describe('clusterPins', () => {
   test('keeps pins apart when they are far apart on screen', () => {

@@ -1,11 +1,6 @@
 import { useState } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import {
-  filterParks,
-  sortParks,
-  useParksFilters,
-  useParksPage,
-} from '../queries/parks';
+import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import { IconPin } from './icons';
@@ -18,8 +13,12 @@ const locationOf = (park: Park) =>
   [park.city, park.state].filter(Boolean).join(', ');
 
 const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
-  const { page, state, sortBy, query } = useParksFilters();
-  const { data, isPending, isError } = useParksPage({ page, state });
+  const { page, state, sortBy, searchText } = useParksFilters();
+  const { data, isPending, isError } = useParksPage({
+    page,
+    state,
+    q: searchText,
+  });
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
     useTripDraft();
   const [detailParkId, setDetailParkId] = useState<string>();
@@ -43,7 +42,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
     else onNeedVisitDate();
   };
 
-  const parks = sortParks(filterParks(data, query), sortBy);
+  const parks = sortParks(data, sortBy);
   const [featured, ...more] = parks;
   const detailPark = parks.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
@@ -119,7 +118,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
         </>
       ) : (
         <p className={styles.message}>
-          {query.trim() ? 'No parks match your search.' : 'No parks found.'}
+          {searchText ? 'No parks match your search.' : 'No parks found.'}
         </p>
       )}
       <Pagination />

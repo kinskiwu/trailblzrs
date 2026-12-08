@@ -72,6 +72,13 @@ export interface Park {
   geolocation?: { latitude?: number | null; longitude?: number | null };
 }
 
+export interface ParkPin {
+  parkId: string;
+  name: string;
+  lat: number;
+  lon: number;
+}
+
 export interface LatLon {
   lat: number;
   lon: number;

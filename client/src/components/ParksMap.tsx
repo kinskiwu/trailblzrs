@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
+import { clusterPins, type MapItem } from '../lib/clusterPins';
 import { extentOf } from '../lib/routeOutline';
-import { useParkAlerts } from '../queries/parks';
-import type { Park } from '../types';
+import { useParkAlerts, useParksByIds } from '../queries/parks';
+import type { ParkPin } from '../types';
 import AddButton from './AddButton';
 import MapCanvas from './MapCanvas';
 import MapMarker from './MapMarker';
@@ -27,24 +28,11 @@ const MAX_FIT_ZOOM = 9;
 const UNITED_STATES_VIEW = { center: { lat: 39.8, lng: -98.5 }, zoom: 3 };
 
 interface ParksMapProps {
-  parks: Park[];
+  pins: ParkPin[];
   selectedIds: string[];
   canAdd?: boolean;
   onToggle: (parkId: string) => void;
 }
-
-interface Pin {
-  park: Park;
-  lat: number;
-  lon: number;
-}
-
-const pinOf = (park: Park): Pin[] => {
-  const { latitude, longitude } = park.geolocation ?? {};
-  return typeof latitude === 'number' && typeof longitude === 'number'
-    ? [{ park, lat: latitude, lon: longitude }]
-    : [];
-};
 
 interface FitToBoundsProps {
   bounds: google.maps.LatLngBoundsLiteral;
@@ -65,26 +53,67 @@ const FitToBounds = ({ bounds, boundsKey }: FitToBoundsProps) => {
   return null;
 };
 
-const nameOf = (park: Park) => park.name ?? park.parkId;
+interface ClusterMarkerProps {
+  lat: number;
+  lon: number;
+  count: number;
+  expansionZoom: number;
+  onZoomIn: (zoom: number) => void;
+}
+
+const ClusterMarker = ({
+  lat,
+  lon,
+  count,
+  expansionZoom,
+  onZoomIn,
+}: ClusterMarkerProps) => {
+  const map = useMap();
+
+  return (
+    <MapMarker
+      lat={lat}
+      lon={lon}
+    >
+      <button
+        type='button'
+        className={styles.cluster}
+        aria-label={`${count} parks, zoom in`}
+        onClick={() => {
+          map?.moveCamera({ center: { lat, lng: lon }, zoom: expansionZoom });
+          onZoomIn(expansionZoom);
+        }}
+      >
+        {count}
+      </button>
+    </MapMarker>
+  );
+};
 
 const ParksMap = ({
-  parks,
+  pins,
   selectedIds,
   canAdd = true,
   onToggle,
 }: ParksMapProps) => {
   const [openParkId, setOpenParkId] = useState<string>();
+  const [zoom, setZoom] = useState(UNITED_STATES_VIEW.zoom);
 
-  const pins = parks.flatMap(pinOf);
-  const pinnedIds = new Set(pins.map(({ park }) => park.parkId));
-  const unpinned = parks.filter((park) => !pinnedIds.has(park.parkId));
-  const openPark = pins.find(({ park }) => park.parkId === openParkId)?.park;
-  const isOpenParkSelected = openPark
-    ? selectedIds.includes(openPark.parkId)
+  const openPin = pins.find(({ parkId }) => parkId === openParkId);
+  const isOpenParkSelected = openPin
+    ? selectedIds.includes(openPin.parkId)
     : false;
+  const storedParks = new Map(
+    (
+      useParksByIds([
+        ...new Set([...selectedIds, ...(openPin ? [openPin.parkId] : [])]),
+      ]).data ?? []
+    ).map((park) => [park.parkId, park]),
+  );
+  const openPark = openPin && storedParks.get(openPin.parkId);
 
   const alertCount =
-    useParkAlerts(openPark ? [openPark.parkId] : []).get(openPark?.parkId ?? '')
+    useParkAlerts(openPin ? [openPin.parkId] : []).get(openPin?.parkId ?? '')
       ?.length ?? 0;
   const { minLon, maxLon, minLat, maxLat } = extentOf(
     pins.map(({ lon, lat }): [number, number] => [lon, lat]),
@@ -92,9 +121,19 @@ const ParksMap = ({
   const bounds = { north: maxLat, south: minLat, east: maxLon, west: minLon };
   const boundsKey = pins.length ? Object.values(bounds).join(',') : '';
 
+  const items = useMemo((): MapItem[] => {
+    const picked = pins.filter(({ parkId }) => selectedIds.includes(parkId));
+    const loose = pins.filter(({ parkId }) => !selectedIds.includes(parkId));
+    return [
+      ...picked.map((pin): MapItem => ({ kind: 'pin', pin })),
+      ...clusterPins(loose, zoom),
+    ];
+  }, [pins, selectedIds, zoom]);
+
   return (
     <div className={styles.map}>
       <MapCanvas
+        onCameraChanged={({ detail }) => setZoom(detail.zoom)}
         {...(pins.length
           ? {
               defaultBounds: {
@@ -111,13 +150,26 @@ const ParksMap = ({
           bounds={bounds}
           boundsKey={boundsKey}
         />
-        {pins.map(({ park, lat, lon }) => {
-          const pickOrder = selectedIds.indexOf(park.parkId) + 1;
-          const isOpen = park.parkId === openParkId;
-          const showsPhoto = Boolean(park.image) && (pickOrder > 0 || isOpen);
+        {items.map((item) => {
+          if (item.kind === 'cluster')
+            return (
+              <ClusterMarker
+                key={`cluster-${item.id}`}
+                lat={item.lat}
+                lon={item.lon}
+                count={item.count}
+                expansionZoom={item.expansionZoom}
+                onZoomIn={setZoom}
+              />
+            );
+          const { parkId, name, lat, lon } = item.pin;
+          const image = storedParks.get(parkId)?.image;
+          const pickOrder = selectedIds.indexOf(parkId) + 1;
+          const isOpen = parkId === openParkId;
+          const showsPhoto = Boolean(image) && (pickOrder > 0 || isOpen);
           return (
             <MapMarker
-              key={park.parkId}
+              key={parkId}
               lat={lat}
               lon={lon}
               anchor={showsPhoto ? 'bottom' : 'center'}
@@ -125,12 +177,8 @@ const ParksMap = ({
               <button
                 type='button'
                 className={styles.pin}
-                aria-label={
-                  pickOrder
-                    ? `${nameOf(park)}, pick ${pickOrder}`
-                    : nameOf(park)
-                }
-                onClick={() => setOpenParkId(park.parkId)}
+                aria-label={pickOrder ? `${name}, pick ${pickOrder}` : name}
+                onClick={() => setOpenParkId(parkId)}
               >
                 {showsPhoto ? (
                   <span
@@ -139,7 +187,7 @@ const ParksMap = ({
                       .join(' ')}
                   >
                     <img
-                      src={park.image}
+                      src={image}
                       alt=''
                       className={styles.bubbleImage}
                     />
@@ -161,27 +209,22 @@ const ParksMap = ({
           );
         })}
       </MapCanvas>
-      {unpinned.length > 0 && (
-        <p className={styles.notice}>
-          Not on the map: {unpinned.map(nameOf).join(', ')}
-        </p>
-      )}
-      {openPark && (
+      {openPin && (
         <section
           className={styles.peek}
-          aria-label={nameOf(openPark)}
+          aria-label={openPin.name}
         >
-          {openPark.image && (
+          {openPark?.image && (
             <img
-              src={openPark.image}
+              src={openPark?.image}
               alt=''
               className={styles.photo}
             />
           )}
           <div className={styles.peekBody}>
-            <h2 className={styles.peekTitle}>{nameOf(openPark)}</h2>
-            {openPark.state && (
-              <p className={styles.peekState}>{openPark.state}</p>
+            <h2 className={styles.peekTitle}>{openPin.name}</h2>
+            {openPark?.state && (
+              <p className={styles.peekState}>{openPark?.state}</p>
             )}
             {alertCount > 0 && (
               <p className={styles.peekAlerts}>
@@ -193,11 +236,11 @@ const ParksMap = ({
             )}
           </div>
           <AddButton
-            name={nameOf(openPark)}
+            name={openPin.name}
             selected={isOpenParkSelected}
             tone='solid'
             disabled={!isOpenParkSelected && !canAdd}
-            onClick={() => onToggle(openPark.parkId)}
+            onClick={() => onToggle(openPin.parkId)}
           />
           <button
             type='button'

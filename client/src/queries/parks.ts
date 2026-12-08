@@ -1,18 +1,32 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { useApi } from '../api/ApiProvider';
-import type { ParksPageQuery } from '../api/ParksApi';
+import type { ParkPinsQuery, ParksPageQuery } from '../api/ParksApi';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
 import type { Park, ParkAlert } from '../types';
 
 export type SortBy = 'name' | 'activities';
 
 const PARKS_STALE_MS = 5 * 60 * 1000;
+const SEARCH_DEBOUNCE_MS = 250;
 
-export const useParksPage = ({ page, state }: ParksPageQuery) => {
+export const useParksPage = ({ page, state, q }: ParksPageQuery) => {
   const { parks } = useApi();
   return useQuery({
-    queryKey: ['parks', { page, state }],
-    queryFn: () => parks.getParks({ page, state }),
+    queryKey: ['parks', { page, state, q }],
+    queryFn: () => parks.getParks({ page, state, q }),
+    staleTime: PARKS_STALE_MS,
+    networkMode: 'offlineFirst',
+    retry: false,
+  });
+};
+
+export const useParkPins = ({ state, q }: ParkPinsQuery) => {
+  const { parks } = useApi();
+  return useQuery({
+    queryKey: ['parks', 'pins', { state, q }],
+    queryFn: () => parks.getPins({ state, q }),
+    placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
@@ -50,17 +64,6 @@ export const useParkAlerts = (parkIds: string[]) => {
   });
 };
 
-export const filterParks = (parks: Park[], query: string): Park[] => {
-  const needle = query.trim().toLowerCase();
-  return needle
-    ? parks.filter((park) =>
-        [park.name, park.city, park.state].some((field) =>
-          field?.toLowerCase().includes(needle),
-        ),
-      )
-    : parks;
-};
-
 export const sortParks = (parks: Park[], sortBy: SortBy): Park[] =>
   [...parks].sort((a, b) =>
     sortBy === 'activities'
@@ -89,16 +92,21 @@ export const useParksFilters = () => {
       return next;
     }, options);
 
+  const query = params.get('q') ?? '';
+  const searchText = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
+
   return {
     page: parsePage(params.get('page')),
     state: params.get('state'),
-    query: params.get('q') ?? '',
+    query,
+    searchText: searchText || undefined,
     sortBy: (params.get('sort') === 'activities'
       ? 'activities'
       : 'name') as SortBy,
     setPage: (page: number) => update({ page: page > 1 ? String(page) : null }),
     setState: (state: string | null) => update({ state, page: null }),
-    setQuery: (query: string) => update({ q: query }, { replace: true }),
+    setQuery: (query: string) =>
+      update({ q: query, page: null }, { replace: true }),
     setSortBy: (sortBy: SortBy) =>
       update({ sort: sortBy === 'name' ? null : sortBy }),
   };

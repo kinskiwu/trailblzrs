@@ -6,21 +6,3 @@
   background: var(--line);
   color: var(--muted);
 }
-
-.pages {
-  position: absolute;
-  top: 132px;
-  left: 50%;
-  z-index: 2;
-  transform: translateX(-50%);
-}
-
-.pages > nav {
-  margin-top: 0;
-}
-
-@media (width >= 1024px) {
-  .pages {
-    top: 208px;
-  }
-}

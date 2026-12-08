@@ -353,7 +353,7 @@ describe('Parks Page Integration', () => {
     ).toBeInTheDocument();
   });
 
-  test('/map renders ParksMap with the current parks and selected ids, and List returns to /', async () => {
+  test('/map renders ParksMap with the matching pins and selected ids, and List returns to /', async () => {
     renderParksPage({
       apis: {},
       path: '/map?state=OH',
@@ -364,7 +364,7 @@ describe('Parks Page Integration', () => {
     });
 
     const map = await screen.findByTestId('parks-map');
-    expect(map).toHaveAttribute('data-parks', mockParks[0].parkId);
+    expect(map).toHaveAttribute('data-pins', 'arches,zion,bryce');
     expect(map).toHaveAttribute('data-selected', 'second,first');
     expect(
       screen.queryByRole('button', { name: /to trip$/ }),
@@ -380,12 +380,12 @@ describe('Parks Page Integration', () => {
 
   test('the map adds and removes parks through the trip draft', async () => {
     renderParksPage({ apis: {}, path: '/map' });
-    const toggle = await screen.findByText(`toggle ${mockParks[0].name}`);
+    const toggle = await screen.findByText(`toggle ${PINS[0].name}`);
 
     const map = screen.getByTestId('parks-map');
 
     fireEvent.click(toggle);
-    expect(map).toHaveAttribute('data-selected', mockParks[0].parkId);
+    expect(map).toHaveAttribute('data-selected', PINS[0].parkId);
 
     fireEvent.click(toggle);
     expect(map).toHaveAttribute('data-selected', '');
