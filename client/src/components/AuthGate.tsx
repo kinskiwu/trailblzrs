@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { isNetworkError } from '../lib/isNetworkError';
 import { useIsOnline } from '../lib/useIsOnline';
@@ -13,15 +13,19 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   const { data: user, error, isPending } = useSession();
   const online = useIsOnline();
   const { resetDraft } = useTripDraft();
-  const lastUserId = useRef<string | null>(null);
-  const userId = user?.userId;
+  const [lastUserId, setLastUserId] = useState<string | null>(null);
+  const userId = user?.userId ?? null;
+  const userChanged =
+    userId !== null && lastUserId !== null && userId !== lastUserId;
 
   useEffect(() => {
-    if (!userId) return;
-    if (lastUserId.current && lastUserId.current !== userId) resetDraft();
-    lastUserId.current = userId;
-  }, [userId, resetDraft]);
+    if (userId === null) return;
+    if (userChanged) resetDraft();
+    setLastUserId(userId);
+  }, [userId, userChanged, resetDraft]);
 
+  // Render nothing until the effect has reset the draft, so the new user never sees the old one.
+  if (userChanged) return null;
   if (user) return children;
   if (user === null) return <SignIn />;
   if (isPending)

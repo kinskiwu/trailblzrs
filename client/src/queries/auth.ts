@@ -27,6 +27,8 @@ export const useSession = () => {
     queryFn: () => auth.getSession(),
     networkMode: 'offlineFirst',
     retry: false,
+    // Every observer would otherwise re-ask an errored check on mount, and the gate would flicker to its spinner.
+    retryOnMount: false,
     staleTime: Infinity,
   });
 };
@@ -37,6 +39,10 @@ export const useSignIn = () => {
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
       auth.signIn(email, password),
+    // Offline must fail at once; a paused sign-in would fire later under whoever holds the phone.
+    networkMode: 'always',
+    // The variables hold the password.
+    gcTime: 0,
     onSuccess: (user) => queryClient.setQueryData(SESSION_KEY, user),
   });
 };
@@ -47,6 +53,7 @@ export const useSignOut = () => {
   const { resetDraft } = useTripDraft();
   return useMutation({
     mutationFn: () => auth.signOut(),
+    networkMode: 'always',
     onSuccess: async () => {
       endSession(queryClient);
       resetDraft();
