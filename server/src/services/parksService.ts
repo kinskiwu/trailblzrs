@@ -91,11 +91,6 @@ export class ParksService {
     );
   }
 
-  /**
-   * Fetches multiple parks by their parkIds from the database
-   * @param {string[]} parkIds - Array of park IDs
-   * @returns {Promise<object[]>} - List of park objects
-   */
   async getParksByIds(parkIds: string[]) {
     try {
       return await this.parkModel.find({ parkId: { $in: parkIds } });

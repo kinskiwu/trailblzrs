@@ -33,7 +33,6 @@ export const createApp = ({
 }: AppDeps): Express => {
   const app = express();
 
-  // Middleware
   if (corsOrigin) app.use(cors({ origin: [corsOrigin] }));
   // Better Auth reads the raw body, so it mounts before express.json()
   app.all('/api/auth/*splat', toNodeHandler(auth));
@@ -54,7 +53,6 @@ export const createApp = ({
   app.put('/api/me/favorites/:parkId', limits.favoriteWrites);
   app.delete('/api/me/favorites/:parkId', limits.favoriteWrites);
 
-  // API routes
   app.use('/api/parks', routers.parks);
   app.use('/api/forecast', routers.forecast);
   app.use('/api/trips', routers.trips);
@@ -63,7 +61,6 @@ export const createApp = ({
   app.use('/api', routers.vehicles);
   app.use('/api', routers.plan);
 
-  // 404 handler route
   app.use('/api', (req, res) => {
     const error = notFoundError('Endpoint');
     error.details = `${req.method} ${req.originalUrl} is not a valid endpoint`;

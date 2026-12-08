@@ -6,7 +6,6 @@ export const createForecastRouter = (
 ) => {
   const forecastRouter = Router();
 
-  // GET /api/forecast?parkId=&visitDate= - Retrieve forecast for a park
   forecastRouter.get('/', forecastController.getForecast);
 
   return forecastRouter;

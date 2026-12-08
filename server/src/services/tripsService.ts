@@ -68,14 +68,6 @@ export class TripsService {
     >,
   ) {}
 
-  /**
-   * Creates a new trip owned by the signed-in user
-   * @param {Object} owner - The user who saves the trip
-   * @param {Array} tripDetails - Array of trip details (each with date, park, and forecast)
-   * @param {Object} [extras] - Optional route, vehicle, name and cover image
-   * @param {string} [tripId=uuidv4()] - Optional trip ID
-   * @returns {Object} Created trip
-   */
   async createTrip(
     owner: SessionUser,
     tripDetails: TripDetails,

@@ -62,17 +62,11 @@ export class ParksController {
     return res.status(200).json({ success: true, data: { parks, total } });
   }
 
-  /**
-   * Fetches a pin for every park matching `state` and `q`
-   */
   async getPins(req: Request, res: Response) {
     const pins = await this.parksService.getPins(parkFilters(req.query));
     return res.status(200).json({ success: true, data: { pins } });
   }
 
-  /**
-   * Fetches current NPS alerts for a park
-   */
   async getAlerts(req: Request<{ parkId: string }>, res: Response) {
     const alerts = await this.parksService.getAlerts(req.params.parkId);
     res.status(200).json({ success: true, data: { alerts } });

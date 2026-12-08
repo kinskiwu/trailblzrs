@@ -34,41 +34,23 @@ export class ForecastService {
     private pointsCache: Pick<LRUCache<string, NwsPoints>, 'get' | 'set'>,
   ) {}
 
-  /**
-   * Retrieves the weather forecast for a specific park and date
-   * @param {string} parkId - The park's unique identifier
-   * @param {string} visitDate - The visit date (YYYY-MM-DD)
-   * @returns {Promise<object>} - Forecast data
-   */
   async getForecastByParkId(
     parkId: string,
     visitDate: string,
   ): Promise<Forecast> {
-    try {
-      const park = await this.parkModel.findOne({ parkId });
+    const park = await this.parkModel.findOne({ parkId });
 
-      if (
-        !park ||
-        !park.geolocation?.latitude ||
-        !park.geolocation?.longitude
-      ) {
-        throw new Error('Park not found or missing geolocation data');
-      }
-
-      return await this.getForecastFromNWSApi(
-        park.geolocation.latitude,
-        park.geolocation.longitude,
-        visitDate,
-      );
-    } catch (err) {
-      console.error('Error fetching forecast:', errorMessage(err));
-      throw new Error('Failed to fetch forecast');
+    if (!park || !park.geolocation?.latitude || !park.geolocation?.longitude) {
+      throw new Error('Park not found or missing geolocation data');
     }
+
+    return this.getForecastFromNWSApi(
+      park.geolocation.latitude,
+      park.geolocation.longitude,
+      visitDate,
+    );
   }
 
-  /**
-   * Fetches forecast from National Weather Service API
-   */
   async getForecastFromNWSApi(
     latitude: number,
     longitude: number,

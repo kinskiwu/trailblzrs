@@ -101,10 +101,6 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
   };
 };
 
-/**
- * Starts server after connecting to database
- * @returns {http.Server} HTTP server instance
- */
 const startServer = async () => {
   try {
     const config = loadConfig(process.env);
