@@ -10,6 +10,7 @@ export interface AppRouters {
   trips: Router;
   vehicles: Router;
   plan: Router;
+  tripRoute: Router;
 }
 
 export interface AppDeps {
@@ -33,6 +34,7 @@ export const createApp = ({ routers, clientDist }: AppDeps): Express => {
   app.use('/api/parks', routers.parks);
   app.use('/api/forecast', routers.forecast);
   app.use('/api/trips', routers.trips);
+  app.use('/api/trips', routers.tripRoute);
   app.use('/api', routers.vehicles);
   app.use('/api', routers.plan);
 

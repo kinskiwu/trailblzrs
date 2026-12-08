@@ -8,6 +8,7 @@ import { ForecastController } from './controllers/forecastController.js';
 import { GeocodeController } from './controllers/geocodeController.js';
 import { ParksController } from './controllers/parksController.js';
 import { PlanController } from './controllers/planController.js';
+import { TripRouteController } from './controllers/tripRouteController.js';
 import { TripsController } from './controllers/tripsController.js';
 import { VehiclesController } from './controllers/vehiclesController.js';
 import { Park } from './models/parkSchema.js';
@@ -15,12 +16,14 @@ import { Trip } from './models/tripSchema.js';
 import { createForecastRouter } from './routes/forecastRouter.js';
 import { createParksRouter } from './routes/parksRouter.js';
 import { createPlanRouter } from './routes/planRouter.js';
+import { createTripRouteRouter } from './routes/tripRouteRouter.js';
 import { createTripsRouter } from './routes/tripsRouter.js';
 import { createVehiclesRouter } from './routes/vehiclesRouter.js';
 import { ForecastService } from './services/forecastService.js';
 import { GeocodingService } from './services/geocodingService.js';
 import { ParksService } from './services/parksService.js';
 import { RoutingService } from './services/routingService.js';
+import { TripRouteService } from './services/tripRouteService.js';
 import { TripsService } from './services/tripsService.js';
 import { VehicleService } from './services/vehicleService.js';
 import { errorMessage } from './utils/errorResponses.js';
@@ -50,6 +53,16 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
     ),
     vehicles: createVehiclesRouter(
       new VehiclesController(new VehicleService(axios)),
+    ),
+    tripRoute: createTripRouteRouter(
+      new TripRouteController(
+        new TripRouteService(
+          tripsService,
+          parksService,
+          routingService,
+          geocodingService,
+        ),
+      ),
     ),
     plan: createPlanRouter(
       new PlanController({ routingService, parksService }),
