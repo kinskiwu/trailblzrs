@@ -99,15 +99,14 @@ const directionsUrl = (
 
 const lastOf = (points: LatLon[]) => points[points.length - 1];
 
-// Links to the stops, ending at `end` or, when absent, at the last stop.
 const linksFrom = (
   origin: LatLon,
   stops: LatLon[],
   end: LatLon | undefined,
-  splitFirst = false,
+  forceSplit = false,
 ): string[] => {
   const waypointCount = end ? stops.length : stops.length - 1;
-  if (!splitFirst && waypointCount <= MAX_WAYPOINTS) {
+  if (!forceSplit && waypointCount <= MAX_WAYPOINTS) {
     return [
       end
         ? directionsUrl(origin, stops, end)
