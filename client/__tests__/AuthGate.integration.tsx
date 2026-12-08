@@ -1,0 +1,343 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
+import App from '../src/App';
+import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import type { SessionUser } from '../src/api/AuthApi';
+import AuthGate from '../src/components/AuthGate';
+import {
+  TripDraftProvider,
+  useTripDraft,
+} from '../src/contexts/TripDraftContext';
+import { createQueryClient } from '../src/queries/createQueryClient';
+import { useSaveTrip } from '../src/queries/trips';
+import type { Trip } from '../src/types';
+import { mockParks } from '../__mocks__/mockParks';
+import { unusedApis } from './support/unusedApis';
+
+jest.mock('../src/components/TripMap', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: () => createElement('div', { 'data-testid': 'trip-map' }),
+  };
+});
+
+const ADMIN_COPY =
+  "Accounts are added by your family's admin. Forgot your password? Ask them to reset it.";
+const OFFLINE_NOTE = 'Offline: showing the last copy loaded on this device';
+const SIGN_OUT_FAILED = "Couldn't sign out. Try again when you're online.";
+
+const ana: SessionUser = { userId: 'u1', name: 'Ana Wu' };
+const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
+
+const axiosFailure = (message: string, response?: { status: number }) =>
+  Object.assign(new Error(message), { isAxiosError: true, response });
+const networkError = () => axiosFailure('Network Error');
+const unauthorized = () => axiosFailure('Unauthorized', { status: 401 });
+
+const sharedTrip: Trip = {
+  tripId: 'abc',
+  tripDetails: [
+    {
+      date: '2026-12-10',
+      parkDetails: [
+        {
+          parkId: 'a',
+          parkName: 'Park a',
+          state: 'CA',
+          npsLink: 'https://www.nps.gov/a',
+          directions: 'https://www.nps.gov/a/directions',
+        },
+      ],
+      forecastDetails: [],
+    },
+  ],
+  route: { days: [{ date: '2026-12-10', parkIds: ['a'] }] },
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-02T00:00:00.000Z',
+};
+
+const stubApis = (
+  auth: Partial<Apis['auth']>,
+  trips: Partial<Apis['trips']> = {},
+): Apis => ({
+  ...unusedApis,
+  auth: {
+    getSession: jest.fn().mockResolvedValue(ana),
+    signIn: jest.fn().mockResolvedValue(ana),
+    signOut: jest.fn().mockResolvedValue(undefined),
+    ...auth,
+  },
+  parks: {
+    getParks: jest.fn().mockResolvedValue(mockParks),
+    getParksByIds: jest.fn().mockResolvedValue([]),
+    getPins: jest.fn(),
+    getAlerts: jest.fn().mockResolvedValue([]),
+  },
+  trips: {
+    getTrip: jest.fn().mockResolvedValue(sharedTrip),
+    listTrips: jest.fn().mockResolvedValue([]),
+    createTrip: jest.fn(),
+    updateTrip: jest.fn(),
+    getTripRoute: jest.fn().mockRejectedValue(new Error('no live route')),
+    ...trips,
+  },
+});
+
+const DraftProbe = () => {
+  const draft = useTripDraft();
+  const save = useSaveTrip();
+  return (
+    <div>
+      <p data-testid='draft'>
+        {draft.parkSelections.length} parks, trip{' '}
+        {draft.currentTripId ?? 'none'}
+      </p>
+      <button
+        type='button'
+        onClick={() => {
+          draft.addParkSelection('a', '2026-12-10');
+          draft.addParkSelection('b', '2026-12-10');
+          draft.setCurrentTripId('a1');
+        }}
+      >
+        fill draft
+      </button>
+      <button
+        type='button'
+        onClick={() => save.mutate({ parkSelections: draft.parkSelections })}
+      >
+        save draft
+      </button>
+    </div>
+  );
+};
+
+const renderAt = (path: string, apis: Apis) => {
+  const queryClient = createQueryClient({ queries: { retry: false } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ApiProvider apis={apis}>
+        <TripDraftProvider>
+          <DraftProbe />
+          <MemoryRouter initialEntries={[path]}>
+            <AuthGate>
+              <App />
+            </AuthGate>
+          </MemoryRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+  return queryClient;
+};
+
+const signInAs = (email: string) => {
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: email },
+  });
+  fireEvent.change(screen.getByLabelText('Password'), {
+    target: { value: 'not-a-real-password' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+};
+
+const signOut = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Account' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+};
+
+const draftText = () => screen.getByTestId('draft').textContent;
+
+const stubCacheStorage = () => {
+  const cacheStorage = { delete: jest.fn().mockResolvedValue(true) };
+  Object.defineProperty(globalThis, 'caches', {
+    value: cacheStorage,
+    configurable: true,
+  });
+  return cacheStorage;
+};
+
+describe('AuthGate', () => {
+  test('signed out shows the sign-in page with the admin copy and no sign-up link', async () => {
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ADMIN_COPY)).toBeInTheDocument();
+    expect(screen.queryByText(/sign up|create account/i)).toBeNull();
+  });
+
+  test('a network error renders the trips page with the offline note', async () => {
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(OFFLINE_NOTE)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  test('a session check that times out renders the app, not a spinner or sign-in', async () => {
+    const timeout = Object.assign(axiosFailure('timeout of 4000ms exceeded'), {
+      code: 'ECONNABORTED',
+    });
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockRejectedValue(timeout) }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  test('a wrong password shows an error and stays on sign-in', async () => {
+    renderAt(
+      '/trips',
+      stubApis({
+        getSession: jest.fn().mockResolvedValue(null),
+        signIn: jest.fn().mockRejectedValue(unauthorized()),
+      }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ana@example.com');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Wrong email or password.',
+    );
+  });
+
+  test('signing in renders the app', async () => {
+    const apis = stubApis({ getSession: jest.fn().mockResolvedValue(null) });
+    renderAt('/trips', apis);
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ana@example.com');
+
+    expect(
+      await screen.findByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
+    expect(apis.auth.signIn).toHaveBeenCalledWith(
+      'ana@example.com',
+      'not-a-real-password',
+    );
+  });
+
+  test('signing in on a shared trip link opens that trip, with the URL unchanged', async () => {
+    const apis = stubApis({ getSession: jest.fn().mockResolvedValue(null) });
+    renderAt('/trips/abc', apis);
+    await screen.findByRole('button', { name: 'Sign in' });
+    expect(apis.trips.getTrip).not.toHaveBeenCalled();
+
+    signInAs('ana@example.com');
+
+    expect(await screen.findByText('Park a')).toBeInTheDocument();
+    expect(apis.trips.getTrip).toHaveBeenCalledWith('abc');
+  });
+
+  test('a 401 on save shows sign-in, and the draft survives signing in again', async () => {
+    const apis = stubApis(
+      { signIn: jest.fn().mockResolvedValue(ana) },
+      { createTrip: jest.fn().mockRejectedValue(unauthorized()) },
+    );
+    renderAt('/trips', apis);
+    await screen.findByRole('heading', { name: 'My trips' });
+    fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'save draft' }));
+    await screen.findByRole('button', { name: 'Sign in' });
+    signInAs('ana@example.com');
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    expect(draftText()).toBe('2 parks, trip a1');
+  });
+
+  test('a different user signing in after a 401 starts with an empty draft', async () => {
+    const apis = stubApis(
+      { signIn: jest.fn().mockResolvedValue(ben) },
+      { createTrip: jest.fn().mockRejectedValue(unauthorized()) },
+    );
+    renderAt('/trips', apis);
+    await screen.findByRole('heading', { name: 'My trips' });
+    fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'save draft' }));
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ben@example.com');
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    await waitFor(() => expect(draftText()).toBe('0 parks, trip none'));
+  });
+
+  test('a 401 on any query leaves only the session query in the cache', async () => {
+    const queryClient = renderAt(
+      '/trips',
+      stubApis({}, { listTrips: jest.fn().mockRejectedValue(unauthorized()) }),
+    );
+
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.queryKey),
+    ).toEqual([['session']]);
+  });
+
+  test('signing out deletes the offline caches, empties the draft and shows sign-in', async () => {
+    const cacheStorage = stubCacheStorage();
+    const apis = stubApis({});
+    renderAt('/trips', apis);
+    await screen.findByRole('heading', { name: 'My trips' });
+    fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
+    expect(draftText()).toBe('2 parks, trip a1');
+
+    await signOut();
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument();
+    expect(apis.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
+      ['nps-images', 'trips'],
+    );
+    expect(draftText()).toBe('0 parks, trip none');
+  });
+
+  test('a failed sign-out says so and clears nothing', async () => {
+    const cacheStorage = stubCacheStorage();
+    renderAt(
+      '/trips',
+      stubApis({ signOut: jest.fn().mockRejectedValue(networkError()) }),
+    );
+    await screen.findByRole('heading', { name: 'My trips' });
+    fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
+
+    await signOut();
+
+    expect(await screen.findByText(SIGN_OUT_FAILED)).toBeInTheDocument();
+    expect(cacheStorage.delete).not.toHaveBeenCalled();
+    expect(draftText()).toBe('2 parks, trip a1');
+    expect(
+      within(screen.getByRole('dialog')).getByText('Ana Wu'),
+    ).toBeInTheDocument();
+  });
+});
