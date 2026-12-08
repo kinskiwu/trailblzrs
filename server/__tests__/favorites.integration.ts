@@ -50,9 +50,20 @@ describe('Favourites API', () => {
     expect(own.body).toEqual({ success: true, data: ['p1'] });
     expect((await as('u2', 'get')).body.data).toEqual([]);
 
+    expect((await as('u2', 'delete', '/p1')).status).toBe(204);
+    expect((await as('u1', 'get')).body.data).toEqual(['p1']);
+
     expect((await as('u1', 'delete', '/p1')).status).toBe(204);
     expect((await as('u1', 'delete', '/p1')).status).toBe(204);
     expect((await as('u1', 'get')).body.data).toEqual([]);
+  });
+
+  test('a park id of exactly 64 characters is accepted', async () => {
+    const response = await request(app)
+      .put(`/api/me/favorites/${'p'.repeat(MAX_PARK_ID_LENGTH)}`)
+      .set('x-test-user', 'u3');
+
+    expect(response.status).toBe(204);
   });
 
   test.each(['put', 'delete'] as const)(

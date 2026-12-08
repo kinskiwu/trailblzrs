@@ -11,7 +11,7 @@ export class FavoritesService {
   async list(userId: string): Promise<string[]> {
     const favorites = await this.favoriteModel
       .find({ userId })
-      .sort({ createdAt: 1 })
+      .sort({ createdAt: 1, _id: 1 })
       .lean();
     return favorites.map((favorite) => favorite.parkId);
   }
