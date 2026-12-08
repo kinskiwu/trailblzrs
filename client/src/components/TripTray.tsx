@@ -21,6 +21,7 @@ const TripTray = ({
   isSaving,
 }: TripTrayProps) => {
   const count = selected.length;
+  if (count === 0) return null;
 
   return (
     <div className={styles.dock}>
@@ -54,7 +55,7 @@ const TripTray = ({
             type='button'
             className={styles.save}
             onClick={onSave}
-            disabled={count < 1 || isSaving}
+            disabled={isSaving}
           >
             {saveLabel}
           </button>
@@ -63,7 +64,6 @@ const TripTray = ({
           type='button'
           className={styles.plan}
           onClick={onPlan}
-          disabled={count < 1}
         >
           Plan trip
         </button>

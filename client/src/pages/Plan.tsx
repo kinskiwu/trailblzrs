@@ -17,6 +17,7 @@ import { formatDriveTime } from '../lib/formatDriveTime';
 import {
   DEFAULT_PASSENGERS,
   estimateFuel,
+  formatGasPrice,
   hasGallonPrice,
   isUsableVehicle,
 } from '../lib/fuel';
@@ -66,6 +67,9 @@ const countOf = (count: number, noun: string) =>
 
 const toNumber = (event: ChangeEvent<HTMLInputElement>) =>
   event.target.valueAsNumber;
+
+const gasPriceText = (price: number) =>
+  Number.isNaN(price) ? '' : formatGasPrice(price);
 
 const Plan = () => {
   const navigate = useNavigate();
@@ -290,11 +294,13 @@ const Plan = () => {
                       aria-label='Gas price per gallon'
                       min={0}
                       step={0.01}
-                      value={
-                        Number.isNaN(vehicle.pricePerGallon)
-                          ? ''
-                          : vehicle.pricePerGallon
-                      }
+                      value={gasPriceText(vehicle.pricePerGallon)}
+                      // React keeps a numerically equal number input as typed, so blur rewrites it
+                      onBlur={(event) => {
+                        event.currentTarget.value = gasPriceText(
+                          vehicle.pricePerGallon,
+                        );
+                      }}
                       onChange={(event) =>
                         editVehicle({ pricePerGallon: toNumber(event) })
                       }

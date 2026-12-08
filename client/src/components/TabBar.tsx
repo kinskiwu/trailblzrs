@@ -32,7 +32,7 @@ const TabBar = () => {
           aria-current={pathname === to ? 'page' : undefined}
         >
           <Icon />
-          <span className={styles.label}>{label}</span>
+          <span className={styles.caption}>{label}</span>
         </Link>
       ))}
     </nav>

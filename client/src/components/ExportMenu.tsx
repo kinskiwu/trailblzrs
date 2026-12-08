@@ -12,6 +12,7 @@ import {
 } from '../lib/shareTrip';
 import type { TripDay, TripRoute } from '../types';
 import { IconShare } from './icons';
+import Sheet from './Sheet';
 import styles from './ExportMenu.module.css';
 
 export interface ExportFile {
@@ -48,6 +49,7 @@ const ExportMenu = ({
   download = downloadFile,
   leading,
 }: ExportMenuProps) => {
+  const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<ShareNotice>();
   const startDate = trip.map((day) => day.date).sort()[0];
   const mapsUrls = route ? routeGoogleMapsUrls(route, stops) : [];
@@ -68,61 +70,75 @@ const ExportMenu = ({
       <button
         type='button'
         className={styles.primary}
-        onClick={share}
+        onClick={() => setOpen(true)}
       >
         <IconShare />
         Share trip
       </button>
-      <div className={styles.secondaries}>
-        {stops.length > 0 && (
-          <button
-            type='button'
-            className={styles.secondary}
-            onClick={() =>
-              save({
-                name: `trailblzrs-${startDate}.gpx`,
-                type: 'application/gpx+xml',
-                content: toGpx(stops),
-              })
-            }
-          >
-            Download GPX
-          </button>
-        )}
-        {mapsUrls.map((url, index) => (
-          <a
-            key={url}
-            href={url}
-            target='_blank'
-            rel='noopener noreferrer'
-            className={styles.secondary}
-          >
-            {mapsUrls.length > 1
-              ? `Open in Google Maps, part ${index + 1} of ${mapsUrls.length}`
-              : 'Open in Google Maps'}
-          </a>
-        ))}
-        <button
-          type='button'
-          className={styles.secondary}
-          onClick={() =>
-            save({
-              name: `trailblzrs-${startDate}.ics`,
-              type: 'text/calendar',
-              content: toIcs(trip, tripId),
-            })
-          }
+      {open && (
+        <Sheet
+          title='Share trip'
+          onClose={() => setOpen(false)}
         >
-          Add to calendar
-        </button>
-      </div>
-      {notice && (
-        <p
-          role={notice.kind}
-          className={styles.notice}
-        >
-          {notice.text}
-        </p>
+          <div className={styles.items}>
+            <button
+              type='button'
+              className={styles.item}
+              onClick={share}
+            >
+              Share link
+            </button>
+            {stops.length > 0 && (
+              <button
+                type='button'
+                className={styles.item}
+                onClick={() =>
+                  save({
+                    name: `trailblzrs-${startDate}.gpx`,
+                    type: 'application/gpx+xml',
+                    content: toGpx(stops),
+                  })
+                }
+              >
+                Download GPX
+              </button>
+            )}
+            {mapsUrls.map((url, index) => (
+              <a
+                key={url}
+                href={url}
+                target='_blank'
+                rel='noopener noreferrer'
+                className={styles.item}
+              >
+                {mapsUrls.length > 1
+                  ? `Open in Google Maps, part ${index + 1} of ${mapsUrls.length}`
+                  : 'Open in Google Maps'}
+              </a>
+            ))}
+            <button
+              type='button'
+              className={styles.item}
+              onClick={() =>
+                save({
+                  name: `trailblzrs-${startDate}.ics`,
+                  type: 'text/calendar',
+                  content: toIcs(trip, tripId),
+                })
+              }
+            >
+              Add to calendar
+            </button>
+          </div>
+          {notice && (
+            <p
+              role={notice.kind}
+              className={styles.notice}
+            >
+              {notice.text}
+            </p>
+          )}
+        </Sheet>
       )}
     </div>
   );

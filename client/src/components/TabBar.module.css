@@ -14,25 +14,23 @@
 
 .tab {
   display: grid;
+  flex: 1;
+  gap: var(--space-1);
   place-items: center;
-  width: 50px;
-  height: 50px;
+  align-content: center;
+  height: 54px;
   border-radius: var(--r-pill);
   color: var(--on-dark-muted);
+}
+
+.caption {
+  font-size: var(--text-caption-sm);
+  font-weight: 700;
 }
 
 .tab[aria-current='page'] {
   background: var(--on-dark);
   color: var(--dark);
-}
-
-.label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (width < 1024px) {
@@ -51,17 +49,12 @@
   .tab {
     display: flex;
     gap: var(--space-2);
-    width: auto;
+    flex: none;
     padding: 0 var(--space-4);
     font-size: var(--text-caption);
-    font-weight: 700;
   }
 
-  .label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
+  .caption {
+    font-size: inherit;
   }
 }

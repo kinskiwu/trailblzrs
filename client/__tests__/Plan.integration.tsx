@@ -379,7 +379,7 @@ describe('Plan screen', () => {
     expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.1);
   });
 
-  test('the gas price shows two decimals until the field is focused', async () => {
+  test('the gas price shows two decimals once the field loses focus', async () => {
     renderPlan();
     await pickCar();
     const gas = await screen.findByLabelText('Gas price per gallon');
@@ -387,11 +387,10 @@ describe('Plan screen', () => {
 
     expect(gas).toHaveDisplayValue('4.10');
 
-    fireEvent.focus(gas);
-    expect(gas).toHaveDisplayValue('4.1');
-
+    fireEvent.change(gas, { target: { value: '5' } });
     fireEvent.blur(gas);
-    expect(gas).toHaveDisplayValue('4.10');
+
+    expect(gas).toHaveDisplayValue('5.00');
   });
 
   test('car picker: editing the gas price keeps the chosen car', async () => {

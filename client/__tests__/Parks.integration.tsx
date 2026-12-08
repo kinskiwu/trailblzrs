@@ -277,12 +277,6 @@ describe('Parks Page Integration', () => {
     expect(await screen.findByText('plan page')).toBeInTheDocument();
   });
 
-  test('"Plan trip" is disabled with no selected parks', () => {
-    renderParksPage({ apis: {} });
-
-    expect(screen.getByRole('button', { name: 'Plan trip' })).toBeDisabled();
-  });
-
   test('creating a planned trip sends the route and vehicle', async () => {
     const createTrip = jest.fn().mockResolvedValue('new-trip-123');
     renderParksPage({ apis: { createTrip } });

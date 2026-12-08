@@ -29,6 +29,8 @@ export function estimateFuel({
   };
 }
 
+export const formatGasPrice = (value: number) => value.toFixed(2);
+
 const PRICE_KEY_BY_FUEL_WORD: [string, keyof FuelPrices][] = [
   ['diesel', 'diesel'],
   ['premium', 'premium'],

@@ -348,8 +348,8 @@ describe('Trips integration', () => {
 
     expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Create trip' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Create trip' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
   });
 
@@ -546,9 +546,6 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
     expect(
       sheet.getByRole('button', { name: 'Add to calendar' }),
-    ).toBeInTheDocument();
-    expect(
-      sheet.getByRole('link', { name: 'Open in Google Maps' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Google Sheet/)).not.toBeInTheDocument();
   });
