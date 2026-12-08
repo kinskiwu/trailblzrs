@@ -136,7 +136,7 @@ const ParksMap = ({
   return (
     <div className={styles.map}>
       <MapCanvas
-        onCameraChanged={({ detail }) => setZoom(detail.zoom)}
+        onCameraChanged={({ detail }) => setZoom(Math.round(detail.zoom))}
         {...(pins.length
           ? {
               defaultBounds: {

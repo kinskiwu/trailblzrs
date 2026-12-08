@@ -15,7 +15,7 @@ const locationOf = (park: Park) =>
 const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
   const { page, state, sortBy, searchText, isSearchSettled } =
     useParksFilters();
-  const { data, isPending, isError } = useParksPage(
+  const { data, isPending, isError, isPlaceholderData } = useParksPage(
     { page, state, q: searchText },
     { enabled: isSearchSettled },
   );
@@ -118,7 +118,11 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
         </>
       ) : (
         <p className={styles.message}>
-          {searchText ? 'No parks match your search.' : 'No parks found.'}
+          {isPlaceholderData
+            ? 'Loading...'
+            : searchText
+              ? 'No parks match your search.'
+              : 'No parks found.'}
         </p>
       )}
       <Pagination />
