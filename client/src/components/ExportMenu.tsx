@@ -1,5 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { toGpx, toIcs, type ExportStop } from '../lib/exportTrip';
+import {
+  routeGoogleMapsUrls,
+  toGpx,
+  toIcs,
+  type ExportStop,
+} from '../lib/exportTrip';
 import {
   shareTrip,
   type ShareNotice,
@@ -37,6 +42,7 @@ const downloadFile = ({ name, type, content }: ExportFile) => {
 const ExportMenu = ({
   tripId,
   trip,
+  route,
   stops,
   target = navigator,
   download = downloadFile,
@@ -44,6 +50,7 @@ const ExportMenu = ({
 }: ExportMenuProps) => {
   const [notice, setNotice] = useState<ShareNotice>();
   const startDate = trip.map((day) => day.date).sort()[0];
+  const mapsUrls = route ? routeGoogleMapsUrls(route, stops) : [];
 
   const save = (file: ExportFile) => {
     setNotice(undefined);
@@ -82,6 +89,19 @@ const ExportMenu = ({
             Download GPX
           </button>
         )}
+        {mapsUrls.map((url, index) => (
+          <a
+            key={url}
+            href={url}
+            target='_blank'
+            rel='noopener noreferrer'
+            className={styles.secondary}
+          >
+            {mapsUrls.length > 1
+              ? `Open in Google Maps, part ${index + 1} of ${mapsUrls.length}`
+              : 'Open in Google Maps'}
+          </a>
+        ))}
         <button
           type='button'
           className={styles.secondary}

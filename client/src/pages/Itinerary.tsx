@@ -218,6 +218,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             <ExportMenu
               tripId={tripId}
               trip={tripDetails}
+              route={liveRoute}
               stops={
                 loadingParks || parksFailed
                   ? []
