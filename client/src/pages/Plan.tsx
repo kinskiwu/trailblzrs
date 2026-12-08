@@ -34,10 +34,10 @@ const TRIP_TYPES = [
 ] as const;
 
 const MAX_TRIP_DAYS = 14;
+const TRIP_NAME_MAX_LENGTH = 60;
 const MAX_START_DAYS_AHEAD = 7;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
-const TRIP_NAME_MAX_LENGTH = 60;
 const DEFAULT_DRIVE_HOURS = 6;
 const MANUAL_VEHICLE_ID = 0;
 const MIN_TRAVELERS = 1;

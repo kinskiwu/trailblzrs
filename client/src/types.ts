@@ -42,7 +42,6 @@ export interface Trip {
   route?: StoredRoute | LegacyRoute;
   vehicle?: VehicleSettings;
   name?: string;
-  coverImage?: string;
   isOwner: boolean;
   ownerName?: string;
   createdAt: string;
