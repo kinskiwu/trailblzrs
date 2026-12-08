@@ -4,6 +4,7 @@ import { UpstreamUnavailableError } from '../utils/httpErrors.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 const NPS_PARKS_LIMIT = 1000;
+const NPS_TIMEOUT_MS = 8000;
 
 interface NpsPark {
   id: string;
@@ -64,6 +65,7 @@ export class ParksCatalog {
       {
         params: { limit: NPS_PARKS_LIMIT },
         headers: { 'X-Api-Key': this.apiKey },
+        timeout: NPS_TIMEOUT_MS,
       },
     );
     if (!data?.data?.length) {

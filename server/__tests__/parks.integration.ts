@@ -152,7 +152,11 @@ describe('Parks API', () => {
       const response = await request(app).get(path);
 
       expect(response.status).toBe(503);
-      expect(response.body).toMatchObject({ success: false });
+      expect(response.body).toEqual({
+        success: false,
+        message: 'Service unavailable',
+        details: 'NPS',
+      });
     },
   );
 });

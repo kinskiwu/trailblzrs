@@ -30,6 +30,7 @@ describe('ParksCatalog', () => {
       expect.objectContaining({
         params: { limit: 1000 },
         headers: { 'X-Api-Key': 'test-key' },
+        timeout: 8000,
       }),
     );
     expect(bulkWrite).toHaveBeenCalledTimes(1);

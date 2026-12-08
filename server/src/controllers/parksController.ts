@@ -5,8 +5,10 @@ import { ValidationError } from '../utils/httpErrors.js';
 const DEFAULT_PAGE_SIZE = 6;
 const MAX_PAGE_SIZE = 24;
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(Math.max(Number.isNaN(value) ? DEFAULT_PAGE_SIZE : value, min), max);
+const pageSize = (requested: number) =>
+  Number.isNaN(requested)
+    ? DEFAULT_PAGE_SIZE
+    : Math.min(Math.max(requested, 1), MAX_PAGE_SIZE);
 
 const optionalText = (query: Request['query'], name: 'state' | 'q') => {
   const value = query[name];
@@ -54,7 +56,7 @@ export class ParksController {
 
     const { parks, total } = await this.parksService.getParks({
       page: Math.max(parseInt(String(req.query.page)) || 1, 1),
-      limit: clamp(parseInt(String(req.query.limit)), 1, MAX_PAGE_SIZE),
+      limit: pageSize(parseInt(String(req.query.limit))),
       ...parkFilters(req.query),
     });
     return res.status(200).json({ success: true, data: { parks, total } });
