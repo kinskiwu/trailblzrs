@@ -31,5 +31,5 @@ Merge:
 11. Merge only when every condition in docs/decisions/2026-12-06-agent-auto-merge.md holds (its "Checks that must pass", none of its "Never auto-merged" cases, and no "Automatic demotion" in force). Then run: gh pr ready <PR> && gh pr merge <PR> --rebase --delete-branch (never --admin). If any condition fails, do not merge: tell me why.
 12. After the merge, remove the worktree and report: issue link, PR link, merge commit, test and typecheck output, review findings and how each was resolved, and anything skipped or left open.
 
-Rules: stay inside Task <N>'s files and scope. No localStorage, sessionStorage or IndexedDB in client code. No Google APIs. Keys stay in server/.env and never reach the client or a log. Never push to main, never use --admin, never change branch protection.
+Rules: stay inside Task <N>'s files and scope. Client code stores no data in localStorage, sessionStorage or IndexedDB; the service worker's Cache Storage and Workbox's own cache metadata are allowed. Google Maps Platform is allowed. The server key stays in server/.env; the browser key is public by design. No key reaches a log. Trips store Google place IDs and no other Google content. Never push to main, never use --admin, never change branch protection.
 ```

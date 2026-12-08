@@ -126,7 +126,7 @@
 
 The owner does this. Agents never read the keys. Results go in a comment on the issue of the task that needs them.
 
-- [ ] **Step 1: Cloud console.** Create a billing account and a $5 budget alert. Set per-day quotas: 322 on Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests and Dynamic Maps (Maps JavaScript API map loads), and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; no IP restriction until the host is chosen, decision S3). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
+- [ ] **Step 1: Cloud console.** Create a billing account and a $5 monthly budget (decision S2). If the account is upgraded from free trial, set per-day quotas: 322 on Place Details, Geocoding, Compute Routes Essentials, Autocomplete Requests and Dynamic Maps (Maps JavaScript API map loads), and 161 on Compute Routes Pro. Create the server key (API restriction to Places API (New), Geocoding API, Routes API; no IP restriction until the host is chosen, decision S3). Create the browser key (HTTP referrer restriction to the app's origins; API restriction to Maps JavaScript API). Create a Map ID.
 - [ ] **Step 2: Keys wait for G9.** Put `GOOGLE_MAPS_SERVER_KEY` in `server/.env`, and `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID` in `client/.env.local`, only once G9 has merged. The one exception is G9's own branch, which runs with the keys locally for its Steps 5 and 6. Until then a half-migrated `main` could save Google geometry (G3 before G5) or draw a Google route on MapLibre (G3 before G9). Without the key, every Google call answers 503 and nothing Google reaches the app. Two flows on `main` stay broken while it is half-migrated: place search from G4 until G8 (the request and response shapes change), and saving an edit of a trip with a pre-migration route from G5 until G8 (the client still sends the old route shape, which G5 rejects with 400). The checks below use the key from the owner's shell only.
 - [ ] **Step 3: Check 1, round trip with `origin` equal to `destination` and optimization (blocks G3).** Run (with the key exported in the shell):
 
@@ -471,7 +471,7 @@ Blocked until the owner supplies the text (decision S5). Google's Places policie
 The owner approved these on 2026-12-06, in their words: "Approve as recommended".
 
 - **S1, MapLibre on any screen:** no. Every map is a Google map.
-- **S2, budget:** a $5 budget alert plus the spec's per-day quotas (G2 Step 1).
+- **S2, budget:** a hard budget of $5 per month and no per-day quota check. Amended 2026-12-07, in the owner's words: "No need to check the daily quotas. I've set a hard budget for $5 per month". A Cloud Billing budget alerts and does not itself stop spending ([Google Cloud budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)). Free-trial accounts cannot set quotas, so set per-day quotas if the account is upgraded.
 - **S3, host:** undecided. Until the host is chosen, the server key has only its API restriction and no IP restriction.
 - **S4, Google's visit order and dates in a trip:** accepted. A trip stores them as `days`.
 - **S5, Terms of Use and Privacy Policy text:** the owner writes it. G11 waits for it.

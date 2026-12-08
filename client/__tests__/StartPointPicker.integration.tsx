@@ -72,7 +72,7 @@ const type = (text: string) =>
   fireEvent.change(screen.getByLabelText('Start'), { target: { value: text } });
 
 describe('StartPointPicker', () => {
-  test('searches with the session token and shows Google attribution, not Geoapify', async () => {
+  test('searches with the session token and shows Google attribution', async () => {
     const { searchPlaces } = setup();
 
     type('zion');
@@ -80,8 +80,6 @@ describe('StartPointPicker', () => {
     await screen.findByRole('button', { name: zion.label });
     expect(searchPlaces).toHaveBeenCalledWith('zion', 't1');
     expect(screen.getByText(/Google/)).toBeInTheDocument();
-    expect(screen.queryByText(/Geoapify/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/OpenStreetMap/)).not.toBeInTheDocument();
   });
 
   test('choosing a suggestion resolves it under the same token and returns the full place', async () => {

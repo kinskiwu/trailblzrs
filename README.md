@@ -49,17 +49,17 @@ The app asks before it updates to a new version.
 
 ## Tech stack
 
-| Layer    | Tools                                                                                     |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Client   | TypeScript, React 19, Vite 6, React Router 7, TanStack Query, CSS Modules, MapLibre GL JS |
-| Server   | TypeScript, Node.js, Express 4                                                            |
-| Database | MongoDB (Mongoose 8)                                                                      |
-| Data     | National Park Service, National Weather Service, fueleconomy.gov, OSRM, Geoapify          |
-| Tests    | Jest, Testing Library, supertest                                                          |
+| Layer    | Tools                                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------------------- |
+| Client   | TypeScript, React 19, Vite 6, React Router 7, TanStack Query, CSS Modules, Google Maps JavaScript API |
+| Server   | TypeScript, Node.js, Express 5                                                                        |
+| Database | MongoDB (Mongoose 8)                                                                                  |
+| Data     | National Park Service, National Weather Service, fueleconomy.gov, Google Maps Platform                |
+| Tests    | Jest, Testing Library, supertest                                                                      |
 
 ## Local setup
 
-You need Node.js 20, a MongoDB Atlas account, an NPS API key and a Geoapify API key.
+You need Node.js 20, a MongoDB Atlas account, an NPS API key, and a Google Cloud billing account with a server key and a browser key.
 
 Install the dependencies:
 
@@ -83,9 +83,16 @@ cp server/env.example server/.env
 | `NPS_API_KEY`            | Yes      | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
 | `GOOGLE_MAPS_SERVER_KEY` | No       | Google Maps Platform key for routing and place search. Without it, both answer 503.                                                               |
 
+Put the client values in `client/.env.local`, which git ignores:
+
+| Variable                       | Required | Where to get it                                                                                                    |
+| ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `VITE_GOOGLE_MAPS_BROWSER_KEY` | No       | A Google Maps Platform key limited by HTTP referrer to the Maps JavaScript API. Without it, the map does not draw. |
+| `VITE_GOOGLE_MAPS_MAP_ID`      | No       | A Map ID from the Google Cloud console. The map needs it to draw markers.                                          |
+
 These values are for local development. Create a separate Atlas cluster and database for them, such as `trailblzrs-dev`. Production sets its own variables on the host.
 
-Keys stay on the server. The client never receives them.
+The server key stays on the server and never reaches the client. The browser key is public by design, so limit it by HTTP referrer and by API.
 
 Start the client and the server together:
 
@@ -109,7 +116,7 @@ Run these from the repo root unless noted.
 | `npm test`          | Runs the tests. Run it inside `client/` or `server/`.                                        |
 | `npm run typecheck` | Type-checks the code. Run it inside `client/` or `server/`.                                  |
 
-The server tests need `NPS_API_KEY` in `server/.env`. The `api.infrastructure` suite runs without it.
+The server and client tests need no environment variables.
 
 ## Project structure
 
@@ -130,12 +137,14 @@ docs/superpowers/ Product design and implementation plan
 | `/api/forecast`                                        | GET       | Forecast for a park on a date              |
 | `/api/plan`                                            | POST      | Order parks into days and route them       |
 | `/api/geocode`                                         | GET       | Search for a place                         |
+| `/api/geocode/place`                                   | GET       | Look up a place by its Google place ID     |
 | `/api/geocode/reverse`                                 | GET       | Name the place at a latitude and longitude |
 | `/api/vehicles/years`, `/makes`, `/models`, `/options` | GET       | Car menus from fueleconomy.gov             |
 | `/api/vehicles/:id`                                    | GET       | One car's fuel economy and body type       |
 | `/api/fuel-prices`                                     | GET       | National average gas prices                |
 | `/api/trips`                                           | GET, POST | List trips, create a trip                  |
 | `/api/trips/:tripId`                                   | GET, PUT  | Get or update a trip                       |
+| `/api/trips/:tripId/route`                             | GET       | Rebuild a saved trip's route               |
 
 The park and trip request and response shapes are in the [API design](docs/Trailblzrs-Api-Design.md).
 
@@ -144,7 +153,7 @@ The park and trip request and response shapes are in the [API design](docs/Trail
 - **Each trip keeps what you saw.** Park details and forecasts are embedded in the saved trip, so it shows what was there when you planned it.
 - **Parks are stored in MongoDB.** Each NPS fetch upserts the parks, and trips are built from the stored records.
 - **No accounts.** Trips live in MongoDB. The client uses no localStorage, sessionStorage or IndexedDB.
-- **No Google APIs.** Maps, routing and place search use OpenFreeMap, OSRM and Geoapify.
+- **Two Google keys.** The server key calls routing, place search and reverse lookup. The browser key loads the map. A trip stores Google place IDs and no other Google content.
 
 The plan is in [`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`](docs/superpowers/plans/2026-12-06-finish-trailblzrs.md). The product design is in [`docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md`](docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md).
 
@@ -154,7 +163,4 @@ The plan is in [`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`](docs/s
 - Park alerts: [National Park Service](https://www.nps.gov/subjects/developer/).
 - Forecasts: [National Weather Service](https://www.weather.gov/documentation/services-web-api).
 - Car fuel economy and gas prices: [fueleconomy.gov](https://www.fueleconomy.gov/feg/ws/).
-- Map data: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-- Map tiles: [OpenFreeMap](https://openfreemap.org).
-- Routing: [OSRM](https://project-osrm.org).
-- Place search: [Geoapify](https://www.geoapify.com).
+- Maps, routing and place search: [Google Maps Platform](https://mapsplatform.google.com).
