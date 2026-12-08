@@ -16,8 +16,9 @@ const appWith = async (npsApi: ReturnType<typeof stubAxios>) => {
     npsApi.client,
     'test-key',
     parkCollection.model,
+    () => 0,
   );
-  await catalog.syncIfEmpty().catch(() => undefined);
+  await catalog.syncIfStale().catch(() => undefined);
   const npsForAlerts = stubAxios();
   const service = new ParksService(
     npsForAlerts.client,
