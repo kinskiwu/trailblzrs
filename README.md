@@ -59,7 +59,7 @@ The app asks before it updates to a new version.
 
 ## Local setup
 
-You need Node.js 20, a MongoDB Atlas account, an NPS API key, and a Google Cloud billing account with a server key and a browser key.
+You need Node.js 20, a MongoDB Atlas account, an NPS API key and a Google Cloud billing account. The account needs a server key and a browser key.
 
 Install the dependencies:
 
@@ -88,7 +88,7 @@ Put the client values in `client/.env.local`, which git ignores:
 | Variable                       | Required | Where to get it                                                                                                    |
 | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------ |
 | `VITE_GOOGLE_MAPS_BROWSER_KEY` | No       | A Google Maps Platform key limited by HTTP referrer to the Maps JavaScript API. Without it, the map does not draw. |
-| `VITE_GOOGLE_MAPS_MAP_ID`      | No       | A Map ID from the Google Cloud console. The map needs it to draw markers.                                          |
+| `VITE_GOOGLE_MAPS_MAP_ID`      | No       | A Map ID from the Google Cloud console. Without it, the map does not draw.                                         |
 
 These values are for local development. Create a separate Atlas cluster and database for them, such as `trailblzrs-dev`. Production sets its own variables on the host.
 
