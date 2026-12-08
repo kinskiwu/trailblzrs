@@ -40,8 +40,14 @@
   margin-bottom: var(--space-3);
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .toggle {
-  width: 100%;
+  flex: 1;
   height: 56px;
   border-radius: var(--r-md);
   background: var(--accent-ink);

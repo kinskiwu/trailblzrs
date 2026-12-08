@@ -105,13 +105,16 @@ export const useParksFilters = () => {
     page: parsePage(params.get('page')),
     state: params.get('state'),
     query,
+    saved: params.get('saved') === '1',
     searchText: debouncedText || undefined,
     isSearchSettled: debouncedText === query.trim(),
     sortBy: (params.get('sort') === 'activities'
       ? 'activities'
       : 'name') as SortBy,
     setPage: (page: number) => update({ page: page > 1 ? String(page) : null }),
-    setState: (state: string | null) => update({ state, page: null }),
+    setState: (state: string | null) =>
+      update({ state, saved: null, page: null }),
+    showSaved: () => update({ saved: '1', state: null, page: null }),
     setQuery: (query: string) =>
       update({ q: query, page: null }, { replace: true }),
     setSortBy: (sortBy: SortBy) =>

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useSavedParks } from '../queries/favorites';
 import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
+import HeartButton from './HeartButton';
 import { IconPin } from './icons';
 import PhotoCard from './PhotoCard';
 import ParkDetail from './ParkDetail';
@@ -13,12 +15,15 @@ const locationOf = (park: Park) =>
   [park.city, park.state].filter(Boolean).join(', ');
 
 const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
-  const { page, state, sortBy, searchText, isSearchSettled } =
+  const { page, state, saved, sortBy, searchText, isSearchSettled } =
     useParksFilters();
-  const { data, isPending, isError, isPlaceholderData } = useParksPage(
+  const catalog = useParksPage(
     { page, state, q: searchText },
-    { enabled: isSearchSettled },
+    { enabled: isSearchSettled && !saved },
   );
+  const savedParks = useSavedParks(saved);
+  const { data, isPending, isError } = saved ? savedParks : catalog;
+  const isPlaceholderData = !saved && catalog.isPlaceholderData;
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
     useTripDraft();
   const [detailParkId, setDetailParkId] = useState<string>();
@@ -32,7 +37,8 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
         Failed to load parks. Please try again.
       </div>
     );
-  if (isPending) return <div className={styles.message}>Loading...</div>;
+  if (isPending || !data)
+    return <div className={styles.message}>Loading...</div>;
 
   const isSelected = (park: Park) =>
     parkSelections.some(({ parkId }) => parkId === park.parkId);
@@ -54,8 +60,17 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
           <h2 className={styles.section}>Featured</h2>
           <PhotoCard
             image={featured.image}
+            imageAlt={featured.imageAlt}
             credit={featured.imageCredit}
             title={nameOf(featured)}
+            badge={
+              <span className={styles.corner}>
+                <HeartButton
+                  parkId={featured.parkId}
+                  parkName={nameOf(featured)}
+                />
+              </span>
+            }
             subtitle={
               <>
                 <IconPin width={14} />
@@ -92,7 +107,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                       {park.image ? (
                         <img
                           src={park.image}
-                          alt=''
+                          alt={park.imageAlt ?? ''}
                           loading='lazy'
                           className={styles.photo}
                         />
@@ -102,6 +117,12 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                       <b className={styles.name}>{nameOf(park)}</b>{' '}
                       <small className={styles.state}>{park.state}</small>
                     </button>
+                    <span className={styles.heart}>
+                      <HeartButton
+                        parkId={park.parkId}
+                        parkName={nameOf(park)}
+                      />
+                    </span>
                     <span className={styles.add}>
                       <AddButton
                         size='sm'
@@ -120,12 +141,14 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
         <p className={styles.message}>
           {isPlaceholderData
             ? 'Loading...'
-            : searchText
-              ? 'No parks match your search.'
-              : 'No parks found.'}
+            : saved
+              ? 'No saved parks yet.'
+              : searchText
+                ? 'No parks match your search.'
+                : 'No parks found.'}
         </p>
       )}
-      <Pagination />
+      {!saved && <Pagination />}
       {detailPark && (
         <ParkDetail
           park={detailPark}

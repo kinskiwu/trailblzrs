@@ -64,7 +64,9 @@ export type ApiResponse<T> =
 
 export interface Park {
   parkId: string;
+  parkCode?: string;
   image?: string;
+  imageAlt?: string;
   imageCredit?: string;
   name?: string;
   city?: string;

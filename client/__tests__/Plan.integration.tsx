@@ -106,6 +106,7 @@ const stubApis = (
   } = {},
 ): Apis => ({
   auth: unusedApis.auth,
+  favorites: unusedApis.favorites,
   parks: {
     getParks: jest.fn(),
     getParksByIds: jest.fn().mockResolvedValue([]),

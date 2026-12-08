@@ -1,4 +1,5 @@
 import type { Park } from '../types';
+import HeartButton from './HeartButton';
 import Sheet from './Sheet';
 import styles from './ParkDetail.module.css';
 
@@ -20,7 +21,7 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
       <figure className={styles.figure}>
         <img
           src={park.image}
-          alt={park.name ?? ''}
+          alt={park.imageAlt ?? ''}
           className={styles.photo}
         />
         {park.imageCredit && (
@@ -45,13 +46,19 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
         NPS website
       </a>
     )}
-    <button
-      type='button'
-      className={styles.toggle}
-      onClick={onToggle}
-    >
-      {selected ? 'Remove from trip' : 'Add to trip'}
-    </button>
+    <div className={styles.actions}>
+      <HeartButton
+        parkId={park.parkId}
+        parkName={park.name ?? park.parkId}
+      />
+      <button
+        type='button'
+        className={styles.toggle}
+        onClick={onToggle}
+      >
+        {selected ? 'Remove from trip' : 'Add to trip'}
+      </button>
+    </div>
   </Sheet>
 );
 

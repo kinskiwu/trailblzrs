@@ -7,6 +7,8 @@ import ParksSearch from '../components/ParksSearch';
 import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { firstName } from '../lib/firstName';
+import { useSession } from '../queries/auth';
 import { useParksFilters, useParksByIds } from '../queries/parks';
 import { useSaveTrip } from '../queries/trips';
 import styles from './Parks.module.css';
@@ -15,17 +17,25 @@ const CREATE_ERROR = 'Failed to create trip. Please try again.';
 const EDIT_ERROR = "Couldn't save your trip. Try again.";
 
 const StateChip = () => {
-  const { state, setState } = useParksFilters();
+  const { state, saved, setState, showSaved } = useParksFilters();
 
   return (
     <div className={styles.chips}>
       <button
         type='button'
         className={styles.chip}
-        aria-pressed={!state}
+        aria-pressed={!state && !saved}
         onClick={() => setState(null)}
       >
         All
+      </button>
+      <button
+        type='button'
+        className={styles.chip}
+        aria-pressed={saved}
+        onClick={showSaved}
+      >
+        Saved
       </button>
       {state && (
         <button
@@ -38,6 +48,17 @@ const StateChip = () => {
         </button>
       )}
     </div>
+  );
+};
+
+const Greeting = () => {
+  const { data: user } = useSession();
+  const name = firstName(user?.name ?? '');
+
+  return (
+    <h1 className={styles.title}>
+      {name ? `Where to, ${name}?` : 'Where to?'}
+    </h1>
   );
 };
 
@@ -100,7 +121,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Plan your next road trip</p>
-          <h1 className={styles.title}>Where to?</h1>
+          <Greeting />
         </div>
         <nav
           className={styles.shortcuts}

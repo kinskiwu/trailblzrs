@@ -142,14 +142,17 @@ describe('Favourites on Explore', () => {
     expect(heart).toHaveAttribute('aria-pressed', 'false');
 
     fireEvent.click(heart);
-    expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'true'));
     expect(add).toHaveBeenCalledWith('arches');
 
-    await act(async () => resolveAdd());
     list.mockResolvedValue(['arches']);
+    await act(async () => resolveAdd());
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'true'));
+
+    list.mockResolvedValue([]);
     fireEvent.click(heart);
 
-    expect(heart).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'false'));
     expect(remove).toHaveBeenCalledWith('arches');
   });
 

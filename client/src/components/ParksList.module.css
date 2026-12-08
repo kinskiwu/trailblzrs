@@ -50,6 +50,16 @@
   font-size: var(--text-caption-sm);
 }
 
+.heart {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.corner {
+  margin-left: auto;
+}
+
 .add {
   position: absolute;
   top: 136px;

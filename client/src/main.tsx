@@ -12,6 +12,7 @@ import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import App from './App';
 import { ApiProvider } from './api/ApiProvider';
 import { AuthApi } from './api/AuthApi';
+import { FavoritesApi } from './api/FavoritesApi';
 import { ForecastApi } from './api/ForecastApi';
 import { ParksApi } from './api/ParksApi';
 import { PlanApi } from './api/PlanApi';
@@ -29,6 +30,7 @@ onlineManager.setOnline(navigator.onLine);
 const queryClient = createQueryClient();
 const apis = {
   auth: new AuthApi(),
+  favorites: new FavoritesApi(),
   parks: new ParksApi(),
   trips: new TripsApi(),
   plan: new PlanApi(),
