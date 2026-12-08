@@ -1,6 +1,11 @@
 import { ConfigError, loadConfig } from '../src/config/loadConfig.js';
 
-const required = { MONGODB_URI: 'm', NPS_API_KEY: 'k' };
+const required = {
+  MONGODB_URI: 'm',
+  NPS_API_KEY: 'k',
+  BETTER_AUTH_SECRET: 's',
+  BETTER_AUTH_URL: 'http://localhost:3000',
+};
 
 describe('loadConfig', () => {
   test('names every missing variable without echoing any value', () => {
@@ -12,9 +17,11 @@ describe('loadConfig', () => {
       expect((error as ConfigError).missing).toEqual([
         'MONGODB_URI',
         'NPS_API_KEY',
+        'BETTER_AUTH_SECRET',
+        'BETTER_AUTH_URL',
       ]);
       expect((error as ConfigError).message).toBe(
-        'Missing environment variables: MONGODB_URI, NPS_API_KEY',
+        'Missing environment variables: MONGODB_URI, NPS_API_KEY, BETTER_AUTH_SECRET, BETTER_AUTH_URL',
       );
     }
   });
@@ -22,7 +29,7 @@ describe('loadConfig', () => {
   test('does not leak values of present variables when another is missing', () => {
     expect.assertions(1);
     try {
-      loadConfig({ NPS_API_KEY: 'super-secret-key' });
+      loadConfig({ BETTER_AUTH_SECRET: 'super-secret-key' });
     } catch (error) {
       expect((error as ConfigError).message).not.toContain('super-secret-key');
     }
@@ -32,6 +39,8 @@ describe('loadConfig', () => {
     expect(loadConfig(required)).toMatchObject({
       mongodbUri: 'm',
       npsApiKey: 'k',
+      betterAuthSecret: 's',
+      betterAuthUrl: 'http://localhost:3000',
       port: 3000,
       isProduction: false,
     });
@@ -45,10 +54,14 @@ describe('loadConfig', () => {
         NODE_ENV: 'production',
         GOOGLE_MAPS_SERVER_KEY: 'gm',
         CLIENT_ORIGIN: 'https://app.example',
+        DEV_USER_PASSWORD: 'dev-password',
       }),
     ).toEqual({
       mongodbUri: 'm',
       npsApiKey: 'k',
+      betterAuthSecret: 's',
+      betterAuthUrl: 'http://localhost:3000',
+      devUserPassword: 'dev-password',
       googleMapsServerKey: 'gm',
       clientOrigin: 'https://app.example',
       port: 8080,
@@ -68,7 +81,10 @@ describe('loadConfig', () => {
 
     expect(config).toHaveProperty('googleMapsServerKey', undefined);
     expect(Object.keys(config).sort()).toEqual([
+      'betterAuthSecret',
+      'betterAuthUrl',
       'clientOrigin',
+      'devUserPassword',
       'googleMapsServerKey',
       'isProduction',
       'mongodbUri',

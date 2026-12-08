@@ -4,11 +4,11 @@ import { buildTestApp } from './support/buildTestApp.js';
 describe('API Infrastructure', () => {
   const app = buildTestApp({});
 
-  test('GET /api/test returns welcome message', async () => {
-    const response = await request(app).get('/api/test');
+  test('GET /api/health returns ok', async () => {
+    const response = await request(app).get('/api/health');
 
     expect(response.status).toBe(200);
-    expect(response.body.message).toBe('Welcome to Trailblzrs API!');
+    expect(response.body).toEqual({ status: 'ok' });
   });
 
   test('GET /api/nonexistent returns 404', async () => {

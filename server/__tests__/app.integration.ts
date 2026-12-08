@@ -51,7 +51,7 @@ describe('app cors', () => {
     const response = await request(
       buildTestApp({}, { corsOrigin: allowedOrigin }),
     )
-      .get('/api/test')
+      .get('/api/health')
       .set('Origin', allowedOrigin);
 
     expect(response.headers['access-control-allow-origin']).toBe(allowedOrigin);
@@ -61,7 +61,7 @@ describe('app cors', () => {
     const response = await request(
       buildTestApp({}, { corsOrigin: allowedOrigin }),
     )
-      .get('/api/test')
+      .get('/api/health')
       .set('Origin', 'https://evil.example');
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
@@ -69,7 +69,7 @@ describe('app cors', () => {
 
   test('mounts no cors middleware without corsOrigin', async () => {
     const response = await request(buildTestApp())
-      .get('/api/test')
+      .get('/api/health')
       .set('Origin', allowedOrigin);
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined();

@@ -1,0 +1,167 @@
+import { jest } from '@jest/globals';
+import {
+  addUser,
+  resetPassword,
+  seedDevUser,
+  DEV_USER_EMAIL,
+  type UserAdminContext,
+} from '../src/userCommands.js';
+
+const buildContext = (existingUserId: string | null = null) => {
+  const internalAdapter = {
+    findUserByEmail: jest.fn<
+      UserAdminContext['internalAdapter']['findUserByEmail']
+    >(async () => (existingUserId ? { user: { id: existingUserId } } : null)),
+    createUser: jest.fn<UserAdminContext['internalAdapter']['createUser']>(
+      async () => ({ id: 'new-id' }),
+    ),
+    updateUser: jest.fn<UserAdminContext['internalAdapter']['updateUser']>(
+      async () => ({}),
+    ),
+    findCredentialAccount: jest.fn<
+      UserAdminContext['internalAdapter']['findCredentialAccount']
+    >(async () => null),
+    linkAccount: jest.fn<UserAdminContext['internalAdapter']['linkAccount']>(
+      async () => ({}),
+    ),
+    updatePassword: jest.fn<
+      UserAdminContext['internalAdapter']['updatePassword']
+    >(async () => undefined),
+  };
+  const context: UserAdminContext = {
+    internalAdapter,
+    password: {
+      hash: async (password) => `hashed:${password}`,
+      config: { minPasswordLength: 8, maxPasswordLength: 128 },
+    },
+  };
+  return { context, internalAdapter };
+};
+
+describe('addUser', () => {
+  test('creates the user with a lowercased email and a credential account', async () => {
+    const { context, internalAdapter } = buildContext();
+
+    await addUser(context, {
+      email: 'Ana@Example.com',
+      name: 'Ana Wu',
+      password: 'correct horse',
+    });
+
+    expect(internalAdapter.createUser).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      name: 'Ana Wu',
+      emailVerified: false,
+    });
+    expect(internalAdapter.linkAccount).toHaveBeenCalledWith({
+      userId: 'new-id',
+      providerId: 'credential',
+      accountId: 'new-id',
+      password: 'hashed:correct horse',
+    });
+  });
+
+  test.each([
+    ['short', 'a'.repeat(7)],
+    ['long', 'a'.repeat(129)],
+  ])('rejects a %s password and creates nothing', async (_label, password) => {
+    const { context, internalAdapter } = buildContext();
+
+    await expect(
+      addUser(context, { email: 'a@b.co', name: 'A', password }),
+    ).rejects.toThrow('Password must be 8 to 128 characters');
+    expect(internalAdapter.createUser).not.toHaveBeenCalled();
+  });
+
+  test('refuses an email that already has a user', async () => {
+    const { context, internalAdapter } = buildContext('existing');
+
+    await expect(
+      addUser(context, { email: 'a@b.co', name: 'A', password: 'password1' }),
+    ).rejects.toThrow('a@b.co already has an account');
+    expect(internalAdapter.createUser).not.toHaveBeenCalled();
+  });
+
+  test('rejects an email without an @', async () => {
+    const { context } = buildContext();
+
+    await expect(
+      addUser(context, { email: 'nope', name: 'A', password: 'password1' }),
+    ).rejects.toThrow('Enter a valid email');
+  });
+});
+
+describe('resetPassword', () => {
+  test('replaces the hash on the existing credential account', async () => {
+    const { context, internalAdapter } = buildContext('u1');
+    internalAdapter.findCredentialAccount.mockResolvedValue({ id: 'acc' });
+
+    await resetPassword(context, { email: 'a@b.co', password: 'new password' });
+
+    expect(internalAdapter.updatePassword).toHaveBeenCalledWith(
+      'u1',
+      'hashed:new password',
+    );
+    expect(internalAdapter.linkAccount).not.toHaveBeenCalled();
+  });
+
+  test('adds the credential account when the user has none', async () => {
+    const { context, internalAdapter } = buildContext('u1');
+
+    await resetPassword(context, { email: 'a@b.co', password: 'new password' });
+
+    expect(internalAdapter.linkAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'u1', providerId: 'credential' }),
+    );
+  });
+
+  test('refuses an unknown email', async () => {
+    const { context } = buildContext();
+
+    await expect(
+      resetPassword(context, { email: 'a@b.co', password: 'new password' }),
+    ).rejects.toThrow('No user with email a@b.co');
+  });
+});
+
+describe('seedDevUser', () => {
+  test('throws in production and touches nothing', async () => {
+    const { context, internalAdapter } = buildContext();
+
+    await expect(
+      seedDevUser(context, { isProduction: true, password: 'password1' }),
+    ).rejects.toThrow('seed:dev refuses to run in production');
+    expect(internalAdapter.findUserByEmail).not.toHaveBeenCalled();
+  });
+
+  test('throws when DEV_USER_PASSWORD is not set', async () => {
+    const { context } = buildContext();
+
+    await expect(
+      seedDevUser(context, { isProduction: false, password: undefined }),
+    ).rejects.toThrow('DEV_USER_PASSWORD is not set');
+  });
+
+  test('creates the dev user', async () => {
+    const { context, internalAdapter } = buildContext();
+
+    await seedDevUser(context, { isProduction: false, password: 'password1' });
+
+    expect(internalAdapter.createUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: DEV_USER_EMAIL }),
+    );
+  });
+
+  test('updates the password of an existing dev user instead of creating one', async () => {
+    const { context, internalAdapter } = buildContext('dev-id');
+    internalAdapter.findCredentialAccount.mockResolvedValue({ id: 'acc' });
+
+    await seedDevUser(context, { isProduction: false, password: 'password1' });
+
+    expect(internalAdapter.createUser).not.toHaveBeenCalled();
+    expect(internalAdapter.updatePassword).toHaveBeenCalledWith(
+      'dev-id',
+      'hashed:password1',
+    );
+  });
+});
