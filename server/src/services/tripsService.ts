@@ -95,8 +95,8 @@ export class TripsService {
 
   /**
    * Replaces a trip the user owns; an optional field that is not given is cleared
-   * @throws {NotFoundError} when no trip has that ID
-   * @throws {ForbiddenError} when the user does not own the trip
+   * @throws NotFoundError when no trip has that ID
+   * @throws ForbiddenError when the user does not own the trip
    */
   async updateTrip(
     owner: SessionUser,

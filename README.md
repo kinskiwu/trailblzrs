@@ -26,7 +26,7 @@ Beyond the screens:
 - **Route planning.** The server orders parks for the least driving and splits them into days under your daily limit.
 - **Weather.** Each day shows high, low, feels-like, rain chance and a Great, Okay or Rough rating.
 - **Edit and export.** Edit a saved trip, share its link, download a GPX route or add the days to your calendar.
-- **Works offline.** Install it as an app. Trips you opened stay readable without a connection. Signing in, switching users and a rejected session clear the offline copies.
+- **Works offline.** Install it as an app. Trips you opened stay readable without a connection. Signing in, signing out, switching users and a rejected session clear the offline copies.
 - **Accessible.** Every action works from the keyboard, with visible focus, and text keeps WCAG AA contrast.
 
 ## Accounts
@@ -36,7 +36,7 @@ Trailblzrs is sign-in only. The sign-in screen has no sign-up link, and the serv
 - **Sessions.** Better Auth signs a person in with an email and a password of 8 to 128 characters. A session lasts 30 days.
 - **Trips.** Each trip belongs to the person who saved it. Anyone signed in can open a shared trip link, and only its owner can edit it.
 - **Favourites.** Each person keeps their own list of favourite parks.
-- **Offline copies.** Offline caches clear on every sign-in, on a change of user and when a change is rejected with a 401. If a clear fails or takes over 3 seconds, the app carries on.
+- **Offline copies.** Offline caches clear on every sign-in, on sign-out, on a change of user and when the server answers 401. If a clear fails or takes over 3 seconds, the app carries on.
 
 ## Install as an app
 
@@ -183,7 +183,7 @@ Request and response shapes, status codes and rate limits are in the [API design
 ## Design notes
 
 - **Each trip keeps what you saw.** Park details and forecasts are embedded in the saved trip, so it shows what was there when you planned it.
-- **Parks are stored in MongoDB.** The server loads the catalog from NPS at startup when the collection is empty or out of date: over 24 hours old, or with rows that lack fields. It reloads the catalog daily. Trips are built from the stored records.
+- **Parks are stored in MongoDB.** The server loads the catalog from NPS at startup when the collection is empty or out of date. Out of date means over 24 hours old, or rows that lack fields. It reloads the catalog daily. Trips are built from the stored records.
 - **A trip's cover photo is the first park of its earliest day.**
 - **Favourites are limited.** You can change favourites 30 times a minute, and saving an unknown park returns 404.
 - **Accounts own trips.** Trips and favourites live in MongoDB. The client uses no localStorage, sessionStorage or IndexedDB.

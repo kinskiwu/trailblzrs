@@ -44,7 +44,7 @@ export class ParksService {
 
   /**
    * Pages the stored parks by name, filtered by state and name search
-   * @throws {UpstreamUnavailableError} when the catalog has not been loaded
+   * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
   async getParks({ page, limit, ...filters }: ParksQuery) {
     const filter = parkFilter(filters);
@@ -65,7 +65,7 @@ export class ParksService {
 
   /**
    * Lists every matching park that has coordinates, for the map
-   * @throws {UpstreamUnavailableError} when the catalog has not been loaded
+   * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
   async getPins(filters: Omit<ParksQuery, 'page' | 'limit'>) {
     const parks = await this.parkModel.find(
@@ -109,7 +109,7 @@ export class ParksService {
   /**
    * Fetches current NPS alerts for a stored park, cached for 15 minutes.
    * An NPS failure yields an empty list so callers still render.
-   * @throws {NotFoundError} when the park is not in the database
+   * @throws NotFoundError when the park is not in the database
    */
   async getAlerts(parkId: string): Promise<ParkAlert[]> {
     const cached = this.alertsCache.get(parkId);

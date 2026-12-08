@@ -1,10 +1,10 @@
 # Trailblzrs API design
 
-The server is an Express 5 app that serves JSON under `/api`. It stores parks, trips, favourites and accounts in MongoDB, and calls the National Park Service, the National Weather Service, fueleconomy.gov and Google Maps Platform.
+The server is an Express 5 app that serves JSON under `/api`. It stores parks, trips, favourites and accounts in MongoDB. It calls NPS, NWS, fueleconomy.gov and Google Maps Platform.
 
 ## Structure
 
-`server/src/app.ts` builds the app from its dependencies. `server/src/index.ts` is the only place that builds real ones.
+`server/src/app.ts` builds the app from its dependencies. Only `server/src/index.ts` and the scripts in `server/scripts` build real ones.
 
 - **Routers** in `server/src/routes/` map a method and path to a controller method.
 - **Controllers** in `server/src/controllers/` validate the request and shape the response.
@@ -29,7 +29,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 { "success": false, "message": "Trip not found", "details": null }
 ```
 
-`details` is a string or `null`. Every error comes through `server/src/middleware/errorHandler.ts`, except `401` from `requireSession`, `404` for an unknown endpoint and `429` from a rate limit, which use the same shape.
+`details` is a string or `null`. Errors come through `server/src/middleware/errorHandler.ts`. The `401` from `requireSession`, the `404` for an unknown endpoint and the `429` from a rate limit use the same shape.
 
 | Status | When                                                                                               | `message`                                                |
 | ------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -84,7 +84,7 @@ Passwords are 8 to 128 characters. A session lasts 30 days.
 
 ### Parks
 
-The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date, and again every 24 hours. It counts as out of date when the newest row is over 24 hours old or any row lacks `states` or coordinates. While the catalog is empty and the sync has not finished, park lists answer `503`.
+The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date. It loads them again every 24 hours. It counts as out of date when the newest row is over 24 hours old or any row lacks `states` or coordinates. Park lists answer `503` until the first sync finishes.
 
 #### GET /api/parks
 
@@ -124,7 +124,7 @@ A `Park` has these fields, plus `_id`, `createdAt` and `updatedAt`:
 
 #### GET /api/parks/pins
 
-Lists a map pin for every park that has coordinates and matches `state` and `q` (the same filters as above, no paging).
+Lists a map pin for every park that has coordinates and matches `state` and `q`. It takes the same filters and has no paging.
 
 `200` with `{ "pins": [{ "parkId": "...", "name": "...", "lat": 37.84, "lon": -119.55 }] }`, sorted by name.
 
@@ -204,7 +204,7 @@ A trip belongs to the user who saved it. Park details and forecasts are copied i
 
 A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
 
-The server builds the days itself: it groups the selections by date in date order, fetches each forecast (4 at a time), and stores a `null` forecast for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
+The server builds the days itself. It groups the selections by date, in date order. It fetches 4 forecasts at a time and stores a `null` forecast for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
 
 #### POST /api/trips
 
@@ -462,7 +462,7 @@ A missing menu parameter gets `400` with `Query parameters required: ...`. A veh
 }
 ```
 
-`bodyType` is one of `minivan`, `suv`, `pickup`, `van`, `wagon`, `hatchback`, `sedan` or `coupe`. Prices are US dollars per gallon.
+`bodyType` is one of `minivan`, `suv`, `pickup`, `van`, `wagon`, `coupe` or `sedan`. A class that matches no rule becomes `sedan`. Prices are US dollars per gallon.
 
 ## Upstreams
 
