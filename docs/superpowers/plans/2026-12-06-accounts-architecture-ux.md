@@ -227,7 +227,7 @@
 **Interfaces:**
 - Produces:
   ```ts
-  export class ParksCatalog { constructor(apiClient: Pick<typeof axios,'get'>, apiKey: string, parkModel: Pick<typeof Park,'bulkWrite'|'estimatedDocumentCount'>); sync(): Promise<number>; syncIfEmpty(): Promise<void> }
+  export class ParksCatalog { constructor(apiClient: Pick<typeof axios,'get'>, apiKey: string, parkModel: Pick<typeof Park,'bulkWrite'|'findOne'|'countDocuments'>, now: () => number); sync(): Promise<number>; syncIfStale(): Promise<void> }
   export interface ParksQuery { page: number; limit: number; state?: string; q?: string }
   export interface ParkPin { parkId: string; name: string; lat: number; lon: number }
   ParksService.getParks(query: ParksQuery): Promise<{ parks: Park[]; total: number }>   // Mongo only
@@ -237,7 +237,7 @@
 
 - [ ] **Step 1: Write failing tests.**
   - `sync()` calls NPS once with `limit: 1000` and the `X-Api-Key` header, then calls `bulkWrite` once with one upsert per park.
-  - `syncIfEmpty()` does nothing when `estimatedDocumentCount` returns 470.
+  - `syncIfStale()` syncs when the collection is empty, when the newest `updatedAt` is over 24 hours old, or when any row lacks `states` or coordinates. It makes no NPS call for a fresh, complete catalog. Owner, asked whether Task 6 should use the "empty or out of date" check or load the full list on every start: "Empty or out of date".
   - Integration:
     - `GET /api/parks?limit=500` passes `limit: 24` to the model.
     - `GET /api/parks?q=yose` returns Yosemite from a stub model seeded with fixture parks.
@@ -248,7 +248,7 @@
 - [ ] **Step 2:** Run `cd server && npm test -- parksCatalog parks.integration`. Expected: FAIL.
 - [ ] **Step 3:** Implement:
   - Search with a case-insensitive `$regex` on `name`, built from escaped input (`RegExp.escape` if `node --version` supports it, else `escape-string-regexp`).
-  - `index.ts` runs `catalog.syncIfEmpty()` after connecting and logs a failure without exiting. It also runs `setInterval(() => catalog.sync().catch(log), 86_400_000).unref()`.
+  - `index.ts` runs `catalog.syncIfStale()` after connecting and logs a failure without exiting. It also runs `setInterval(() => catalog.sync().catch(log), 86_400_000).unref()`.
   - `getParks` throws `UpstreamUnavailableError('NPS')` when the collection is empty.
 - [ ] **Step 4:** Run `cd server && npm test`. Expected: PASS. Commit `feat(server): serve parks from a synced catalog`.
 

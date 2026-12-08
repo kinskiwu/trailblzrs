@@ -195,7 +195,7 @@ A phone that starts offline shows the cached trips of whoever last signed in on 
   A request over a limit gets 429 with `standardHeaders: 'draft-8'`.
 
 **Park catalog (M3, M7).**
-- `ParksCatalog.sync()` loads the whole NPS park list into Mongo with one `bulkWrite`. It runs at startup when the collection is empty, then once a day on a timer started in `index.ts`.
+- `ParksCatalog.sync()` loads the whole NPS park list into Mongo with one `bulkWrite`. It runs at startup when the collection is empty or out of date, then once a day on a timer started in `index.ts`.
 - `GET /api/parks` then reads from Mongo only:
   - `q` searches park names, case-insensitive, across the whole catalog;
   - `state`, `page` and `limit` filter and page the results, with `limit` clamped to 1–24. Each park stores the NPS `states` list, and `state` matches any state in it, so a Montana filter still finds Yellowstone;
