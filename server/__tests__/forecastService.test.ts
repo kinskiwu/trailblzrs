@@ -86,18 +86,33 @@ describe('ForecastService', () => {
     await pending;
   });
 
-  test('fails when the park has no geolocation', async () => {
+  test.each([
+    {
+      case: 'the park has no geolocation',
+      park: null,
+      get: async () => ({ data: {} }),
+      message: 'Park not found or missing geolocation data',
+    },
+    {
+      case: 'NWS fails',
+      park: yosemite,
+      get: async (): Promise<{ data: unknown }> => {
+        throw new Error('NWS down');
+      },
+      message: 'Failed to fetch forecast data',
+    },
+  ])('fails with its own message when $case', async (failure) => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    const { client } = stubApiClient(async () => ({ data: {} }));
+    const { client } = stubApiClient(failure.get);
     const service = new ForecastService(
       client,
-      stubParkModel(null),
+      stubParkModel(failure.park),
       newPointsCache(),
     );
 
     await expect(
       service.getForecastByParkId('missing', '2026-12-06'),
-    ).rejects.toThrow('Failed to fetch forecast');
+    ).rejects.toThrow(failure.message);
   });
 
   test('sends the 8 s timeout and the Trailblzrs user agent on every NWS call', async () => {
