@@ -56,6 +56,7 @@ const renderItinerary = (trip: Trip, getForecast: jest.Mock) => {
     parks: {
       getParks: jest.fn().mockResolvedValue([]),
       getParksByIds: jest.fn().mockResolvedValue([]),
+      getPins: jest.fn(),
       getAlerts: jest.fn().mockResolvedValue([]),
     },
     trips: {
