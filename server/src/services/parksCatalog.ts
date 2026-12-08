@@ -5,6 +5,15 @@ import { UpstreamUnavailableError } from '../utils/httpErrors.js';
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 const NPS_PARKS_LIMIT = 1000;
 const NPS_TIMEOUT_MS = 8000;
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+const INCOMPLETE_ROW = {
+  $or: [
+    { states: { $exists: false } },
+    { 'geolocation.latitude': null },
+    { 'geolocation.longitude': null },
+  ],
+};
 
 interface NpsPark {
   id: string;
@@ -51,8 +60,9 @@ export class ParksCatalog {
     private apiKey: string,
     private parkModel: Pick<
       typeof Park,
-      'bulkWrite' | 'estimatedDocumentCount'
+      'bulkWrite' | 'findOne' | 'countDocuments'
     >,
+    private now: () => number,
   ) {}
 
   /**
@@ -84,9 +94,32 @@ export class ParksCatalog {
     return data.data.length;
   }
 
-  async syncIfEmpty(): Promise<void> {
-    if ((await this.parkModel.estimatedDocumentCount()) === 0) {
+  /**
+   * Syncs when the collection is empty, the newest row is over a day old, or
+   * a row lacks `states` or coordinates (as rows from an older version do).
+   * `sync()` rewrites every row, so the newest `updatedAt` is the last full sync.
+   */
+  async syncIfStale(): Promise<void> {
+    if (await this.isStale()) {
       await this.sync();
     }
+  }
+
+  private async isStale(): Promise<boolean> {
+    const newest = await this.parkModel.findOne(
+      {},
+      { updatedAt: 1 },
+      {
+        sort: { updatedAt: -1 },
+        lean: true,
+      },
+    );
+    if (!newest?.updatedAt) {
+      return true;
+    }
+    if (this.now() - newest.updatedAt.getTime() > STALE_AFTER_MS) {
+      return true;
+    }
+    return (await this.parkModel.countDocuments(INCOMPLETE_ROW)) > 0;
   }
 }

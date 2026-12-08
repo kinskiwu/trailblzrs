@@ -86,8 +86,8 @@ const startServer = async () => {
     const config = loadConfig(process.env);
     await connectDB(config.mongodbUri);
 
-    const catalog = new ParksCatalog(axios, config.npsApiKey, Park);
-    catalog.syncIfEmpty().catch(logSyncFailure);
+    const catalog = new ParksCatalog(axios, config.npsApiKey, Park, Date.now);
+    catalog.syncIfStale().catch(logSyncFailure);
     setInterval(() => catalog.sync().catch(logSyncFailure), ONE_DAY_MS).unref();
 
     const clientDist = config.isProduction
