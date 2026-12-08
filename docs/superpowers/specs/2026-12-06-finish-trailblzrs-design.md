@@ -84,7 +84,7 @@ Styling:
 Known costs of CSS Modules, and how this project handles them:
 - Hashed class names in DevTools: readable names in dev via `css.modules.generateScopedName`.
 - Kebab-case classes are awkward as `styles['park-card']`: `css.modules.localsConvention: 'camelCaseOnly'` exposes them as `styles.parkCard`.
-- A mistyped `styles.x` is `undefined`, with no error: screens are checked against the sketch in Task 20's screenshot step.
+- A mistyped `styles.x` is `undefined`, with no error: screens are checked against the sketch.
 - Unused classes are not removed automatically: delete a class with the markup that used it.
 - A parent cannot style a child's internals: pass a `className` prop.
 
@@ -122,62 +122,56 @@ Test-first (red, green, refactor) for every behaviour change. Tests go where a b
 
 ## Design
 
-Work happens in six phases, in this order. Each phase ends green in CI.
+The sections below describe the built app, one per area.
 
-### Phase 0: TypeScript conversion
+### Phase 0: TypeScript
 
-- Client: rename `.jsx` to `.tsx` and `.js` to `.ts`; add `tsconfig.json` (`strict: true`); Vite handles TypeScript natively. Jest keeps running through Babel with `@babel/preset-typescript` added.
-- Server: convert `src` to `.ts`; `tsx` runs it in dev, `tsc` builds to `dist/` for `start` (which also fixes the root `start:server` script). Jest stays native ESM and uses `ts-jest` in ESM mode, so `jest.unstable_mockModule` and dynamic `import()` in the existing tests keep working (builder's call, chosen over Babel, whose CommonJS output breaks ESM mocking).
-- Update `testMatch` in both Jest configs and in `.github/workflows/integration_tests.yml` to include `.ts` and `.tsx`, or the renamed tests are silently skipped.
-- Shared domain types (`Park`, `ParkSelection`, `Forecast`, `TripDay`, `Trip`, `ApiResponse<T>`) live in one file per side; the server's types are the source of truth and the client mirrors them.
-- Mongoose models typed through schema inference.
-- `tsc --noEmit` added to both CI jobs. ESLint switches to `typescript-eslint`.
-- No behaviour change in this phase: the existing test suites must pass unchanged, apart from file extensions.
+- Client and server are TypeScript with `strict: true` (`client/tsconfig.json`, `server/tsconfig.json`). Vite builds the client natively. Client Jest transforms it through Babel with `@babel/preset-typescript` (`client/.babelrc.json`).
+- The server runs through `tsx` in development. `tsc` builds it to `dist/`, which `npm start` runs. Server Jest runs native ESM through `ts-jest`.
+- Shared domain types live in `server/src/types.ts` and `client/src/types.ts`. The server's types are the source of truth, and the client mirrors them.
+- `tsc --noEmit` runs in CI for both packages. ESLint uses `typescript-eslint`.
 
 ### Phase 1: Backend completeness
 
-- Move trip building out of the controller into one function, `buildTripDetails(parkSelections)`, used by both create and update.
-- Fetch forecasts in parallel (`Promise.allSettled`). A failed forecast stores `null` values for that park and the trip still saves.
-- `ForecastService` returns `{ high, low, weather, windSpeed, humidity, precipitationChance, icon }`. Days match on the park's local date: the first 10 characters of a period's `startTime`, which NWS gives with the local offset. The existing code converts to UTC first, so evening periods in western time zones land on the next day; this fixes that. Humidity is the rounded mean of the grid's hourly values whose `validTime` start, shifted by that same local offset, falls on the visit date.
-- Add `humidity`, `precipitationChance`, `icon` to `tripSchema.forecastDetails`.
-- Add `PUT /api/trips/:tripId`: same body and validation as POST, 404 when the trip does not exist, 200 with `{ tripId }` on success. Rebuilds forecasts for the new selection.
-- Validate `parkSelections` at the boundary: at least one item; each `parkId` a non-empty string, each `visitDate` `YYYY-MM-DD`. Return 400 with details otherwise.
-- PUT accepts any valid date. Dates NWS cannot forecast (past, or beyond about 7 days) store `null` forecast values; the itinerary shows "Forecast available within 7 days of your visit". New dates picked in the edit UI keep the today + 7 cap. (Builder's call: an old trip stays editable rather than being locked.)
-- Integration tests for PUT (success, 404, 400) and for the humidity field.
+- `buildTripDetails` (`server/src/services/tripBuilder.ts`) serves both create and update. It fetches forecasts in parallel with `Promise.allSettled`. A failed forecast stores `null` values for that park, and the trip still saves.
+- `ForecastService` returns `{ high, low, weather, windSpeed, humidity, precipitationChance, icon }`. Days match on the park's local date. That date is the first 10 characters of a period's `startTime`, which carries the local offset.
+- Humidity is the rounded mean of the grid's hourly values on the visit date, using the same local offset.
+- `tripSchema.forecastDetails` stores `humidity`, `precipitationChance` and `icon`.
+- `PUT /api/trips/:tripId` takes the same body and validation as POST. It rebuilds forecasts for the new selection and answers `200` with `{ tripId }`.
+- The server validates `parkSelections`. It requires 1 to 30 items, each with a non-empty `parkId` and a real `YYYY-MM-DD` `visitDate`. Otherwise it answers `400` with details.
+- PUT accepts any valid date. Dates NWS cannot forecast, past or beyond about 7 days, store `null` forecast values, so an old trip stays editable. The edit UI keeps the today + 7 cap for new dates.
 
 ### Phase 2: Trip editing and persistence (client)
 
-- Trip reads and writes go through query hooks (`useTrip`, `useTripList`, `useSaveTrip`); saving invalidates the trip list.
-- All trip data and settings live in MongoDB; the client never uses `localStorage`, `sessionStorage` or IndexedDB (owner's decision). Bare `/trips` lists trips from `GET /api/trips`.
-- "Edit trip" loads the trip's selections, route and vehicle into the trip draft and returns to the parks page in edit mode; saving calls PUT instead of POST. A failed save leaves the draft as it was.
-- Itinerary shows high and low, feels like, rain chance, the day rating and the NWS icon; humidity and wind sit under "Details". A park with a `null` forecast shows "Forecast available within 7 days of your visit".
+- Trip reads and writes go through the query hooks `useTrip`, `useTripList` and `useSaveTrip` (`client/src/queries/trips.ts`). Saving invalidates the trip list.
+- All trip data and settings live in MongoDB. The client never uses `localStorage`, `sessionStorage` or IndexedDB (owner's decision). Bare `/trips` lists trips from `GET /api/trips`.
+- Editing a trip loads its selections, route and vehicle into the trip draft (`editingTripId`). Saving then calls `PUT` instead of `POST`.
+- The itinerary rates each day with `rateDay` (`client/src/lib/dayRating.ts`).
 - The parks list sorts by name or by most activities.
 
 ### Phase 3: Export
 
-- Replace the stub with an export menu: "Share trip" (Web Share API with the trip link, else copy the link), "Download GPX" (the parks as waypoints in visit order, with no track), "Add to calendar" (`.ics`, one all-day event per day) and "Open in Google Maps" (see "Google Maps Platform").
-- Pure functions `toGpx(stops)`, `toIcs(tripDetails)` and `buildGoogleMapsUrls(...)` with unit tests.
+- `ExportMenu` offers "Share trip" (Web Share API with the trip link, else copy the link) and "Download GPX". It also offers "Add to calendar" (`.ics`, one all-day event per day). The last entry is "Open in Google Maps" (see "Google Maps Platform").
+- `toGpx(stops)`, `toIcs(tripDetails, tripId)` and `buildGoogleMapsUrls(...)` are pure functions in `client/src/lib/exportTrip.ts`. The GPX file lists the parks as waypoints in visit order, with no track.
 
 ### Phase 4: PWA
 
-- Add `vite-plugin-pwa`. Manifest: name, short name, theme colour, `display: standalone`, icons 192, 512 and maskable 512, plus `apple-touch-icon` and iOS meta tags in `index.html`.
-- Precache the app shell, with SPA navigation fallback to `index.html`. Runtime caching: NPS park images CacheFirst with an entry cap; trip API responses NetworkFirst. After the trip list loads online, the app fetches each listed trip once so it is cached for offline reading. Offline, the itinerary says it is showing the last copy loaded on this device.
-- Update prompt when a new version is deployed.
-- Trip queries, the parks query and the save mutation use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker instead of pausing. The trip and parks queries set `retry: false`, so a failed request shows its error once instead of retrying or pausing on "Loading...".
+- `vite-plugin-pwa` (`client/vite.config.ts`) builds the manifest and service worker. The manifest sets `display: standalone` and icons at 192, 512 and maskable 512. `client/index.html` adds `apple-touch-icon` and iOS meta tags.
+- The service worker precaches the app shell and falls back to `index.html` for navigation, except under `/api/`.
+- Runtime caching: NPS park images use CacheFirst with an entry cap, and trip API responses use NetworkFirst. After the trip list loads online, the app fetches each listed trip once, so it is cached for offline reading.
+- Offline, the trip list says it is showing the last copy loaded on this device.
+- `UpdatePrompt` offers the new version when a deploy lands.
+- Trip queries and the save mutation use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker. The trip queries set `retry: false`, so a failed request shows its error once.
 
-### Phase 5: CSS revamp (requires `ui-ux-pro-max`)
+### Phase 5: CSS
 
 - Design tokens as CSS custom properties: colour, spacing scale, type scale, radius, shadow. One neutral palette with one nature-toned accent; light and dark via `prefers-color-scheme`.
-- Each component and page styles itself in a co-located `<Name>.module.css` (Task 11 adds the first three) that takes colours, spacing, type, radius and shadow from tokens through `var()`; one-off values such as photo gradients, blur and card heights may be literal. Global rules live only in `styles/tokens.css` and `styles/base.css`.
+- Each component and page styles itself in a co-located `<Name>.module.css`. That file takes colours, spacing, type, radius and shadow from tokens through `var()`. One-off values such as photo gradients, blur and card heights may be literal. Global rules live only in `styles/tokens.css` and `styles/base.css`.
 - `base.css` sits in `@layer base`, so any component rule beats the reset without a specificity fight.
-- Stylelint (`stylelint-config-standard`) lints all client CSS in `npm run lint`: `color-no-hex` everywhere except `tokens.css`, and `no-unknown-custom-properties` with `tokens.css` as a reference file, so a mistyped token fails lint.
-- In dev, CSS sourcemaps are on and class names are readable.
-- Mobile first, single column below 640px; bottom action bar for "Create trip" on phones; safe-area insets (`env(safe-area-inset-*)`) for notched iPhones.
-- Tap targets at least 44 by 44 px; visible focus states; colour contrast at WCAG AA.
-- Replace emoji icons with inline SVG icons.
-- Dates use the native `<input type="date">`; no date-picker library.
-- The approved sketch is `docs/design/ui-sketch.html`. The owner settled its six data gaps in issue #33 (`docs/decisions/2026-12-06-sketch-gaps.md`): no "Sunny this week" chip or Explore weather; picked-park photos in the trip tray come from `useParksByIds`; the map stays as built and there is no "Near me"; no heart on the hero card; My trips cards show the trip's date range instead of a name, with a car pill from the vehicle stored on the trip; the greeting is "Where to?".
-- Close with an accessibility and UX audit against the result.
+- Stylelint (`stylelint-config-standard`) lints all client CSS in `npm run lint`. `color-no-hex` applies everywhere except `tokens.css`, and `no-unknown-custom-properties` fails a mistyped token.
+- In development, CSS sourcemaps are on and class names are readable.
+- Interactive elements keep a 44 px minimum size, and safe-area insets (`env(safe-area-inset-*)`) cover notched iPhones. Icons are inline SVG, and dates use the native `<input type="date">`.
+- The approved sketch is `docs/design/ui-sketch.html`. `docs/decisions/2026-12-06-sketch-gaps.md` records the owner's answers to its six data gaps.
 
 ### Plan phases
 
@@ -189,30 +183,25 @@ The plan (`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`) has seven ph
 | none | Phase 2: Road trip planner |
 | Phases 2 to 5 | Phases 3 to 6 |
 
-### Small fixes along the way
-
-- Remove the debug `console.log` in `TripsService.getTripById`.
-- `README.md` describes the product: what it does, setup, design notes and roadmap.
-
 ## Google Maps Platform
 
 The app uses Google Maps Platform for the map, place search, reverse lookup and routing. It replaces OpenFreeMap, Geoapify and OSRM. The owner chose it on 2026-12-06. Google's pages below were read on 2026-12-06: the Service Specific Terms (last modified 2026-11-24) and the Terms of Service (last modified 2026-08-26).
 
 ### Products
 
-| Piece | Free stack today | Google product |
-| --- | --- | --- |
-| Map, markers, route line | MapLibre, `react-map-gl`, OpenFreeMap | Maps JavaScript API, through `@vis.gl/react-google-maps` |
-| Place search | Geoapify `autocomplete` | Places API (New): Autocomplete, then Place Details |
-| Reverse lookup | Geoapify `reverse` | Geocoding API, `maps/api/geocode/json` |
-| Route, visit order, drive times | OSRM `/trip` | Routes API `computeRoutes` with `optimizeWaypointOrder` |
+| Piece | Google product |
+| --- | --- |
+| Map, markers, route line | Maps JavaScript API, through `@vis.gl/react-google-maps` |
+| Place search | Places API (New): Autocomplete, then Place Details |
+| Reverse lookup | Geocoding API, `maps/api/geocode/json` |
+| Route, visit order, drive times | Routes API `computeRoutes` with `optimizeWaypointOrder` |
 
 - **Routing.** `POST https://routes.googleapis.com/directions/v2:computeRoutes` needs the `X-Goog-FieldMask` header; without it the call errors (developers.google.com/maps/documentation/routes/choose_fields). The mask is `routes.legs.duration,routes.legs.distanceMeters,routes.polyline.geoJsonLinestring,routes.optimizedIntermediateWaypointIndex`.
 - **Waypoint order.** The parks are `intermediates`. `optimizeWaypointOrder: true` reorders them, and the response lists the new order in `optimizedIntermediateWaypointIndex`, which the mask must include (developers.google.com/maps/documentation/routes/opt-way). A round trip sends the start as both `origin` and `destination`. A one-way trip sends the end as `destination`.
 - **Limits.** A request holds at most 25 intermediates, so `POST /api/plan` returns 400 above 25 parks (developers.google.com/maps/documentation/routes/usage-and-billing). Use `routingPreference: TRAFFIC_UNAWARE`: `TRAFFIC_AWARE_OPTIMAL` cannot combine with optimization, and traffic-aware routing bills at a higher tier.
 - **Response mapping.** `OptimizedRoute` keeps its shape. `order` comes from `optimizedIntermediateWaypointIndex`, `legs` from `routes[0].legs[]` (`duration` is a string such as `"1234s"`), and `geometry` from `polyline.geoJsonLinestring`. `planDays` and `tripPlanner` stay as they are.
 - **Directions API.** It is legacy, and since October 2026 new projects cannot enable it (developers.google.com/maps/documentation/directions/overview). Routes API is the only choice.
-- **Place search.** The server calls `POST https://places.googleapis.com/v1/places:autocomplete` with `includedRegionCodes: ["us"]` and a `sessionToken` (a UUID v4 from the client). A selection calls `GET https://places.googleapis.com/v1/places/{placeId}` with the mask `id,location,formattedAddress`, which ends the session and returns the coordinates. The call needs a mask (developers.google.com/maps/documentation/places/web-service/place-details). Search starts at 3 characters, as today.
+- **Place search.** The server calls `POST https://places.googleapis.com/v1/places:autocomplete` with `includedRegionCodes: ["us"]` and a `sessionToken` (a UUID v4 from the client). A selection calls `GET https://places.googleapis.com/v1/places/{placeId}` with the mask `id,location,formattedAddress`, which ends the session and returns the coordinates. The call needs a mask (developers.google.com/maps/documentation/places/web-service/place-details). Search starts at 3 characters.
 - **Reverse lookup.** Geocoding API v3 stays. Geocoding API v4 appears to be in Preview, so it is not used (developers.google.com/maps/documentation/geocoding/start-v4).
 - **Map library.** `@vis.gl/react-google-maps` 1.10.2 supports React 19 (npm registry). Its README says it is not a Google Maps Platform Core Service, so it has no Google SLA (github.com/visgl/react-google-maps). `AdvancedMarker` needs a Map ID (developers.google.com/maps/documentation/javascript/advanced-markers/overview). The `Polyline` component draws the route from `[lng, lat]` points.
 
@@ -230,7 +219,7 @@ The app uses Google Maps Platform for the map, place search, reverse lookup and 
 | Attribution must show and stay unaltered. | Terms of Service 3.2.2(b); Places policies | The map keeps its logo. A search list shows Google attribution. |
 | Apps using the Places API need public Terms of Use and a Privacy Policy that incorporate Google's. | Places policies | The app adds both pages. |
 
-Sources: cloud.google.com/maps-platform/terms/maps-service-terms, cloud.google.com/maps-platform/terms, developers.google.com/maps/documentation/places/web-service/policies. The Service Specific Terms 6.3.2 lets an app keep geocoded coordinates and addresses indefinitely, but only per end user and not in place of another call. Trips have no accounts, so the app does not rely on it.
+Sources: cloud.google.com/maps-platform/terms/maps-service-terms, cloud.google.com/maps-platform/terms, developers.google.com/maps/documentation/places/web-service/policies. The Service Specific Terms 6.3.2 lets an app keep geocoded coordinates and addresses indefinitely, but only per end user and not in place of another call. Trips belong to family accounts (`docs/decisions/2026-12-06-family-accounts.md`). They store only Google place IDs and no other Google content, so the app does not rely on 6.3.2.
 
 Place IDs stay valid but Google advises refreshing any older than 12 months. An `INVALID_REQUEST` or `NOT_FOUND` answer can mean an obsolete ID (developers.google.com/maps/documentation/places/web-service/place-id).
 
@@ -259,10 +248,9 @@ Place IDs stay valid but Google advises refreshing any older than 12 months. An 
 `VITE_GOOGLE_MAPS_MAP_ID` holds the Map ID, which is not secret. Restriction rules are on developers.google.com/maps/api-security-best-practices.
 
 - The browser key reaches the browser by design. Its two restrictions are the protection.
-- The server key travels in the `X-Goog-Api-Key` header for Places and Routes. Geocoding v3 takes `key` as a query parameter, so `GeocodingService` strips URLs from errors, as it does for Geoapify today.
+- The server key travels in the `X-Goog-Api-Key` header for Places and Routes. Geocoding v3 takes `key` as a query parameter, so `GeocodingService` strips URLs from errors.
 - No log line, error message or test fixture holds either key. A test asserts that a thrown error never contains the key.
 - A missing browser key shows "Map unavailable" in place of the map. CI and the tests need no key.
-- `GEOAPIFY_API_KEY` and `OSRM_URL` are deleted from the services, `dotenvConfig` use, tests and the README environment list. The owner can revoke the Geoapify key.
 
 ### Cost and billing
 
@@ -298,25 +286,23 @@ Controls:
 
 ### Export
 
-- **Share trip, calendar file.** Unchanged. The `.ics` file holds park names and dates, which are not Google content.
+- **Share trip, calendar file.** The `.ics` file holds park names and dates, which are not Google content.
 - **GPX.** `toGpx(stops)` writes one `<wpt>` per park in visit order from NPS coordinates, and no `<trk>`. The route line comes from Routes API, and the terms bar exporting it. "Download GPX" shows for any trip with stops.
 - **Open in Google Maps.** `buildGoogleMapsUrls` makes `https://www.google.com/maps/dir/?api=1&origin=<lat,lng>&destination=<lat,lng>&waypoints=<lat,lng>%7C<lat,lng>&travelmode=driving`. The link needs no key and costs nothing (developers.google.com/maps/documentation/urls/get-started).
 - **Limits.** A link holds at most 3 waypoints on a mobile browser and 9 elsewhere, and at most 2,048 characters. The app uses 3. A trip that fits makes one whole-trip link. A longer trip makes one link per day, and a day with more than 3 stops splits in two. A day's link starts at the previous day's last stop; day 1 starts at the start point.
 - **Source of coordinates.** Parks use NPS coordinates. The start and end come from the live route answer, so the links are hidden offline and while the route loads.
 
-### Impact on code and tests
+### Code and tests
 
-The services keep taking their client and key through the constructor. The server's composition point builds the real instances.
+The services take their client and key through the constructor. `server/src/index.ts` builds the real instances.
 
-- `RoutingService(apiClient: Pick<typeof axios, 'post'>, apiKey)`. `optimize(points, { roundTrip })` keeps its signature. A new `directions(stops)` serves trip reopening.
-- `GeocodingService(apiClient: Pick<typeof axios, 'get' | 'post'>, apiKey)`. `search(query, sessionToken)` returns `PlaceSuggestion[]`, `resolve(placeId, sessionToken)` returns a `Place`, and `reverse(lat, lon)` keeps its shape.
-- `Place` gains `placeId`. New types: `PlaceSuggestion { placeId, label }` and a stored route without coordinates, beside the live `TripRoute`.
-- New endpoints: `GET /api/geocode/place` and `GET /api/trips/:tripId/route`. `GET /api/geocode` takes `sessionToken` and returns suggestions.
-- `createThrottle` goes when no caller is left; Routes API allows 3,000 queries a minute. `lru-cache` stays, because `vehicleService` uses it.
-- Server tests: new fixtures replace `osrmTrip.json`, `geoapifyAutocomplete.json` and `geoapifyReverse.json`. Tests cover the Routes request body and mask, order mapping, the 25-park limit, session token passing, the key never appearing in an error, and a 503 on an unusable route.
-- Client tests: the `react-map-gl/maplibre` mocks in `ParksMap.integration.tsx` and `MapMarker.test.tsx` become `@vis.gl/react-google-maps` mocks. `StartPointPicker` tests cover suggestion, then resolve. `exportTrip` tests cover GPX without a track and the URL builder.
-- Client files that change: `TripMap.tsx`, `ParksMap.tsx`, `MapMarker.tsx`, `StartPointPicker.tsx`, `TripRouteMap.tsx`, `lib/exportTrip.ts`, `ExportMenu.tsx`, `queries/plan.ts`, `api/PlanApi.ts` and `package.json` (`maplibre-gl` and `react-map-gl` out).
-- The service worker must not cache `/api/geocode*`, `/api/plan` or `/api/trips/*/route`.
+- `RoutingService(apiClient: Pick<typeof axios, 'post'>, apiKey)` has `optimize(points, { roundTrip })`. Its `directions(stops)` serves trip reopening.
+- `GeocodingService(apiClient: Pick<typeof axios, 'get' | 'post'>, apiKey)` has three methods. `search(query, sessionToken)` returns `PlaceSuggestion[]`, `resolve(placeId, sessionToken)` returns a `Place`, and `reverse(lat, lon)` returns a `Place`.
+- `Place` has a `placeId`. `PlaceSuggestion` is `{ placeId, label }`. A stored route holds no coordinates, and `TripRoute` is the live route.
+- The endpoints are `GET /api/geocode`, `GET /api/geocode/place`, `GET /api/geocode/reverse` and `GET /api/trips/:tripId/route`. `GET /api/geocode` takes `sessionToken` and returns suggestions.
+- Server tests use hand-written fixtures in `server/__tests__/fixtures/`: `routesCompute.json`, `routesDirections.json`, `placesAutocomplete.json`, `placeDetails.json` and `geocodeReverse.json`.
+- Client tests mock `@vis.gl/react-google-maps` in `ParksMap.integration.tsx` and `MapMarker.test.tsx`.
+- The service worker caches only NPS images and `/api/trips` requests (`client/src/pwa/isTripRequest.ts`). It never caches `/api/geocode*`, `/api/plan` or `/api/trips/*/route`.
 
 ### Decisions
 
@@ -327,6 +313,12 @@ The owner's choices are recorded in `docs/decisions/`:
 - `2026-12-06-gpx-stops-only.md`: the GPX file has no track.
 - `2026-12-06-family-accounts.md`: accounts for one family, with trips owned per user.
 
+### Open questions
+
+1. Which host runs the app? An IP-restricted server key needs a fixed outbound address. Without one, the key has only the API restriction.
+2. Who writes the Terms of Use and Privacy Policy text? The Places policies require both, and the app has no such pages.
+3. Does the Maps JavaScript API itself write to browser storage? The answer matters for the repo rule against `localStorage` in client code.
+
 ## Parked
 
 Filtering by activity, helmet and structured logging.
@@ -335,4 +327,4 @@ Filtering by activity, helmet and structured logging.
 
 File layout for new helpers, icon set choice, exact palette values, and test fixture shape.
 
-TL;DR: TypeScript first, then backend gaps, editing, export, PWA, and the CSS revamp last; test-first on logic and API contracts, each phase green in CI. Maps, search and routing all move to Google together, trips store place IDs only, and the GPX file drops the route line.
+TL;DR: the app is TypeScript with trip editing, export, PWA and CSS Modules built. Maps, search and routing use Google, trips store place IDs only, and the GPX file has no route line.
