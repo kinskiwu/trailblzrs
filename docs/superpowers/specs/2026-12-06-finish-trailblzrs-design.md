@@ -88,7 +88,7 @@ Known costs of CSS Modules, and how this project handles them:
 - Unused classes are not removed automatically: delete a class with the markup that used it.
 - A parent cannot style a child's internals: pass a `className` prop.
 
-UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. It is required for all UI work. The owner installs it before the CSS phase.
+UI/UX skill: `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill), chosen by the owner as the most popular dedicated UI/UX skill. It is required for all UI work.
 
 TypeScript:
 
@@ -116,7 +116,7 @@ Hosting:
 Test-first (red, green, refactor) for every behaviour change. Tests go where a bug would hurt and where the test is cheap to keep:
 
 - **Write tests for:** pure logic (`buildTripDetails`, humidity averaging, forecast parsing, `feelsLikeF`, `rateDay`, `toGpx`, `toIcs`, request validation); API contracts through supertest (status codes and body shape for POST, PUT, GET trips); one client flow per user goal (create a trip, edit a trip) with Testing Library.
-- **Mock at the edge:** new tests stub NPS and NWS HTTP calls with recorded fixtures, so they are fast and do not flake on the real APIs. Existing integration tests that hit real services stay as they are. Google calls are always stubbed, with hand-written fixtures that use invented coordinates; no recorded Google response is committed.
+- **Mock at the edge:** tests stub NPS and NWS HTTP calls with recorded fixtures, so they are fast and do not flake on the real APIs. Google calls are always stubbed, with hand-written fixtures that use invented coordinates; no recorded Google response is committed.
 - **Do not write tests for:** CSS, styling, snapshot output, PWA config, thin components that only render props, or type-level checks that `tsc` already covers.
 - **Type checking is a test:** `tsc --noEmit` runs in CI for client and server.
 
@@ -199,7 +199,7 @@ The app uses Google Maps Platform for the map, place search, reverse lookup and 
 - **Routing.** `POST https://routes.googleapis.com/directions/v2:computeRoutes` needs the `X-Goog-FieldMask` header; without it the call errors (developers.google.com/maps/documentation/routes/choose_fields). The mask is `routes.legs.duration,routes.legs.distanceMeters,routes.polyline.geoJsonLinestring,routes.optimizedIntermediateWaypointIndex`.
 - **Waypoint order.** The parks are `intermediates`. `optimizeWaypointOrder: true` reorders them, and the response lists the new order in `optimizedIntermediateWaypointIndex`, which the mask must include (developers.google.com/maps/documentation/routes/opt-way). A round trip sends the start as both `origin` and `destination`. A one-way trip sends the end as `destination`.
 - **Limits.** A request holds at most 25 intermediates, so `POST /api/plan` returns 400 above 25 parks (developers.google.com/maps/documentation/routes/usage-and-billing). Use `routingPreference: TRAFFIC_UNAWARE`: `TRAFFIC_AWARE_OPTIMAL` cannot combine with optimization, and traffic-aware routing bills at a higher tier.
-- **Response mapping.** `OptimizedRoute` keeps its shape. `order` comes from `optimizedIntermediateWaypointIndex`, `legs` from `routes[0].legs[]` (`duration` is a string such as `"1234s"`), and `geometry` from `polyline.geoJsonLinestring`. `planDays` and `tripPlanner` stay as they are.
+- **Response mapping.** `order` comes from `optimizedIntermediateWaypointIndex`, `legs` from `routes[0].legs[]` (`duration` is a string such as `"1234s"`), and `geometry` from `polyline.geoJsonLinestring`.
 - **Directions API.** It is legacy, and since October 2026 new projects cannot enable it (developers.google.com/maps/documentation/directions/overview). Routes API is the only choice.
 - **Place search.** The server calls `POST https://places.googleapis.com/v1/places:autocomplete` with `includedRegionCodes: ["us"]` and a `sessionToken` (a UUID v4 from the client). A selection calls `GET https://places.googleapis.com/v1/places/{placeId}` with the mask `id,location,formattedAddress`, which ends the session and returns the coordinates. The call needs a mask (developers.google.com/maps/documentation/places/web-service/place-details). Search starts at 3 characters.
 - **Reverse lookup.** Geocoding API v3 stays. Geocoding API v4 appears to be in Preview, so it is not used (developers.google.com/maps/documentation/geocoding/start-v4).
@@ -232,10 +232,10 @@ Place IDs stay valid but Google advises refreshing any older than 12 months. An 
 | `days`: `date` and `parkIds` | `driveMinutes`, `distanceMiles`, `longDrive` |
 | The vehicle settings | Autocomplete and Place Details answers |
 
-- Planning is unchanged for the user. `POST /api/plan` returns the live route, and "Use this plan" saves only the stored fields.
+- `POST /api/plan` returns the live route, and "Use this plan" saves only the stored fields.
 - `GET /api/trips/:tripId/route` rebuilds the route when a trip opens online. It sends the stored visit order to `computeRoutes` with no optimization, uses `placeId` waypoints for the start and end, and reads their labels with Place Details. Without optimization the call bills as Compute Routes Essentials.
 - The route answer is never written to MongoDB, never cached by the server, and never cached by the service worker. The client holds it only in the in-memory query cache.
-- The 24 hour search cache in `GeocodingService` is deleted. Its entries held place names and addresses for all users, which the terms do not allow.
+- `GeocodingService` has no search cache, because cached place names and addresses for all users break the terms.
 - Offline, a saved trip still opens from its cached copy. The map, the route and the drive times need a connection. The offline note reads "Map and drive times need a connection", and the park list stays.
 
 ### Keys and security

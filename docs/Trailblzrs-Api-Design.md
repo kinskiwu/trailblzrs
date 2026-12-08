@@ -38,7 +38,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 | 403    | The trip belongs to another user.                                                                       | `Not allowed`                                            |
 | 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.                   | `Trip not found`, `Endpoint not found`                   |
 | 413    | The JSON body is over the default 100 kB limit.                                                         | `Request body too large`                                 |
-| 429    | A rate limit is spent.                                                                                  | `Too many requests`                                      |
+| 429    | The caller exceeded a rate limit.                                                                       | `Too many requests`                                      |
 | 500    | Any other failure. The server logs it and sends no detail.                                              | `Something went wrong`                                   |
 | 503    | An upstream is down, the catalog has not synced, or a Google key is missing. `details` names the cause. | `Service unavailable`                                    |
 
