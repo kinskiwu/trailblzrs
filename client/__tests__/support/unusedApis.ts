@@ -1,6 +1,7 @@
 import type { Apis } from '../../src/api/ApiProvider';
 
-export const unusedApis: Pick<Apis, 'plan' | 'vehicles'> = {
+export const unusedApis: Pick<Apis, 'plan' | 'vehicles' | 'forecast'> = {
+  forecast: { getForecast: jest.fn() },
   plan: {
     plan: jest.fn(),
     searchPlaces: jest.fn(),

@@ -69,7 +69,9 @@ const renderItinerary = (trip: Trip, getForecast: jest.Mock) => {
   } as Apis;
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <ApiProvider apis={apis}>
         <TripDraftProvider initialVisitDate={inDays(1)}>

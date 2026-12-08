@@ -2,6 +2,7 @@ import { DAY_RATING_LABELS, feelsLikeF, rateDay } from '../lib/dayRating';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { dayAnchor, formatDay } from '../lib/tripLabel';
 import { suggestWeatherSwaps } from '../lib/weatherSwaps';
+import { useForecast } from '../queries/forecast';
 import { useParkAlerts } from '../queries/parks';
 import type {
   Forecast,
@@ -32,7 +33,7 @@ const ForecastRow = ({ forecast }: { forecast?: Forecast }) => {
   if (!hasForecast(forecast)) {
     return (
       <p className={styles.noForecast}>
-        Forecast available within 7 days of your visit
+        No forecast yet. NWS forecasts cover about the next 7 days.
       </p>
     );
   }
@@ -79,6 +80,30 @@ const StopDetails = ({
   </details>
 );
 
+const StopWeather = ({
+  park,
+  date,
+  stored,
+  today,
+}: {
+  park: ParkDetails;
+  date: string;
+  stored?: Forecast;
+  today: string;
+}) => {
+  const { data: live } = useForecast(park.parkId, date, today);
+  const forecast = hasForecast(live) ? live : stored;
+  return (
+    <>
+      <ForecastRow forecast={forecast} />
+      <StopDetails
+        park={park}
+        forecast={forecast}
+      />
+    </>
+  );
+};
+
 const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
   if (!alerts?.length) return null;
   return (
@@ -111,6 +136,7 @@ interface ItineraryTimelineProps {
   driveDays?: PlannedDay[];
   startLabel?: string;
   parks: Map<string, Park>;
+  today: string;
 }
 
 const ItineraryTimeline = ({
@@ -118,6 +144,7 @@ const ItineraryTimeline = ({
   driveDays = [],
   startLabel,
   parks,
+  today,
 }: ItineraryTimelineProps) => {
   const parkIds = [
     ...new Set(
@@ -182,10 +209,11 @@ const ItineraryTimeline = ({
                       <p className={styles.meta}>
                         {`Day ${index + 1} · ${formatDay(day.date)}`}
                       </p>
-                      <ForecastRow forecast={forecast} />
-                      <StopDetails
+                      <StopWeather
                         park={park}
-                        forecast={forecast}
+                        date={day.date}
+                        stored={forecast}
+                        today={today}
                       />
                     </div>
                   </article>

@@ -135,6 +135,7 @@ const stubApis = (
     getFuelPrices: jest.fn().mockResolvedValue(PRICES),
     ...overrides.vehicles,
   },
+  forecast: { getForecast: jest.fn() },
 });
 
 const newQueryClient = () =>

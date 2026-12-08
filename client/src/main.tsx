@@ -15,6 +15,7 @@ import {
 } from '@tanstack/react-query';
 import App from './App';
 import { ApiProvider } from './api/ApiProvider';
+import { ForecastApi } from './api/ForecastApi';
 import { ParksApi } from './api/ParksApi';
 import { PlanApi } from './api/PlanApi';
 import { TripsApi } from './api/TripsApi';
@@ -32,6 +33,7 @@ const apis = {
   trips: new TripsApi(),
   plan: new PlanApi(),
   vehicles: new VehiclesApi(),
+  forecast: new ForecastApi(),
 };
 
 createRoot(document.getElementById('root')!).render(

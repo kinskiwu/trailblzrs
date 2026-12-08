@@ -462,13 +462,13 @@ describe('Trips integration', () => {
     ).toHaveAttribute('href', '/parks');
   });
 
-  test('a park with null forecast shows "Forecast available within 7 days of your visit"', async () => {
+  test('a park with null forecast shows "No forecast yet. NWS forecasts cover about the next 7 days."', async () => {
     renderAt('/trips/trip-1', stubApis());
 
     expect(
       (
         await screen.findAllByText(
-          'Forecast available within 7 days of your visit',
+          'No forecast yet. NWS forecasts cover about the next 7 days.',
         )
       ).length,
     ).toBeGreaterThan(0);
@@ -508,7 +508,7 @@ describe('Trips integration', () => {
     );
     expect(
       within(screen.getByRole('article', { name: 'Park a' })).queryByText(
-        'Forecast available within 7 days of your visit',
+        'No forecast yet. NWS forecasts cover about the next 7 days.',
       ),
     ).not.toBeInTheDocument();
   });

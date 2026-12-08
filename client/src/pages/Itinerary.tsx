@@ -69,6 +69,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   }
   if (isPending) return <p className={styles.message}>Loading...</p>;
 
+  const today = new Date().toLocaleDateString('en-CA');
   const parks = new Map(tripParks.map((park) => [park.parkId, park]));
   const coverPark = parks.get(parkIds[0]);
   const dates = tripDetails.map((day) => day.date).sort();
@@ -206,6 +207,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           driveDays={liveRoute?.days}
           startLabel={liveRoute?.start.label}
           parks={parks}
+          today={today}
         />
       </div>
 

@@ -32,7 +32,10 @@ describe('ForecastApi', () => {
   test('getForecast throws the server message when the response is not a success', async () => {
     const http = {
       get: jest.fn().mockResolvedValue({
-        data: { success: false, message: 'Both parkId and visitDate are required' },
+        data: {
+          success: false,
+          message: 'Both parkId and visitDate are required',
+        },
       }),
     };
 

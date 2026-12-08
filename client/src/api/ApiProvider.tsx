@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { ForecastApi } from './ForecastApi';
 import type { ParksApi } from './ParksApi';
 import type { PlanApi } from './PlanApi';
 import type { TripsApi } from './TripsApi';
@@ -9,6 +10,7 @@ export interface Apis {
   trips: Pick<TripsApi, keyof TripsApi>;
   plan: Pick<PlanApi, keyof PlanApi>;
   vehicles: Pick<VehiclesApi, keyof VehiclesApi>;
+  forecast: Pick<ForecastApi, keyof ForecastApi>;
 }
 
 const ApiContext = createContext<Apis | null>(null);
