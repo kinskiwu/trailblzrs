@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -566,5 +567,76 @@ describe('AuthGate', () => {
       ).toEqual(['nps-images', 'trips']),
     );
     expect(draftText()).toBe('2 parks, trip a1');
+  });
+
+  test('a cold sign-in, with no known last user, clears the offline caches before showing data', async () => {
+    const cacheStorage = stubCacheStorage();
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ben@example.com');
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
+      ['nps-images', 'trips'],
+    );
+  });
+
+  test('a cold sign-in clears the query cache', async () => {
+    stubCacheStorage();
+    const queryClient = renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
+    queryClient.setQueryData(['trips-of-the-last-user'], ['t1']);
+
+    signInAs('ben@example.com');
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    expect(queryClient.getQueryData(['trips-of-the-last-user'])).toBe(
+      undefined,
+    );
+  });
+
+  test('signing in goes on when clearing the caches rejects', async () => {
+    const cacheStorage = stubCacheStorage();
+    cacheStorage.delete.mockRejectedValue(new Error('quota'));
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ben@example.com');
+
+    expect(
+      await screen.findByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
+  });
+
+  test('signing in goes on after the timeout when clearing the caches never settles', async () => {
+    const cacheStorage = stubCacheStorage();
+    cacheStorage.delete.mockReturnValue(new Promise(() => {}));
+    jest.useFakeTimers();
+    try {
+      renderAt(
+        '/trips',
+        stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+      );
+      await screen.findByRole('button', { name: 'Sign in' });
+
+      signInAs('ben@example.com');
+      await act(() => jest.advanceTimersByTimeAsync(10_000));
+
+      expect(
+        await screen.findByRole('heading', { name: 'My trips' }),
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
