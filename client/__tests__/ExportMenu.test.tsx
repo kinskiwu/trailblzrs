@@ -184,7 +184,7 @@ describe('ExportMenu', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('a trip that needs several links shows one numbered "Google Maps n of m" link per part', () => {
+  test('a trip that needs several links shows one numbered "Open in Google Maps, part n of m" link per part', () => {
     const parkIds = ['a', 'b', 'c', 'd'];
     const manyStops = parkIds.map((id, i) => ({
       parkId: id,
@@ -201,10 +201,10 @@ describe('ExportMenu', () => {
     });
 
     expect(
-      screen.getByRole('link', { name: 'Google Maps 1 of 2' }),
+      screen.getByRole('link', { name: 'Open in Google Maps, part 1 of 2' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Google Maps 2 of 2' }),
+      screen.getByRole('link', { name: 'Open in Google Maps, part 2 of 2' }),
     ).toBeInTheDocument();
   });
 });
