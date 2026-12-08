@@ -169,7 +169,7 @@ describe('ExportMenu', () => {
     setup({ route: undefined });
 
     expect(
-      screen.queryByRole('link', { name: /Open in Google Maps/ }),
+      screen.queryByRole('link', { name: /Google Maps/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Download GPX' }),
@@ -180,11 +180,11 @@ describe('ExportMenu', () => {
     setup({ stops: [] });
 
     expect(
-      screen.queryByRole('link', { name: /Open in Google Maps/ }),
+      screen.queryByRole('link', { name: /Google Maps/ }),
     ).not.toBeInTheDocument();
   });
 
-  test('a trip that needs several links shows one numbered link per part', () => {
+  test('a trip that needs several links shows one numbered "Google Maps n of m" link per part', () => {
     const parkIds = ['a', 'b', 'c', 'd'];
     const manyStops = parkIds.map((id, i) => ({
       parkId: id,
@@ -201,10 +201,10 @@ describe('ExportMenu', () => {
     });
 
     expect(
-      screen.getByRole('link', { name: 'Open in Google Maps, part 1 of 2' }),
+      screen.getByRole('link', { name: 'Google Maps 1 of 2' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Open in Google Maps, part 2 of 2' }),
+      screen.getByRole('link', { name: 'Google Maps 2 of 2' }),
     ).toBeInTheDocument();
   });
 });

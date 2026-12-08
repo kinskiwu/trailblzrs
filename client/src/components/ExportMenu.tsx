@@ -98,7 +98,7 @@ const ExportMenu = ({
             className={styles.secondary}
           >
             {mapsUrls.length > 1
-              ? `Open in Google Maps, part ${index + 1} of ${mapsUrls.length}`
+              ? `Google Maps ${index + 1} of ${mapsUrls.length}`
               : 'Open in Google Maps'}
           </a>
         ))}
