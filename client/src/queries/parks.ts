@@ -1,8 +1,8 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
+import { useDebounce } from 'use-debounce';
 import { useApi } from '../api/ApiProvider';
 import type { ParkPinsQuery, ParksPageQuery } from '../api/ParksApi';
-import { useDebouncedValue } from '../lib/useDebouncedValue';
 import type { Park, ParkAlert } from '../types';
 
 export type SortBy = 'name' | 'activities';
@@ -10,11 +10,16 @@ export type SortBy = 'name' | 'activities';
 const PARKS_STALE_MS = 5 * 60 * 1000;
 const SEARCH_DEBOUNCE_MS = 250;
 
-export const useParksPage = ({ page, state, q }: ParksPageQuery) => {
+export const useParksPage = (
+  { page, state, q }: ParksPageQuery,
+  { enabled = true } = {},
+) => {
   const { parks } = useApi();
   return useQuery({
     queryKey: ['parks', { page, state, q }],
     queryFn: () => parks.getParks({ page, state, q }),
+    enabled,
+    placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
@@ -39,6 +44,7 @@ export const useParksByIds = (parkIds: string[]) => {
     queryKey: ['parks', 'byIds', parkIds],
     queryFn: () => parks.getParksByIds(parkIds),
     enabled: parkIds.length > 0,
+    placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
@@ -93,13 +99,14 @@ export const useParksFilters = () => {
     }, options);
 
   const query = params.get('q') ?? '';
-  const searchText = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
+  const [debouncedText] = useDebounce(query.trim(), SEARCH_DEBOUNCE_MS);
 
   return {
     page: parsePage(params.get('page')),
     state: params.get('state'),
     query,
-    searchText: searchText || undefined,
+    searchText: debouncedText || undefined,
+    isSearchSettled: debouncedText === query.trim(),
     sortBy: (params.get('sort') === 'activities'
       ? 'activities'
       : 'name') as SortBy,

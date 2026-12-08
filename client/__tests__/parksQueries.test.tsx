@@ -12,9 +12,8 @@ const park = (parkId: string): Park => ({
   historicalRelevance: [],
 });
 
-const wrapperFor =
-  (getParksByIds: (ids: string[]) => Promise<Park[]>) =>
-  ({ children }: { children: ReactNode }) => (
+const wrapperFor = (getParksByIds: (ids: string[]) => Promise<Park[]>) => {
+  const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -42,6 +41,8 @@ const wrapperFor =
       </ApiProvider>
     </QueryClientProvider>
   );
+  return Wrapper;
+};
 
 describe('useParksByIds', () => {
   test('keeps the parks it has while it loads a longer list of ids', async () => {

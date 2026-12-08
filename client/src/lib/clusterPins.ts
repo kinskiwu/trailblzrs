@@ -28,19 +28,21 @@ export const clusterPins = (pins: ParkPin[], zoom: number): MapItem[] => {
     })),
   );
 
-  return index.getClusters(WHOLE_WORLD, zoom).map((feature): MapItem => {
-    const [lon, lat] = feature.geometry.coordinates;
-    return 'cluster' in feature.properties
-      ? {
-          kind: 'cluster',
-          id: feature.properties.cluster_id,
-          lat,
-          lon,
-          count: feature.properties.point_count,
-          expansionZoom: index.getClusterExpansionZoom(
-            feature.properties.cluster_id,
-          ),
-        }
-      : { kind: 'pin', pin: feature.properties };
-  });
+  return index
+    .getClusters(WHOLE_WORLD, Math.round(zoom))
+    .map((feature): MapItem => {
+      const [lon, lat] = feature.geometry.coordinates;
+      return 'cluster' in feature.properties
+        ? {
+            kind: 'cluster',
+            id: feature.properties.cluster_id,
+            lat,
+            lon,
+            count: feature.properties.point_count,
+            expansionZoom: index.getClusterExpansionZoom(
+              feature.properties.cluster_id,
+            ),
+          }
+        : { kind: 'pin', pin: feature.properties };
+    });
 };

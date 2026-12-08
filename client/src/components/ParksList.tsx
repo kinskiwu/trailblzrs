@@ -13,12 +13,12 @@ const locationOf = (park: Park) =>
   [park.city, park.state].filter(Boolean).join(', ');
 
 const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
-  const { page, state, sortBy, searchText } = useParksFilters();
-  const { data, isPending, isError } = useParksPage({
-    page,
-    state,
-    q: searchText,
-  });
+  const { page, state, sortBy, searchText, isSearchSettled } =
+    useParksFilters();
+  const { data, isPending, isError } = useParksPage(
+    { page, state, q: searchText },
+    { enabled: isSearchSettled },
+  );
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
     useTripDraft();
   const [detailParkId, setDetailParkId] = useState<string>();

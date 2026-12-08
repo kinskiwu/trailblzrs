@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 import { clusterPins, type MapItem } from '../lib/clusterPins';
 import { extentOf } from '../lib/routeOutline';
@@ -103,12 +103,14 @@ const ParksMap = ({
   const isOpenParkSelected = openPin
     ? selectedIds.includes(openPin.parkId)
     : false;
+  const storedParkIds = [
+    ...new Set([...selectedIds, ...(openPin ? [openPin.parkId] : [])]),
+  ];
   const storedParks = new Map(
-    (
-      useParksByIds([
-        ...new Set([...selectedIds, ...(openPin ? [openPin.parkId] : [])]),
-      ]).data ?? []
-    ).map((park) => [park.parkId, park]),
+    (useParksByIds(storedParkIds).data ?? []).map((park) => [
+      park.parkId,
+      park,
+    ]),
   );
   const openPark = openPin && storedParks.get(openPin.parkId);
 
@@ -121,14 +123,15 @@ const ParksMap = ({
   const bounds = { north: maxLat, south: minLat, east: maxLon, west: minLon };
   const boundsKey = pins.length ? Object.values(bounds).join(',') : '';
 
-  const items = useMemo((): MapItem[] => {
-    const picked = pins.filter(({ parkId }) => selectedIds.includes(parkId));
-    const loose = pins.filter(({ parkId }) => !selectedIds.includes(parkId));
-    return [
-      ...picked.map((pin): MapItem => ({ kind: 'pin', pin })),
-      ...clusterPins(loose, zoom),
-    ];
-  }, [pins, selectedIds, zoom]);
+  const items: MapItem[] = [
+    ...pins
+      .filter(({ parkId }) => selectedIds.includes(parkId))
+      .map((pin): MapItem => ({ kind: 'pin', pin })),
+    ...clusterPins(
+      pins.filter(({ parkId }) => !selectedIds.includes(parkId)),
+      zoom,
+    ),
+  ];
 
   return (
     <div className={styles.map}>
@@ -216,7 +219,7 @@ const ParksMap = ({
         >
           {openPark?.image && (
             <img
-              src={openPark?.image}
+              src={openPark.image}
               alt=''
               className={styles.photo}
             />
@@ -224,7 +227,7 @@ const ParksMap = ({
           <div className={styles.peekBody}>
             <h2 className={styles.peekTitle}>{openPin.name}</h2>
             {openPark?.state && (
-              <p className={styles.peekState}>{openPark?.state}</p>
+              <p className={styles.peekState}>{openPark.state}</p>
             )}
             {alertCount > 0 && (
               <p className={styles.peekAlerts}>
