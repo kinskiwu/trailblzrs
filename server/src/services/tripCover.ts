@@ -8,7 +8,7 @@ const firstParkId = (tripDetails: TripWithParks[]) =>
   tripDetails.flatMap(({ parkDetails }) => parkDetails).find(Boolean)?.parkId ??
   undefined;
 
-/** The catalog image of each trip's first park, in the order of `trips`; one park query for all. */
+/** The catalog image of each trip's first park, in the order of `trips`; one park query for all. Days must already be date-sorted, as `buildTripDetails` leaves them. */
 export const findCoverImages = async (
   parksService: Pick<ParksService, 'getParksByIds'>,
   trips: TripWithParks[][],
