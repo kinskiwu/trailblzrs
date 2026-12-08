@@ -223,7 +223,7 @@ describe('Parks Page Integration', () => {
   test('renders parks and handles selection successfully', async () => {
     renderParksPage({ apis: {} });
 
-    await screen.findByRole('heading', { name: 'Where to?' });
+    await screen.findByRole('heading', { name: 'Where to, Ana?' });
     expect(
       screen.queryByRole('region', { name: 'Your trip' }),
     ).not.toBeInTheDocument();
