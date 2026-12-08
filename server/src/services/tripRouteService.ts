@@ -23,8 +23,8 @@ export class TripRouteService {
   ) {}
 
   /** Rebuilds the live route from stored place IDs; nothing it returns is stored. */
-  async getTripRoute(tripId: string): Promise<TripRoute> {
-    const trip = await this.tripsService.getTripById(tripId);
+  async getTripRoute(tripId: string, viewerId: string): Promise<TripRoute> {
+    const trip = await this.tripsService.getTripById(tripId, viewerId);
     if (!trip) throw new NotFoundError('Trip');
 
     // The schema marks every field optional; validateStoredRoute guarantees them on write.

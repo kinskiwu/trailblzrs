@@ -11,7 +11,11 @@ const buildContext = (existingUserId: string | null = null) => {
   const internalAdapter = {
     findUserByEmail: jest.fn<
       UserAdminContext['internalAdapter']['findUserByEmail']
-    >(async () => (existingUserId ? { user: { id: existingUserId } } : null)),
+    >(async () =>
+      existingUserId
+        ? { user: { id: existingUserId, name: 'Existing' } }
+        : null,
+    ),
     createUser: jest.fn<UserAdminContext['internalAdapter']['createUser']>(
       async () => ({ id: 'new-id' }),
     ),

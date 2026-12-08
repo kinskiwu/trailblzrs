@@ -201,7 +201,7 @@ describe('TripsService.getTripById', () => {
 
   test('a trip without an owner is nobody’s', async () => {
     const { tripModel, service } = buildService();
-    const { ownerId: _ownerId, ...unassigned } = stored;
+    const unassigned = { ...stored, ownerId: undefined };
     tripModel.findOne.mockResolvedValue(unassigned);
 
     expect(await service.getTripById('trip-1', 'u1')).toMatchObject({

@@ -8,7 +8,9 @@ const PROVISIONING_SOURCE = { method: 'admin' };
 /** The slice of Better Auth's `$context` that the user commands use. */
 export interface UserAdminContext {
   internalAdapter: {
-    findUserByEmail(email: string): Promise<{ user: { id: string } } | null>;
+    findUserByEmail(
+      email: string,
+    ): Promise<{ user: { id: string; name: string } } | null>;
     createUser(
       user: { email: string; name: string; emailVerified: boolean },
       source: { method: string },

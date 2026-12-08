@@ -292,7 +292,7 @@ describe('trips with route and vehicle', () => {
     const fetched = await request(app).get('/api/trips/trip-1');
 
     expect(created.status).toBe(201);
-    expect(createTrip.mock.calls[0]?.[1]).toEqual({ route, vehicle });
+    expect(createTrip.mock.calls[0]?.[2]).toEqual({ route, vehicle });
     expect(fetched.body.data.route).toEqual(route);
     expect(fetched.body.data.vehicle).toEqual(vehicle);
   });
@@ -306,7 +306,7 @@ describe('trips with route and vehicle', () => {
       .send({ parkSelections, route, vehicle });
 
     expect(response.status).toBe(200);
-    expect(updateTrip.mock.calls[0]?.[2]).toEqual({ route, vehicle });
+    expect(updateTrip.mock.calls[0]?.[3]).toEqual({ route, vehicle });
   });
 
   test('POST /api/trips stores only the five route fields and drops geometry and labels', async () => {
@@ -334,7 +334,7 @@ describe('trips with route and vehicle', () => {
       .send({ parkSelections, route: liveRoute });
 
     expect(response.status).toBe(201);
-    expect(createTrip.mock.calls[0]?.[1]).toEqual({ route });
+    expect(createTrip.mock.calls[0]?.[2]).toEqual({ route });
   });
 
   test('PUT /api/trips/:tripId rejects a round trip whose end differs from its start with 400', async () => {
@@ -354,7 +354,7 @@ describe('trips with route and vehicle', () => {
 
     await request(app).post('/api/trips').send({ parkSelections });
 
-    expect(createTrip.mock.calls[0]?.[1]).toEqual({});
+    expect(createTrip.mock.calls[0]?.[2]).toEqual({});
   });
 
   test.each([

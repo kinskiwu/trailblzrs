@@ -1,23 +1,42 @@
+import type { SessionUser } from '../auth.js';
 import type { Trip, TripDetails } from '../models/tripSchema.js';
-import type { TripDay, TripExtras, TripSummary } from '../types.js';
+import type {
+  Trip as StoredTrip,
+  TripDay,
+  TripLabels,
+  TripSaveExtras,
+  TripSummary,
+  TripView,
+} from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
+import { ForbiddenError, NotFoundError } from '../utils/httpErrors.js';
 import { v4 as uuidv4 } from 'uuid';
 
-const EXTRA_KEYS = ['route', 'vehicle'] as const;
+const EXTRA_KEYS = ['route', 'vehicle', 'name', 'coverImage'] as const;
 
 const SUMMARY_FIELDS =
-  'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt';
+  'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage';
 
-interface TripSummaryRow {
+const VIEW_FIELDS =
+  'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt';
+
+interface TripSummaryRow extends TripLabels {
   tripId: string;
   updatedAt: Date;
   tripDetails: { date: string; parkDetails: unknown[] }[];
+}
+
+interface TripRow extends StoredTrip, TripLabels {
+  ownerId?: string;
+  ownerName?: string;
 }
 
 const summarizeTrip = ({
   tripId,
   updatedAt,
   tripDetails,
+  name,
+  coverImage,
 }: TripSummaryRow): TripSummary => {
   const dates = tripDetails.map(({ date }) => date).sort();
   return {
@@ -29,10 +48,12 @@ const summarizeTrip = ({
       0,
     ),
     updatedAt: updatedAt.toISOString(),
+    name,
+    coverImage,
   };
 };
 
-const unsetOmittedExtras = (extras: TripExtras) => {
+const unsetOmittedExtras = (extras: TripSaveExtras) => {
   const omitted = EXTRA_KEYS.filter((key) => extras[key] === undefined);
   return omitted.length
     ? { $unset: Object.fromEntries(omitted.map((key) => [key, ''])) }
@@ -48,21 +69,29 @@ export class TripsService {
   ) {}
 
   /**
-   * Creates a new trip with trip details
+   * Creates a new trip owned by the signed-in user
+   * @param {Object} owner - The user who saves the trip
    * @param {Array} tripDetails - Array of trip details (each with date, park, and forecast)
-   * @param {Object} [extras] - Optional route and vehicle settings
+   * @param {Object} [extras] - Optional route, vehicle, name and cover image
    * @param {string} [tripId=uuidv4()] - Optional trip ID
    * @returns {Object} Created trip
    */
   async createTrip(
+    owner: SessionUser,
     tripDetails: TripDetails,
-    extras: TripExtras = {},
+    extras: TripSaveExtras = {},
     tripId = uuidv4(),
   ) {
     try {
       const trip = await this.tripModel.findOneAndUpdate(
         { tripId },
-        { tripId, tripDetails, ...extras },
+        {
+          tripId,
+          tripDetails,
+          ownerId: owner.userId,
+          ownerName: owner.name,
+          ...extras,
+        },
         { new: true, upsert: true },
       );
       return { tripId: trip.tripId };
@@ -73,18 +102,39 @@ export class TripsService {
   }
 
   /**
-   * Replaces an existing trip; a route or vehicle that is not given is cleared
-   * @returns The trip ID, or null when no trip has that ID
+   * Replaces a trip the user owns; an optional field that is not given is cleared
+   * @throws {NotFoundError} when no trip has that ID
+   * @throws {ForbiddenError} when the user does not own the trip
    */
   async updateTrip(
+    owner: SessionUser,
     tripId: string,
     tripDetails: TripDay[],
-    extras: TripExtras = {},
+    extras: TripSaveExtras = {},
+  ) {
+    const updated = await this.replaceOwnedTrip(
+      owner,
+      tripId,
+      tripDetails,
+      extras,
+    );
+    if (updated) return updated;
+    throw await this.whyUpdateRefused(tripId);
+  }
+
+  private async replaceOwnedTrip(
+    owner: SessionUser,
+    tripId: string,
+    tripDetails: TripDay[],
+    extras: TripSaveExtras,
   ) {
     try {
       const trip = await this.tripModel.findOneAndUpdate(
-        { tripId },
-        { $set: { tripDetails, ...extras }, ...unsetOmittedExtras(extras) },
+        { tripId, ownerId: owner.userId },
+        {
+          $set: { tripDetails, ownerName: owner.name, ...extras },
+          ...unsetOmittedExtras(extras),
+        },
         { new: true },
       );
       return trip ? { tripId: trip.tripId } : null;
@@ -94,13 +144,23 @@ export class TripsService {
     }
   }
 
+  private async whyUpdateRefused(tripId: string) {
+    try {
+      const existing = await this.tripModel.findOne({ tripId }, 'ownerId');
+      return existing ? new ForbiddenError() : new NotFoundError('Trip');
+    } catch (err) {
+      console.error('Failed to update trip:', err);
+      throw new Error(`Failed to update trip: ${errorMessage(err)}`);
+    }
+  }
+
   /**
-   * Lists trip summaries, most recently updated first
+   * Lists the owner's trip summaries, most recently updated first
    */
-  async listTrips(limit: number): Promise<TripSummary[]> {
+  async listTrips(ownerId: string, limit: number): Promise<TripSummary[]> {
     try {
       const rows = await this.tripModel
-        .find({}, SUMMARY_FIELDS)
+        .find({ ownerId }, SUMMARY_FIELDS)
         .sort({ updatedAt: -1 })
         .limit(limit)
         .lean();
@@ -112,15 +172,28 @@ export class TripsService {
   }
 
   /**
-   * Retrieves a trip by its ID
+   * Retrieves a trip for any signed-in viewer, marking whether they own it
    */
-  async getTripById(tripId: string) {
+  async getTripById(
+    tripId: string,
+    viewerId: string,
+  ): Promise<TripView | null> {
     try {
-      const trip = await this.tripModel.findOne(
-        { tripId },
-        'tripId tripDetails route vehicle createdAt updatedAt',
-      );
-      return trip;
+      const found = await this.tripModel.findOne({ tripId }, VIEW_FIELDS);
+      if (!found) return null;
+      const trip = found as unknown as TripRow;
+      return {
+        tripId: trip.tripId,
+        tripDetails: trip.tripDetails,
+        route: trip.route,
+        vehicle: trip.vehicle,
+        name: trip.name,
+        coverImage: trip.coverImage,
+        ownerName: trip.ownerName,
+        isOwner: trip.ownerId === viewerId,
+        createdAt: trip.createdAt,
+        updatedAt: trip.updatedAt,
+      };
     } catch (err) {
       console.error('Failed to fetch trip:', err);
       throw new Error('Failed to fetch trip');

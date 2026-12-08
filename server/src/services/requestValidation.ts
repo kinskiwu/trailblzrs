@@ -20,11 +20,15 @@ const MAX_DRIVE_HOURS = 12;
 const DEFAULT_TRIP_LIST_LIMIT = 20;
 const MAX_TRIP_LIST_LIMIT = 100;
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
+export const MAX_TRIP_NAME_LENGTH = 60;
 
 const fail = (message: string) => ({ ok: false, message }) as const;
 const pass = <T>(value: T) => ({ ok: true, value }) as const;
 
-export type TripBody = TripExtras & { parkSelections: ParkSelection[] };
+export type TripBody = TripExtras & {
+  parkSelections: ParkSelection[];
+  name?: string;
+};
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -230,11 +234,20 @@ function validateParkSelections(input: unknown): Validation<ParkSelection[]> {
   return pass(selections);
 }
 
+function validateTripName(input: unknown): Validation<string | undefined> {
+  if (typeof input !== 'string') return fail('name must be text');
+  const name = input.trim();
+  if (name.length > MAX_TRIP_NAME_LENGTH) {
+    return fail(`name must be at most ${MAX_TRIP_NAME_LENGTH} characters`);
+  }
+  return pass(name || undefined);
+}
+
 const routeListsOnlyParks = (route: StoredRoute, parkIds: Set<string>) =>
   route.days.every((day) => day.parkIds.every((id) => parkIds.has(id)));
 
 export function validateTripBody(input: unknown): Validation<TripBody> {
-  const { parkSelections, route, vehicle } = isRecord(input)
+  const { parkSelections, route, vehicle, name } = isRecord(input)
     ? input
     : ({} as UnknownRecord);
 
@@ -255,6 +268,11 @@ export function validateTripBody(input: unknown): Validation<TripBody> {
     const validVehicle = validateVehicle(vehicle);
     if (!validVehicle.ok) return validVehicle;
     body.vehicle = validVehicle.value;
+  }
+  if (name !== undefined) {
+    const validName = validateTripName(name);
+    if (!validName.ok) return validName;
+    if (validName.value) body.name = validName.value;
   }
   return pass(body);
 }

@@ -142,6 +142,13 @@ export interface TripExtras {
   vehicle?: VehicleSettings;
 }
 
+export interface TripLabels {
+  name?: string;
+  coverImage?: string;
+}
+
+export type TripSaveExtras = TripExtras & TripLabels;
+
 export interface Trip extends TripExtras {
   tripId: string;
   tripDetails: TripDay[];
@@ -149,7 +156,12 @@ export interface Trip extends TripExtras {
   updatedAt: string;
 }
 
-export interface TripSummary {
+export interface TripView extends Trip, TripLabels {
+  ownerName?: string;
+  isOwner: boolean;
+}
+
+export interface TripSummary extends TripLabels {
   tripId: string;
   startDate: string;
   endDate: string;

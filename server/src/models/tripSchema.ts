@@ -32,6 +32,10 @@ const tripSchema = new Schema(
       type: String,
       unique: true,
     },
+    ownerId: { type: String, index: true },
+    ownerName: String,
+    name: { type: String, trim: true, maxlength: 60 },
+    coverImage: String,
     tripDetails: [
       {
         date: {
