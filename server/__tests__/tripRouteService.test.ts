@@ -10,6 +10,8 @@ import type { TripsService } from '../src/services/tripsService.js';
 import type { Place, StoredRoute } from '../src/types.js';
 import { NotFoundError } from '../src/utils/httpErrors.js';
 
+const VIEWER_ID = 'u2';
+
 const placeAt = (placeId: string, lat: number): Place => ({
   placeId,
   label: `${placeId} street`,
@@ -81,10 +83,18 @@ const buildService = (stored: unknown = { route: roundTrip }) => {
 };
 
 describe('getTripRoute', () => {
+  test('looks the trip up as the viewer, owner or not', async () => {
+    const { service, tripsService } = buildService();
+
+    await service.getTripRoute('abc', VIEWER_ID);
+
+    expect(tripsService.getTripById).toHaveBeenCalledWith('abc', VIEWER_ID);
+  });
+
   test('routes the stored visit order and resolves the start once', async () => {
     const { service, routingService, geocodingService } = buildService();
 
-    const route = await service.getTripRoute('abc');
+    const route = await service.getTripRoute('abc', VIEWER_ID);
 
     expect(routingService.directions).toHaveBeenCalledWith([
       { placeId: 'S' },
@@ -124,7 +134,7 @@ describe('getTripRoute', () => {
       route: { ...roundTrip, roundTrip: false, endPlaceId: 'E' },
     });
 
-    const route = await service.getTripRoute('abc');
+    const route = await service.getTripRoute('abc', VIEWER_ID);
 
     expect(routingService.directions).toHaveBeenCalledWith([
       { placeId: 'S' },
@@ -140,7 +150,7 @@ describe('getTripRoute', () => {
   test('a missing trip is a Trip not found', async () => {
     const { service } = buildService(null);
 
-    await expect(service.getTripRoute('abc')).rejects.toEqual(
+    await expect(service.getTripRoute('abc', VIEWER_ID)).rejects.toEqual(
       new NotFoundError('Trip'),
     );
   });
@@ -154,7 +164,7 @@ describe('getTripRoute', () => {
   ])('%s is a Route not found', async (_name, stored) => {
     const { service, routingService } = buildService(stored);
 
-    await expect(service.getTripRoute('abc')).rejects.toEqual(
+    await expect(service.getTripRoute('abc', VIEWER_ID)).rejects.toEqual(
       new NotFoundError('Route'),
     );
     expect(routingService.directions).not.toHaveBeenCalled();
@@ -164,7 +174,7 @@ describe('getTripRoute', () => {
     const { service, parksService } = buildService();
     parksService.getParksByIds.mockResolvedValue([park('A', 10)] as never);
 
-    await expect(service.getTripRoute('abc')).rejects.toEqual(
+    await expect(service.getTripRoute('abc', VIEWER_ID)).rejects.toEqual(
       new NotFoundError('Park'),
     );
   });
@@ -176,7 +186,7 @@ describe('getTripRoute', () => {
       { parkId: 'B' },
     ] as never);
 
-    await expect(service.getTripRoute('abc')).rejects.toEqual(
+    await expect(service.getTripRoute('abc', VIEWER_ID)).rejects.toEqual(
       new NotFoundError('Park'),
     );
   });
@@ -188,7 +198,7 @@ describe('getTripRoute', () => {
       geometry,
     });
 
-    await expect(service.getTripRoute('abc')).rejects.toBeInstanceOf(
+    await expect(service.getTripRoute('abc', VIEWER_ID)).rejects.toBeInstanceOf(
       RoutingUnavailableError,
     );
   });

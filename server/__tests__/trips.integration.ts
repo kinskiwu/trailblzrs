@@ -1,5 +1,11 @@
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import type { Express } from 'express';
+import type { SessionUser } from '../src/auth.js';
+import { Trip } from '../src/models/tripSchema.js';
+import { NotFoundError } from '../src/utils/httpErrors.js';
+import { signedInAuth } from './support/authStubs.js';
 import { TripsController } from '../src/controllers/tripsController.js';
 import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { TripsService } from '../src/services/tripsService.js';
@@ -84,6 +90,25 @@ describe('Trips API', () => {
     expect(response.body.success).toBe(true);
   });
 
+  test('POST /api/trips saves the trip for the signed-in user and ignores an ownerId in the body', async () => {
+    parks.getParksByIds.mockResolvedValue([{ parkId: 'park-1' }] as never);
+    forecast.getForecastByParkId.mockRejectedValue(new Error('NWS down'));
+    const createTrip = trips.createTrip.mockResolvedValue({ tripId: 't' });
+
+    await request(app)
+      .post('/api/trips')
+      .send({
+        ownerId: 'someone-else',
+        parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
+      });
+
+    expect(createTrip.mock.calls[0]?.[0]).toEqual({
+      userId: 'test-user',
+      name: 'Test User',
+    });
+    expect(createTrip.mock.calls[0]?.[2]).not.toHaveProperty('ownerId');
+  });
+
   test('POST /api/trips validates input', async () => {
     const response = await request(app)
       .post('/api/trips')
@@ -116,7 +141,7 @@ describe('Trips API', () => {
       });
 
     expect(response.status).toBe(201);
-    expect(createTrip.mock.calls[0]?.[0][0]?.forecastDetails[0]).toEqual({
+    expect(createTrip.mock.calls[0]?.[1][0]?.forecastDetails[0]).toEqual({
       parkId: 'park-1',
       high: null,
       low: null,
@@ -174,13 +199,13 @@ describe('Trips API', () => {
       success: true,
       data: { tripId: 'trip-1' },
     });
-    expect(updateTrip.mock.calls[0]?.[0]).toBe('trip-1');
+    expect(updateTrip.mock.calls[0]?.[1]).toBe('trip-1');
   });
 
   test('PUT /api/trips/:tripId returns 404 for a missing trip', async () => {
     parks.getParksByIds.mockResolvedValue([{ parkId: 'park-1' }] as never);
     forecast.getForecastByParkId.mockRejectedValue(new Error('NWS down'));
-    trips.updateTrip.mockResolvedValue(null);
+    trips.updateTrip.mockRejectedValue(new NotFoundError('Trip'));
 
     const response = await request(app)
       .put('/api/trips/missing')
@@ -223,7 +248,7 @@ describe('Trips API', () => {
       });
 
     expect(response.status).toBe(200);
-    expect(updateTrip.mock.calls[0]?.[1][0]?.forecastDetails[0]).toEqual({
+    expect(updateTrip.mock.calls[0]?.[2][0]?.forecastDetails[0]).toEqual({
       parkId: 'park-1',
       high: null,
       low: null,
@@ -285,8 +310,8 @@ describe('Trips API', () => {
       },
     });
     expect(find).toHaveBeenCalledWith(
-      {},
-      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt',
+      { ownerId: 'test-user' },
+      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage',
     );
     expect(query.sort).toHaveBeenCalledWith({ updatedAt: -1 });
     expect(query.limit).toHaveBeenCalledWith(20);
@@ -326,7 +351,7 @@ describe('Trips API', () => {
 
     expect(tripModel.findOne).toHaveBeenCalledWith(
       { tripId: 'trip-1' },
-      'tripId tripDetails route vehicle createdAt updatedAt',
+      'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt',
     );
   });
 
@@ -351,5 +376,148 @@ describe('Trips API', () => {
 
     expect(response.status).toBe(404);
     expect(response.body.success).toBe(false);
+  });
+});
+
+describe('Trips API ownership against MongoDB', () => {
+  const ana: SessionUser = { userId: 'u1', name: 'Ana Wu' };
+  const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
+  const selections = [
+    { parkId: 'park-a', visitDate: '2026-12-10' },
+    { parkId: 'park-b', visitDate: '2026-12-11' },
+  ];
+  let mongod: MongoMemoryServer;
+  let asAna: Express;
+  let asBen: Express;
+
+  beforeAll(async () => {
+    mongod = await MongoMemoryServer.create();
+    await mongoose.connect(mongod.getUri());
+  }, 120_000);
+
+  afterAll(async () => {
+    await mongoose.disconnect();
+    await mongod?.stop();
+  });
+
+  beforeEach(() => {
+    parks.getParksByIds.mockImplementation((async (ids: string[]) =>
+      ids.map((parkId) => ({
+        parkId,
+        name: parkId,
+        state: 'CA',
+        npsLink: 'l',
+        directions: 'd',
+        image: `https://img/${parkId}.jpg`,
+      }))) as never);
+    forecast.getForecastByParkId.mockRejectedValue(new Error('NWS down'));
+    const controller = new TripsController(
+      new TripsService(Trip),
+      parks,
+      forecast,
+      4,
+    );
+    const appFor = (user: SessionUser) =>
+      buildTestApp(
+        { trips: createTripsRouter(controller) },
+        { auth: signedInAuth(user) },
+      );
+    asAna = appFor(ana);
+    asBen = appFor(ben);
+  });
+
+  afterEach(async () => {
+    await Trip.deleteMany({});
+  });
+
+  const save = (app: Express, body: object = {}) =>
+    request(app)
+      .post('/api/trips')
+      .send({ parkSelections: selections, ...body });
+
+  test('GET /api/trips lists only the caller’s trips', async () => {
+    const anas = (await save(asAna)).body.data.tripId;
+    await save(asBen);
+
+    const list = await request(asAna).get('/api/trips');
+
+    expect(
+      list.body.data.trips.map((t: { tripId: string }) => t.tripId),
+    ).toEqual([anas]);
+  });
+
+  test('PUT by a non-owner is 403, by the owner is 200, and ownerId never changes', async () => {
+    const { tripId } = (await save(asAna)).body.data;
+    const put = (app: Express, body: object = {}) =>
+      request(app)
+        .put(`/api/trips/${tripId}`)
+        .send({ parkSelections: selections, ...body });
+
+    const refused = await put(asBen);
+    const accepted = await put(asAna, { ownerId: 'u2' });
+
+    expect(refused.status).toBe(403);
+    expect(accepted.status).toBe(200);
+    expect((await Trip.findOne({ tripId }))?.ownerId).toBe('u1');
+  });
+
+  test('PUT of an unknown trip is 404', async () => {
+    const response = await request(asAna)
+      .put('/api/trips/missing')
+      .send({ parkSelections: selections });
+
+    expect(response.status).toBe(404);
+  });
+
+  test('POST ignores an ownerId in the body', async () => {
+    const { tripId } = (await save(asAna, { ownerId: 'u2' })).body.data;
+
+    expect((await Trip.findOne({ tripId }))?.ownerId).toBe('u1');
+  });
+
+  test('GET /api/trips/:id lets another user read it with isOwner false and the owner’s name', async () => {
+    const { tripId } = (await save(asAna)).body.data;
+
+    const other = await request(asBen).get(`/api/trips/${tripId}`);
+    const own = await request(asAna).get(`/api/trips/${tripId}`);
+
+    expect(other.status).toBe(200);
+    expect(other.body.data).toMatchObject({
+      isOwner: false,
+      ownerName: 'Ana Wu',
+    });
+    expect(other.body.data).not.toHaveProperty('ownerId');
+    expect(own.body.data.isOwner).toBe(true);
+  });
+
+  test('a blank name stores no name, a name is trimmed, and 61 characters is 400', async () => {
+    const blank = (await save(asAna, { name: '   ' })).body.data.tripId;
+    const named = (await save(asAna, { name: ' Fall trip ' })).body.data.tripId;
+    const tooLong = await save(asAna, { name: 'a'.repeat(61) });
+
+    expect((await Trip.findOne({ tripId: blank }))?.name).toBeUndefined();
+    expect((await Trip.findOne({ tripId: named }))?.name).toBe('Fall trip');
+    expect(tooLong.status).toBe(400);
+  });
+
+  test('a PUT without a name clears it', async () => {
+    const { tripId } = (await save(asAna, { name: 'Fall trip' })).body.data;
+
+    await request(asAna)
+      .put(`/api/trips/${tripId}`)
+      .send({ parkSelections: selections });
+
+    expect((await Trip.findOne({ tripId }))?.name).toBeUndefined();
+  });
+
+  test('summaries carry the name and the first park’s image as coverImage', async () => {
+    await save(asAna, { name: 'Fall trip' });
+
+    const { trips } = (await request(asAna).get('/api/trips')).body.data;
+
+    expect(trips[0]).toMatchObject({
+      name: 'Fall trip',
+      coverImage: 'https://img/park-a.jpg',
+    });
   });
 });

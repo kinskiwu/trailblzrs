@@ -1,9 +1,10 @@
-import { jest } from '@jest/globals';
+import type { SessionUser } from '../src/auth.js';
 import { TripsService } from '../src/services/tripsService.js';
 import type { StoredRoute, TripDay, VehicleSettings } from '../src/types.js';
+import { ForbiddenError, NotFoundError } from '../src/utils/httpErrors.js';
+import { stubTripModel } from './support/stubs.js';
 
-type TripModel = ConstructorParameters<typeof TripsService>[0];
-
+const owner: SessionUser = { userId: 'u1', name: 'Ana Wu' };
 const tripDetails: TripDay[] = [
   { date: '2026-12-10', parkDetails: [], forecastDetails: [] },
 ];
@@ -23,58 +24,194 @@ const vehicle: VehicleSettings = {
   pricePerGallon: 3.64,
 };
 
-function stubTripModel() {
-  const findOneAndUpdate = jest.fn(async () => ({ tripId: 'trip-1' }));
-  const model = { findOneAndUpdate } as unknown as TripModel;
-  return { findOneAndUpdate, service: new TripsService(model) };
+function buildService() {
+  const tripModel = stubTripModel();
+  tripModel.findOneAndUpdate.mockResolvedValue({ tripId: 'trip-1' });
+  return { tripModel, service: new TripsService(tripModel.model) };
 }
 
+describe('TripsService.createTrip', () => {
+  test('stores the owner beside the trip, its name and its cover image', async () => {
+    const { tripModel, service } = buildService();
+
+    await service.createTrip(
+      owner,
+      tripDetails,
+      { vehicle, name: 'Fall trip', coverImage: 'https://img/a.jpg' },
+      'trip-1',
+    );
+
+    expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { tripId: 'trip-1' },
+      {
+        tripId: 'trip-1',
+        tripDetails,
+        ownerId: 'u1',
+        ownerName: 'Ana Wu',
+        vehicle,
+        name: 'Fall trip',
+        coverImage: 'https://img/a.jpg',
+      },
+      { new: true, upsert: true },
+    );
+  });
+});
+
 describe('TripsService.updateTrip', () => {
-  test('a PUT without route or vehicle clears the stored ones', async () => {
-    const { findOneAndUpdate, service } = stubTripModel();
+  test('a PUT without optional fields clears the stored ones', async () => {
+    const { tripModel, service } = buildService();
 
-    await service.updateTrip('trip-1', tripDetails);
+    await service.updateTrip(owner, 'trip-1', tripDetails);
 
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1' },
-      { $set: { tripDetails }, $unset: { route: '', vehicle: '' } },
+    expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { tripId: 'trip-1', ownerId: 'u1' },
+      {
+        $set: { tripDetails, ownerName: 'Ana Wu' },
+        $unset: { route: '', vehicle: '', name: '', coverImage: '' },
+      },
       { new: true },
     );
   });
 
-  test('a PUT with route and vehicle replaces them and clears nothing', async () => {
-    const { findOneAndUpdate, service } = stubTripModel();
+  test('a PUT with every field replaces them, clears nothing and never sets ownerId', async () => {
+    const { tripModel, service } = buildService();
+    const extras = {
+      route,
+      vehicle,
+      name: 'Fall trip',
+      coverImage: 'https://img/a.jpg',
+    };
 
-    await service.updateTrip('trip-1', tripDetails, { route, vehicle });
+    await service.updateTrip(owner, 'trip-1', tripDetails, extras);
 
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1' },
-      { $set: { tripDetails, route, vehicle } },
+    expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { tripId: 'trip-1', ownerId: 'u1' },
+      { $set: { tripDetails, ownerName: 'Ana Wu', ...extras } },
       { new: true },
     );
   });
 
-  test('a PUT with only a route clears just the vehicle', async () => {
-    const { findOneAndUpdate, service } = stubTripModel();
+  test('a PUT with only a route clears the vehicle, name and cover image', async () => {
+    const { tripModel, service } = buildService();
 
-    await service.updateTrip('trip-1', tripDetails, { route });
+    await service.updateTrip(owner, 'trip-1', tripDetails, { route });
 
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1' },
-      { $set: { tripDetails, route }, $unset: { vehicle: '' } },
+    expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { tripId: 'trip-1', ownerId: 'u1' },
+      {
+        $set: { tripDetails, ownerName: 'Ana Wu', route },
+        $unset: { vehicle: '', name: '', coverImage: '' },
+      },
       { new: true },
     );
   });
 
-  test('a PUT with only a vehicle clears just the route', async () => {
-    const { findOneAndUpdate, service } = stubTripModel();
+  test('throws NotFoundError when no trip has that ID', async () => {
+    const { tripModel, service } = buildService();
+    tripModel.findOneAndUpdate.mockResolvedValue(null);
+    tripModel.findOne.mockResolvedValue(null);
 
-    await service.updateTrip('trip-1', tripDetails, { vehicle });
+    await expect(
+      service.updateTrip(owner, 'missing', tripDetails),
+    ).rejects.toThrow(NotFoundError);
+  });
 
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1' },
-      { $set: { tripDetails, vehicle }, $unset: { route: '' } },
-      { new: true },
+  test.each([
+    ['another user', { ownerId: 'u2' }],
+    ['no owner', {}],
+  ])('throws ForbiddenError when the trip belongs to %s', async (_, stored) => {
+    const { tripModel, service } = buildService();
+    tripModel.findOneAndUpdate.mockResolvedValue(null);
+    tripModel.findOne.mockResolvedValue(stored);
+
+    await expect(
+      service.updateTrip(owner, 'trip-1', tripDetails),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe('TripsService.listTrips', () => {
+  test('lists only the owner’s trips, with name and cover image', async () => {
+    const { tripModel, service } = buildService();
+    tripModel.query.lean.mockResolvedValue([
+      {
+        tripId: 'trip-1',
+        updatedAt: new Date('2026-12-05T10:00:00.000Z'),
+        name: 'Fall trip',
+        coverImage: 'https://img/a.jpg',
+        tripDetails: [{ date: '2026-12-07', parkDetails: [{ parkId: 'a' }] }],
+      },
+    ]);
+
+    const trips = await service.listTrips('u1', 20);
+
+    expect(tripModel.find).toHaveBeenCalledWith(
+      { ownerId: 'u1' },
+      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage',
     );
+    expect(trips).toEqual([
+      {
+        tripId: 'trip-1',
+        startDate: '2026-12-07',
+        endDate: '2026-12-07',
+        parkCount: 1,
+        updatedAt: '2026-12-05T10:00:00.000Z',
+        name: 'Fall trip',
+        coverImage: 'https://img/a.jpg',
+      },
+    ]);
+  });
+});
+
+describe('TripsService.getTripById', () => {
+  const stored = {
+    tripId: 'trip-1',
+    tripDetails,
+    route,
+    ownerId: 'u1',
+    ownerName: 'Ana Wu',
+    name: 'Fall trip',
+    createdAt: new Date('2026-12-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-12-02T00:00:00.000Z'),
+  };
+
+  test.each([
+    ['the owner', 'u1', true],
+    ['another user', 'u2', false],
+  ])(
+    'for %s sets isOwner and names the owner',
+    async (_, viewerId, isOwner) => {
+      const { tripModel, service } = buildService();
+      tripModel.findOne.mockResolvedValue(stored);
+
+      const trip = await service.getTripById('trip-1', viewerId);
+
+      expect(trip).toEqual({
+        tripId: 'trip-1',
+        tripDetails,
+        route,
+        name: 'Fall trip',
+        ownerName: 'Ana Wu',
+        isOwner,
+        createdAt: stored.createdAt,
+        updatedAt: stored.updatedAt,
+      });
+    },
+  );
+
+  test('a trip without an owner is nobody’s', async () => {
+    const { tripModel, service } = buildService();
+    const { ownerId: _ownerId, ...unassigned } = stored;
+    tripModel.findOne.mockResolvedValue(unassigned);
+
+    expect(await service.getTripById('trip-1', 'u1')).toMatchObject({
+      isOwner: false,
+    });
+  });
+
+  test('returns null when no trip has that ID', async () => {
+    const { service } = buildService();
+
+    expect(await service.getTripById('missing', 'u1')).toBeNull();
   });
 });

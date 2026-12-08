@@ -24,6 +24,8 @@ const storedTrip = {
   },
 };
 
+const getTripById = jest.fn<TripsService['getTripById']>();
+
 const buildApp = ({
   trip = storedTrip as unknown,
   directions = async () => ({
@@ -38,11 +40,7 @@ const buildApp = ({
   directions?: RoutingService['directions'];
 } = {}) => {
   const service = new TripRouteService(
-    {
-      getTripById: jest.fn<TripsService['getTripById']>(
-        async () => trip as never,
-      ),
-    },
+    { getTripById: getTripById.mockImplementation(async () => trip as never) },
     {
       getParksByIds: jest.fn<ParksService['getParksByIds']>(
         async () =>
@@ -67,6 +65,13 @@ const buildApp = ({
 };
 
 describe('GET /api/trips/:tripId/route', () => {
+  test('any signed-in user reads the route, and the trip lookup gets their ID', async () => {
+    const res = await request(buildApp()).get('/api/trips/abc/route');
+
+    expect(res.status).toBe(200);
+    expect(getTripById).toHaveBeenCalledWith('abc', 'test-user');
+  });
+
   test('rebuilds the route and forbids caching it', async () => {
     const res = await request(buildApp()).get('/api/trips/abc/route');
 

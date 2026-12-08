@@ -202,6 +202,36 @@ describe('validateTripBody', () => {
     expect(validateTripBody(body)).toEqual({ ok: true, value: body });
   });
 
+  test.each([
+    ['trims a name', '  Fall trip ', 'Fall trip'],
+    ['drops a blank name', '   ', undefined],
+    ['accepts a 60-character name', 'a'.repeat(60), 'a'.repeat(60)],
+  ])('%s', (_, name, stored) => {
+    const result = validateTripBody({ parkSelections: selections(1), name });
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        parkSelections: selections(1),
+        ...(stored && { name: stored }),
+      },
+    });
+  });
+
+  test.each([
+    [
+      'a 61-character name',
+      'a'.repeat(61),
+      'name must be at most 60 characters',
+    ],
+    ['a name that is not text', 7, 'name must be text'],
+  ])('rejects %s', (_, name, message) => {
+    expect(validateTripBody({ parkSelections: selections(1), name })).toEqual({
+      ok: false,
+      message,
+    });
+  });
+
   test('accepts exactly MAX_TRIP_PARKS selections', () => {
     const result = validateTripBody({
       parkSelections: selections(MAX_TRIP_PARKS),
