@@ -1,0 +1,178 @@
+{
+  "suggestions": [
+    {
+      "placePrediction": {
+        "place": "places/ChIJplace0",
+        "placeId": "ChIJplace0",
+        "text": {
+          "text": "Zion National Park, Zion Park Boulevard, Springdale, UT, USA",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Zion National Park"
+          },
+          "secondaryText": {
+            "text": "UT, USA"
+          }
+        },
+        "types": [
+          "tourist_attraction",
+          "point_of_interest",
+          "establishment"
+        ]
+      }
+    },
+    {
+      "queryPrediction": {
+        "text": {
+          "text": "zion national park hiking",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJplace1",
+        "placeId": "ChIJplace1",
+        "text": {
+          "text": "Zion Canyon Visitor Center, Zion Park Boulevard, Springdale, UT, USA",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Zion Canyon Visitor Center"
+          },
+          "secondaryText": {
+            "text": "UT, USA"
+          }
+        },
+        "types": [
+          "tourist_attraction",
+          "point_of_interest",
+          "establishment"
+        ]
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJplace2",
+        "placeId": "ChIJplace2",
+        "text": {
+          "text": "Zion Lodge, Zion National Park, UT, USA",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Zion Lodge"
+          },
+          "secondaryText": {
+            "text": "UT, USA"
+          }
+        },
+        "types": [
+          "tourist_attraction",
+          "point_of_interest",
+          "establishment"
+        ]
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJplace3",
+        "placeId": "ChIJplace3",
+        "text": {
+          "text": "Zion Mountain Ranch, Mount Carmel, UT, USA",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Zion Mountain Ranch"
+          },
+          "secondaryText": {
+            "text": "UT, USA"
+          }
+        },
+        "types": [
+          "tourist_attraction",
+          "point_of_interest",
+          "establishment"
+        ]
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJplace4",
+        "placeId": "ChIJplace4",
+        "text": {
+          "text": "Zion Canyon Brew Pub, Zion Park Boulevard, Springdale, UT, USA",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Zion Canyon Brew Pub"
+          },
+          "secondaryText": {
+            "text": "UT, USA"
+          }
+        },
+        "types": [
+          "tourist_attraction",
+          "point_of_interest",
+          "establishment"
+        ]
+      }
+    },
+    {
+      "placePrediction": {
+        "place": "places/ChIJplace5",
+        "placeId": "ChIJplace5",
+        "text": {
+          "text": "Zions Bank, South Main Street, Salt Lake City, UT, USA",
+          "matches": [
+            {
+              "endOffset": 4
+            }
+          ]
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Zions Bank"
+          },
+          "secondaryText": {
+            "text": "UT, USA"
+          }
+        },
+        "types": [
+          "tourist_attraction",
+          "point_of_interest",
+          "establishment"
+        ]
+      }
+    }
+  ]
+}

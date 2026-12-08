@@ -1,138 +1,315 @@
-import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 import { AxiosError, type AxiosRequestConfig } from 'axios';
-import { LRUCache } from 'lru-cache';
 import {
   GeocodingService,
   GeocodingUnavailableError,
-  SEARCH_CACHE_OPTIONS,
+  UPSTREAM_TIMEOUT_MS,
 } from '../src/services/geocodingService.js';
-import type { Place } from '../src/types.js';
-import { passThrough } from './support/stubs.js';
+import { NotFoundError } from '../src/utils/httpErrors.js';
+import { loadFixture } from './fixtures/loadFixture.js';
 
-const fixture = (name: string) =>
-  JSON.parse(
-    readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'),
-  );
-const autocomplete = fixture('geoapifyAutocomplete');
-const reverseResult = fixture('geoapifyReverse');
+const autocomplete = loadFixture<{ suggestions: unknown[] }>(
+  'placesAutocomplete.json',
+);
+const placeDetails = loadFixture<unknown>('placeDetails.json');
+const geocodeReverse = loadFixture<{ results: unknown[]; status: string }>(
+  'geocodeReverse.json',
+);
 
 type ApiClient = ConstructorParameters<typeof GeocodingService>[0];
 
-const API_KEY = 'secret-key-123';
+const API_KEY = 'test-key';
+const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
+const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
+const DETAILS_URL = 'https://places.googleapis.com/v1/places';
+const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 
-const stubClient = (outcome: { data: unknown } | Error) => {
+type Outcome = { data: unknown } | Error;
+
+const stubClient = (outcome: Outcome) => {
   const get =
     jest.fn<(url: string, config?: AxiosRequestConfig) => Promise<unknown>>();
-  if (outcome instanceof Error) get.mockRejectedValue(outcome);
-  else get.mockResolvedValue(outcome);
-  return { get, client: { get } as unknown as ApiClient };
+  const post =
+    jest.fn<
+      (
+        url: string,
+        body?: unknown,
+        config?: AxiosRequestConfig,
+      ) => Promise<unknown>
+    >();
+  for (const call of [get, post]) {
+    if (outcome instanceof Error) call.mockRejectedValue(outcome);
+    else call.mockResolvedValue(outcome);
+  }
+  return { get, post, client: { get, post } as unknown as ApiClient };
 };
 
-const serviceFor = (outcome: { data: unknown } | Error, apiKey = API_KEY) => {
-  const { get, client } = stubClient(outcome);
-  const service = new GeocodingService(
-    client,
-    apiKey,
-    passThrough,
-    new LRUCache<string, Place[]>(SEARCH_CACHE_OPTIONS),
-  );
-  return { get, service };
+const serviceFor = (outcome: Outcome, apiKey: string | undefined = API_KEY) => {
+  const { get, post, client } = stubClient(outcome);
+  return { get, post, service: new GeocodingService(client, apiKey) };
 };
 
-describe('GeocodingService', () => {
-  test('search maps Geoapify results to at most 5 Places with formatted labels', async () => {
-    const { get, service } = serviceFor({ data: autocomplete });
+const httpError = (status: number, message = `status code ${status}`) =>
+  Object.assign(new AxiosError(message), { response: { status } });
 
-    const places = await service.search('denver');
+describe('GeocodingService.search', () => {
+  test('posts the query, region and session token with the key and timeout', async () => {
+    const { post, service } = serviceFor({ data: autocomplete });
 
-    expect(places).toHaveLength(5);
-    expect(places[0]).toEqual({
-      label: 'Denver, CO, United States of America',
-      lat: 39.7392,
-      lon: -104.9903,
-    });
-    const [url, config] = get.mock.calls[0];
-    expect(url).toBe('https://api.geoapify.com/v1/geocode/autocomplete');
-    expect(config?.timeout).toBeGreaterThan(0);
-    expect(config?.params).toEqual({
-      text: 'denver',
-      limit: 5,
-      filter: 'countrycode:us',
-      format: 'json',
-      apiKey: API_KEY,
-    });
-  });
+    await service.search('zion', SESSION_TOKEN);
 
-  test('reverse maps the first Geoapify result to a Place', async () => {
-    const { get, service } = serviceFor({ data: reverseResult });
-
-    const place = await service.reverse(37.7459, -119.5936);
-
-    expect(place).toEqual({
-      label: 'Yosemite Valley, CA 95389, United States of America',
-      lat: 37.7459,
-      lon: -119.5936,
-    });
-    expect(get.mock.calls[0][0]).toBe(
-      'https://api.geoapify.com/v1/geocode/reverse',
+    expect(UPSTREAM_TIMEOUT_MS).toBe(8000);
+    expect(post).toHaveBeenCalledWith(
+      AUTOCOMPLETE_URL,
+      {
+        input: 'zion',
+        includedRegionCodes: ['us'],
+        sessionToken: SESSION_TOKEN,
+      },
+      expect.objectContaining({
+        timeout: 8000,
+        headers: expect.objectContaining({ 'X-Goog-Api-Key': API_KEY }),
+      }),
     );
-    expect(get.mock.calls[0][1]?.params).toMatchObject({
-      lat: 37.7459,
-      lon: -119.5936,
-      format: 'json',
-    });
   });
 
-  test('search never exposes the API key in thrown error messages', async () => {
+  test('maps place predictions to suggestions, skips query predictions and cuts to 5', async () => {
+    const { service } = serviceFor({ data: autocomplete });
+
+    const suggestions = await service.search('zion', SESSION_TOKEN);
+
+    expect(suggestions).toHaveLength(5);
+    expect(suggestions[0]).toEqual({
+      placeId: 'ChIJplace0',
+      label: 'Zion National Park, Zion Park Boulevard, Springdale, UT, USA',
+    });
+    expect(suggestions.map((s) => s.placeId)).toEqual([
+      'ChIJplace0',
+      'ChIJplace1',
+      'ChIJplace2',
+      'ChIJplace3',
+      'ChIJplace4',
+    ]);
+  });
+
+  test('returns no suggestions when the body has none', async () => {
+    const { service } = serviceFor({ data: {} });
+
+    expect(await service.search('zion', SESSION_TOKEN)).toEqual([]);
+  });
+
+  test('returns no suggestions for a blank query without a call', async () => {
+    const { post, service } = serviceFor({ data: autocomplete });
+
+    expect(await service.search('   ', SESSION_TOKEN)).toEqual([]);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  test('keeps no cache: two identical searches call post twice', async () => {
+    const { post, service } = serviceFor({ data: autocomplete });
+
+    await service.search('zion', SESSION_TOKEN);
+    await service.search('zion', SESSION_TOKEN);
+
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  test('throws GeocodingUnavailableError when Google fails', async () => {
+    const { service } = serviceFor(httpError(429));
+
+    await expect(service.search('zion', SESSION_TOKEN)).rejects.toBeInstanceOf(
+      GeocodingUnavailableError,
+    );
+  });
+
+  test('never exposes the key in the thrown error', async () => {
     const leaky = new AxiosError(
-      `Request failed for https://api.geoapify.com/v1/geocode/autocomplete?apiKey=${API_KEY}`,
+      `Request failed for ${AUTOCOMPLETE_URL}?key=${API_KEY}`,
+      undefined,
+      { url: `${AUTOCOMPLETE_URL}?key=${API_KEY}` } as never,
     );
     const { service } = serviceFor(leaky);
 
-    const failure = await service.search('denver').catch((err: unknown) => err);
+    const failure = await service
+      .search('zion', SESSION_TOKEN)
+      .catch((err: unknown) => err);
 
     expect(failure).toBeInstanceOf(GeocodingUnavailableError);
-    expect(String((failure as Error).message)).not.toContain(API_KEY);
+    expect((failure as Error).message).not.toContain(API_KEY);
+  });
+});
+
+describe('GeocodingService.resolve', () => {
+  test('gets the place with the field mask, key and session token', async () => {
+    const { get, service } = serviceFor({ data: placeDetails });
+
+    const place = await service.resolve('ChIJabc', SESSION_TOKEN);
+
+    expect(place).toEqual({
+      placeId: 'ChIJabc',
+      label: 'Zion National Park, Springdale, UT 84767, USA',
+      lat: 37.2982,
+      lon: -113.0263,
+    });
+    expect(get).toHaveBeenCalledWith(`${DETAILS_URL}/ChIJabc`, {
+      params: { sessionToken: SESSION_TOKEN },
+      headers: {
+        'X-Goog-Api-Key': API_KEY,
+        'X-Goog-FieldMask': 'id,location,formattedAddress',
+      },
+      timeout: 8000,
+    });
   });
 
-  test('identical searches within 24 h hit the cache, not HTTP', async () => {
-    const { get, service } = serviceFor({ data: autocomplete });
+  test('sends no sessionToken param without a token', async () => {
+    const { get, service } = serviceFor({ data: placeDetails });
 
-    await service.search('Denver');
-    await service.search(' denver ');
+    await service.resolve('ChIJabc');
 
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0]?.[1]?.params).not.toHaveProperty('sessionToken');
   });
 
-  test('GeocodingService throws GeocodingUnavailableError when GEOAPIFY_API_KEY is missing', async () => {
-    const { get, service } = serviceFor({ data: autocomplete }, '');
+  test('encodes a place id that holds a slash', async () => {
+    const { get, service } = serviceFor({ data: placeDetails });
 
-    await expect(service.search('denver')).rejects.toBeInstanceOf(
-      GeocodingUnavailableError,
+    await service.resolve('a/b');
+
+    expect(get.mock.calls[0]?.[0]).toBe(`${DETAILS_URL}/a%2Fb`);
+  });
+
+  test('throws NotFoundError for a Google 404', async () => {
+    const { service } = serviceFor(httpError(404));
+
+    const failure = await service.resolve('nope').catch((err: unknown) => err);
+
+    expect(failure).toBeInstanceOf(NotFoundError);
+    expect((failure as Error).message).toBe('Place not found');
+  });
+
+  test.each([400, 403, 429, 500])(
+    'throws GeocodingUnavailableError for a Google %i',
+    async (status) => {
+      const { service } = serviceFor(httpError(status));
+
+      await expect(service.resolve('ChIJabc')).rejects.toBeInstanceOf(
+        GeocodingUnavailableError,
+      );
+    },
+  );
+
+  test('never exposes the key in the thrown error', async () => {
+    const leaky = httpError(
+      403,
+      `Request failed for ${DETAILS_URL}?key=${API_KEY}`,
     );
-    await expect(service.reverse(1, 2)).rejects.toBeInstanceOf(
-      GeocodingUnavailableError,
+    const { service } = serviceFor(leaky);
+
+    const failure = await service
+      .resolve('ChIJabc')
+      .catch((err: unknown) => err);
+
+    expect((failure as Error).message).not.toContain(API_KEY);
+  });
+});
+
+describe('GeocodingService.reverse', () => {
+  test('gets the geocode with latlng and key and maps the first result', async () => {
+    const { get, service } = serviceFor({ data: geocodeReverse });
+
+    const place = await service.reverse(37.2, -112.9);
+
+    expect(place).toEqual({
+      placeId: 'ChIJrev',
+      label: 'Zion National Park, Springdale, UT 84767, USA',
+      lat: 37.2004,
+      lon: -112.9003,
+    });
+    expect(get).toHaveBeenCalledWith(
+      GEOCODE_URL,
+      expect.objectContaining({
+        params: { latlng: '37.2,-112.9', key: API_KEY },
+        timeout: 8000,
+      }),
     );
+  });
+
+  test('throws GeocodingUnavailableError for ZERO_RESULTS', async () => {
+    const { service } = serviceFor({
+      data: { results: [], status: 'ZERO_RESULTS' },
+    });
+
+    const failure = await service
+      .reverse(37.2, -112.9)
+      .catch((err: unknown) => err);
+
+    expect(failure).toBeInstanceOf(GeocodingUnavailableError);
+    expect((failure as Error).message).toContain(
+      'no place found at 37.2,-112.9',
+    );
+  });
+
+  test.each([
+    'OVER_QUERY_LIMIT',
+    'OVER_DAILY_LIMIT',
+    'REQUEST_DENIED',
+    'UNKNOWN_ERROR',
+  ])(
+    'throws GeocodingUnavailableError for %s and never repeats error_message',
+    async (status) => {
+      const { service } = serviceFor({
+        data: {
+          results: [],
+          status,
+          error_message: `The provided API key is invalid: ${API_KEY}`,
+        },
+      });
+
+      const failure = await service.reverse(1, 2).catch((err: unknown) => err);
+
+      expect(failure).toBeInstanceOf(GeocodingUnavailableError);
+      expect((failure as Error).message).toContain(
+        `Google Geocoding answered ${status}`,
+      );
+      expect((failure as Error).message).not.toContain(API_KEY);
+      expect((failure as Error).message).not.toContain('invalid');
+    },
+  );
+
+  test('never exposes the key when the request fails', async () => {
+    const leaky = new AxiosError(
+      `Request failed for ${GEOCODE_URL}?key=${API_KEY}`,
+      undefined,
+      { url: `${GEOCODE_URL}?key=${API_KEY}` } as never,
+    );
+    const { service } = serviceFor(leaky);
+
+    const failure = await service.reverse(1, 2).catch((err: unknown) => err);
+
+    expect(failure).toBeInstanceOf(GeocodingUnavailableError);
+    expect((failure as Error).message).not.toContain(API_KEY);
+  });
+});
+
+describe('GeocodingService without a key', () => {
+  test('every method throws GeocodingUnavailableError and makes no call', async () => {
+    const { get, post, service } = serviceFor(
+      { data: autocomplete },
+      undefined,
+    );
+
+    const failures = await Promise.all([
+      service.search('zion', SESSION_TOKEN).catch((err: unknown) => err),
+      service.resolve('ChIJabc').catch((err: unknown) => err),
+      service.reverse(1, 2).catch((err: unknown) => err),
+    ]);
+
+    for (const failure of failures) {
+      expect(failure).toBeInstanceOf(GeocodingUnavailableError);
+      expect((failure as Error).message).toContain(
+        'GOOGLE_MAPS_SERVER_KEY is not set',
+      );
+    }
     expect(get).not.toHaveBeenCalled();
-  });
-
-  test('search throws on a response without results and does not cache it', async () => {
-    const { get, service } = serviceFor({ data: { statusCode: 200 } });
-
-    await expect(service.search('denver')).rejects.toBeInstanceOf(
-      GeocodingUnavailableError,
-    );
-    await expect(service.search('denver')).rejects.toBeInstanceOf(
-      GeocodingUnavailableError,
-    );
-    expect(get).toHaveBeenCalledTimes(2);
-  });
-
-  test('search returns no places for a blank query without calling Geoapify', async () => {
-    const { get, service } = serviceFor({ data: autocomplete });
-
-    expect(await service.search('   ')).toEqual([]);
-    expect(get).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ import { createPlanRouter } from '../src/routes/planRouter.js';
 import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
 import type { GeocodingService } from '../src/services/geocodingService.js';
+import { NotFoundError } from '../src/utils/httpErrors.js';
 import { RoutingUnavailableError } from '../src/services/routingService.js';
 import type { RoutingService } from '../src/services/routingService.js';
 import { jest } from '@jest/globals';
@@ -21,6 +22,7 @@ let app: Express;
 let routing: { optimize: jest.Mock<RoutingService['optimize']> };
 let geocoding: {
   search: jest.Mock<GeocodingService['search']>;
+  resolve: jest.Mock<GeocodingService['resolve']>;
   reverse: jest.Mock<GeocodingService['reverse']>;
 };
 let parks: ReturnType<typeof fakeParksService>;
@@ -31,6 +33,7 @@ beforeEach(() => {
   routing = { optimize: jest.fn<RoutingService['optimize']>() };
   geocoding = {
     search: jest.fn<GeocodingService['search']>(),
+    resolve: jest.fn<GeocodingService['resolve']>(),
     reverse: jest.fn<GeocodingService['reverse']>(),
   };
   parks = fakeParksService();
@@ -45,8 +48,18 @@ beforeEach(() => {
   });
 });
 
-const start = { label: 'Denver, CO', lat: 39.74, lon: -104.99 };
-const end = { label: 'Moab, UT', lat: 38.57, lon: -109.55 };
+const start = {
+  placeId: 'ChIJdenver',
+  label: 'Denver, CO',
+  lat: 39.74,
+  lon: -104.99,
+};
+const end = {
+  placeId: 'ChIJmoab',
+  label: 'Moab, UT',
+  lat: 38.57,
+  lon: -109.55,
+};
 const hour = { durationSec: 3600, distanceM: 100_000 };
 const geometry: [number, number][] = [
   [-104.99, 39.74],
@@ -352,31 +365,123 @@ describe('large route bodies', () => {
   });
 });
 
+const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
+const suggestion = { placeId: start.placeId, label: start.label };
+
 describe('geocode endpoints', () => {
   test('GET /api/geocode requires q of at least 3 characters', async () => {
     const search = geocoding.search;
 
-    const response = await request(app).get('/api/geocode').query({ q: 'de' });
+    const response = await request(app)
+      .get('/api/geocode')
+      .query({ q: 'zi', sessionToken: SESSION_TOKEN });
 
     expect(response.status).toBe(400);
     expect(search).not.toHaveBeenCalled();
   });
 
-  test('GET /api/geocode returns places', async () => {
-    geocoding.search.mockResolvedValue([start]);
+  test.each([
+    ['no sessionToken', {}],
+    ['a sessionToken that is not a uuid', { sessionToken: 'abc' }],
+    [
+      'a uuid that is not version 4',
+      { sessionToken: '6ba7b810-9dad-11d1-80b4-00c04fd430c8' },
+    ],
+  ])('GET /api/geocode rejects %s with 400', async (_, query) => {
+    const response = await request(app)
+      .get('/api/geocode')
+      .query({ q: 'zion', ...query });
 
-    const response = await request(app).get('/api/geocode').query({ q: 'den' });
+    expect(response.status).toBe(400);
+    expect(geocoding.search).not.toHaveBeenCalled();
+  });
+
+  test('GET /api/geocode returns suggestions', async () => {
+    geocoding.search.mockResolvedValue([suggestion]);
+
+    const response = await request(app)
+      .get('/api/geocode')
+      .query({ q: 'zion', sessionToken: SESSION_TOKEN });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ success: true, data: { places: [start] } });
+    expect(response.body).toEqual({
+      success: true,
+      data: { suggestions: [suggestion] },
+    });
+    expect(geocoding.search).toHaveBeenCalledWith('zion', SESSION_TOKEN);
   });
 
   test('GET /api/geocode returns 503 when geocoding is unavailable', async () => {
     geocoding.search.mockRejectedValue(
-      new GeocodingUnavailableError('Geoapify answered HTTP 429'),
+      new GeocodingUnavailableError('Google Places answered HTTP 429'),
     );
 
-    const response = await request(app).get('/api/geocode').query({ q: 'den' });
+    const response = await request(app)
+      .get('/api/geocode')
+      .query({ q: 'zion', sessionToken: SESSION_TOKEN });
+
+    expect(response.status).toBe(503);
+  });
+
+  test('GET /api/geocode/place requires placeId', async () => {
+    const response = await request(app)
+      .get('/api/geocode/place')
+      .query({ sessionToken: SESSION_TOKEN });
+
+    expect(response.status).toBe(400);
+    expect(geocoding.resolve).not.toHaveBeenCalled();
+  });
+
+  test('GET /api/geocode/place rejects a sessionToken that is not a uuid v4', async () => {
+    const response = await request(app)
+      .get('/api/geocode/place')
+      .query({ placeId: 'ChIJabc', sessionToken: 'abc' });
+
+    expect(response.status).toBe(400);
+    expect(geocoding.resolve).not.toHaveBeenCalled();
+  });
+
+  test('GET /api/geocode/place returns the place', async () => {
+    geocoding.resolve.mockResolvedValue(start);
+
+    const response = await request(app)
+      .get('/api/geocode/place')
+      .query({ placeId: 'ChIJdenver', sessionToken: SESSION_TOKEN });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ place: start });
+    expect(geocoding.resolve).toHaveBeenCalledWith('ChIJdenver', SESSION_TOKEN);
+  });
+
+  test('GET /api/geocode/place resolves without a sessionToken', async () => {
+    geocoding.resolve.mockResolvedValue(start);
+
+    const response = await request(app)
+      .get('/api/geocode/place')
+      .query({ placeId: 'ChIJdenver' });
+
+    expect(response.status).toBe(200);
+    expect(geocoding.resolve).toHaveBeenCalledWith('ChIJdenver', undefined);
+  });
+
+  test('GET /api/geocode/place returns 404 for an unknown place', async () => {
+    geocoding.resolve.mockRejectedValue(new NotFoundError('Place'));
+
+    const response = await request(app)
+      .get('/api/geocode/place')
+      .query({ placeId: 'nope' });
+
+    expect(response.status).toBe(404);
+  });
+
+  test('GET /api/geocode/place returns 503 when geocoding is unavailable', async () => {
+    geocoding.resolve.mockRejectedValue(
+      new GeocodingUnavailableError('Google Places answered HTTP 403'),
+    );
+
+    const response = await request(app)
+      .get('/api/geocode/place')
+      .query({ placeId: 'ChIJabc' });
 
     expect(response.status).toBe(503);
   });

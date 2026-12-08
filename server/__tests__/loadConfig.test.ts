@@ -43,14 +43,12 @@ describe('loadConfig', () => {
         ...required,
         PORT: '8080',
         NODE_ENV: 'production',
-        GEOAPIFY_API_KEY: 'g',
         GOOGLE_MAPS_SERVER_KEY: 'gm',
         CLIENT_ORIGIN: 'https://app.example',
       }),
     ).toEqual({
       mongodbUri: 'm',
       npsApiKey: 'k',
-      geoapifyApiKey: 'g',
       googleMapsServerKey: 'gm',
       clientOrigin: 'https://app.example',
       port: 8080,
@@ -71,7 +69,6 @@ describe('loadConfig', () => {
     expect(config).toHaveProperty('googleMapsServerKey', undefined);
     expect(Object.keys(config).sort()).toEqual([
       'clientOrigin',
-      'geoapifyApiKey',
       'googleMapsServerKey',
       'isProduction',
       'mongodbUri',

@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "place_id": "ChIJrev",
+      "formatted_address": "Zion National Park, Springdale, UT 84767, USA",
+      "geometry": {
+        "location": {
+          "lat": 37.2004,
+          "lng": -112.9003
+        },
+        "location_type": "APPROXIMATE"
+      },
+      "types": [
+        "natural_feature"
+      ]
+    }
+  ],
+  "status": "OK"
+}
