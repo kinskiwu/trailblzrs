@@ -8,7 +8,7 @@ import {
 } from '../utils/httpErrors.js';
 
 const BASE_URL = 'https://www.fueleconomy.gov/ws/rest';
-const REQUEST_TIMEOUT_MS = 8000;
+export const UPSTREAM_TIMEOUT_MS = 8000;
 const MAX_CACHED_ENTRIES = 1000;
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -160,7 +160,7 @@ export class VehicleService {
       const { data } = await this.apiClient.get<T>(`${BASE_URL}/${path}`, {
         params,
         headers: { Accept: 'application/json' },
-        timeout: REQUEST_TIMEOUT_MS,
+        timeout: UPSTREAM_TIMEOUT_MS,
       });
       return data;
     } catch (error) {

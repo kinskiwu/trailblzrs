@@ -16,13 +16,18 @@ export interface AppRouters {
 export interface AppDeps {
   routers: AppRouters;
   clientDist?: string;
+  corsOrigin?: string;
 }
 
-export const createApp = ({ routers, clientDist }: AppDeps): Express => {
+export const createApp = ({
+  routers,
+  clientDist,
+  corsOrigin,
+}: AppDeps): Express => {
   const app = express();
 
   // Middleware
-  app.use(cors());
+  if (corsOrigin) app.use(cors({ origin: [corsOrigin] }));
   app.use(express.json());
 
   // Health check route

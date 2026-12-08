@@ -21,6 +21,7 @@ export class TripsController {
     >,
     private parksService: Pick<ParksService, 'getParksByIds'>,
     private forecastService: Pick<ForecastService, 'getForecastByParkId'>,
+    private forecastConcurrency: number,
   ) {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);
@@ -61,6 +62,7 @@ export class TripsController {
       const tripDetails = await buildTripDetails(parkSelections, {
         parksService: this.parksService,
         forecastService: this.forecastService,
+        forecastConcurrency: this.forecastConcurrency,
       });
       return { tripDetails, extras };
     } catch (error) {

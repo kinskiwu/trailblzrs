@@ -1,5 +1,6 @@
 import axios from 'axios';
 import dotenv from 'dotenv';
+import { LRUCache } from 'lru-cache';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { connectDB } from './config/dbConfig.js';
@@ -19,7 +20,7 @@ import { createPlanRouter } from './routes/planRouter.js';
 import { createTripRouteRouter } from './routes/tripRouteRouter.js';
 import { createTripsRouter } from './routes/tripsRouter.js';
 import { createVehiclesRouter } from './routes/vehiclesRouter.js';
-import { ForecastService } from './services/forecastService.js';
+import { ForecastService, type NwsPoints } from './services/forecastService.js';
 import { GeocodingService } from './services/geocodingService.js';
 import { ParksCatalog } from './services/parksCatalog.js';
 import { ParksService } from './services/parksService.js';
@@ -30,6 +31,8 @@ import { VehicleService } from './services/vehicleService.js';
 import { errorMessage } from './utils/errorResponses.js';
 
 const ONE_DAY_MS = 86_400_000;
+const FORECAST_CONCURRENCY = 4;
+const NWS_POINTS_CACHE_MAX = 500;
 
 dotenv.config();
 
@@ -43,7 +46,14 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
     Park,
     Date.now,
   );
-  const forecastService = new ForecastService(axios, Park);
+  const forecastService = new ForecastService(
+    axios,
+    Park,
+    new LRUCache<string, NwsPoints>({
+      max: NWS_POINTS_CACHE_MAX,
+      ttl: ONE_DAY_MS,
+    }),
+  );
   const tripsService = new TripsService(Trip);
   const routingService = new RoutingService(axios, config.googleMapsServerKey);
   const geocodingService = new GeocodingService(
@@ -55,7 +65,12 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
     parks: createParksRouter(new ParksController(parksService)),
     forecast: createForecastRouter(new ForecastController(forecastService)),
     trips: createTripsRouter(
-      new TripsController(tripsService, parksService, forecastService),
+      new TripsController(
+        tripsService,
+        parksService,
+        forecastService,
+        FORECAST_CONCURRENCY,
+      ),
     ),
     vehicles: createVehiclesRouter(
       new VehiclesController(new VehicleService(axios)),
@@ -97,6 +112,7 @@ const startServer = async () => {
     const server = createApp({
       routers: buildRouters(config),
       clientDist,
+      corsOrigin: config.isProduction ? undefined : config.clientOrigin,
     }).listen(config.port, () => {
       console.log(`Server running on http://localhost:${config.port}`);
     });

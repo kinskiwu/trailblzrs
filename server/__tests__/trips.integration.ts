@@ -25,11 +25,16 @@ beforeEach(() => {
   tripModel = stubTripModel();
   modelApp = buildTestApp({
     trips: createTripsRouter(
-      new TripsController(new TripsService(tripModel.model), parks, forecast),
+      new TripsController(
+        new TripsService(tripModel.model),
+        parks,
+        forecast,
+        4,
+      ),
     ),
   });
   app = buildTestApp({
-    trips: createTripsRouter(new TripsController(trips, parks, forecast)),
+    trips: createTripsRouter(new TripsController(trips, parks, forecast, 4)),
   });
 });
 

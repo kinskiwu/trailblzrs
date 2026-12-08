@@ -35,7 +35,7 @@ describe('error middleware', () => {
     parks.getParksByIds.mockResolvedValue([{ parkId: 'park-1' }] as never);
     app = buildTestApp({
       trips: createTripsRouter(
-        new TripsController(trips, parks, fakeForecastService()),
+        new TripsController(trips, parks, fakeForecastService(), 4),
       ),
     });
   });

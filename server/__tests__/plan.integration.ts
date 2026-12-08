@@ -45,7 +45,7 @@ beforeEach(() => {
       new PlanController({ routingService: routing, parksService: parks }),
       new GeocodeController(geocoding),
     ),
-    trips: createTripsRouter(new TripsController(trips, parks, forecast)),
+    trips: createTripsRouter(new TripsController(trips, parks, forecast, 4)),
   });
 });
 

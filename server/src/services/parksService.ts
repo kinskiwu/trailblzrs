@@ -10,7 +10,7 @@ import {
 
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
 const ALERTS_CACHE_TTL_MS = 15 * 60 * 1000;
-const NPS_TIMEOUT_MS = 8000;
+export const UPSTREAM_TIMEOUT_MS = 8000;
 
 interface NpsAlert extends ParkAlert {
   parkCode: string;
@@ -133,7 +133,7 @@ export class ParksService {
         {
           params: { parkCode: parkCodeOf(park) },
           headers: { 'X-Api-Key': this.apiKey },
-          timeout: NPS_TIMEOUT_MS,
+          timeout: UPSTREAM_TIMEOUT_MS,
         },
       );
       const alerts = data.data.map(

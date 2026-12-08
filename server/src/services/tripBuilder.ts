@@ -1,3 +1,4 @@
+import pLimit from 'p-limit';
 import type { Forecast, ParkSelection, TripDay } from '../types.js';
 import type { ForecastService } from './forecastService.js';
 import type { ParksService } from './parksService.js';
@@ -22,11 +23,12 @@ export class MissingParksError extends Error {
 export interface TripBuilderDeps {
   parksService: Pick<ParksService, 'getParksByIds'>;
   forecastService: Pick<ForecastService, 'getForecastByParkId'>;
+  forecastConcurrency: number;
 }
 
 export async function buildTripDetails(
   selections: ParkSelection[],
-  { parksService, forecastService }: TripBuilderDeps,
+  { parksService, forecastService, forecastConcurrency }: TripBuilderDeps,
 ): Promise<TripDay[]> {
   const parks = await parksService.getParksByIds(
     selections.map(({ parkId }) => parkId),
@@ -38,9 +40,10 @@ export async function buildTripDetails(
     .filter((parkId) => !parksById.has(parkId));
   if (missingIds.length > 0) throw new MissingParksError(missingIds);
 
+  const limit = pLimit(forecastConcurrency);
   const forecasts = await Promise.allSettled(
     selections.map(({ parkId, visitDate }) =>
-      forecastService.getForecastByParkId(parkId, visitDate),
+      limit(() => forecastService.getForecastByParkId(parkId, visitDate)),
     ),
   );
 

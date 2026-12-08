@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { jest } from '@jest/globals';
+import { LRUCache } from 'lru-cache';
 import { ForecastController } from '../src/controllers/forecastController.js';
 import { createForecastRouter } from '../src/routes/forecastRouter.js';
 import { ForecastService } from '../src/services/forecastService.js';
@@ -20,6 +21,7 @@ const forecastApp = (park: unknown, error = new Error('NWS API Error')) => {
   const service = new ForecastService(
     failingAxios(error).client,
     stubParkModel([], park).model,
+    new LRUCache({ max: 500 }),
   );
   return buildTestApp({
     forecast: createForecastRouter(new ForecastController(service)),

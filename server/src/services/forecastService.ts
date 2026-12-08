@@ -1,4 +1,5 @@
 import type axios from 'axios';
+import type { LRUCache } from 'lru-cache';
 import type { Park } from '../models/parkSchema.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import type { Forecast } from '../types.js';
@@ -12,15 +13,25 @@ import {
 
 const BASE_URL = 'https://api.weather.gov/points';
 
+export const UPSTREAM_TIMEOUT_MS = 8000;
+export const NWS_USER_AGENT =
+  '(Trailblzrs, https://github.com/kinskiwu/Trailblzrs)';
+
+export interface NwsPoints {
+  forecast: string;
+  forecastGridData: string;
+}
+
 export class ForecastService {
-  private headers = {
-    'User-Agent': '(national-parks-app, contact@myapp.com)',
-    Accept: 'application/json',
+  private requestConfig = {
+    headers: { 'User-Agent': NWS_USER_AGENT, Accept: 'application/json' },
+    timeout: UPSTREAM_TIMEOUT_MS,
   };
 
   constructor(
     private apiClient: Pick<typeof axios, 'get'>,
     private parkModel: Pick<typeof Park, 'findOne'>,
+    private pointsCache: Pick<LRUCache<string, NwsPoints>, 'get' | 'set'>,
   ) {}
 
   /**
@@ -64,15 +75,13 @@ export class ForecastService {
     visitDate: string,
   ): Promise<Forecast> {
     try {
-      const pointsResponse = await this.apiClient.get(
-        `${BASE_URL}/${latitude},${longitude}`,
-        { headers: this.headers },
+      const { forecast, forecastGridData } = await this.getPoints(
+        latitude,
+        longitude,
       );
-
-      const { forecast, forecastGridData } = pointsResponse.data.properties;
       const [forecastResponse, gridResponse] = await Promise.all([
-        this.apiClient.get(forecast, { headers: this.headers }),
-        this.apiClient.get(forecastGridData, { headers: this.headers }),
+        this.apiClient.get(forecast, this.requestConfig),
+        this.apiClient.get(forecastGridData, this.requestConfig),
       ]);
 
       const periods: NwsPeriod[] = forecastResponse.data.properties.periods;
@@ -88,5 +97,23 @@ export class ForecastService {
       console.error('Failed to fetch forecast:', errorMessage(err));
       throw new Error('Failed to fetch forecast data');
     }
+  }
+
+  private async getPoints(
+    latitude: number,
+    longitude: number,
+  ): Promise<NwsPoints> {
+    const key = `${latitude},${longitude}`;
+    const cached = this.pointsCache.get(key);
+    if (cached) return cached;
+
+    const response = await this.apiClient.get(
+      `${BASE_URL}/${key}`,
+      this.requestConfig,
+    );
+    const { forecast, forecastGridData } = response.data.properties;
+    const points = { forecast, forecastGridData };
+    this.pointsCache.set(key, points);
+    return points;
   }
 }
