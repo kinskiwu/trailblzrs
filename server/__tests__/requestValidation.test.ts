@@ -1,7 +1,9 @@
 import {
   MAX_PLAN_PARKS,
+  MAX_TRIP_PARKS,
   validatePlanRequest,
   validateStoredRoute,
+  validateTripBody,
 } from '../src/services/requestValidation.js';
 
 const start = {
@@ -169,5 +171,103 @@ describe('validateStoredRoute', () => {
     ['an array', []],
   ])('rejects %s', (_, input) => {
     expect(validateStoredRoute(input).ok).toBe(false);
+  });
+});
+
+describe('validateTripBody', () => {
+  const selection = (index: number, visitDate = '2026-12-30') => ({
+    parkId: `park-${index}`,
+    visitDate,
+  });
+  const selections = (count: number) =>
+    Array.from({ length: count }, (_, index) => selection(index));
+  const route = {
+    startPlaceId: 'S',
+    endPlaceId: 'E',
+    roundTrip: false,
+    maxDriveHours: 6,
+    days: [{ date: '2026-12-30', parkIds: ['park-0', 'park-1'] }],
+  };
+  const vehicle = {
+    vehicleId: 1,
+    label: 'Minivan',
+    mpg: 25,
+    fuelType: 'gas',
+    passengers: 4,
+    pricePerGallon: 3.5,
+  };
+  const body = { parkSelections: selections(2), route, vehicle };
+
+  test('accepts a valid body and returns its selections, route and vehicle', () => {
+    expect(validateTripBody(body)).toEqual({ ok: true, value: body });
+  });
+
+  test('accepts exactly MAX_TRIP_PARKS selections', () => {
+    const result = validateTripBody({
+      parkSelections: selections(MAX_TRIP_PARKS),
+    });
+
+    expect(MAX_TRIP_PARKS).toBe(30);
+    expect(result.ok).toBe(true);
+  });
+
+  test.each([
+    ['a missing parkSelections', {}, 'parkSelections must be an array'],
+    ['no selections', { parkSelections: [] }, 'Add at least one park'],
+    [
+      'a visitDate that does not exist',
+      { parkSelections: [selection(0, '2027-02-30')] },
+      'parkSelections[0].visitDate',
+    ],
+    [
+      'a visitDate in the wrong format',
+      { parkSelections: [selection(0), selection(1, '2026/12/06')] },
+      'parkSelections[1].visitDate',
+    ],
+    [
+      'an empty parkId',
+      { parkSelections: [{ parkId: '', visitDate: '2026-12-30' }] },
+      'parkSelections[0].parkId',
+    ],
+    [
+      'a selection that is not an object',
+      { parkSelections: ['yose'] },
+      'parkSelections[0]',
+    ],
+    [
+      'a repeated park',
+      { parkSelections: [selection(0), selection(0, '2026-12-31')] },
+      'Each park can appear only once',
+    ],
+    [
+      'one selection more than MAX_TRIP_PARKS',
+      { parkSelections: selections(MAX_TRIP_PARKS + 1) },
+      '30',
+    ],
+    [
+      'a route day that lists a park outside the selections',
+      {
+        ...body,
+        route: { ...route, days: [{ date: '2026-12-30', parkIds: ['ZZZ'] }] },
+      },
+      'route.days',
+    ],
+    [
+      'route.days that is a string',
+      { ...body, route: { ...route, days: 'x' } },
+      'route.days',
+    ],
+    [
+      'a vehicle with no label',
+      { ...body, vehicle: { ...vehicle, label: '' } },
+      'vehicle.label',
+    ],
+  ])('rejects %s', (_label, input, message) => {
+    const result = validateTripBody(input);
+
+    expect(result).toEqual({
+      ok: false,
+      message: expect.stringContaining(message),
+    });
   });
 });

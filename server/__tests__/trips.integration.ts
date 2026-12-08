@@ -123,7 +123,7 @@ describe('Trips API', () => {
     });
   });
 
-  test('POST /api/trips returns the generic 500 when parks are missing from the DB', async () => {
+  test('POST /api/trips returns 400 naming the parks that are missing from the DB', async () => {
     parks.getParksByIds.mockResolvedValue([]);
 
     const response = await request(app)
@@ -132,9 +132,9 @@ describe('Trips API', () => {
         parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
       });
 
-    expect(response.status).toBe(500);
-    expect(response.body.message).toBe('Something went wrong');
-    expect(response.body.details).toBeNull();
+    expect(response.status).toBe(400);
+    expect(response.body.message).toContain('Unknown park');
+    expect(response.body.details).toBe('park-1');
   });
 
   test('PUT /api/trips/:tripId updates an existing trip', async () => {
