@@ -8,7 +8,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 
 - Lint: `npm run lint` at the repo root.
 - Test: `npm test` in `client/` and in `server/`. Server tests need no environment variables.
-- Typecheck: `npm run typecheck` in `client/` and in `server/`, once the TypeScript conversion adds it.
+- Typecheck: `npm run typecheck` in `client/` and in `server/`.
 - This repo has no `just check`. Where the kit rules below say `just check`, run lint and the tests above.
 
 ## Project rules
