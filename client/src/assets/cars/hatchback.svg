@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 56">
-  <defs>
-    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F5F6"/><stop offset=".55" stop-color="#C9CDD1"/><stop offset="1" stop-color="#9AA0A6"/></linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B6670"/><stop offset="1" stop-color="#1E252B"/></linearGradient>
-    <radialGradient id="tire" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#B9BEC3"/><stop offset=".62" stop-color="#2A2E31"/><stop offset="1" stop-color="#15181A"/></radialGradient>
-  </defs>
-  <ellipse cx="60" cy="50" rx="54" ry="3.5" fill="#000" fill-opacity=".18"/>
-  <path d="M7 46V37Q7 34 10 33L18 31L34 19Q36 17 40 17H70Q74 17 77 20L88 31L108 33Q113 34 113 39V46Q113 48 111 48H9Q7 48 7 46Z" fill="url(#body)"/>
-  <path d="M40 20h14v11H28z" fill="url(#glass)"/>
-  <path d="M57 20h13q2 0 3.5 1.500L82 31H57z" fill="url(#glass)"/>
-  <path d="M9 38h102" stroke="#8C9298" stroke-width=".8" fill="none"/>
-  <path d="M55 20v22" stroke="#8C9298" stroke-width=".8" fill="none"/>
-  <rect x="108" y="34" width="6" height="2.5" rx="1" fill="#E9A23B"/>
-  <rect x="6" y="35" width="5" height="2.5" rx="1" fill="#C0392B"/>
-  <circle cx="26" cy="44" r="7.5" fill="url(#tire)"/>
-  <circle cx="90" cy="44" r="7.5" fill="url(#tire)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 24 15"><path fill="#3b403d" fill-rule="evenodd" d="M16,6H6L1,12V15H3A3,3 0 0,0 6,18A3,3 0 0,0 9,15H15A3,3 0 0,0 18,18A3,3 0 0,0 21,15H23V12C23,10.89 22.11,10 21,10H19L16,6M6.5,7.5H10.5V10H4.5L6.5,7.5M12,7.5H15.5L17.46,10H12V7.5M6,13.5A1.5,1.5 0 0,1 7.5,15A1.5,1.5 0 0,1 6,16.5A1.5,1.5 0 0,1 4.5,15A1.5,1.5 0 0,1 6,13.5M18,13.5A1.5,1.5 0 0,1 19.5,15A1.5,1.5 0 0,1 18,16.5A1.5,1.5 0 0,1 16.5,15A1.5,1.5 0 0,1 18,13.5Z"/></svg>
