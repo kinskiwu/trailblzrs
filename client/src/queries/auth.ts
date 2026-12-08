@@ -7,7 +7,7 @@ import {
 import { useApi } from '../api/ApiProvider';
 import type { SessionUser } from '../api/AuthApi';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { clearOfflineCaches } from '../lib/clearOfflineCaches';
+import { clearOfflineCachesQuietly } from '../lib/clearOfflineCachesQuietly';
 
 const SESSION_KEY = ['session'];
 
@@ -46,7 +46,12 @@ export const useSignIn = () => {
     networkMode: 'always',
     // The variables hold the password.
     gcTime: 0,
-    onSuccess: (user) => queryClient.setQueryData(SESSION_KEY, user),
+    // The last user is unknown after a reload, so every sign-in starts from empty caches.
+    onSuccess: async (user) => {
+      clearUserData(queryClient);
+      await clearOfflineCachesQuietly();
+      queryClient.setQueryData(SESSION_KEY, user);
+    },
   });
 };
 
@@ -60,7 +65,7 @@ export const useSignOut = () => {
     onSuccess: async () => {
       endSession(queryClient);
       resetDraft();
-      await clearOfflineCaches();
+      await clearOfflineCachesQuietly();
     },
   });
 };

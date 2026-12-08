@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { clearOfflineCaches } from '../lib/clearOfflineCaches';
+import { clearOfflineCachesQuietly } from '../lib/clearOfflineCachesQuietly';
 import { isNetworkError } from '../lib/isNetworkError';
 import { isServerError } from '../lib/isServerError';
 import { useIsOnline } from '../lib/useIsOnline';
@@ -47,12 +47,17 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
       setSeenUser(userId);
       return;
     }
+    if (seenUser !== UNKNOWN_USER) {
+      // Signing in has already cleared the caches.
+      resetDraft();
+      setSeenUser(userId);
+      return;
+    }
     if (clearingFor.current === userId) return;
     clearingFor.current = userId;
-    // The last user is unknown after an offline start, and a draft made then stays.
-    if (seenUser !== UNKNOWN_USER) resetDraft();
+    // The last user is unknown after an offline start, so the caches go but a draft made then stays.
     clearUserData(queryClient);
-    void clearOfflineCaches().finally(() => {
+    void clearOfflineCachesQuietly().then(() => {
       clearingFor.current = null;
       setSeenUser(userId);
     });
