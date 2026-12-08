@@ -21,6 +21,7 @@ import { createTripsRouter } from './routes/tripsRouter.js';
 import { createVehiclesRouter } from './routes/vehiclesRouter.js';
 import { ForecastService } from './services/forecastService.js';
 import { GeocodingService } from './services/geocodingService.js';
+import { ParksCatalog } from './services/parksCatalog.js';
 import { ParksService } from './services/parksService.js';
 import { RoutingService } from './services/routingService.js';
 import { TripRouteService } from './services/tripRouteService.js';
@@ -28,7 +29,12 @@ import { TripsService } from './services/tripsService.js';
 import { VehicleService } from './services/vehicleService.js';
 import { errorMessage } from './utils/errorResponses.js';
 
+const ONE_DAY_MS = 86_400_000;
+
 dotenv.config();
+
+const logSyncFailure = (err: unknown) =>
+  console.error('Park catalog sync failed:', errorMessage(err));
 
 const buildRouters = (config: ReturnType<typeof loadConfig>) => {
   const parksService = new ParksService(
@@ -79,6 +85,10 @@ const startServer = async () => {
   try {
     const config = loadConfig(process.env);
     await connectDB(config.mongodbUri);
+
+    const catalog = new ParksCatalog(axios, config.npsApiKey, Park);
+    catalog.syncIfEmpty().catch(logSyncFailure);
+    setInterval(() => catalog.sync().catch(logSyncFailure), ONE_DAY_MS).unref();
 
     const clientDist = config.isProduction
       ? fileURLToPath(new URL('../../client/dist', import.meta.url))

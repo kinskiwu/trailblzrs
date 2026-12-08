@@ -7,7 +7,10 @@ import type { Trip } from '../../src/models/tripSchema.js';
 import type { TripsService } from '../../src/services/tripsService.js';
 
 type ApiClient = Pick<typeof axios, 'get'>;
-type ParkModel = Pick<typeof Park, 'findOneAndUpdate' | 'find' | 'findOne'>;
+type ParkModel = Pick<
+  typeof Park,
+  'find' | 'findOne' | 'countDocuments' | 'estimatedDocumentCount'
+>;
 
 /** Answers only the URLs in `responses`; any other URL rejects, so a real call fails the test. */
 export const stubAxios = (responses: Record<string, unknown> = {}) => {
@@ -33,14 +36,25 @@ export const stubParkModel = (
   stored: unknown[] = [],
   found: unknown = null,
 ) => {
-  const findOneAndUpdate = jest.fn<() => Promise<unknown>>(async () => ({}));
   const find = jest.fn<() => Promise<unknown>>(async () => stored);
   const findOne = jest.fn<() => Promise<unknown>>(async () => found);
+  const countDocuments = jest.fn<() => Promise<number>>(
+    async () => stored.length,
+  );
+  const estimatedDocumentCount = jest.fn<() => Promise<number>>(
+    async () => stored.length,
+  );
   return {
-    findOneAndUpdate,
     find,
     findOne,
-    model: { findOneAndUpdate, find, findOne } as unknown as ParkModel,
+    countDocuments,
+    estimatedDocumentCount,
+    model: {
+      find,
+      findOne,
+      countDocuments,
+      estimatedDocumentCount,
+    } as unknown as ParkModel,
   };
 };
 

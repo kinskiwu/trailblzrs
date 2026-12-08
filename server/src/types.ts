@@ -171,3 +171,17 @@ export interface PlanResult {
   parkSelections: ParkSelection[];
   daysNeeded: number;
 }
+
+export interface ParksQuery {
+  page: number;
+  limit: number;
+  state?: string;
+  q?: string;
+}
+
+export interface ParkPin {
+  parkId: string;
+  name: string;
+  lat: number;
+  lon: number;
+}

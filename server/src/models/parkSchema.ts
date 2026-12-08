@@ -26,6 +26,10 @@ const parkSchema = new Schema(
       trim: true,
       uppercase: true,
     },
+    states: {
+      type: [String],
+      default: [],
+    },
     description: {
       type: String,
       trim: true,

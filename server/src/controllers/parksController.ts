@@ -2,14 +2,37 @@ import type { Request, Response } from 'express';
 import type { ParksService } from '../services/parksService.js';
 import { ValidationError } from '../utils/httpErrors.js';
 
+const DEFAULT_PAGE_SIZE = 6;
+const MAX_PAGE_SIZE = 24;
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(Number.isNaN(value) ? DEFAULT_PAGE_SIZE : value, min), max);
+
+const optionalText = (query: Request['query'], name: 'state' | 'q') => {
+  const value = query[name];
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${name} must be a single value`);
+  }
+  return value.trim() || undefined;
+};
+
+const parkFilters = (query: Request['query']) => ({
+  state: optionalText(query, 'state'),
+  q: optionalText(query, 'q'),
+});
+
 export class ParksController {
   constructor(
     private parksService: Pick<
       ParksService,
-      'getParks' | 'getParksByIds' | 'getAlerts'
+      'getParks' | 'getParksByIds' | 'getPins' | 'getAlerts'
     >,
   ) {
     this.getParks = this.getParks.bind(this);
+    this.getPins = this.getPins.bind(this);
     this.getAlerts = this.getAlerts.bind(this);
   }
 
@@ -29,13 +52,20 @@ export class ParksController {
       return res.status(200).json({ success: true, data: { parks } });
     }
 
-    // Get page, limit & state from query params, default to 1, 6 and null
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 6;
-    const state = (req.query.state as string) || null;
+    const { parks, total } = await this.parksService.getParks({
+      page: Math.max(parseInt(String(req.query.page)) || 1, 1),
+      limit: clamp(parseInt(String(req.query.limit)), 1, MAX_PAGE_SIZE),
+      ...parkFilters(req.query),
+    });
+    return res.status(200).json({ success: true, data: { parks, total } });
+  }
 
-    const { parks } = await this.parksService.getParks(page, limit, state);
-    return res.status(200).json({ success: true, data: { parks } });
+  /**
+   * Fetches a pin for every park matching `state` and `q`
+   */
+  async getPins(req: Request, res: Response) {
+    const pins = await this.parksService.getPins(parkFilters(req.query));
+    return res.status(200).json({ success: true, data: { pins } });
   }
 
   /**

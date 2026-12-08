@@ -1,27 +1,16 @@
 import type axios from 'axios';
 import type { Park } from '../models/parkSchema.js';
-import type { ParkAlert } from '../types.js';
+import escapeStringRegexp from 'escape-string-regexp';
+import type { ParkAlert, ParkPin, ParksQuery } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
-import { NotFoundError } from '../utils/httpErrors.js';
+import {
+  NotFoundError,
+  UpstreamUnavailableError,
+} from '../utils/httpErrors.js';
 
-const BASE_URL = 'https://developer.nps.gov/api/v1/parks';
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
 const ALERTS_CACHE_TTL_MS = 15 * 60 * 1000;
 const NPS_TIMEOUT_MS = 8000;
-
-interface NpsPark {
-  id: string;
-  parkCode: string;
-  fullName: string;
-  description: string;
-  directionsUrl?: string;
-  latitude: string;
-  longitude: string;
-  images?: { url: string; credit?: string; altText?: string }[];
-  addresses?: { city?: string; stateCode?: string }[];
-  activities?: { name: string }[];
-  topics?: { name: string }[];
-}
 
 interface NpsAlert extends ParkAlert {
   parkCode: string;
@@ -31,6 +20,11 @@ const parkCodeOf = (park: {
   parkCode?: string | null;
   npsLink?: string | null;
 }) => park.parkCode || park.npsLink?.split('/').filter(Boolean).pop();
+
+const parkFilter = ({ state, q }: Omit<ParksQuery, 'page' | 'limit'>) => ({
+  ...(state && { states: state.toUpperCase() }),
+  ...(q && { name: { $regex: escapeStringRegexp(q), $options: 'i' } }),
+});
 
 export class ParksService {
   private alertsCache = new Map<
@@ -43,81 +37,58 @@ export class ParksService {
     private apiKey: string,
     private parkModel: Pick<
       typeof Park,
-      'findOneAndUpdate' | 'find' | 'findOne'
+      'find' | 'findOne' | 'countDocuments' | 'estimatedDocumentCount'
     >,
     private now: () => number,
   ) {}
 
   /**
-   * Fetches parks from the NPS API with pagination
-   * @param {number} page - The page number (default: 1)
-   * @param {number} limit - Number of parks per page (default: 6)
-   * @returns {Promise<{parks: object[]}>} - A list of formatted park objects
-   * @throws {Error} - Throws an error if the API request fails
+   * Pages the stored parks by name, filtered by state and name search
+   * @throws {UpstreamUnavailableError} when the catalog has not been loaded
    */
-  async getParks(page = 1, limit = 6, state: string | null = null) {
-    try {
-      // Calculate start parameter
-      const start = (page - 1) * limit;
-
-      // Build query params
-      const params: Record<string, string | number> = {
-        start,
+  async getParks({ page, limit, ...filters }: ParksQuery) {
+    const filter = parkFilter(filters);
+    const [parks, total] = await Promise.all([
+      this.parkModel.find(filter, null, {
+        sort: { name: 1 },
+        skip: (page - 1) * limit,
         limit,
-        api_key: this.apiKey,
-      };
-
-      // Add state code if provided
-      if (state) {
-        params.stateCode = state.toUpperCase();
-      }
-
-      // Fetch parks from NPS API
-      const { data } = await this.apiClient.get<{ data?: NpsPark[] }>(
-        BASE_URL,
-        { params },
-      );
-
-      if (!data || !data.data) {
-        throw new Error('Invalid response from NPS API');
-      }
-
-      // Transform NPS API response
-      const parks = data.data.map((park) => ({
-        parkId: park.id,
-        parkCode: park.parkCode,
-        image: park.images?.length ? park.images[0].url : '',
-        imageCredit: park.images?.[0]?.credit || '',
-        imageAlt: park.images?.[0]?.altText || '',
-        name: park.fullName,
-        city: park.addresses?.[0]?.city || '',
-        state: park.addresses?.[0]?.stateCode || '',
-        description: park.description,
-        activities: park.activities?.map((a) => a.name) || [],
-        historicalRelevance: park.topics?.map((t) => t.name) || [],
-        npsLink: `https://www.nps.gov/${park.parkCode}`,
-        directions: park.directionsUrl || '',
-        geolocation: {
-          latitude: parseFloat(park.latitude) || null,
-          longitude: parseFloat(park.longitude) || null,
-        },
-      }));
-
-      // Save parks to MongoDB if they are new
-      for (const park of parks) {
-        await this.parkModel.findOneAndUpdate({ parkId: park.parkId }, park, {
-          upsert: true,
-          new: true,
-        });
-      }
-
-      return {
-        parks,
-      };
-    } catch (error) {
-      console.error('Failed to fetch parks:', errorMessage(error));
-      throw new Error(`Failed to fetch parks: ${errorMessage(error)}`);
+        lean: true,
+      }),
+      this.parkModel.countDocuments(filter),
+    ]);
+    if (total === 0) {
+      await this.assertCatalogLoaded();
     }
+    return { parks, total };
+  }
+
+  /**
+   * Lists every matching park that has coordinates, for the map
+   * @throws {UpstreamUnavailableError} when the catalog has not been loaded
+   */
+  async getPins(filters: Omit<ParksQuery, 'page' | 'limit'>) {
+    const parks = await this.parkModel.find(
+      parkFilter(filters),
+      { parkId: 1, name: 1, geolocation: 1 },
+      { sort: { name: 1 }, lean: true },
+    );
+    if (parks.length === 0) {
+      await this.assertCatalogLoaded();
+    }
+    return parks.flatMap(({ parkId, name, geolocation }): ParkPin[] =>
+      typeof geolocation?.latitude === 'number' &&
+      typeof geolocation.longitude === 'number'
+        ? [
+            {
+              parkId,
+              name: name ?? '',
+              lat: geolocation.latitude,
+              lon: geolocation.longitude,
+            },
+          ]
+        : [],
+    );
   }
 
   /**
@@ -131,6 +102,12 @@ export class ParksService {
     } catch (error) {
       console.error('Error fetching parks from database:', error);
       throw new Error('Failed to fetch parks');
+    }
+  }
+
+  private async assertCatalogLoaded() {
+    if ((await this.parkModel.estimatedDocumentCount()) === 0) {
+      throw new UpstreamUnavailableError('NPS');
     }
   }
 
