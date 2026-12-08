@@ -1,8 +1,10 @@
 import axios from 'axios';
 import dotenv from 'dotenv';
 import { LRUCache } from 'lru-cache';
+import mongoose from 'mongoose';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
+import { createAuth } from './auth.js';
 import { connectDB } from './config/dbConfig.js';
 import { loadConfig } from './config/loadConfig.js';
 import { ForecastController } from './controllers/forecastController.js';
@@ -109,7 +111,18 @@ const startServer = async () => {
       ? fileURLToPath(new URL('../../client/dist', import.meta.url))
       : undefined;
 
+    const auth = createAuth({
+      db: mongoose.connection.getClient().db(),
+      secret: config.betterAuthSecret,
+      baseUrl: config.betterAuthUrl,
+      trustedOrigins:
+        config.isProduction || !config.clientOrigin
+          ? []
+          : [config.clientOrigin],
+    });
+
     const server = createApp({
+      auth,
       routers: buildRouters(config),
       clientDist,
       corsOrigin: config.isProduction ? undefined : config.clientOrigin,

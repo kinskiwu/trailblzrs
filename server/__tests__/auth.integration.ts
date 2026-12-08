@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createAuth } from '../src/auth.js';
 import { addUser, resetPassword, seedDevUser } from '../src/userCommands.js';
 import { buildTestApp } from './support/buildTestApp.js';
+import { listenOnLoopback } from './support/loopback.js';
 
 const BASE_URL = 'http://localhost:3000';
 const SIGN_IN = '/api/auth/sign-in/email';
@@ -13,7 +14,7 @@ describe('real Better Auth against MongoDB', () => {
   let mongod: MongoMemoryServer;
   let connection: mongoose.Connection;
   let auth: ReturnType<typeof createAuth>;
-  let app: ReturnType<typeof buildTestApp>;
+  let server: ReturnType<typeof listenOnLoopback>;
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -28,7 +29,7 @@ describe('real Better Auth against MongoDB', () => {
     parks.get('/', (_req, res) => {
       res.json({ user: res.locals.user });
     });
-    app = buildTestApp({ parks }, { auth });
+    server = listenOnLoopback(buildTestApp({ parks }, { auth }));
     await addUser(await auth.$context, {
       email: 'Ana@Example.com',
       name: 'Ana Wu',
@@ -37,12 +38,13 @@ describe('real Better Auth against MongoDB', () => {
   }, 120_000);
 
   afterAll(async () => {
+    server?.close();
     await connection?.close();
     await mongod?.stop();
   });
 
   const signIn = (email: string, password: string) =>
-    request(app).post(SIGN_IN).send({ email, password });
+    request(server).post(SIGN_IN).send({ email, password });
 
   test('a user created by addUser signs in and gets an httpOnly cookie', async () => {
     const response = await signIn('ana@example.com', 'correct horse');
@@ -59,14 +61,16 @@ describe('real Better Auth against MongoDB', () => {
       (value) => value.split(';')[0],
     );
 
-    const response = await request(app).get('/api/parks').set('Cookie', cookie);
+    const response = await request(server)
+      .get('/api/parks')
+      .set('Cookie', cookie);
 
     expect(response.status).toBe(200);
     expect(response.body.user).toMatchObject({ name: 'Ana Wu' });
   });
 
   test('a protected route is 401 without the cookie', async () => {
-    const response = await request(app).get('/api/parks');
+    const response = await request(server).get('/api/parks');
 
     expect(response.status).toBe(401);
   });
@@ -79,7 +83,7 @@ describe('real Better Auth against MongoDB', () => {
   });
 
   test('sign-up over HTTP is refused and creates no user', async () => {
-    const response = await request(app)
+    const response = await request(server)
       .post('/api/auth/sign-up/email')
       .send({ email: 'eve@example.com', name: 'Eve', password: 'password123' });
 

@@ -1,10 +1,18 @@
 const DEFAULT_PORT = 3000;
 const MAX_PORT = 65535;
-const REQUIRED_VARIABLES = ['MONGODB_URI', 'NPS_API_KEY'] as const;
+const REQUIRED_VARIABLES = [
+  'MONGODB_URI',
+  'NPS_API_KEY',
+  'BETTER_AUTH_SECRET',
+  'BETTER_AUTH_URL',
+] as const;
 
 export interface Config {
   mongodbUri: string;
   npsApiKey: string;
+  betterAuthSecret: string;
+  betterAuthUrl: string;
+  devUserPassword?: string;
   googleMapsServerKey?: string;
   clientOrigin?: string;
   port: number;
@@ -34,6 +42,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   return {
     mongodbUri: env.MONGODB_URI!,
     npsApiKey: env.NPS_API_KEY!,
+    betterAuthSecret: env.BETTER_AUTH_SECRET!,
+    betterAuthUrl: env.BETTER_AUTH_URL!,
+    devUserPassword: env.DEV_USER_PASSWORD || undefined,
     googleMapsServerKey: env.GOOGLE_MAPS_SERVER_KEY || undefined,
     clientOrigin: env.CLIENT_ORIGIN || undefined,
     port: parsePort(env.PORT),

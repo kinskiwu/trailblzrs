@@ -1,6 +1,10 @@
 import express from 'express';
 import type { Express, Router } from 'express';
 import cors from 'cors';
+import { toNodeHandler } from 'better-auth/node';
+import type { AuthPort } from './auth.js';
+import { createRateLimits } from './middleware/rateLimits.js';
+import { requireSession } from './middleware/requireSession.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundError } from './utils/errorResponses.js';
 
@@ -14,12 +18,14 @@ export interface AppRouters {
 }
 
 export interface AppDeps {
+  auth: AuthPort;
   routers: AppRouters;
   clientDist?: string;
   corsOrigin?: string;
 }
 
 export const createApp = ({
+  auth,
   routers,
   clientDist,
   corsOrigin,
@@ -28,12 +34,22 @@ export const createApp = ({
 
   // Middleware
   if (corsOrigin) app.use(cors({ origin: [corsOrigin] }));
+  // Better Auth reads the raw body, so it mounts before express.json()
+  app.all('/api/auth/*splat', toNodeHandler(auth));
   app.use(express.json());
 
-  // Health check route
-  app.get('/api/test', (_, res) => {
-    res.json({ message: 'Welcome to Trailblzrs API!' });
+  app.get('/api/health', (_, res) => {
+    res.json({ status: 'ok' });
   });
+
+  app.use('/api', requireSession(auth));
+
+  const limits = createRateLimits();
+  app.use('/api/geocode', limits.geocode);
+  app.use('/api/plan', limits.plan);
+  app.get('/api/trips/:tripId/route', limits.tripRoute);
+  app.post('/api/trips', limits.tripWrites);
+  app.put('/api/trips/:tripId', limits.tripWrites);
 
   // API routes
   app.use('/api/parks', routers.parks);

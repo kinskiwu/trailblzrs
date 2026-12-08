@@ -15,9 +15,6 @@ const buildContext = (existingUserId: string | null = null) => {
     createUser: jest.fn<UserAdminContext['internalAdapter']['createUser']>(
       async () => ({ id: 'new-id' }),
     ),
-    updateUser: jest.fn<UserAdminContext['internalAdapter']['updateUser']>(
-      async () => ({}),
-    ),
     findCredentialAccount: jest.fn<
       UserAdminContext['internalAdapter']['findCredentialAccount']
     >(async () => null),
@@ -30,10 +27,7 @@ const buildContext = (existingUserId: string | null = null) => {
   };
   const context: UserAdminContext = {
     internalAdapter,
-    password: {
-      hash: async (password) => `hashed:${password}`,
-      config: { minPasswordLength: 8, maxPasswordLength: 128 },
-    },
+    password: { hash: async (password) => `hashed:${password}` },
   };
   return { context, internalAdapter };
 };
@@ -48,11 +42,10 @@ describe('addUser', () => {
       password: 'correct horse',
     });
 
-    expect(internalAdapter.createUser).toHaveBeenCalledWith({
-      email: 'ana@example.com',
-      name: 'Ana Wu',
-      emailVerified: false,
-    });
+    expect(internalAdapter.createUser).toHaveBeenCalledWith(
+      { email: 'ana@example.com', name: 'Ana Wu', emailVerified: false },
+      { method: 'admin' },
+    );
     expect(internalAdapter.linkAccount).toHaveBeenCalledWith({
       userId: 'new-id',
       providerId: 'credential',
@@ -149,6 +142,7 @@ describe('seedDevUser', () => {
 
     expect(internalAdapter.createUser).toHaveBeenCalledWith(
       expect.objectContaining({ email: DEV_USER_EMAIL }),
+      { method: 'admin' },
     );
   });
 

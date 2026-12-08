@@ -1,11 +1,16 @@
+import { Agent, type Server } from 'node:http';
 import { Router } from 'express';
 import request from 'supertest';
 import { buildTestApp } from './support/buildTestApp.js';
 import { signedInAsHeaderUser } from './support/authStubs.js';
+import { listenOnLoopback } from './support/loopback.js';
 
 const ok = (_req: unknown, res: { json: (body: object) => void }) => {
   res.json({ ok: true });
 };
+
+const servers: Server[] = [];
+const connection = new Agent({ keepAlive: true, maxSockets: 1 });
 
 const buildApp = () => {
   const plan = Router();
@@ -18,15 +23,23 @@ const buildApp = () => {
   trips.put('/:tripId', ok);
   const tripRoute = Router();
   tripRoute.get('/:tripId/route', ok);
-  return buildTestApp(
-    { plan, trips, tripRoute },
-    { auth: signedInAsHeaderUser() },
+  const server = listenOnLoopback(
+    buildTestApp({ plan, trips, tripRoute }, { auth: signedInAsHeaderUser() }),
   );
+  servers.push(server);
+  return server;
 };
 
-const callTimes = async (
+type Method = 'get' | 'post' | 'put';
+
+/** Reuses one connection, so the many calls below open one socket, not dozens. */
+const caller =
+  (server: Server, user: string) => (method: Method, path: string) =>
+    request(server)[method](path).set('x-test-user', user).agent(connection);
+
+const repeat = async (
   times: number,
-  send: () => request.Test,
+  send: () => Promise<request.Response> | request.Test,
 ): Promise<request.Response> => {
   let last = await send();
   for (let i = 1; i < times; i += 1) last = await send();
@@ -34,16 +47,18 @@ const callTimes = async (
 };
 
 describe('rate limits', () => {
-  test('the 61st geocode call in a minute is 429 for that user only', async () => {
-    const app = buildApp();
-    const ana = () =>
-      request(app).get('/api/geocode').set('x-test-user', 'ana');
+  afterEach(() => {
+    servers.splice(0).forEach((server) => server.close());
+  });
+  afterAll(() => connection.destroy());
 
-    const sixtieth = await callTimes(60, ana);
-    const sixtyFirst = await ana();
-    const other = await request(app)
-      .get('/api/geocode')
-      .set('x-test-user', 'ben');
+  test('the 61st geocode call in a minute is 429 for that user only', async () => {
+    const server = buildApp();
+    const ana = caller(server, 'ana');
+
+    const sixtieth = await repeat(60, () => ana('get', '/api/geocode'));
+    const sixtyFirst = await ana('get', '/api/geocode');
+    const other = await caller(server, 'ben')('get', '/api/geocode');
 
     expect(sixtieth.status).toBe(200);
     expect(sixtyFirst.status).toBe(429);
@@ -57,54 +72,45 @@ describe('rate limits', () => {
   });
 
   test('geocode subpaths share the geocode limit', async () => {
-    const app = buildApp();
-    await callTimes(60, () =>
-      request(app).get('/api/geocode').set('x-test-user', 'ana'),
-    );
+    const ana = caller(buildApp(), 'ana');
+    await repeat(60, () => ana('get', '/api/geocode'));
 
-    const response = await request(app)
-      .get('/api/geocode/place')
-      .set('x-test-user', 'ana');
+    const response = await ana('get', '/api/geocode/place');
 
     expect(response.status).toBe(429);
   });
 
   test('the 21st plan call in a minute is 429', async () => {
-    const app = buildApp();
-    const send = () => request(app).post('/api/plan').set('x-test-user', 'ana');
+    const ana = caller(buildApp(), 'ana');
 
-    expect((await callTimes(20, send)).status).toBe(200);
-    expect((await send()).status).toBe(429);
+    expect((await repeat(20, () => ana('post', '/api/plan'))).status).toBe(200);
+    expect((await ana('post', '/api/plan')).status).toBe(429);
   });
 
   test('the 21st trip route call in a minute is 429, apart from the plan limit', async () => {
-    const app = buildApp();
-    const send = () =>
-      request(app).get('/api/trips/t1/route').set('x-test-user', 'ana');
+    const ana = caller(buildApp(), 'ana');
 
-    expect((await callTimes(20, send)).status).toBe(200);
-    expect((await send()).status).toBe(429);
-    const plan = await request(app).post('/api/plan').set('x-test-user', 'ana');
-    expect(plan.status).toBe(200);
+    expect(
+      (await repeat(20, () => ana('get', '/api/trips/t1/route'))).status,
+    ).toBe(200);
+    expect((await ana('get', '/api/trips/t1/route')).status).toBe(429);
+    expect((await ana('post', '/api/plan')).status).toBe(200);
   });
 
   test('POST and PUT /api/trips share a limit of 30 writes a minute', async () => {
-    const app = buildApp();
-    const post = () =>
-      request(app).post('/api/trips').set('x-test-user', 'ana');
-    const put = () =>
-      request(app).put('/api/trips/t1').set('x-test-user', 'ana');
+    const ana = caller(buildApp(), 'ana');
 
-    await callTimes(15, post);
-    expect((await callTimes(15, put)).status).toBe(200);
-    expect((await post()).status).toBe(429);
-    expect((await put()).status).toBe(429);
+    await repeat(15, () => ana('post', '/api/trips'));
+    expect((await repeat(15, () => ana('put', '/api/trips/t1'))).status).toBe(
+      200,
+    );
+    expect((await ana('post', '/api/trips')).status).toBe(429);
+    expect((await ana('put', '/api/trips/t1')).status).toBe(429);
   });
 
   test('reading trips is not limited', async () => {
-    const app = buildApp();
-    const send = () => request(app).get('/api/trips').set('x-test-user', 'ana');
+    const ana = caller(buildApp(), 'ana');
 
-    expect((await callTimes(40, send)).status).toBe(200);
+    expect((await repeat(40, () => ana('get', '/api/trips'))).status).toBe(200);
   });
 });
