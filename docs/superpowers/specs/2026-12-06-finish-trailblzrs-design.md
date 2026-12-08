@@ -16,7 +16,6 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 
 ## Non-goals
 
-- User accounts or login. Trips stay addressed by their UUID link.
 - A second map, routing or place-search provider next to Google. Google's terms bar mixing them (see "Google Maps Platform").
 - Turn-by-turn navigation. "Open in Google Maps" hands navigation to Google's own app.
 - Hotels or overnight stops. No free hotel API with good coverage.
@@ -35,23 +34,24 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - The NWS forecast covers about 7 days. The date picker already caps start dates at today + 7; keep it. A planned trip may run past the forecast window; those days show "Forecast available within 7 days of your visit".
 - NWS `/forecast` periods no longer contain `relativeHumidity` (checked 2026-12-06). Humidity comes from the grid endpoint: `points.properties.forecastGridData`, then `properties.relativeHumidity.values`, an hourly series of `{ validTime: "<ISO>/PT1H", value }`.
 - `/forecast` periods also carry `probabilityOfPrecipitation.value` and `icon`, at no extra request cost.
-- Stack stays React 19 + Vite 6 + plain CSS on the client, Express 4 + Mongoose 8 on the server. Component styles are CSS Modules, which Vite supports with no plugin.
+- The client uses React 19, Vite 6 and plain CSS. The server uses Express 5 and Mongoose 8. Component styles are CSS Modules, which Vite supports with no plugin.
 - Client server data goes through TanStack Query with an in-memory cache. No query-cache persister: persisters write to browser storage. Offline trips come from the service worker's cache (Phase 4).
+- Trailblzrs has accounts for one family, set up as `docs/decisions/2026-12-06-family-accounts.md` says. Any signed-in family member can read a trip from its link.
 - Existing integration tests and the CI workflow (`.github/workflows/integration_tests.yml`) must keep passing.
 - Maps, place search, reverse lookup and routing all come from Google Maps Platform, with a billing account and two restricted API keys. "Google Maps Platform" below holds the design.
 - Google content is stored only as its terms allow: place IDs, never route geometry, labels or coordinates. No test or CI job calls a Google API.
 
 ## Current state, relevant parts
 
-- `TripsController.createTrip` holds all trip-building logic inline, and fetches forecasts one park at a time. Any forecast error fails the whole request.
-- No `PUT /api/trips/:tripId`. `TripsService.createTrip` already upserts by `tripId`, so an update can reuse it.
-- Server and client both require at least 5 parks per trip (`tripsController.createTrip`, `Parks.jsx`). This design drops the minimum to 1: a road trip can be one park.
-- Parks sort by name or by most activities today.
-- `TripDraftProvider` keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip (the route is `/trips/:tripId?`), but bare `/trips` loses it, and there is no list of past trips.
-- Both Jest configs and the CI workflow match only `.js` and `.jsx` test files.
-- Server Jest runs natively as ESM (`--experimental-vm-modules`) and its tests mock with `jest.unstable_mockModule` plus dynamic `import()` (`server/__tests__/setup.js`).
-- `ExportButton` is a stub with no handler.
-- Root `package.json` `start:server` points at `dist/index.js`, which nothing builds.
+- `TripsController` builds a trip with `buildTripDetails` (`server/src/services/tripBuilder.ts`). It fetches forecasts with bounded concurrency. A failed forecast becomes an empty forecast, so the trip still saves.
+- `POST /api/trips` creates a trip, `PUT /api/trips/:tripId` replaces one, and `GET /api/trips` lists the caller's trips (`server/src/routes/tripsRouter.ts`).
+- A trip holds 1 to 30 parks (`server/src/services/requestValidation.ts`). A road trip can be one park.
+- The parks list sorts by name or by most activities (`client/src/queries/parks.ts`).
+- `TripDraftProvider` (`client/src/contexts/TripDraftContext.tsx`) keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip, because the route is `/trips/:tripId?`. Bare `/trips` loses it.
+- Both Jest configs match `.test` and `.integration` files in `.ts` and `.tsx` (`client/jest.config.js`, `server/jest.config.js`). CI typechecks both packages, then runs the client integration tests and all server tests.
+- Server Jest runs natively as ESM through `ts-jest` (`--experimental-vm-modules`). Services and controllers take stubs through their constructors (`server/__tests__/support/`).
+- `ExportMenu` (`client/src/components/ExportMenu.tsx`) offers the GPX, calendar, share and Google Maps exports from `client/src/lib/exportTrip.ts`.
+- Root `npm start` runs `server/dist/index.js`, which `npm run build` produces.
 
 ## Approaches considered
 
@@ -318,67 +318,18 @@ The services keep taking their client and key through the constructor. The serve
 - Client files that change: `TripMap.tsx`, `ParksMap.tsx`, `MapMarker.tsx`, `StartPointPicker.tsx`, `TripRouteMap.tsx`, `lib/exportTrip.ts`, `ExportMenu.tsx`, `queries/plan.ts`, `api/PlanApi.ts` and `package.json` (`maplibre-gl` and `react-map-gl` out).
 - The service worker must not cache `/api/geocode*`, `/api/plan` or `/api/trips/*/route`.
 
-### Plan changes
+### Decisions
 
-The plan keeps its merged task history. A docs-only PR rewrites these parts of `docs/superpowers/plans/2026-12-06-finish-trailblzrs.md` before any code:
+The owner's choices are recorded in `docs/decisions/`:
 
-| Plan part | Change |
-| --- | --- |
-| Tech Stack line and Global Constraints, "External services" bullet | Google Maps Platform replaces OpenFreeMap, OSRM and Geoapify |
-| Review Focus 5 | "Google's routing call fails or the daily quota is used up" |
-| Phase 2 intro, including the service picks | Google products, two keys, no throttle |
-| Task 8 | Rewritten for Routes, Places and Geocoding; fixtures, throttle and env lines change |
-| Task 10 | Stored route shape, `/api/geocode/place`, `/api/trips/:tripId/route`, 25-park limit |
-| Tasks 11 and 24 | Suggestion, resolve and session token in `StartPointPicker` and the query hooks |
-| Tasks 12 and 23 | Google map, `AdvancedMarker`, `Polyline`; the offline outline loses its route line |
-| Task 15 | Editing restores a route fetched fresh, not stored |
-| Tasks 16 and 17 | GPX without a track; "Open in Google Maps" |
-| Task 18 | Service worker excludes the three Google-backed endpoints |
-| Tasks 20 and 21 | Map styling through the Map ID; README credits and the two legal pages |
-
-Implementation then runs as new tasks, in this order:
-
-1. Owner setup: billing account, budget, per-day quotas, two keys, a Map ID.
-2. Server: `RoutingService`, `GeocodingService`, new endpoints, stored route shape.
-3. Client map: Google map components, `StartPointPicker`, query hooks.
-4. Export: GPX stops file and the Google Maps links.
-5. Service worker exclusions, Terms of Use and Privacy Policy pages, README credits.
-
-Decision records to add in `docs/decisions/`:
-
-- `2026-12-06-google-maps-platform.md`: the owner's choice. It replaces the former non-goal "Any Google API" in this spec and the plan's "no Google APIs" constraint.
+- `2026-12-06-google-maps-platform.md`: Google Maps Platform provides maps, place search and routing.
 - `2026-12-06-google-content-not-stored.md`: trips store place IDs only, and the route is rebuilt on open.
 - `2026-12-06-gpx-stops-only.md`: the GPX file has no track.
-
-No existing record is superseded. `sketch-gaps.md` item 3 ("the map stays as Task 23 built it") keeps its intent; only the map library changes.
-
-### Changes the owner must make to `CLAUDE.md`
-
-This PR does not edit `CLAUDE.md` or `AGENTS.md`. Both need these changes before implementation starts:
-
-- The project rule "Use no Google APIs. API keys stay in the server's environment file and never reach the client or a log" becomes: Google Maps Platform is allowed; the server key stays in the server environment file; the restricted browser key is public by design; no key reaches a log.
-- The Commands line about `NPS_API_KEY` stays true, because the new services take their key through the constructor and need none in tests.
-- `README.md` line 140 ("No Google APIs") and its Credits line for OpenStreetMap change with the code.
-
-### Open questions for the owner
-
-1. Keep MapLibre for any screen? The advice is no: Terms of Service 3.2.3(e) says "in a Customer Application", not "on a screen".
-2. What monthly spend cap and budget alert? The proposal is a $5 budget alert plus the per-day quotas above.
-3. Which host? An IP-restricted server key needs a fixed outbound address. Without one, the key has only the API restriction.
-4. The visit order and the dates come from Google's optimization, and a trip stores them. The terms list no clause for that. Accept it, or rebuild the order on every open?
-5. Who writes the Terms of Use and Privacy Policy text? The Places policies require both.
-6. Is a GPX file of stops only acceptable, with no route line?
-
-### Not yet checked
-
-- A live `computeRoutes` call with the same `origin` and `destination` for a round trip. Google's optimization example uses one, but states no rule.
-- The axis order of `polyline.geoJsonLinestring`. RFC 7946 says `[lng, lat]`.
-- The exact format of a `localhost` referrer in the browser key restriction.
-- Whether the Maps JavaScript API itself writes to browser storage, which matters for the repo rule against `localStorage` in client code.
+- `2026-12-06-family-accounts.md`: accounts for one family, with trips owned per user.
 
 ## Parked
 
-Filtering by activity, helmet and rate limiting, structured logging, scheduled data refresh. Revisit after phase 5.
+Filtering by activity, helmet and structured logging.
 
 ## Left to the builder
 

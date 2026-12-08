@@ -31,16 +31,16 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 
 `details` is a string or `null`. Errors come through `server/src/middleware/errorHandler.ts`. The `401`, the unknown-endpoint `404` and the `429` use the same shape.
 
-| Status | When                                                                                               | `message`                                                |
-| ------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| 400    | A parameter or body fails validation.                                                              | The validation message, such as `Add at least one park`. |
-| 401    | The session cookie is missing or expired.                                                          | `Sign in required`                                       |
-| 403    | The trip belongs to another user.                                                                  | `Not allowed`                                            |
-| 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.              | `Trip not found`, `Endpoint not found`                   |
-| 413    | The JSON body is over the default 100 kB limit.                                                    | `Request body too large`                                 |
-| 429    | A rate limit is spent.                                                                             | `Too many requests`                                      |
-| 500    | Any other failure. The server logs it and sends no detail.                                         | `Something went wrong`                                   |
-| 503    | An upstream is down, or the park catalog or a Google key is not set up. `details` names the cause. | `Service unavailable`                                    |
+| Status | When                                                                                                    | `message`                                                |
+| ------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 400    | A parameter or body fails validation.                                                                   | The validation message, such as `Add at least one park`. |
+| 401    | The session cookie is missing or expired.                                                               | `Sign in required`                                       |
+| 403    | The trip belongs to another user.                                                                       | `Not allowed`                                            |
+| 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.                   | `Trip not found`, `Endpoint not found`                   |
+| 413    | The JSON body is over the default 100 kB limit.                                                         | `Request body too large`                                 |
+| 429    | A rate limit is spent.                                                                                  | `Too many requests`                                      |
+| 500    | Any other failure. The server logs it and sends no detail.                                              | `Something went wrong`                                   |
+| 503    | An upstream is down, the catalog has not synced, or a Google key is missing. `details` names the cause. | `Service unavailable`                                    |
 
 A request body that is not valid JSON gets `400` with `Malformed JSON body`. A request for an unknown path gets `404` with `details` such as `GET /api/nope is not a valid endpoint`.
 
@@ -70,13 +70,13 @@ In production the server serves the built client and sets no CORS headers. In de
 
 ### Auth
 
-Accounts cannot be created over HTTP. `POST /api/auth/sign-up/email` answers `400` with the code `EMAIL_PASSWORD_SIGN_UP_DISABLED`. An admin adds accounts with `npm run users:add` (see the README).
+The server does not create accounts over HTTP. `POST /api/auth/sign-up/email` answers `400` with the code `EMAIL_PASSWORD_SIGN_UP_DISABLED`. An admin adds accounts with `npm run users:add` (see the README).
 
 | Method | Path                      | Body                  | Result                                                                                |
 | ------ | ------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
 | POST   | `/api/auth/sign-in/email` | `{ email, password }` | `200` with `{ user, ... }` and a session cookie. `401` for a wrong email or password. |
 | GET    | `/api/auth/get-session`   | none                  | `200` with `{ session, user }`, or `null` when signed out.                            |
-| POST   | `/api/auth/sign-out`      | none                  | `200` and the session cookie is cleared.                                              |
+| POST   | `/api/auth/sign-out`      | none                  | `200`, and the server clears the session cookie.                                      |
 
 Better Auth answers with its own JSON, not the `success` wrapper. It serves its other endpoints under the same prefix; the app uses these three. See the [Better Auth docs](https://www.better-auth.com/docs/authentication/email-password).
 
@@ -93,12 +93,12 @@ Lists parks sorted by name.
 | Query   | Type    | Notes                                                                        |
 | ------- | ------- | ---------------------------------------------------------------------------- |
 | `page`  | integer | Default 1. A value below 1 or not a number becomes 1.                        |
-| `limit` | integer | Default 6, clamped to 1 through 24.                                          |
+| `limit` | integer | Default 6. The server clamps it to 1 through 24.                             |
 | `state` | string  | A two-letter state code. Matches any state a park spans, so `UT` finds Zion. |
 | `q`     | string  | A case-insensitive match on the park name, over the whole catalog.           |
 | `ids`   | string  | Comma-separated park IDs. When present it replaces the paging and filters.   |
 
-`200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; unknown IDs are left out. An `ids` value with no IDs gets `400`. `state` or `q` given twice gets `400`.
+`200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; the server leaves out unknown IDs. An `ids` value with no IDs gets `400`. Repeating `state` or `q` gets `400`.
 
 A `Park` has these fields, plus `_id`, `__v`, `createdAt` and `updatedAt`:
 
@@ -164,7 +164,7 @@ Every `Forecast` field can be `null`.
 
 ### Trips
 
-A trip belongs to the user who saved it. Park details and forecasts are copied into the trip when it is saved. A trip stores Google place IDs for its route and no other Google content.
+A trip belongs to the user who saved it. The server copies park details and forecasts into the trip when it saves the trip. A trip stores Google place IDs for its route and no other Google content.
 
 #### Trip body
 
@@ -212,7 +212,7 @@ Creates a trip owned by the caller. `201` with `{ "tripId": "uuid" }`.
 
 #### PUT /api/trips/:tripId
 
-Replaces a trip the caller owns. It replaces the whole trip: a `name`, `route` or `vehicle` the body leaves out is cleared. `200` with `{ "tripId": "uuid" }`. `404` with `Trip not found` when no trip has that ID. `403` with `Not allowed` when another user owns it.
+Replaces a trip the caller owns. It replaces the whole trip: the server clears any `name`, `route` or `vehicle` the body leaves out. `200` with `{ "tripId": "uuid" }`. `404` with `Trip not found` when no trip has that ID. `403` with `Not allowed` when another user owns it.
 
 #### GET /api/trips
 
@@ -236,7 +236,7 @@ Lists the caller's trips, most recently updated first.
 }
 ```
 
-`name` and `coverImage` are left out when unset.
+The response omits `name` and `coverImage` when unset.
 
 #### GET /api/trips/:tripId
 
@@ -298,23 +298,23 @@ Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip n
 }
 ```
 
-`isOwner` is true when the caller owns the trip. `route`, `vehicle`, `name` and `coverImage` are left out when unset.
+`isOwner` is true when the caller owns the trip. The response omits `route`, `vehicle`, `name` and `coverImage` when unset.
 
 #### GET /api/trips/:tripId/route
 
-Rebuilds a saved trip's live route from its stored place IDs and park coordinates. Nothing it returns is stored. The response has `Cache-Control: no-store`.
+Rebuilds a saved trip's live route from its stored place IDs and park coordinates. The server stores nothing it returns. The response has `Cache-Control: no-store`.
 
-`200` with `{ "route": TripRoute }`. `404` with `Trip not found`, `Route not found` (the trip has no route) or `Park not found` (a saved park is gone). `503` when Google is not set up or answers badly. See [TripRoute](#triproute).
+`200` with `{ "route": TripRoute }`. `404` with `Trip not found`, `Route not found` (trip has no route) or `Park not found` (park no longer exists). `503` when the server has no Google key or Google answers badly. See [TripRoute](#triproute).
 
 ### Favourites
 
-A favourite is a park ID saved for the signed-in user. The three routes read and write the caller's list only.
+A favourite is a park ID the signed-in user saved. The three routes read and write the caller's list only.
 
 | Method | Path                        | Result                                                                                                                                |
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/me/favorites`         | `200` with `{ "data": ["PARK123", ...] }`, the park IDs in the order saved.                                                           |
+| GET    | `/api/me/favorites`         | `200` with `{ "data": ["PARK123", ...] }`, the park IDs in the order the user saved them.                                             |
 | PUT    | `/api/me/favorites/:parkId` | `204`. Saving a park twice changes nothing. `404` with `Park not found` for an unknown park. `400` when the ID is over 64 characters. |
-| DELETE | `/api/me/favorites/:parkId` | `204`. Removing a park that is not saved changes nothing. `400` when the ID is over 64 characters.                                    |
+| DELETE | `/api/me/favorites/:parkId` | `204`. Removing a park the user never saved changes nothing. `400` when the ID is over 64 characters.                                 |
 
 `GET` returns the list directly in `data`, not inside an object. `PUT` and `DELETE` share the limit of 30 writes per minute.
 
@@ -345,12 +345,12 @@ Orders parks for the least driving and splits them into days under a daily drive
 }
 ```
 
-| Field           | Rule                                                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `start`, `end`  | A place with `placeId`, `label`, `lat` and `lon`. `end` is required when `roundTrip` is false and ignored when it is true. |
-| `parkIds`       | 1 to 25 stored park IDs, each once.                                                                                        |
-| `startDate`     | A real `YYYY-MM-DD` date.                                                                                                  |
-| `maxDriveHours` | A number from 1 to 12.                                                                                                     |
+| Field           | Rule                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`, `end`  | A place with `placeId`, `label`, `lat` and `lon`. Send `end` when `roundTrip` is false. The server ignores it when `roundTrip` is true. |
+| `parkIds`       | 1 to 25 stored park IDs, each once.                                                                                                     |
+| `startDate`     | A real `YYYY-MM-DD` date.                                                                                                               |
+| `maxDriveHours` | A number from 1 to 12.                                                                                                                  |
 
 `200` with a `PlanResult`:
 
@@ -362,7 +362,7 @@ Orders parks for the least driving and splits them into days under a daily drive
 }
 ```
 
-A bad field or an unknown park gets `400`. `503` when Google is not set up or answers badly.
+A bad field or an unknown park gets `400`. `503` when the server has no Google key or Google answers badly.
 
 #### TripRoute
 
@@ -410,16 +410,16 @@ Suggests places as the user types. Use one `sessionToken` for a typing session.
 | `q`            | Required, at least 3 characters. |
 | `sessionToken` | Required, a UUID v4.             |
 
-`200` with `{ "suggestions": [{ "placeId", "label" }] }`, at most 5, limited to the US.
+`200` with `{ "suggestions": [{ "placeId", "label" }] }`. The list holds at most 5 suggestions, all in the US.
 
 #### GET /api/geocode/place
 
 Resolves a place ID to coordinates.
 
-| Query          | Notes                                                 |
-| -------------- | ----------------------------------------------------- |
-| `placeId`      | Required.                                             |
-| `sessionToken` | Optional, a UUID v4. Pass the one used in the search. |
+| Query          | Notes                                              |
+| -------------- | -------------------------------------------------- |
+| `placeId`      | Required.                                          |
+| `sessionToken` | Optional, a UUID v4. Pass the one the search used. |
 
 `200` with `{ "place": { "placeId", "label", "lat", "lon" } }`. `404` with `Place not found` for an unknown ID.
 
