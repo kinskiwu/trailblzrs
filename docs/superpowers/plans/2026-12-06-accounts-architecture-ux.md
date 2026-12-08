@@ -484,7 +484,7 @@
 - Modify:
   - `client/src/api/ParksApi.ts` (`ParksPageQuery.q?`, `getPins`), `client/src/queries/parks.ts` (`useParkPins`; `useParksPage` sends `q`; `filterParks` is deleted);
   - `client/src/components/ParksSearch.tsx:25-26`, `client/src/components/ParksMapView.tsx` (pins, no pager);
-  - the map component the Google migration ships, which draws clusters as its spec says.
+  - `client/src/components/ParksMap.tsx`, which the Google migration (PR #170) draws with `MapCanvas` and `MapMarker` (`AdvancedMarker`); it draws the clusters too.
 - Tests: `client/__tests__/Parks.integration.tsx`, `client/__tests__/ParksMap.integration.tsx`.
 
 **Interfaces:**
