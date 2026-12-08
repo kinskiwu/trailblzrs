@@ -8,6 +8,7 @@ import {
   useTripList,
 } from '../queries/trips';
 import type { TripSummary } from '../types';
+import AccountSheet from './AccountSheet';
 import { IconCloudOff, IconPlus } from './icons';
 import RadioGroup from './RadioGroup';
 import TripCard from './TripCard';
@@ -62,13 +63,16 @@ const TripList = () => {
           </p>
           <h1 className={styles.title}>My trips</h1>
         </div>
-        <Link
-          to='/'
-          className={styles.add}
-          aria-label='New trip'
-        >
-          <IconPlus />
-        </Link>
+        <div className={styles.actions}>
+          <AccountSheet />
+          <Link
+            to='/'
+            className={styles.add}
+            aria-label='New trip'
+          >
+            <IconPlus />
+          </Link>
+        </div>
       </header>
 
       {data.length > 0 && (

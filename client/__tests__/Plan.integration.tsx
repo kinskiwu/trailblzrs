@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { PlanApi } from '../src/api/PlanApi';
+import { unusedApis } from './support/unusedApis';
 import {
   TripDraftProvider,
   useTripDraft,
@@ -103,6 +104,7 @@ const stubApis = (
     vehicles?: Partial<Apis['vehicles']>;
   } = {},
 ): Apis => ({
+  auth: unusedApis.auth,
   parks: {
     getParks: jest.fn(),
     getParksByIds: jest.fn().mockResolvedValue([]),

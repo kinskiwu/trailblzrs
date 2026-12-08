@@ -1,0 +1,56 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { useApi } from '../api/ApiProvider';
+import type { SessionUser } from '../api/AuthApi';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import { clearOfflineCaches } from '../lib/clearOfflineCaches';
+
+const SESSION_KEY = ['session'];
+
+export const endSession = (queryClient: QueryClient) => {
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0],
+  });
+  queryClient.setQueryData<SessionUser | null>(SESSION_KEY, null);
+};
+
+// The session changes only through sign-in, sign-out or a 401, each of which sets it.
+// An errored check has no data, so it is retried on focus and reconnect.
+export const useSession = () => {
+  const { auth } = useApi();
+  return useQuery({
+    queryKey: SESSION_KEY,
+    queryFn: () => auth.getSession(),
+    networkMode: 'offlineFirst',
+    retry: false,
+    staleTime: Infinity,
+  });
+};
+
+export const useSignIn = () => {
+  const { auth } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ email, password }: { email: string; password: string }) =>
+      auth.signIn(email, password),
+    onSuccess: (user) => queryClient.setQueryData(SESSION_KEY, user),
+  });
+};
+
+export const useSignOut = () => {
+  const { auth } = useApi();
+  const queryClient = useQueryClient();
+  const { resetDraft } = useTripDraft();
+  return useMutation({
+    mutationFn: () => auth.signOut(),
+    onSuccess: async () => {
+      endSession(queryClient);
+      resetDraft();
+      await clearOfflineCaches();
+    },
+  });
+};

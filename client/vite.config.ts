@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { CACHE_NAMES } from './src/lib/cacheNames';
 import { isTripRequest } from './src/pwa/isTripRequest';
 
 const THEME_COLOR = '#f6f6f3';
@@ -50,7 +51,7 @@ export default defineConfig(({ command }) => ({
             urlPattern: /^https:\/\/www\.nps\.gov\//,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'nps-images',
+              cacheName: CACHE_NAMES.npsImages,
               expiration: {
                 maxEntries: 200,
                 maxAgeSeconds: THIRTY_DAYS_IN_SECONDS,
@@ -63,7 +64,7 @@ export default defineConfig(({ command }) => ({
             handler: 'NetworkFirst',
             method: 'GET',
             options: {
-              cacheName: 'trips',
+              cacheName: CACHE_NAMES.trips,
               networkTimeoutSeconds: 4,
               expiration: { maxEntries: 50 },
             },

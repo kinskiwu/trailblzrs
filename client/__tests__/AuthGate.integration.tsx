@@ -34,6 +34,16 @@ const ADMIN_COPY =
 const OFFLINE_NOTE = 'Offline: showing the last copy loaded on this device';
 const SIGN_OUT_FAILED = "Couldn't sign out. Try again when you're online.";
 
+const NO_FORECAST = {
+  high: null,
+  low: null,
+  weather: null,
+  windSpeed: null,
+  humidity: null,
+  precipitationChance: null,
+  icon: null,
+};
+
 const ana: SessionUser = { userId: 'u1', name: 'Ana Wu' };
 const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
 
@@ -69,6 +79,7 @@ const stubApis = (
   trips: Partial<Apis['trips']> = {},
 ): Apis => ({
   ...unusedApis,
+  forecast: { getForecast: jest.fn().mockResolvedValue(NO_FORECAST) },
   auth: {
     getSession: jest.fn().mockResolvedValue(ana),
     signIn: jest.fn().mockResolvedValue(ana),

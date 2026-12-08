@@ -8,27 +8,27 @@ import '@fontsource/plus-jakarta-sans/800.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import { BrowserRouter } from 'react-router';
-import {
-  QueryClient,
-  QueryClientProvider,
-  onlineManager,
-} from '@tanstack/react-query';
+import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import App from './App';
 import { ApiProvider } from './api/ApiProvider';
+import { AuthApi } from './api/AuthApi';
 import { ForecastApi } from './api/ForecastApi';
 import { ParksApi } from './api/ParksApi';
 import { PlanApi } from './api/PlanApi';
 import { TripsApi } from './api/TripsApi';
 import { VehiclesApi } from './api/VehiclesApi';
+import AuthGate from './components/AuthGate';
 import GoogleMapsProvider from './components/GoogleMapsProvider';
 import UpdatePrompt from './components/UpdatePrompt';
 import { TripDraftProvider } from './contexts/TripDraftContext';
+import { createQueryClient } from './queries/createQueryClient';
 
 // Query v5 starts online and hears only later online and offline events.
 onlineManager.setOnline(navigator.onLine);
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 const apis = {
+  auth: new AuthApi(),
   parks: new ParksApi(),
   trips: new TripsApi(),
   plan: new PlanApi(),
@@ -46,7 +46,9 @@ createRoot(document.getElementById('root')!).render(
             mapId={import.meta.env.VITE_GOOGLE_MAPS_MAP_ID}
           >
             <BrowserRouter>
-              <App />
+              <AuthGate>
+                <App />
+              </AuthGate>
               <UpdatePrompt />
             </BrowserRouter>
           </GoogleMapsProvider>

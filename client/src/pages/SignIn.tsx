@@ -1,0 +1,74 @@
+import { useState, type FormEvent } from 'react';
+import { isUnauthorized } from '../lib/isUnauthorized';
+import { useSignIn } from '../queries/auth';
+import styles from './SignIn.module.css';
+
+const ADMIN_COPY =
+  "Accounts are added by your family's admin. Forgot your password? Ask them to reset it.";
+
+const failureMessage = (error: unknown) =>
+  isUnauthorized(error)
+    ? 'Wrong email or password.'
+    : "Couldn't sign in. Try again in a moment.";
+
+const SignIn = () => {
+  const signIn = useSignIn();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    signIn.mutate({ email, password });
+  };
+
+  return (
+    <main className={styles.screen}>
+      <form
+        className={styles.form}
+        onSubmit={submit}
+      >
+        <h1 className={styles.title}>Trailblzrs</h1>
+        <label className={styles.field}>
+          Email
+          <input
+            type='email'
+            name='email'
+            autoComplete='username'
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </label>
+        <label className={styles.field}>
+          Password
+          <input
+            type='password'
+            name='password'
+            autoComplete='current-password'
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        {signIn.isError && (
+          <p
+            role='alert'
+            className={styles.error}
+          >
+            {failureMessage(signIn.error)}
+          </p>
+        )}
+        <button
+          type='submit'
+          className={styles.submit}
+          disabled={signIn.isPending}
+        >
+          Sign in
+        </button>
+        <p className={styles.help}>{ADMIN_COPY}</p>
+      </form>
+    </main>
+  );
+};
+
+export default SignIn;

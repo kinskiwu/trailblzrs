@@ -25,6 +25,7 @@ export interface TripDraftValue {
   editingTripId: string | null;
   startEditing: (trip: Trip, liveRoute?: TripRoute) => void;
   stopEditing: () => void;
+  resetDraft: () => void;
 }
 
 const selectionsOf = (trip: Trip): ParkSelection[] =>
@@ -76,6 +77,15 @@ export const TripDraftProvider = ({
 
   const stopEditing = () => setEditingTripId(null);
 
+  const resetDraft = () => {
+    discardRoute();
+    setParkSelections([]);
+    setVisitDate(null);
+    setCurrentTripId(null);
+    setVehicle(null);
+    setEditingTripId(null);
+  };
+
   const applyPlan = (selections: ParkSelection[], route: TripRoute) => {
     setParkSelections(selections);
     setPlannedRoute(route);
@@ -122,6 +132,7 @@ export const TripDraftProvider = ({
         editingTripId,
         startEditing,
         stopEditing,
+        resetDraft,
       }}
     >
       {children}
