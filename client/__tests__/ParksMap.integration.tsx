@@ -1,6 +1,7 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
+import { clusterPins } from '../src/lib/clusterPins';
 import ParksMap from '../src/components/ParksMap';
 import { ApiProvider } from '../src/api/ApiProvider';
 import type { Park, ParkAlert, ParkPin } from '../src/types';
@@ -252,9 +253,11 @@ describe('ParksMap clusters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '2 parks, zoom in' }));
 
+    const [cluster] = clusterPins(closePins, 3);
+    if (cluster.kind !== 'cluster') throw new Error('expected a cluster');
     expect(mockMap.moveCamera).toHaveBeenCalledWith({
-      center: { lat: expect.any(Number), lng: expect.any(Number) },
-      zoom: expect.any(Number),
+      center: { lat: cluster.lat, lng: cluster.lon },
+      zoom: cluster.expansionZoom,
     });
     expect(screen.getByRole('button', { name: 'Arches' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Canyonlands' })).toBeVisible();

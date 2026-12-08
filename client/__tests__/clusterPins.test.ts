@@ -48,6 +48,19 @@ describe('clusterPins', () => {
     ).toHaveLength(2);
   });
 
+  test('a fractional zoom groups pins as the nearest whole zoom does', () => {
+    const west = pin('west', 38.7, -109.6);
+    const east = pin('east', 38.7, -108.1);
+
+    expect(clusterPins([west, east], 5).map(({ kind }) => kind)).toEqual([
+      'cluster',
+    ]);
+    expect(clusterPins([west, east], 5.6).map(({ kind }) => kind)).toEqual([
+      'pin',
+      'pin',
+    ]);
+  });
+
   test('returns nothing for no pins', () => {
     expect(clusterPins([], 3)).toEqual([]);
   });

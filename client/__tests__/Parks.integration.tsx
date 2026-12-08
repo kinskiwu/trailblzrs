@@ -465,6 +465,27 @@ describe('Parks Page Integration', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
 
+    test('typing on page 3 asks for nothing until the search settles, then for page 1 of it', async () => {
+      const getParks = jest.fn().mockResolvedValue(mockParks);
+      renderParksPage({ apis: { getParks }, path: '/?state=OH&page=3' });
+      await act(() => jest.advanceTimersByTimeAsync(0));
+      getParks.mockClear();
+
+      fireEvent.change(screen.getByRole('searchbox'), {
+        target: { value: 'zion' },
+      });
+      await act(() => jest.advanceTimersByTimeAsync(249));
+      expect(getParks).not.toHaveBeenCalled();
+
+      await act(() => jest.advanceTimersByTimeAsync(1));
+      expect(getParks).toHaveBeenCalledTimes(1);
+      expect(getParks).toHaveBeenCalledWith({
+        page: 1,
+        state: 'OH',
+        q: 'zion',
+      });
+    });
+
     test('asks for "yose" once, 250 ms after the last key, not once per key', async () => {
       const getParks = jest.fn().mockResolvedValue(mockParks);
       renderParksPage({ apis: { getParks } });
