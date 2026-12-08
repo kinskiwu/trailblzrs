@@ -34,6 +34,8 @@ jest.mock('../src/components/TripMap', () => {
 const ADMIN_COPY =
   "Accounts are added by your family's admin. Forgot your password? Ask them to reset it.";
 const OFFLINE_NOTE = 'Offline: showing the last copy loaded on this device';
+const SERVER_NOTE =
+  'Server unavailable: showing the last copy loaded on this device';
 const SIGN_OUT_FAILED = "Couldn't sign out. Try again when you're online.";
 
 const NO_FORECAST = {
@@ -52,6 +54,8 @@ const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
 const axiosFailure = (message: string, response?: { status: number }) =>
   Object.assign(new Error(message), { isAxiosError: true, response });
 const networkError = () => axiosFailure('Network Error');
+const serverError = () =>
+  axiosFailure('Service Unavailable', { status: 503 });
 const unauthorized = () => axiosFailure('Unauthorized', { status: 401 });
 
 const sharedTrip: Trip = {
@@ -448,5 +452,115 @@ describe('AuthGate', () => {
     await waitFor(() =>
       expect(queryClient.getMutationCache().getAll()).toHaveLength(0),
     );
+  });
+
+  test('a 5xx from the session check shows the server note, not sign-in', async () => {
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockRejectedValue(serverError()) }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(SERVER_NOTE)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  test.each(['/', '/plan'])(
+    'starting offline on %s shows the offline note',
+    async (path) => {
+      onlineManager.setOnline(false);
+      renderAt(
+        path,
+        stubApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
+      );
+
+      expect(await screen.findByText(OFFLINE_NOTE)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    },
+  );
+
+  test('starting offline on /trips shows the offline note once', async () => {
+    onlineManager.setOnline(false);
+    renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
+    );
+
+    await screen.findByRole('heading', { name: 'My trips' });
+
+    expect(screen.getAllByText(OFFLINE_NOTE)).toHaveLength(1);
+  });
+
+  test('a different user signing in clears the offline caches before showing data', async () => {
+    const cacheStorage = stubCacheStorage();
+    renderAt(
+      '/trips',
+      stubApis({
+        getSession: jest.fn().mockResolvedValue(null),
+        signIn: jest
+          .fn()
+          .mockResolvedValueOnce(ana)
+          .mockResolvedValueOnce(ben),
+      }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
+    signInAs('ana@example.com');
+    await signOut();
+    await screen.findByRole('button', { name: 'Sign in' });
+    cacheStorage.delete.mockClear();
+
+    signInAs('ben@example.com');
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
+      ['nps-images', 'trips'],
+    );
+  });
+
+  test('a session that first answers after an offline start clears the caches and the query cache', async () => {
+    const cacheStorage = stubCacheStorage();
+    const getSession = jest
+      .fn()
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValue(ben);
+    const queryClient = renderAt('/trips', stubApis({ getSession }));
+    await screen.findByText(OFFLINE_NOTE);
+    queryClient.setQueryData(['trips-of-the-last-user'], ['t1']);
+    expect(cacheStorage.delete).not.toHaveBeenCalled();
+
+    await queryClient.refetchQueries({ queryKey: ['session'] });
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(['trips-of-the-last-user'])).toBe(
+        undefined,
+      ),
+    );
+    expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
+      ['nps-images', 'trips'],
+    );
+    expect(screen.queryByText(OFFLINE_NOTE)).toBeNull();
+  });
+
+  test('a 401 on a mutation clears the offline caches', async () => {
+    const cacheStorage = stubCacheStorage();
+    renderAt(
+      '/trips',
+      stubApis({}, { createTrip: jest.fn().mockRejectedValue(unauthorized()) }),
+    );
+    await screen.findByRole('heading', { name: 'My trips' });
+    fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'save draft' }));
+
+    await screen.findByRole('button', { name: 'Sign in' });
+    await waitFor(() =>
+      expect(
+        cacheStorage.delete.mock.calls.map(([name]) => name).sort(),
+      ).toEqual(['nps-images', 'trips']),
+    );
+    expect(draftText()).toBe('2 parks, trip a1');
   });
 });
