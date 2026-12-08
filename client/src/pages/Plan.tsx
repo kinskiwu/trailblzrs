@@ -68,8 +68,10 @@ const countOf = (count: number, noun: string) =>
 const toNumber = (event: ChangeEvent<HTMLInputElement>) =>
   event.target.valueAsNumber;
 
-const gasPriceText = (price: number) =>
-  Number.isNaN(price) ? '' : formatGasPrice(price);
+const gasPriceValue = (price: number, focused: boolean) => {
+  if (Number.isNaN(price)) return '';
+  return focused ? price : formatGasPrice(price);
+};
 
 const Plan = () => {
   const navigate = useNavigate();
@@ -89,6 +91,7 @@ const Plan = () => {
   const [roundTrip, setRoundTrip] = useState(true);
   const [startDate, setStartDate] = useState(isoDate(0));
   const [maxDriveHours, setMaxDriveHours] = useState(DEFAULT_DRIVE_HOURS);
+  const [gasFocused, setGasFocused] = useState(false);
   const [edited, setEdited] = useState<VehicleSettings | null>(draftVehicle);
 
   const manualVehicle = {
@@ -294,13 +297,9 @@ const Plan = () => {
                       aria-label='Gas price per gallon'
                       min={0}
                       step={0.01}
-                      value={gasPriceText(vehicle.pricePerGallon)}
-                      // React keeps a numerically equal number input as typed, so blur rewrites it
-                      onBlur={(event) => {
-                        event.currentTarget.value = gasPriceText(
-                          vehicle.pricePerGallon,
-                        );
-                      }}
+                      value={gasPriceValue(vehicle.pricePerGallon, gasFocused)}
+                      onFocus={() => setGasFocused(true)}
+                      onBlur={() => setGasFocused(false)}
                       onChange={(event) =>
                         editVehicle({ pricePerGallon: toNumber(event) })
                       }
