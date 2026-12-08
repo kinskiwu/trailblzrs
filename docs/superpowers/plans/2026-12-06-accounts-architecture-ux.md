@@ -166,13 +166,13 @@
 
 **Files:**
 - Modify: `server/src/services/requestValidation.ts`, `server/src/services/tripBuilder.ts` (keeps building only), `server/src/controllers/tripsController.ts`, `server/src/controllers/planController.ts`.
-- Test: `server/__tests__/requestValidation.test.ts` (create), `server/__tests__/trips.integration.ts:132-144`.
+- Test: `server/__tests__/requestValidation.test.ts` (extend; G5 created it), `server/__tests__/tripBuilder.test.ts` (the `validateParkSelections` tests move to `requestValidation.test.ts`), `server/__tests__/trips.integration.ts` (the test `POST /api/trips returns the generic 500 when parks are missing from the DB`).
 
 **Interfaces:**
 - Produces:
   ```ts
-  export const MAX_TRIP_PARKS = 30; export const MAX_PLAN_PARKS = 25;
-  export function validateTripBody(input: unknown): Validation<TripBody>   // TripBody = { parkSelections: ParkSelection[]; route?: TripRoute; vehicle?: VehicleSettings }
+  export const MAX_TRIP_PARKS = 30;   // MAX_PLAN_PARKS = 25 already exists after G5
+  export function validateTripBody(input: unknown): Validation<TripBody>   // TripBody = TripExtras & { parkSelections: ParkSelection[] }, so route?: StoredRoute and vehicle?: VehicleSettings; it replaces validateTripExtras
   ```
   `validatePlanRequest` keeps its name and uses `MAX_PLAN_PARKS`. `validateParkSelections` and `isNonEmptyString` move out of `tripBuilder.ts`.
 
@@ -182,7 +182,7 @@
   - A route `days[0].parkIds: ['ZZZ']` not in the selections returns `ok: false`.
   - `route.days: 'x'` returns `ok: false`.
   - A valid body returns `ok: true`.
-  - Integration: the test at `trips.integration.ts:132` now expects `400`, with `message` containing `Unknown park` for a park missing from Mongo. `POST /api/plan` with 26 `parkIds` returns 400.
+  - Integration: the missing-park test in `trips.integration.ts` now expects `400`, with `message` containing `Unknown park` for a park missing from Mongo. (The 26-`parkIds` plan test already exists in `plan.integration.ts`.)
 - [ ] **Step 2:** Run `cd server && npm test -- requestValidation trips.integration plan.integration`. Expected: FAIL.
 - [ ] **Step 3:** Implement `validateTripBody` with `isCalendarDate`. Map `MissingParksError` to `ValidationError('Unknown park IDs', ids.join(','))`. Route validation covers only the fields the Google migration left on trips; there is no geometry check.
 - [ ] **Step 4:** Run `cd server && npm test`. Expected: PASS. Commit `fix(server): validate trip bodies and cap park counts`.
