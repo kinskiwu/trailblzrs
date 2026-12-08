@@ -5,6 +5,7 @@ import {
   formatWeekday,
   isPastTrip,
   startsInLabel,
+  tripTitle,
 } from '../src/lib/tripLabel';
 
 describe('tripLabel', () => {
@@ -41,5 +42,13 @@ describe('tripLabel', () => {
 
     expect(startsInLabel(start, end, today)).toBe(label);
     expect(isPastTrip(end, today)).toBe(label === undefined);
+  });
+  test('tripTitle returns the name, else the date range', () => {
+    const dates = { startDate: '2026-12-07', endDate: '2026-12-12' };
+    expect(tripTitle({ name: 'Utah loop', ...dates })).toBe('Utah loop');
+    expect(tripTitle(dates)).toBe(
+      formatDateRange(dates.startDate, dates.endDate),
+    );
+    expect(tripTitle({ name: undefined, ...dates })).toBe('Dec 7 – 12');
   });
 });

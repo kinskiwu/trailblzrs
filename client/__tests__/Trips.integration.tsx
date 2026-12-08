@@ -132,6 +132,8 @@ const savedTrip: Trip = {
   tripDetails: [dayOf('2026-12-10'), dayOf('2026-12-11')],
   route: storedRoute,
   vehicle,
+  isOwner: true,
+  ownerName: 'Ana Wu',
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
@@ -214,12 +216,14 @@ const summary = (
   startDate: string,
   endDate: string,
   parkCount: number,
+  extras: Partial<TripSummary> = {},
 ): TripSummary => ({
   tripId,
   startDate,
   endDate,
   parkCount,
   updatedAt: '2026-12-02T00:00:00.000Z',
+  ...extras,
 });
 
 const readBlob = (blob: Blob) =>
@@ -399,7 +403,7 @@ describe('Trips integration', () => {
     ).toEqual(['/trips/done']);
   });
 
-  test('a trip card shows the date range, days until it starts, the stored vehicle and the first park photo', async () => {
+  test('a trip card shows the date range, days until it starts, the stored vehicle and its cover photo, with no parks request', async () => {
     const start = inDays(3);
     const trip: Trip = {
       ...savedTrip,
@@ -409,21 +413,15 @@ describe('Trips integration', () => {
         date: start,
       })),
     };
-    const parks = [
-      { ...mockParks[0], parkId: 'a', image: 'https://img.test/a.jpg' },
-    ];
-    renderAt(
-      '/trips',
-      stubApis(
-        {
-          listTrips: jest
-            .fn()
-            .mockResolvedValue([summary('soon', start, inDays(5), 2)]),
-          getTrip: jest.fn().mockResolvedValue(trip),
-        },
-        { getParksByIds: jest.fn().mockResolvedValue(parks) },
-      ),
-    );
+    const apis = stubApis({
+      listTrips: jest.fn().mockResolvedValue([
+        summary('soon', start, inDays(5), 2, {
+          coverImage: 'https://img.test/a.jpg',
+        }),
+      ]),
+      getTrip: jest.fn().mockResolvedValue(trip),
+    });
+    renderAt('/trips', apis);
 
     const card = await screen.findByRole('link', {
       name: new RegExp(formatDateRange(start, inDays(5))),
@@ -432,12 +430,52 @@ describe('Trips integration', () => {
     expect(card).toHaveTextContent('In 3 days');
     expect(card).not.toHaveTextContent(/\bmi\b/);
     expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
-    await waitFor(() =>
-      expect(card.querySelector('img')).toHaveAttribute(
-        'src',
-        'https://img.test/a.jpg',
-      ),
+    expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://img.test/a.jpg',
     );
+    expect(apis.parks.getParksByIds).not.toHaveBeenCalled();
+  });
+
+  test('a trip card is titled with the trip name, else the date range', async () => {
+    const start = inDays(3);
+    renderAt(
+      '/trips',
+      stubApis({
+        listTrips: jest
+          .fn()
+          .mockResolvedValue([
+            summary('named', start, inDays(5), 2, { name: 'Utah loop' }),
+            summary('plain', inDays(8), inDays(9), 1),
+          ]),
+      }),
+    );
+    const named = await screen.findByRole('link', { name: /Utah loop/ });
+    expect(named).not.toHaveTextContent(formatDateRange(start, inDays(5)));
+    expect(
+      screen.getByRole('link', {
+        name: new RegExp(formatDateRange(inDays(8), inDays(9))),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  test('the count above the list follows the selected tab', async () => {
+    renderAt(
+      '/trips',
+      stubApis({
+        listTrips: jest
+          .fn()
+          .mockResolvedValue([
+            summary('up-1', inDays(2), inDays(3), 1),
+            summary('up-2', inDays(5), inDays(6), 1),
+            summary('done', inDays(-9), inDays(-7), 2),
+          ]),
+      }),
+    );
+    expect(await screen.findByText('2 trips')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
+    expect(screen.getByText('1 trip')).toBeInTheDocument();
+    expect(screen.queryByText('2 trips')).not.toBeInTheDocument();
   });
 
   test('a trip card with a stored route shows no miles and never asks for the live route', async () => {
@@ -517,6 +555,53 @@ describe('Trips integration', () => {
         'No forecast yet. NWS forecasts cover about the next 7 days.',
       ),
     ).not.toBeInTheDocument();
+  });
+
+  test('the itinerary title is the trip name, else the date range', async () => {
+    renderAt(
+      '/trips/trip-1',
+      stubApis({
+        getTrip: jest
+          .fn()
+          .mockResolvedValue({ ...savedTrip, name: 'Utah loop' }),
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Utah loop' }),
+    ).toBeInTheDocument();
+  });
+
+  test('Edit shows only to the owner of the trip', async () => {
+    renderAt(
+      '/trips/trip-1',
+      stubApis({
+        getTrip: jest.fn().mockResolvedValue({
+          ...savedTrip,
+          isOwner: false,
+          ownerName: 'Ben Wu',
+        }),
+      }),
+    );
+    await findItineraryTitle();
+    await screen.findByRole('button', { name: 'Share trip' });
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  test('edit trip: a named trip keeps its name when saved', async () => {
+    const apis = stubApis({
+      getTrip: jest.fn().mockResolvedValue({ ...savedTrip, name: 'Utah loop' }),
+    });
+    renderAt('/trips/trip-1', apis);
+    await screen.findByRole('group', { name: 'Trip totals' });
+
+    await startEditing();
+    fireEvent.click(screen.getByText('Save changes'));
+
+    await screen.findByRole('heading', { name: 'Utah loop' });
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({ name: 'Utah loop' }),
+    );
   });
 
   test('the itinerary dock holds Edit and Share trip, and the exports sit in the Share sheet', async () => {

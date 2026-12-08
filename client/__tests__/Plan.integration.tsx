@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { PlanApi } from '../src/api/PlanApi';
+import { useSaveTrip } from '../src/queries/trips';
 import { unusedApis } from './support/unusedApis';
 import {
   TripDraftProvider,
@@ -144,10 +145,23 @@ const stubApis = (
 const newQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+const SaveButton = () => {
+  const { parkSelections } = useTripDraft();
+  const { mutate } = useSaveTrip();
+  return (
+    <button
+      type='button'
+      onClick={() => mutate({ parkSelections })}
+    >
+      Create trip
+    </button>
+  );
+};
 const DraftProbe = () => {
   const { parkSelections, plannedRoute, vehicle } = useTripDraft();
   return (
     <div>
+      <SaveButton />
       parks page:{' '}
       {parkSelections.map((p) => `${p.parkId}@${p.visitDate}`).join(',')}
       {plannedRoute ? ' with route' : ' without route'}
@@ -656,6 +670,49 @@ describe('Plan screen', () => {
         'parks page: yose@2026-12-07,zion@2026-12-08 with route in 2025 Toyota Sienna 2WD',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe('trip name', () => {
+  const usePlanAs = async (name: string) => {
+    const apis = stubApis();
+    apis.trips.createTrip = jest.fn().mockResolvedValue('trip-9');
+    renderPlan(apis);
+    await screen.findByText('36 mpg');
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: name },
+    });
+    await planRoute();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use this plan' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Create trip' }));
+    return apis;
+  };
+
+  test('the Trip name field holds 60 characters', async () => {
+    renderPlan();
+    expect(await screen.findByLabelText('Trip name')).toHaveAttribute(
+      'maxlength',
+      '60',
+    );
+  });
+
+  test('saving a plan named "Utah loop" sends name "Utah loop"', async () => {
+    const apis = await usePlanAs('  Utah loop ');
+    await waitFor(() =>
+      expect(apis.trips.createTrip).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Utah loop' }),
+      ),
+    );
+  });
+
+  test('saving a plan with a blank name sends no name', async () => {
+    const apis = await usePlanAs('   ');
+    await waitFor(() => expect(apis.trips.createTrip).toHaveBeenCalled());
+    expect(apis.trips.createTrip).toHaveBeenCalledWith(
+      expect.not.objectContaining({ name: expect.anything() }),
+    );
   });
 });
 
