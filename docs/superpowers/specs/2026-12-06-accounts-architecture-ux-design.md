@@ -138,7 +138,7 @@ A phone that starts offline shows the cached trips of whoever last signed in on 
 
 - The trip schema gains `ownerId: string` (the Better Auth user id, indexed) and `name: string` (optional, at most 60 characters, trimmed).
 - `POST /api/trips` sets `ownerId` from `res.locals.user`. The body never carries it.
-- `GET /api/trips` returns only trips with `ownerId` equal to the caller. Each summary gains `name` and `coverImage`, where `coverImage` is the first park's photo URL (see section 5). The trip stores `ownerName`, copied from the session at save time.
+- `GET /api/trips` returns only trips with `ownerId` equal to the caller. Each summary gains `name` and `coverImage`, where `coverImage` is the photo URL of the first park on the trip's earliest day (see section 5). The trip stores `ownerName`, copied from the session at save time.
 - `GET /api/trips/:tripId` returns any trip to any signed-in user. The response gains `isOwner: boolean`, and the client shows Edit only when it is true.
 - `PUT /api/trips/:tripId` returns 404 when the trip does not exist and 403 when the caller is not its owner. It never changes `ownerId`.
 

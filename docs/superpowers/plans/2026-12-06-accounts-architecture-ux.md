@@ -337,7 +337,7 @@
   TripsService.getTripById(tripId: string, viewerId: string): Promise<TripView>   // TripView = stored trip + isOwner + ownerName
   interface TripSummary { tripId; startDate; endDate; parkCount; updatedAt; name?: string; coverImage?: string }
   ```
-  `coverImage` is the first selected park's `image`, read from the park catalog at save time.
+  `coverImage` is the `image` of the first park on the trip's earliest day, read from the park catalog at save time.
 
 - [ ] **Step 1: Write failing tests.**
   - With users `u1` and `u2`: `u1` creates a trip, `u2` creates a trip, and `GET /api/trips` as `u1` returns exactly `u1`'s trip.
@@ -346,7 +346,7 @@
   - A body `ownerId: 'u2'` from `u1` is ignored.
   - Names: `'   '` stores no name, and 61 characters returns 400.
   - Summaries include `coverImage`.
-  - `assignTripOwner` sets `ownerId`, `ownerName` and `coverImage` (the first park's catalog image) only on trips without `ownerId`.
+  - `assignTripOwner` sets `ownerId`, `ownerName` and `coverImage` (the catalog image of the first park on the earliest day) only on trips without `ownerId`, and leaves `updatedAt` unchanged.
 - [ ] **Step 2:** Run `cd server && npm test -- tripsService trips.integration`. Expected: FAIL.
 - [ ] **Step 3:** Implement. The controller reads `res.locals.user`.
 - [ ] **Step 4:** Run `cd server && npm test`. Expected: PASS. Commit `feat(server): scope trips to their owner`.
