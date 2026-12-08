@@ -20,3 +20,10 @@
   width: 16px;
   height: 16px;
 }
+
+/* The tab bar floats over the top edge from this width. */
+@media (width >= 1024px) {
+  .offline {
+    margin-top: 5rem;
+  }
+}

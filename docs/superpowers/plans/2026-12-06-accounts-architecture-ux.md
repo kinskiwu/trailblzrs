@@ -410,10 +410,13 @@
 - `AuthGate` behaviour:
   - Session pending: a spinner.
   - `null`: `<SignIn />` in place, with the URL unchanged.
-  - A network error: the children, with the offline note.
+  - A network error: the children, with the offline note on every route. The trips pages show the note themselves while the browser is offline.
+  - A 5xx: the children, with the note "Server unavailable: showing the last copy loaded on this device", not the sign-in form.
   - A user: the children.
 
-  `TripDraftProvider` wraps `AuthGate`, so the draft survives a sign-in by the same user. `AuthGate` remembers the last signed-in `userId` in memory and calls `resetDraft()` when a different user signs in. `main.tsx`'s `QueryCache` and `MutationCache` `onError`, on a 401, clear the query cache and set `['session']` to `null`.
+  `TripDraftProvider` wraps `AuthGate`, so the draft survives a sign-in by the same user. `AuthGate` remembers the last signed-in `userId` in memory. When a different user signs in, it calls `resetDraft()`, clears the query cache and runs `clearOfflineCaches()` before it shows any data. When the session first answers after an offline start, the last user is unknown, so it clears the query cache and the offline caches and keeps the draft. `main.tsx`'s `QueryCache` and `MutationCache` `onError`, on a 401, clear the query cache, run `clearOfflineCaches()` and set `['session']` to `null`.
+
+  Owner decisions, 2026-12-08: "All as recommended". A user change, and a 401 on a mutation, clear the offline caches and the query cache. A 5xx on `get-session` shows a "can't reach the server" note, not the sign-in form. An offline start shows the offline note. My trips needs no before screenshot.
 
 - [ ] **Step 1: Write failing tests** (`ApiProvider` stubs, fresh `QueryClient` with `retry: false`):
   - `getSession` resolving `null` shows a "Sign in" button and the admin copy from Global Constraints, with no sign-up link.
@@ -427,6 +430,11 @@
   - After a 401, signing in as a different user (`u2` after `u1`) starts with an empty draft.
   - A 401 on any query leaves the query cache empty (`queryClient.getQueryCache().getAll()` has only the session query).
   - `getSession` taking longer than 4 s renders the app in offline mode, not a spinner.
+  - `getSession` rejecting with a 503 shows the server note and no sign-in form.
+  - Starting offline on `/` and on `/plan` shows the offline note; on `/trips` the note shows once.
+  - Signing in as a different user than the last one deletes the offline caches before the trips page shows.
+  - A session that first answers after an offline start clears the query cache and the offline caches.
+  - A 401 on a mutation deletes the offline caches and keeps the draft.
 - [ ] **Step 2:** Run `cd client && npm test -- AuthGate clearOfflineCaches`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `AuthApi` calls the paths verified in Task 7, with `withCredentials` left at its same-origin default. The account button is a 44 px circle showing the first initial.
 - [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`. Expected: PASS. Take screenshots of sign-in and the account sheet. Commit `feat(client): sign in and out`.
