@@ -4,12 +4,15 @@ import {
   QueryClient,
   type DefaultOptions,
 } from '@tanstack/react-query';
+import { clearOfflineCaches } from '../lib/clearOfflineCaches';
 import { isUnauthorized } from '../lib/isUnauthorized';
 import { endSession } from './auth';
 
 export const createQueryClient = (defaultOptions?: DefaultOptions) => {
   const endSessionOnUnauthorized = (error: unknown) => {
-    if (isUnauthorized(error)) endSession(queryClient);
+    if (!isUnauthorized(error)) return;
+    endSession(queryClient);
+    void clearOfflineCaches();
   };
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError: endSessionOnUnauthorized }),

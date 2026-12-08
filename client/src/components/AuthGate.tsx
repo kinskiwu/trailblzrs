@@ -1,30 +1,64 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { clearOfflineCaches } from '../lib/clearOfflineCaches';
 import { isNetworkError } from '../lib/isNetworkError';
+import { isServerError } from '../lib/isServerError';
 import { useIsOnline } from '../lib/useIsOnline';
 import SignIn from '../pages/SignIn';
-import { useSession } from '../queries/auth';
+import { clearUserData, useSession } from '../queries/auth';
 import { IconCloudOff } from './icons';
 import styles from './AuthGate.module.css';
 
 const OFFLINE_NOTE = 'Offline: showing the last copy loaded on this device';
+const SERVER_NOTE =
+  'Server unavailable: showing the last copy loaded on this device';
+// These routes show the offline note themselves.
+const ROUTES_WITH_OWN_OFFLINE_NOTE = '/trips';
+
+const UNKNOWN_USER = Symbol('unknown user');
+type SeenUser = string | typeof UNKNOWN_USER | null;
 
 const AuthGate = ({ children }: { children: ReactNode }) => {
   const { data: user, error, isPending } = useSession();
   const online = useIsOnline();
+  const { pathname } = useLocation();
+  const queryClient = useQueryClient();
   const { resetDraft } = useTripDraft();
-  const [lastUserId, setLastUserId] = useState<string | null>(null);
+  const [seenUser, setSeenUser] = useState<SeenUser>(null);
+  const clearingFor = useRef<string | null>(null);
   const userId = user?.userId ?? null;
+  const unreachable =
+    !user &&
+    user !== null &&
+    !isPending &&
+    (isNetworkError(error) || isServerError(error));
   const userChanged =
-    userId !== null && lastUserId !== null && userId !== lastUserId;
+    userId !== null && seenUser !== null && userId !== seenUser;
 
   useEffect(() => {
+    if (unreachable) {
+      setSeenUser((seen) => seen ?? UNKNOWN_USER);
+      return;
+    }
     if (userId === null) return;
-    if (userChanged) resetDraft();
-    setLastUserId(userId);
-  }, [userId, userChanged, resetDraft]);
+    if (!userChanged) {
+      setSeenUser(userId);
+      return;
+    }
+    if (clearingFor.current === userId) return;
+    clearingFor.current = userId;
+    // The last user is unknown after an offline start, and a draft made then stays.
+    if (seenUser !== UNKNOWN_USER) resetDraft();
+    clearUserData(queryClient);
+    void clearOfflineCaches().finally(() => {
+      clearingFor.current = null;
+      setSeenUser(userId);
+    });
+  }, [unreachable, userId, userChanged, seenUser, queryClient, resetDraft]);
 
-  // Render nothing until the effect has reset the draft, so the new user never sees the old one.
+  // Render nothing until the old user's data is gone, so the new user never sees it.
   if (userChanged) return null;
   if (user) return children;
   if (user === null) return <SignIn />;
@@ -37,18 +71,23 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
         Loading...
       </p>
     );
-  if (!isNetworkError(error)) return <SignIn />;
+  if (!unreachable) return <SignIn />;
+
+  const serverDown = isServerError(error);
+  const pageShowsOwnNote =
+    !serverDown &&
+    !online &&
+    pathname.startsWith(ROUTES_WITH_OWN_OFFLINE_NOTE);
 
   return (
     <>
-      {/* the pages show their own note while the browser is offline */}
-      {online && (
+      {!pageShowsOwnNote && (
         <p
           role='status'
           className={styles.offline}
         >
           <IconCloudOff />
-          {OFFLINE_NOTE}
+          {serverDown ? SERVER_NOTE : OFFLINE_NOTE}
         </p>
       )}
       {children}

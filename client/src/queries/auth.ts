@@ -11,10 +11,13 @@ import { clearOfflineCaches } from '../lib/clearOfflineCaches';
 
 const SESSION_KEY = ['session'];
 
-export const endSession = (queryClient: QueryClient) => {
+export const clearUserData = (queryClient: QueryClient) =>
   queryClient.removeQueries({
     predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0],
   });
+
+export const endSession = (queryClient: QueryClient) => {
+  clearUserData(queryClient);
   queryClient.setQueryData<SessionUser | null>(SESSION_KEY, null);
 };
 

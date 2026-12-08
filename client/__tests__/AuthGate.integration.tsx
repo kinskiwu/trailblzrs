@@ -23,6 +23,10 @@ import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
 
+jest.mock('../src/lib/sessionToken', () => ({
+  newSessionToken: () => 'session-token',
+}));
+
 jest.mock('../src/components/TripMap', () => {
   const { createElement } = jest.requireActual('react');
   return {
