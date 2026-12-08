@@ -14,6 +14,7 @@ export type Validation<T> =
 
 export const MAX_PLAN_PARKS = 25;
 export const MAX_TRIP_PARKS = 30;
+export const MAX_PARK_ID_LENGTH = 64;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
@@ -285,4 +286,11 @@ export function validateTripListLimit(input: unknown): Validation<number> {
   const limit = Number(input);
   if (limit < 1) return fail('limit must be a whole number of at least 1');
   return pass(Math.min(limit, MAX_TRIP_LIST_LIMIT));
+}
+
+export function validateParkId(input: unknown): Validation<string> {
+  if (!isNonEmptyString(input) || input.length > MAX_PARK_ID_LENGTH) {
+    return fail(`Park ID must be 1 to ${MAX_PARK_ID_LENGTH} characters`);
+  }
+  return pass(input);
 }

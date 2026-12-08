@@ -1,18 +1,14 @@
 import type { Request, Response } from 'express';
 import type { SessionUser } from '../auth.js';
 import type { FavoritesService } from '../services/favoritesService.js';
-import { ValidationError } from '../utils/httpErrors.js';
-
-const MAX_PARK_ID_LENGTH = 64;
+import type { ParksService } from '../services/parksService.js';
+import { validateParkId } from '../services/requestValidation.js';
+import { NotFoundError, ValidationError } from '../utils/httpErrors.js';
 
 const parkIdFrom = (req: Request<{ parkId: string }>): string => {
-  const { parkId } = req.params;
-  if (parkId.length > MAX_PARK_ID_LENGTH) {
-    throw new ValidationError(
-      `Park ID must be ${MAX_PARK_ID_LENGTH} characters or fewer`,
-    );
-  }
-  return parkId;
+  const parkId = validateParkId(req.params.parkId);
+  if (!parkId.ok) throw new ValidationError(parkId.message);
+  return parkId.value;
 };
 
 const userIdFrom = (res: Response): string =>
@@ -21,6 +17,7 @@ const userIdFrom = (res: Response): string =>
 export class FavoritesController {
   constructor(
     private favoritesService: Pick<FavoritesService, 'list' | 'add' | 'remove'>,
+    private parksService: Pick<ParksService, 'getParksByIds'>,
   ) {
     this.listFavorites = this.listFavorites.bind(this);
     this.addFavorite = this.addFavorite.bind(this);
@@ -33,7 +30,10 @@ export class FavoritesController {
   }
 
   async addFavorite(req: Request<{ parkId: string }>, res: Response) {
-    await this.favoritesService.add(userIdFrom(res), parkIdFrom(req));
+    const parkId = parkIdFrom(req);
+    const [park] = await this.parksService.getParksByIds([parkId]);
+    if (!park) throw new NotFoundError('Park');
+    await this.favoritesService.add(userIdFrom(res), parkId);
     res.status(204).end();
   }
 

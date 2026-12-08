@@ -7,6 +7,7 @@ const GEOCODE_LIMIT = 60;
 const PLAN_LIMIT = 20;
 const TRIP_ROUTE_LIMIT = 20;
 const TRIP_WRITES_LIMIT = 30;
+const FAVORITE_WRITES_LIMIT = 30;
 
 const perUserPerMinute = (limit: number): RequestHandler =>
   rateLimit({
@@ -23,4 +24,5 @@ export const createRateLimits = () => ({
   plan: perUserPerMinute(PLAN_LIMIT),
   tripRoute: perUserPerMinute(TRIP_ROUTE_LIMIT),
   tripWrites: perUserPerMinute(TRIP_WRITES_LIMIT),
+  favoriteWrites: perUserPerMinute(FAVORITE_WRITES_LIMIT),
 });

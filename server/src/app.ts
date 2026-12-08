@@ -51,6 +51,8 @@ export const createApp = ({
   app.get('/api/trips/:tripId/route', limits.tripRoute);
   app.post('/api/trips', limits.tripWrites);
   app.put('/api/trips/:tripId', limits.tripWrites);
+  app.put('/api/me/favorites/:parkId', limits.favoriteWrites);
+  app.delete('/api/me/favorites/:parkId', limits.favoriteWrites);
 
   // API routes
   app.use('/api/parks', routers.parks);

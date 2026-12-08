@@ -355,7 +355,7 @@
 
 **Files:**
 - Create: `server/src/models/favoriteSchema.ts`, `server/src/services/favoritesService.ts`, `server/src/controllers/favoritesController.ts`, `server/src/routes/favoritesRouter.ts`, `server/__tests__/favorites.integration.ts`.
-- Modify: `server/src/app.ts` (`AppRouters.favorites`, mounted at `/api/me/favorites`), `server/src/index.ts`, `server/__tests__/support/buildTestApp.ts` (an empty `favorites` router by default).
+- Modify: `server/src/app.ts` (`AppRouters.favorites`, mounted at `/api/me/favorites`), `server/src/index.ts`, `server/__tests__/support/buildTestApp.ts` (an empty `favorites` router by default), `server/src/middleware/rateLimits.ts`, `server/src/services/requestValidation.ts`, `server/__tests__/rateLimits.test.ts`, `server/__tests__/requestValidation.test.ts`.
 
 **Interfaces:**
 - Produces:
@@ -364,12 +364,17 @@
   // GET /api/me/favorites -> { data: string[] } ; PUT and DELETE /api/me/favorites/:parkId -> 204
   ```
   The schema is `{ userId, parkId, createdAt }`, with a unique index on `{ userId: 1, parkId: 1 }`.
+  `FavoritesController(favoritesService, parksService)` takes `Pick<ParksService, 'getParksByIds'>`. `PUT` for a park missing from the catalog returns 404 and stores nothing. `validateParkId` in `requestValidation.ts` holds the 64-character rule. `PUT` and `DELETE` share a `favoriteWrites` limit of 30 a minute per user, like trip writes.
+  Owner decision, 2026-12-07: asked whether to rate-limit favourite writes, reject park IDs not in the catalog and move the 64-character check into `requestValidation.ts`, the owner chose "Limit + catalog check (Recommended)".
 
 - [ ] **Step 1: Write failing tests.**
   - `PUT` twice, then `GET`, returns `['p1']`.
   - `DELETE` twice returns 204 both times.
-  - `u2` sees an empty list.
-  - A `parkId` over 64 characters returns 400.
+  - `u2` sees an empty list, and `u2`'s `DELETE` of `p1` leaves `u1`'s list unchanged.
+  - A `parkId` over 64 characters returns 400, and exactly 64 returns 204.
+  - `PUT` of a park missing from the catalog returns 404 and stores nothing.
+  - The 31st `PUT` or `DELETE` in a minute returns 429, and `GET` is not limited.
+  - `validateParkId` accepts 1 to 64 characters and rejects empty, blank, longer and non-string input.
 - [ ] **Step 2:** Run the suite. Expected: FAIL.
 - [ ] **Step 3:** Implement. `add` uses `updateOne(..., { upsert: true })`.
 - [ ] **Step 4:** Run `cd server && npm test`. Expected: PASS. Commit `feat(server): add favourites`.

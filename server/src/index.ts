@@ -79,7 +79,7 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
       ),
     ),
     favorites: createFavoritesRouter(
-      new FavoritesController(new FavoritesService(Favorite)),
+      new FavoritesController(new FavoritesService(Favorite), parksService),
     ),
     vehicles: createVehiclesRouter(
       new VehiclesController(new VehicleService(axios)),
