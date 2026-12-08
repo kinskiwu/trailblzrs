@@ -115,6 +115,19 @@ export interface TripRoute {
   geometry: [number, number][];
 }
 
+export interface StoredDay {
+  date: string;
+  parkIds: string[];
+}
+
+export interface StoredRoute {
+  startPlaceId: string;
+  endPlaceId: string;
+  roundTrip: boolean;
+  maxDriveHours: number;
+  days: StoredDay[];
+}
+
 export interface VehicleSettings {
   vehicleId: number;
   label: string;
@@ -125,7 +138,7 @@ export interface VehicleSettings {
 }
 
 export interface TripExtras {
-  route?: TripRoute;
+  route?: StoredRoute;
   vehicle?: VehicleSettings;
 }
 

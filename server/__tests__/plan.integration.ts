@@ -385,22 +385,6 @@ describe('trips with route and vehicle', () => {
   });
 });
 
-describe('large route bodies', () => {
-  test('POST /api/trips accepts a route with 20000 geometry points', async () => {
-    const geometry = Array.from({ length: 20_000 }, (_, i) => [
-      -105 + i / 1e5,
-      40,
-    ]);
-
-    const response = await request(app)
-      .post('/api/trips')
-      .send({ parkSelections: [], route: { geometry } });
-
-    expect(response.status).toBe(400);
-    expect(response.body.message).toBe('Add at least one park');
-  });
-});
-
 const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
 const denver = start;
 const suggestion = { placeId: denver.placeId, label: denver.label };

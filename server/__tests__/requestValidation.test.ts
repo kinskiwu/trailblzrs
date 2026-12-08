@@ -73,12 +73,10 @@ describe('validatePlanRequest', () => {
   });
 
   test('rejects an end with no placeId on a one-way trip', () => {
-    const { placeId: _omitted, ...endWithoutPlaceId } = end;
-
     const result = validatePlanRequest({
       ...planBody,
       roundTrip: false,
-      end: endWithoutPlaceId,
+      end: { ...end, placeId: undefined },
     });
 
     expect(result).toEqual({

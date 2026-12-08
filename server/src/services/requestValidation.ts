@@ -1,8 +1,9 @@
 import type {
   PlanRequest,
   Place,
+  StoredDay,
+  StoredRoute,
   TripExtras,
-  TripRoute,
   VehicleSettings,
 } from '../types.js';
 
@@ -10,6 +11,7 @@ export type Validation<T> =
   | { ok: true; value: T }
   | { ok: false; message: string };
 
+export const MAX_PLAN_PARKS = 25;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
@@ -48,7 +50,10 @@ const isCalendarDate = (value: unknown): value is string => {
 };
 
 function validatePlace(input: unknown, name: string): Validation<Place> {
-  const { label, lat, lon } = isRecord(input) ? input : ({} as UnknownRecord);
+  const { placeId, label, lat, lon } = isRecord(input)
+    ? input
+    : ({} as UnknownRecord);
+  if (!isNonEmptyString(placeId)) return fail(`${name}.placeId is required`);
   if (!isNonEmptyString(label)) return fail(`${name}.label is required`);
   if (!isNumberInRange(lat, -90, 90)) {
     return fail(`${name}.lat must be a number from -90 to 90`);
@@ -56,7 +61,7 @@ function validatePlace(input: unknown, name: string): Validation<Place> {
   if (!isNumberInRange(lon, -180, 180)) {
     return fail(`${name}.lon must be a number from -180 to 180`);
   }
-  return pass({ label, lat, lon } as Place);
+  return pass({ placeId, label, lat, lon });
 }
 
 function validateParkIds(input: unknown): Validation<string[]> {
@@ -65,6 +70,9 @@ function validateParkIds(input: unknown): Validation<string[]> {
   }
   if (!input.every(isNonEmptyString)) {
     return fail('parkIds must be non-empty strings');
+  }
+  if (input.length > MAX_PLAN_PARKS) {
+    return fail(`Plan up to ${MAX_PLAN_PARKS} parks at a time`);
   }
   if (new Set(input).size !== input.length) {
     return fail('Each park can appear only once');
@@ -113,6 +121,56 @@ export function validatePlanRequest(input: unknown): Validation<PlanRequest> {
   });
 }
 
+function validateStoredDay(input: unknown): Validation<StoredDay> {
+  const { date, parkIds } = isRecord(input) ? input : ({} as UnknownRecord);
+  if (!isCalendarDate(date)) {
+    return fail('route.days[].date must be a valid YYYY-MM-DD date');
+  }
+  if (!Array.isArray(parkIds) || !parkIds.every(isNonEmptyString)) {
+    return fail('route.days[].parkIds must be non-empty strings');
+  }
+  return pass({ date, parkIds });
+}
+
+export function validateStoredRoute(input: unknown): Validation<StoredRoute> {
+  if (!isRecord(input)) return fail('route must be an object');
+  const { startPlaceId, endPlaceId, roundTrip, maxDriveHours, days } = input;
+
+  if (!isNonEmptyString(startPlaceId)) {
+    return fail('route.startPlaceId is required');
+  }
+  if (!isNonEmptyString(endPlaceId))
+    return fail('route.endPlaceId is required');
+  if (typeof roundTrip !== 'boolean') {
+    return fail('route.roundTrip must be true or false');
+  }
+  if (roundTrip && endPlaceId !== startPlaceId) {
+    return fail(
+      'route.endPlaceId must equal route.startPlaceId on a round trip',
+    );
+  }
+  if (!isNumberInRange(maxDriveHours, MIN_DRIVE_HOURS, MAX_DRIVE_HOURS)) {
+    return fail(
+      `route.maxDriveHours must be a number from ${MIN_DRIVE_HOURS} to ${MAX_DRIVE_HOURS}`,
+    );
+  }
+  if (!Array.isArray(days)) return fail('route.days must be a list');
+
+  const validDays: StoredDay[] = [];
+  for (const day of days) {
+    const validDay = validateStoredDay(day);
+    if (!validDay.ok) return validDay;
+    validDays.push(validDay.value);
+  }
+  return pass({
+    startPlaceId,
+    endPlaceId,
+    roundTrip,
+    maxDriveHours,
+    days: validDays,
+  });
+}
+
 function validateVehicle(input: unknown): Validation<VehicleSettings> {
   if (!isRecord(input)) return fail('vehicle must be an object');
   const { vehicleId, label, mpg, fuelType, passengers, pricePerGallon } = input;
@@ -139,8 +197,9 @@ export function validateTripExtras(input: unknown): Validation<TripExtras> {
   const extras: TripExtras = {};
 
   if (route !== undefined) {
-    if (!isRecord(route)) return fail('route must be an object');
-    extras.route = route as unknown as TripRoute;
+    const validRoute = validateStoredRoute(route);
+    if (!validRoute.ok) return validRoute;
+    extras.route = validRoute.value;
   }
   if (vehicle !== undefined) {
     const validVehicle = validateVehicle(vehicle);
