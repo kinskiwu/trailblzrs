@@ -14,7 +14,7 @@ Pick the parks you want to see. Trailblzrs lays out the days, the drive and the 
 
 | Screen        | What it does                                                                                                                |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Explore**   | Browse parks by photo, search and filter by state, sort by name or activities, save favourites and add parks to a trip.     |
+| **Explore**   | Browse parks by photo, search, filter by state, sort, save favourites and add parks to a trip.                              |
 | **Map**       | See the parks on a map, open a park's card with its alert count, and add it to your trip.                                   |
 | **Road trip** | Set a start point, date, round trip or one-way, a daily drive limit and your car. Get the route, drive times and fuel cost. |
 | **Itinerary** | Day by day: drive times, forecasts, park alerts, and a note when a drier day is next door.                                  |

@@ -29,7 +29,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 { "success": false, "message": "Trip not found", "details": null }
 ```
 
-`details` is a string or `null`. Errors come through `server/src/middleware/errorHandler.ts`. The `401` from `requireSession`, the `404` for an unknown endpoint and the `429` from a rate limit use the same shape.
+`details` is a string or `null`. Errors come through `server/src/middleware/errorHandler.ts`. The `401`, the unknown-endpoint `404` and the `429` use the same shape.
 
 | Status | When                                                                                               | `message`                                                |
 | ------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -84,7 +84,7 @@ Passwords are 8 to 128 characters. A session lasts 30 days.
 
 ### Parks
 
-The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date. It loads them again every 24 hours. It counts as out of date when the newest row is over 24 hours old or any row lacks `states` or coordinates. Park lists answer `503` until the first sync finishes.
+The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date. It loads them again every 24 hours. A catalog is out of date when its newest row is over 24 hours old or any row lacks `states` or coordinates. Park lists answer `503` until the first sync finishes.
 
 #### GET /api/parks
 
@@ -100,7 +100,7 @@ Lists parks sorted by name.
 
 `200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; unknown IDs are left out. An `ids` value with no IDs gets `400`. `state` or `q` given twice gets `400`.
 
-A `Park` has these fields, plus `_id`, `createdAt` and `updatedAt`:
+A `Park` has these fields, plus `_id`, `__v`, `createdAt` and `updatedAt`:
 
 ```json
 {
@@ -204,7 +204,7 @@ A trip belongs to the user who saved it. Park details and forecasts are copied i
 
 A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
 
-The server builds the days itself. It groups the selections by date, in date order. It fetches 4 forecasts at a time and stores a `null` forecast for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
+The server builds the days itself. It groups the selections by date, in date order. It fetches 4 forecasts at a time and stores a forecast with every field `null` for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
 
 #### POST /api/trips
 
@@ -304,7 +304,7 @@ Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip n
 
 Rebuilds a saved trip's live route from its stored place IDs and park coordinates. Nothing it returns is stored. The response has `Cache-Control: no-store`.
 
-`200` with `{ "route": TripRoute }`. `404` with `Trip not found` or `Route not found` (the trip has no route). `503` when Google is not set up or answers badly. See [TripRoute](#triproute).
+`200` with `{ "route": TripRoute }`. `404` with `Trip not found`, `Route not found` (the trip has no route) or `Park not found` (a saved park is gone). `503` when Google is not set up or answers badly. See [TripRoute](#triproute).
 
 ### Favourites
 
@@ -314,7 +314,7 @@ A favourite is a park ID saved for the signed-in user. The three routes read and
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/me/favorites`         | `200` with `{ "data": ["PARK123", ...] }`, the park IDs in the order saved.                                                           |
 | PUT    | `/api/me/favorites/:parkId` | `204`. Saving a park twice changes nothing. `404` with `Park not found` for an unknown park. `400` when the ID is over 64 characters. |
-| DELETE | `/api/me/favorites/:parkId` | `204`. Removing a park that is not saved changes nothing.                                                                             |
+| DELETE | `/api/me/favorites/:parkId` | `204`. Removing a park that is not saved changes nothing. `400` when the ID is over 64 characters.                                    |
 
 `GET` returns the list directly in `data`, not inside an object. `PUT` and `DELETE` share the limit of 30 writes per minute.
 
