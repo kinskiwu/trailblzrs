@@ -1,13 +1,19 @@
 import { jest } from '@jest/globals';
 import { TripsService } from '../src/services/tripsService.js';
-import type { TripDay, TripRoute, VehicleSettings } from '../src/types.js';
+import type { StoredRoute, TripDay, VehicleSettings } from '../src/types.js';
 
 type TripModel = ConstructorParameters<typeof TripsService>[0];
 
 const tripDetails: TripDay[] = [
   { date: '2026-12-10', parkDetails: [], forecastDetails: [] },
 ];
-const route = { days: [], geometry: [] } as unknown as TripRoute;
+const route: StoredRoute = {
+  startPlaceId: 'S',
+  endPlaceId: 'S',
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [{ date: '2026-12-10', parkIds: [] }],
+};
 const vehicle: VehicleSettings = {
   vehicleId: 48904,
   label: '2025 Toyota Sienna 2WD',

@@ -3,6 +3,7 @@ import type { Express } from 'express';
 import { GeocodeController } from '../src/controllers/geocodeController.js';
 import { PlanController } from '../src/controllers/planController.js';
 import { TripsController } from '../src/controllers/tripsController.js';
+import { Trip } from '../src/models/tripSchema.js';
 import { createPlanRouter } from '../src/routes/planRouter.js';
 import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
@@ -49,11 +50,13 @@ beforeEach(() => {
 });
 
 const start = {
+  placeId: 'place-denver',
   label: 'Denver, CO',
   lat: 39.74,
   lon: -104.99,
 };
 const end = {
+  placeId: 'place-moab',
   label: 'Moab, UT',
   lat: 38.57,
   lon: -109.55,
@@ -172,6 +175,11 @@ describe('POST /api/plan', () => {
     ['a startDate with month 13', { startDate: '2026-13-45' }],
     ['a non-boolean roundTrip', { roundTrip: 'yes' }],
     ['a duplicate park', { parkIds: ['romo', 'romo'] }],
+    ['a start with no placeId', { start: { ...start, placeId: undefined } }],
+    [
+      '26 parks',
+      { parkIds: Array.from({ length: 26 }, (_, index) => `park-${index}`) },
+    ],
   ])('POST /api/plan rejects %s with 400', async (_, override) => {
     const optimize = routing.optimize;
 
@@ -247,20 +255,11 @@ describe('POST /api/plan', () => {
 
 describe('trips with route and vehicle', () => {
   const route = {
-    start,
-    end: start,
+    startPlaceId: start.placeId,
+    endPlaceId: start.placeId,
     roundTrip: true,
     maxDriveHours: 6,
-    days: [
-      {
-        date: '2026-12-30',
-        parkIds: ['romo'],
-        driveMinutes: 60,
-        distanceMiles: 62.1,
-        longDrive: false,
-      },
-    ],
-    geometry,
+    days: [{ date: '2026-12-30', parkIds: ['romo'] }],
   };
   const vehicle = {
     vehicleId: 48904,
@@ -308,6 +307,45 @@ describe('trips with route and vehicle', () => {
 
     expect(response.status).toBe(200);
     expect(updateTrip.mock.calls[0]?.[2]).toEqual({ route, vehicle });
+  });
+
+  test('POST /api/trips stores only the five route fields and drops geometry and labels', async () => {
+    stubTripBuild();
+    const createTrip = trips.createTrip.mockResolvedValue({ tripId: 'trip-1' });
+    const liveRoute = {
+      ...route,
+      start,
+      end: start,
+      geometry,
+      days: [
+        {
+          ...route.days[0],
+          driveMinutes: 60,
+          distanceMiles: 62.1,
+          longDrive: false,
+        },
+      ],
+      driveMinutes: 60,
+      longDrive: false,
+    };
+
+    const response = await request(app)
+      .post('/api/trips')
+      .send({ parkSelections, route: liveRoute });
+
+    expect(response.status).toBe(201);
+    expect(createTrip.mock.calls[0]?.[1]).toEqual({ route });
+  });
+
+  test('PUT /api/trips/:tripId rejects a round trip whose end differs from its start with 400', async () => {
+    const updateTrip = trips.updateTrip;
+
+    const response = await request(app)
+      .put('/api/trips/trip-1')
+      .send({ parkSelections, route: { ...route, endPlaceId: 'elsewhere' } });
+
+    expect(response.status).toBe(400);
+    expect(updateTrip).not.toHaveBeenCalled();
   });
 
   test('POST /api/trips without route and vehicle passes no extras', async () => {
@@ -364,7 +402,7 @@ describe('large route bodies', () => {
 });
 
 const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
-const denver = { placeId: 'ChIJdenver', ...start };
+const denver = start;
 const suggestion = { placeId: denver.placeId, label: denver.label };
 
 describe('geocode endpoints', () => {
@@ -508,4 +546,22 @@ describe('geocode endpoints', () => {
 
     expect(response.status).toBe(400);
   });
+});
+
+describe('Trip schema route', () => {
+  test.each([
+    'route.geometry',
+    'route.start',
+    'route.end',
+    'route.days.driveMinutes',
+  ])('has no %s path', (path) => {
+    expect(Trip.schema.path(path)).toBeUndefined();
+  });
+
+  test.each(['route.startPlaceId', 'route.endPlaceId', 'route.days'])(
+    'has a %s path',
+    (path) => {
+      expect(Trip.schema.path(path)).toBeDefined();
+    },
+  );
 });
