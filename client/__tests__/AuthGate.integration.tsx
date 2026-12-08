@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   fireEvent,
   render,
@@ -5,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
@@ -16,6 +17,7 @@ import {
   useTripDraft,
 } from '../src/contexts/TripDraftContext';
 import { createQueryClient } from '../src/queries/createQueryClient';
+import { useSession } from '../src/queries/auth';
 import { useSaveTrip } from '../src/queries/trips';
 import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
@@ -131,7 +133,14 @@ const DraftProbe = () => {
   );
 };
 
-const renderAt = (path: string, apis: Apis) => {
+const DraftRecorder = ({ renders }: { renders: string[] }) => {
+  const { data: user } = useSession();
+  const { parkSelections } = useTripDraft();
+  renders.push(`${user?.userId}:${parkSelections.length}`);
+  return null;
+};
+
+const renderAt = (path: string, apis: Apis, insideGate: ReactNode = null) => {
   const queryClient = createQueryClient({ queries: { retry: false } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -140,6 +149,7 @@ const renderAt = (path: string, apis: Apis) => {
           <DraftProbe />
           <MemoryRouter initialEntries={[path]}>
             <AuthGate>
+              {insideGate}
               <App />
             </AuthGate>
           </MemoryRouter>
@@ -175,6 +185,8 @@ const stubCacheStorage = () => {
   });
   return cacheStorage;
 };
+
+afterEach(() => onlineManager.setOnline(true));
 
 describe('AuthGate', () => {
   test('signed out shows the sign-in page with the admin copy and no sign-up link', async () => {
@@ -350,5 +362,91 @@ describe('AuthGate', () => {
     expect(
       within(screen.getByRole('dialog')).getByText('Ana Wu'),
     ).toBeInTheDocument();
+  });
+
+  test('a session check that fails offline is asked once, not on every remount', async () => {
+    const getSession = jest
+      .fn()
+      .mockImplementation(
+        () =>
+          new Promise((_, reject) =>
+            setTimeout(() => reject(networkError()), 30),
+          ),
+      );
+    renderAt('/trips', stubApis({ getSession }));
+    await screen.findByRole('heading', { name: 'My trips' });
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
+  });
+
+  test('signing out while offline shows the failure instead of waiting', async () => {
+    const apis = stubApis({
+      signOut: jest.fn().mockRejectedValue(networkError()),
+    });
+    renderAt('/trips', apis);
+    await screen.findByRole('heading', { name: 'My trips' });
+    onlineManager.setOnline(false);
+
+    await signOut();
+
+    expect(await screen.findByText(SIGN_OUT_FAILED)).toBeInTheDocument();
+    expect(apis.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  test('signing in while offline shows the failure instead of waiting', async () => {
+    const apis = stubApis({
+      getSession: jest.fn().mockResolvedValue(null),
+      signIn: jest.fn().mockRejectedValue(networkError()),
+    });
+    renderAt('/trips', apis);
+    await screen.findByRole('button', { name: 'Sign in' });
+    onlineManager.setOnline(false);
+
+    signInAs('ana@example.com');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't sign in. Try again in a moment.",
+    );
+  });
+
+  test('a different user never renders with the previous user draft', async () => {
+    const renders: string[] = [];
+    renderAt(
+      '/trips',
+      stubApis(
+        { signIn: jest.fn().mockResolvedValue(ben) },
+        { createTrip: jest.fn().mockRejectedValue(unauthorized()) },
+      ),
+      <DraftRecorder renders={renders} />,
+    );
+    await screen.findByRole('heading', { name: 'My trips' });
+    fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'save draft' }));
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ben@example.com');
+
+    await waitFor(() => expect(renders).toContain('u2:0'));
+    expect(renders).not.toContain('u2:2');
+  });
+
+  test('sign-in keeps no password in the mutation cache', async () => {
+    const queryClient = renderAt(
+      '/trips',
+      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    signInAs('ana@example.com');
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()).toHaveLength(0),
+    );
   });
 });
