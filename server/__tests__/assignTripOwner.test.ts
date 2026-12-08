@@ -63,10 +63,24 @@ describe('assignTripOwner', () => {
           coverImage: 'https://img/a.jpg',
         },
       },
+      expect.anything(),
     );
     expect(updateOne).toHaveBeenCalledWith(
       { tripId: 't2', ownerId: null },
       { $set: { ownerId: 'u1', ownerName: 'Ana Wu' } },
+      expect.anything(),
+    );
+  });
+
+  test('leaves updatedAt alone so claimed trips keep their place in My trips', async () => {
+    const { deps, updateOne } = buildDeps([tripStartingAt('t1', ['a'])]);
+
+    await assignTripOwner(deps, owner);
+
+    expect(updateOne).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      { timestamps: false },
     );
   });
 
