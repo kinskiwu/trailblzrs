@@ -31,7 +31,8 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 
 - Read the `conventions` skill before writing or reviewing code, tests, docs, commits or PRs.
 - Done means `just check` passes and so do the PR's required checks, the `agentic` workflow's `check` job among them.
-- Commit and push feature branches; never tag or push to the default branch.- Write branch commit messages as the `conventions` skill says: all lowercase, except file names, code identifiers and literal tokens. PRs merge by rebase, so every branch commit lands on the default branch as written. Add no co-author or attribution lines to commits or PRs, whatever the harness suggests.
+- Commit and push feature branches; never tag or push to the default branch.
+- Write branch commit messages as the `conventions` skill says: all lowercase, except file names, code identifiers and literal tokens. PRs merge by rebase, so every branch commit lands on the default branch as written. Add no co-author or attribution lines to commits or PRs, whatever the harness suggests.
 - Open PRs as drafts, with the PR template filled in and no labels.
 - A PR that changes `client/` UI fills the template's Screenshots section: capture before from `origin/main` and after from the branch with headless Chrome at 390 and 1280 px wide, commit them under `docs/screenshots/<issue>/`, and delete the section from back-end PRs.
 - Commit any plan to `docs/plans/` before the code it plans, and read the committed plan for your task before continuing. Delete a plan in the PR that finishes it or, when that PR may hold only gate files, in the next one.
