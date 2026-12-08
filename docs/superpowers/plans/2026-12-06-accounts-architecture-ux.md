@@ -480,9 +480,8 @@
 ### Task 13: Catalog-wide search and all parks on the map (L2)
 
 **Files:**
-- Create: `client/src/lib/useDebouncedValue.ts`. The repo has no debounce helper, and a 6-line hook beats a dependency; state that in the PR.
 - Modify:
-  - `client/src/api/ParksApi.ts` (`ParksPageQuery.q?`, `getPins`), `client/src/queries/parks.ts` (`useParkPins`; `useParksPage` sends `q`; `filterParks` is deleted);
+  - `client/src/api/ParksApi.ts` (`ParksPageQuery.q?`, `getPins`), `client/src/queries/parks.ts` (`useParkPins`; `useParksPage` sends `q`; `useParksFilters` debounces the search with `useDebounce` from `use-debounce`, which `client/src/queries/plan.ts` already uses; `filterParks` is deleted);
   - `client/src/components/ParksSearch.tsx:25-26`, `client/src/components/ParksMapView.tsx` (pins, no pager);
   - `client/src/components/ParksMap.tsx`, which the Google migration (PR #170) draws with `MapCanvas` and `MapMarker` (`AdvancedMarker`); it draws the clusters too.
 - Tests: `client/__tests__/Parks.integration.tsx`, `client/__tests__/ParksMap.integration.tsx`.
@@ -493,7 +492,6 @@
   ```ts
   ParksApi.getPins(q: { state?: string; q?: string }): Promise<ParkPin[]>
   useParkPins(q: { state?: string; q?: string }): UseQueryResult<ParkPin[]>
-  useDebouncedValue<T>(value: T, delayMs: number): T
   ```
 
 - [ ] **Step 1: Write failing tests.**
