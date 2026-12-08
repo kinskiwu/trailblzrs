@@ -1,6 +1,8 @@
 import {
+  MAX_PARK_ID_LENGTH,
   MAX_PLAN_PARKS,
   MAX_TRIP_PARKS,
+  validateParkId,
   validatePlanRequest,
   validateStoredRoute,
   validateTripBody,
@@ -298,6 +300,26 @@ describe('validateTripBody', () => {
     expect(result).toEqual({
       ok: false,
       message: expect.stringContaining(message),
+    });
+  });
+});
+
+describe('validateParkId', () => {
+  test('accepts a park id of up to MAX_PARK_ID_LENGTH characters', () => {
+    const parkId = 'p'.repeat(MAX_PARK_ID_LENGTH);
+
+    expect(validateParkId(parkId)).toEqual({ ok: true, value: parkId });
+  });
+
+  test.each([
+    ['one character too long', 'p'.repeat(MAX_PARK_ID_LENGTH + 1)],
+    ['empty', ''],
+    ['blank', '   '],
+    ['not a string', 42],
+  ])('rejects a park id that is %s', (_label, parkId) => {
+    expect(validateParkId(parkId)).toEqual({
+      ok: false,
+      message: expect.stringContaining('Park ID'),
     });
   });
 });

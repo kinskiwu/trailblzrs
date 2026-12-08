@@ -23,14 +23,21 @@ const buildApp = () => {
   trips.put('/:tripId', ok);
   const tripRoute = Router();
   tripRoute.get('/:tripId/route', ok);
+  const favorites = Router();
+  favorites.get('/', ok);
+  favorites.put('/:parkId', ok);
+  favorites.delete('/:parkId', ok);
   const server = listenOnLoopback(
-    buildTestApp({ plan, trips, tripRoute }, { auth: signedInAsHeaderUser() }),
+    buildTestApp(
+      { plan, trips, tripRoute, favorites },
+      { auth: signedInAsHeaderUser() },
+    ),
   );
   servers.push(server);
   return server;
 };
 
-type Method = 'get' | 'post' | 'put';
+type Method = 'get' | 'post' | 'put' | 'delete';
 
 /** Reuses one connection, so the many calls below open one socket, not dozens. */
 const caller =
@@ -106,6 +113,18 @@ describe('rate limits', () => {
     );
     expect((await ana('post', '/api/trips')).status).toBe(429);
     expect((await ana('put', '/api/trips/t1')).status).toBe(429);
+  });
+
+  test('PUT and DELETE favourites share a limit of 30 writes a minute', async () => {
+    const ana = caller(buildApp(), 'ana');
+
+    await repeat(15, () => ana('put', '/api/me/favorites/p1'));
+    expect(
+      (await repeat(15, () => ana('delete', '/api/me/favorites/p1'))).status,
+    ).toBe(200);
+    expect((await ana('put', '/api/me/favorites/p1')).status).toBe(429);
+    expect((await ana('delete', '/api/me/favorites/p1')).status).toBe(429);
+    expect((await ana('get', '/api/me/favorites')).status).toBe(200);
   });
 
   test('reading trips is not limited', async () => {

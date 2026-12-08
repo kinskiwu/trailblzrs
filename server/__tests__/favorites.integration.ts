@@ -8,20 +8,29 @@ import { createFavoritesRouter } from '../src/routes/favoritesRouter.js';
 import { FavoritesService } from '../src/services/favoritesService.js';
 import { signedInAsHeaderUser, signedOutAuth } from './support/authStubs.js';
 import { buildTestApp } from './support/buildTestApp.js';
+import { fakeParksService } from './support/stubs.js';
 
 const MAX_PARK_ID_LENGTH = 64;
+const CATALOG_PARK_IDS = ['p1', 'p'.repeat(MAX_PARK_ID_LENGTH)];
 
 describe('Favourites API', () => {
   let mongod: MongoMemoryServer;
   let connection: mongoose.Connection;
   let app: Express;
 
-  const favoritesRouter = () =>
-    createFavoritesRouter(
+  const favoritesRouter = () => {
+    const parks = fakeParksService();
+    parks.getParksByIds.mockImplementation((async (parkIds: string[]) =>
+      parkIds
+        .filter((parkId) => CATALOG_PARK_IDS.includes(parkId))
+        .map((parkId) => ({ parkId }))) as never);
+    return createFavoritesRouter(
       new FavoritesController(
         new FavoritesService(connection.model('Favorite', favoriteSchema)),
+        parks,
       ),
     );
+  };
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -56,6 +65,18 @@ describe('Favourites API', () => {
     expect((await as('u1', 'delete', '/p1')).status).toBe(204);
     expect((await as('u1', 'delete', '/p1')).status).toBe(204);
     expect((await as('u1', 'get')).body.data).toEqual([]);
+  });
+
+  test('a park id missing from the catalog is a 404 and stores nothing', async () => {
+    const put = await request(app)
+      .put('/api/me/favorites/not-a-park')
+      .set('x-test-user', 'u4');
+    const list = await request(app)
+      .get('/api/me/favorites')
+      .set('x-test-user', 'u4');
+
+    expect(put.status).toBe(404);
+    expect(list.body.data).toEqual([]);
   });
 
   test('a park id of exactly 64 characters is accepted', async () => {
