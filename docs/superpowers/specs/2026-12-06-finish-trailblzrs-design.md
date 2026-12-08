@@ -48,7 +48,7 @@ Trailblzrs plans road trips to US National Parks: pick parks and dates, see the 
 - A trip holds 1 to 30 parks (`server/src/services/requestValidation.ts`). A road trip can be one park.
 - The parks list sorts by name or by most activities (`client/src/queries/parks.ts`).
 - `TripDraftProvider` (`client/src/contexts/TripDraftContext.tsx`) keeps `currentTripId` in memory only. Refreshing `/trips/<id>` keeps the trip, because the route is `/trips/:tripId?`. Bare `/trips` loses it.
-- Both Jest configs match `.test` and `.integration` files in `.ts` and `.tsx` (`client/jest.config.js`, `server/jest.config.js`). CI typechecks both packages, then runs the client integration tests and all server tests.
+- The client Jest config matches `.test` and `.integration` files in `.ts` and `.tsx`. The server config matches `.ts` only (`client/jest.config.js`, `server/jest.config.js`). CI typechecks both packages, then runs the client integration tests and all server tests.
 - Server Jest runs natively as ESM through `ts-jest` (`--experimental-vm-modules`). Services and controllers take stubs through their constructors (`server/__tests__/support/`).
 - `ExportMenu` (`client/src/components/ExportMenu.tsx`) offers the GPX, calendar, share and Google Maps exports from `client/src/lib/exportTrip.ts`.
 - Root `npm start` runs `server/dist/index.js`, which `npm run build` produces.
@@ -133,7 +133,7 @@ The sections below describe the built app, one per area.
 
 ### Phase 1: Backend completeness
 
-- `buildTripDetails` (`server/src/services/tripBuilder.ts`) serves both create and update. It fetches forecasts in parallel with `Promise.allSettled`. A failed forecast stores `null` values for that park, and the trip still saves.
+- `buildTripDetails` (`server/src/services/tripBuilder.ts`) serves both create and update. It fetches forecasts with bounded concurrency through `Promise.allSettled`. A failed forecast stores `null` values for that park, and the trip still saves.
 - `ForecastService` returns `{ high, low, weather, windSpeed, humidity, precipitationChance, icon }`. Days match on the park's local date. That date is the first 10 characters of a period's `startTime`, which carries the local offset.
 - Humidity is the rounded mean of the grid's hourly values on the visit date, using the same local offset.
 - `tripSchema.forecastDetails` stores `humidity`, `precipitationChance` and `icon`.
@@ -159,9 +159,9 @@ The sections below describe the built app, one per area.
 - `vite-plugin-pwa` (`client/vite.config.ts`) builds the manifest and service worker. The manifest sets `display: standalone` and icons at 192, 512 and maskable 512. `client/index.html` adds `apple-touch-icon` and iOS meta tags.
 - The service worker precaches the app shell and falls back to `index.html` for navigation, except under `/api/`.
 - Runtime caching: NPS park images use CacheFirst with an entry cap, and trip API responses use NetworkFirst. After the trip list loads online, the app fetches each listed trip once, so it is cached for offline reading.
-- Offline, the trip list says it is showing the last copy loaded on this device.
+- Offline, the trip list and the itinerary say they show the last copy loaded on this device.
 - `UpdatePrompt` offers the new version when a deploy lands.
-- Trip queries and the save mutation use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker. The trip queries set `retry: false`, so a failed request shows its error once.
+- Trip queries, parks queries and the save mutation use `networkMode: 'offlineFirst'`, so an offline request still reaches the service worker. The trip and parks queries set `retry: false`, so a failed request shows its error once.
 
 ### Phase 5: CSS
 
@@ -185,7 +185,7 @@ The plan (`docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`) has seven ph
 
 ## Google Maps Platform
 
-The app uses Google Maps Platform for the map, place search, reverse lookup and routing. It replaces OpenFreeMap, Geoapify and OSRM. The owner chose it on 2026-12-06. Google's pages below were read on 2026-12-06: the Service Specific Terms (last modified 2026-11-24) and the Terms of Service (last modified 2026-08-26).
+The app uses Google Maps Platform for the map, place search, reverse lookup and routing. The owner chose it on 2026-12-06. Google's pages below were read on 2026-12-06: the Service Specific Terms (last modified 2026-11-24) and the Terms of Service (last modified 2026-08-26).
 
 ### Products
 
@@ -302,7 +302,7 @@ The services take their client and key through the constructor. `server/src/inde
 - The endpoints are `GET /api/geocode`, `GET /api/geocode/place`, `GET /api/geocode/reverse` and `GET /api/trips/:tripId/route`. `GET /api/geocode` takes `sessionToken` and returns suggestions.
 - Server tests use hand-written fixtures in `server/__tests__/fixtures/`: `routesCompute.json`, `routesDirections.json`, `placesAutocomplete.json`, `placeDetails.json` and `geocodeReverse.json`.
 - Client tests mock `@vis.gl/react-google-maps` in `ParksMap.integration.tsx` and `MapMarker.test.tsx`.
-- The service worker caches only NPS images and `/api/trips` requests (`client/src/pwa/isTripRequest.ts`). It never caches `/api/geocode*`, `/api/plan` or `/api/trips/*/route`.
+- Beyond the precached app shell, the service worker caches only NPS images and `/api/trips` requests (`client/src/pwa/isTripRequest.ts`). It never caches `/api/geocode*`, `/api/plan` or `/api/trips/*/route`.
 
 ### Decisions
 
