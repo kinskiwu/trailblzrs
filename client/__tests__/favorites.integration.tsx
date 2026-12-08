@@ -239,4 +239,55 @@ describe('Favourites on Explore', () => {
       2,
     );
   });
+
+  test('a second tap before the first settles ends on the last tap, even when the server is slow', async () => {
+    const server = new Set<string>();
+    const gates: Array<() => void> = [];
+    const gated = (apply: () => void) =>
+      new Promise<void>((resolve) =>
+        gates.push(() => {
+          apply();
+          resolve();
+        }),
+      );
+    const { add, remove } = renderExplore({
+      list: jest.fn(async () => [...server]),
+      add: jest.fn((id: string) => gated(() => server.add(id))),
+      remove: jest.fn((id: string) => gated(() => server.delete(id))),
+    });
+
+    const heart = await heartFor('Arches');
+    fireEvent.click(heart);
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'true'));
+    fireEvent.click(heart);
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'false'));
+
+    await act(async () => gates.shift()?.());
+    await act(async () => {});
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
+
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('arches'));
+    await act(async () => gates.shift()?.());
+    await act(async () => {});
+
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('when the list never loaded, a failed save leaves the Saved chip showing the load error', async () => {
+    const down = httpError(503);
+    renderExplore({
+      list: jest.fn().mockRejectedValue(down),
+      add: jest.fn().mockRejectedValue(down),
+    });
+
+    fireEvent.click(await heartFor('Arches'));
+    await screen.findByRole('status');
+    fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to load parks',
+    );
+    expect(screen.queryByText('No saved parks yet.')).not.toBeInTheDocument();
+  });
 });
