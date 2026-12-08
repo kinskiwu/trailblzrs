@@ -71,7 +71,7 @@ describe('Park alerts API', () => {
       {
         params: { parkCode: 'yose' },
         headers: { 'X-Api-Key': apiKey },
-        timeout: expect.any(Number),
+        timeout: 8000,
       },
     );
   });

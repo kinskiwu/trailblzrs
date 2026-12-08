@@ -28,6 +28,7 @@ const fiveSelections = [0, 1, 2, 3, 4].map((i) => selection(i));
 function stubDeps(
   forecastFor: (parkId: string) => Promise<Forecast> = async () => FORECAST,
   knownParkIds?: string[],
+  forecastConcurrency = 4,
 ) {
   const getForecastByParkId = jest.fn(
     async (parkId: string, _visitDate: string) => forecastFor(parkId),
@@ -46,6 +47,7 @@ function stubDeps(
   const deps = {
     parksService: { getParksByIds },
     forecastService: { getForecastByParkId },
+    forecastConcurrency,
   } as unknown as Deps;
   return { deps, getForecastByParkId };
 }
@@ -103,6 +105,8 @@ describe('buildTripDetails', () => {
     const releases: (() => void)[] = [];
     const { deps, getForecastByParkId } = stubDeps(
       () => new Promise((resolve) => releases.push(() => resolve(FORECAST))),
+      undefined,
+      5,
     );
 
     const building = buildTripDetails(fiveSelections, deps);
@@ -125,5 +129,24 @@ describe('buildTripDetails', () => {
     expect(error).toBeInstanceOf(MissingParksError);
     expect(error.missingIds).toEqual(['park-2', 'park-3']);
     expect(getForecastByParkId).not.toHaveBeenCalled();
+  });
+
+  test('never has more forecast calls in flight than forecastConcurrency', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const { deps, getForecastByParkId } = stubDeps(async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setImmediate(resolve));
+      inFlight -= 1;
+      return FORECAST;
+    });
+    const tenSelections = Array.from({ length: 10 }, (_, i) => selection(i));
+
+    const [day] = await buildTripDetails(tenSelections, deps);
+
+    expect(getForecastByParkId).toHaveBeenCalledTimes(10);
+    expect(maxInFlight).toBe(4);
+    expect(day?.forecastDetails).toHaveLength(10);
   });
 });

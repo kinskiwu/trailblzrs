@@ -43,3 +43,35 @@ describe('app client serving', () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe('app cors', () => {
+  const allowedOrigin = 'http://localhost:5173';
+
+  test('answers the allowed origin with a cors header', async () => {
+    const response = await request(
+      buildTestApp({}, { corsOrigin: allowedOrigin }),
+    )
+      .get('/api/test')
+      .set('Origin', allowedOrigin);
+
+    expect(response.headers['access-control-allow-origin']).toBe(allowedOrigin);
+  });
+
+  test('gives another origin no cors header', async () => {
+    const response = await request(
+      buildTestApp({}, { corsOrigin: allowedOrigin }),
+    )
+      .get('/api/test')
+      .set('Origin', 'https://evil.example');
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('mounts no cors middleware without corsOrigin', async () => {
+    const response = await request(buildTestApp())
+      .get('/api/test')
+      .set('Origin', allowedOrigin);
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});

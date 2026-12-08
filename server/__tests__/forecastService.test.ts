@@ -1,5 +1,10 @@
 import { jest } from '@jest/globals';
-import { ForecastService } from '../src/services/forecastService.js';
+import { LRUCache } from 'lru-cache';
+import {
+  ForecastService,
+  NWS_USER_AGENT,
+  type NwsPoints,
+} from '../src/services/forecastService.js';
 import { loadFixture } from './fixtures/loadFixture.js';
 
 const POINTS_URL_PATTERN = /\/points\/37\.8651,-119\.5383$/;
@@ -11,6 +16,8 @@ const gridBody = loadFixture('nwsGridData.json');
 
 type ApiClient = ConstructorParameters<typeof ForecastService>[0];
 type ParkModel = ConstructorParameters<typeof ForecastService>[1];
+
+const newPointsCache = () => new LRUCache<string, NwsPoints>({ max: 500 });
 
 function stubParkModel(park: unknown): ParkModel {
   return {
@@ -35,7 +42,11 @@ describe('ForecastService', () => {
       if (POINTS_URL_PATTERN.test(url)) return { data: pointsBody };
       return { data: url === FORECAST_URL ? forecastBody : gridBody };
     });
-    const service = new ForecastService(client, stubParkModel(yosemite));
+    const service = new ForecastService(
+      client,
+      stubParkModel(yosemite),
+      newPointsCache(),
+    );
 
     await expect(
       service.getForecastByParkId('yose', '2026-12-06'),
@@ -61,7 +72,11 @@ describe('ForecastService', () => {
       await forecastHeld;
       return { data: forecastBody };
     });
-    const service = new ForecastService(client, stubParkModel(yosemite));
+    const service = new ForecastService(
+      client,
+      stubParkModel(yosemite),
+      newPointsCache(),
+    );
 
     const pending = service.getForecastByParkId('yose', '2026-12-06');
     await new Promise((resolve) => setImmediate(resolve));
@@ -74,10 +89,64 @@ describe('ForecastService', () => {
   test('fails when the park has no geolocation', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     const { client } = stubApiClient(async () => ({ data: {} }));
-    const service = new ForecastService(client, stubParkModel(null));
+    const service = new ForecastService(
+      client,
+      stubParkModel(null),
+      newPointsCache(),
+    );
 
     await expect(
       service.getForecastByParkId('missing', '2026-12-06'),
     ).rejects.toThrow('Failed to fetch forecast');
+  });
+
+  test('sends the 8 s timeout and the Trailblzrs user agent on every NWS call', async () => {
+    const { stub, client } = stubApiClient(async (url) => {
+      if (POINTS_URL_PATTERN.test(url)) return { data: pointsBody };
+      return { data: url === FORECAST_URL ? forecastBody : gridBody };
+    });
+    const service = new ForecastService(
+      client,
+      stubParkModel(yosemite),
+      newPointsCache(),
+    );
+
+    await service.getForecastByParkId('yose', '2026-12-06');
+
+    expect(NWS_USER_AGENT).toBe(
+      '(Trailblzrs, https://github.com/kinskiwu/Trailblzrs)',
+    );
+    expect(stub).toHaveBeenCalledTimes(3);
+    for (const [, config] of stub.mock.calls as unknown as [
+      string,
+      unknown,
+    ][]) {
+      expect(config).toEqual(
+        expect.objectContaining({
+          timeout: 8000,
+          headers: expect.objectContaining({ 'User-Agent': NWS_USER_AGENT }),
+        }),
+      );
+    }
+  });
+
+  test('two forecasts for the same park look up the NWS points once', async () => {
+    const { stub, client } = stubApiClient(async (url) => {
+      if (POINTS_URL_PATTERN.test(url)) return { data: pointsBody };
+      return { data: url === FORECAST_URL ? forecastBody : gridBody };
+    });
+    const service = new ForecastService(
+      client,
+      stubParkModel(yosemite),
+      newPointsCache(),
+    );
+
+    await service.getForecastByParkId('yose', '2026-12-06');
+    await service.getForecastByParkId('yose', '2026-12-07');
+
+    const pointsCalls = stub.mock.calls.filter(([url]) =>
+      POINTS_URL_PATTERN.test(url),
+    );
+    expect(pointsCalls).toHaveLength(1);
   });
 });
