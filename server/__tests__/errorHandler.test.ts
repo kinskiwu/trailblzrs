@@ -105,6 +105,16 @@ describe('error middleware', () => {
 });
 
 describe('error middleware mapping', () => {
+  let consoleError: jest.SpiedFunction<typeof console.error>;
+
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
   const appThrowing = (error: unknown) => {
     const router = Router();
     router.get('/boom', async () => {
@@ -140,6 +150,36 @@ describe('error middleware mapping', () => {
     expect(response.status).toBe(413);
     expect(response.headers['content-type']).toMatch(/application\/json/);
     expect(response.body.success).toBe(false);
+  });
+
+  test('an unknown Content-Encoding gets a 415 in the JSON envelope', async () => {
+    const response = await request(buildTestApp())
+      .post('/api/trips')
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'deflate-x')
+      .send('{}');
+
+    expect(response.status).toBe(415);
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.body).toEqual({
+      success: false,
+      message: 'unsupported content encoding "deflate-x"',
+      details: null,
+    });
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['a 4xx without expose', { status: 418, expose: false }],
+    ['a 5xx with expose', { status: 502, expose: true }],
+  ])('%s still becomes a logged 500', async (_name, props) => {
+    const response = await request(
+      appThrowing(Object.assign(new Error('internal detail'), props)),
+    ).get('/api/boom');
+
+    expect(response.status).toBe(500);
+    expect(response.body.message).toBe('Something went wrong');
+    expect(consoleError).toHaveBeenCalledTimes(1);
   });
 
   test('geocoding and routing outages are upstream outages', () => {

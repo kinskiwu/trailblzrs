@@ -17,6 +17,21 @@ const bodyParserType = (error: unknown): unknown =>
     ? error.type
     : undefined;
 
+interface ExposedClientError {
+  status: number;
+  message: string;
+}
+
+// http-errors, which body-parser throws, sets expose on errors safe to show a client.
+const isExposedClientError = (error: unknown): error is ExposedClientError =>
+  error instanceof Error &&
+  'status' in error &&
+  typeof error.status === 'number' &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  'expose' in error &&
+  error.expose === true;
+
 const toApiError = (error: unknown): ApiError => {
   if (error instanceof ValidationError) {
     return badRequestError(error.message, error.details);
@@ -29,6 +44,9 @@ const toApiError = (error: unknown): ApiError => {
   }
   if (bodyParserType(error) === 'entity.too.large') {
     return { status: 413, message: 'Request body too large', details: null };
+  }
+  if (isExposedClientError(error)) {
+    return { status: error.status, message: error.message, details: null };
   }
   if (error instanceof ForbiddenError) {
     return { status: 403, message: error.message, details: null };
