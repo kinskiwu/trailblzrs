@@ -10,9 +10,7 @@
         },
         "location_type": "APPROXIMATE"
       },
-      "types": [
-        "natural_feature"
-      ]
+      "types": ["natural_feature"]
     }
   ],
   "status": "OK"

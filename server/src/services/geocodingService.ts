@@ -1,27 +1,39 @@
 import axios from 'axios';
-import type { LRUCache } from 'lru-cache';
-import type { Place } from '../types.js';
-import { UpstreamUnavailableError } from '../utils/httpErrors.js';
-import type { Throttle } from '../utils/throttle.js';
+import type { Place, PlaceSuggestion } from '../types.js';
+import {
+  NotFoundError,
+  UpstreamUnavailableError,
+} from '../utils/httpErrors.js';
 
-const GEOAPIFY_URL = 'https://api.geoapify.com/v1/geocode';
-export const GEOAPIFY_MIN_INTERVAL_MS = 200;
+export const UPSTREAM_TIMEOUT_MS = 8000;
+const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
+const PLACE_DETAILS_URL = 'https://places.googleapis.com/v1/places';
+const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
+const PLACE_FIELD_MASK = 'id,location,formattedAddress';
 const SEARCH_RESULT_LIMIT = 5;
-// Geoapify FAQ (geoapify.com/geocoding-api): results may be stored if attribution is kept.
-export const SEARCH_CACHE_OPTIONS = {
-  max: 500,
-  ttl: 24 * 60 * 60 * 1000,
-};
-const REQUEST_TIMEOUT_MS = 8000;
-const USER_AGENT = 'Trailblzrs/1.0';
 
-interface GeoapifyResult {
-  formatted: string;
-  lat: number;
-  lon: number;
+interface AutocompleteResponse {
+  suggestions?: {
+    placePrediction?: { placeId: string; text: { text: string } };
+  }[];
 }
 
-type SearchCache = Pick<LRUCache<string, Place[]>, 'get' | 'set'>;
+interface PlaceDetailsResponse {
+  id: string;
+  formattedAddress: string;
+  location: { latitude: number; longitude: number };
+}
+
+interface GeocodeResponse {
+  status: string;
+  results?: {
+    place_id: string;
+    formatted_address: string;
+    geometry: { location: { lat: number; lng: number } };
+  }[];
+}
+
+type StatusErrors = Record<number, () => Error>;
 
 export class GeocodingUnavailableError extends UpstreamUnavailableError {
   constructor(reason: string) {
@@ -30,78 +42,112 @@ export class GeocodingUnavailableError extends UpstreamUnavailableError {
   }
 }
 
-const toPlace = ({ formatted, lat, lon }: GeoapifyResult): Place => ({
-  label: formatted,
-  lat,
-  lon,
-});
-
 export class GeocodingService {
   constructor(
-    private apiClient: Pick<typeof axios, 'get'>,
+    private apiClient: Pick<typeof axios, 'get' | 'post'>,
     private apiKey: string | undefined,
-    private throttle: Throttle,
-    private searchCache: SearchCache,
   ) {}
 
-  async search(query: string): Promise<Place[]> {
-    const text = query.trim();
-    if (!text) return [];
+  async search(
+    query: string,
+    sessionToken: string,
+  ): Promise<PlaceSuggestion[]> {
+    const input = query.trim();
+    if (!input) return [];
 
-    const cacheKey = text.toLowerCase();
-    const cached = this.searchCache.get(cacheKey);
-    if (cached) return cached;
+    const { suggestions = [] } = await this.call<AutocompleteResponse>(
+      'Google Places',
+      (key) =>
+        this.apiClient.post(
+          AUTOCOMPLETE_URL,
+          { input, includedRegionCodes: ['us'], sessionToken },
+          { headers: { 'X-Goog-Api-Key': key }, timeout: UPSTREAM_TIMEOUT_MS },
+        ),
+    );
+    return suggestions
+      .flatMap(({ placePrediction }) =>
+        placePrediction
+          ? [
+              {
+                placeId: placePrediction.placeId,
+                label: placePrediction.text.text,
+              },
+            ]
+          : [],
+      )
+      .slice(0, SEARCH_RESULT_LIMIT);
+  }
 
-    const results = await this.request('autocomplete', {
-      text,
-      limit: SEARCH_RESULT_LIMIT,
-      filter: 'countrycode:us',
-    });
-    const places = results.slice(0, SEARCH_RESULT_LIMIT).map(toPlace);
-    this.searchCache.set(cacheKey, places);
-    return places;
+  async resolve(placeId: string, sessionToken?: string): Promise<Place> {
+    const details = await this.call<PlaceDetailsResponse>(
+      'Google Places',
+      (key) =>
+        this.apiClient.get(
+          `${PLACE_DETAILS_URL}/${encodeURIComponent(placeId)}`,
+          {
+            params: { ...(sessionToken && { sessionToken }) },
+            headers: {
+              'X-Goog-Api-Key': key,
+              'X-Goog-FieldMask': PLACE_FIELD_MASK,
+            },
+            timeout: UPSTREAM_TIMEOUT_MS,
+          },
+        ),
+      { 404: () => new NotFoundError('Place') },
+    );
+    return {
+      placeId: details.id,
+      label: details.formattedAddress,
+      lat: details.location.latitude,
+      lon: details.location.longitude,
+    };
   }
 
   async reverse(lat: number, lon: number): Promise<Place> {
-    const [result] = await this.request('reverse', { lat, lon });
+    const { status, results = [] } = await this.call<GeocodeResponse>(
+      'Google Geocoding',
+      (key) =>
+        this.apiClient.get(GEOCODE_URL, {
+          params: { latlng: `${lat},${lon}`, key },
+          timeout: UPSTREAM_TIMEOUT_MS,
+        }),
+    );
+    if (status !== 'OK' && status !== 'ZERO_RESULTS') {
+      throw new GeocodingUnavailableError(
+        `Google Geocoding answered ${status}`,
+      );
+    }
+    const [result] = results;
     if (!result) {
       throw new GeocodingUnavailableError(`no place found at ${lat},${lon}`);
     }
-    return toPlace(result);
+    return {
+      placeId: result.place_id,
+      label: result.formatted_address,
+      lat: result.geometry.location.lat,
+      lon: result.geometry.location.lng,
+    };
   }
 
-  private async request(
-    endpoint: 'autocomplete' | 'reverse',
-    params: Record<string, string | number>,
-  ): Promise<GeoapifyResult[]> {
+  private async call<T>(
+    api: string,
+    request: (key: string) => Promise<{ data: T }>,
+    statusErrors: StatusErrors = {},
+  ): Promise<T> {
     if (!this.apiKey) {
-      throw new GeocodingUnavailableError('GEOAPIFY_API_KEY is not set');
+      throw new GeocodingUnavailableError('GOOGLE_MAPS_SERVER_KEY is not set');
     }
-    const { apiKey } = this;
-    let results: GeoapifyResult[] | undefined;
     try {
-      const response = await this.throttle(() =>
-        this.apiClient.get<{ results: GeoapifyResult[] }>(
-          `${GEOAPIFY_URL}/${endpoint}`,
-          {
-            params: { ...params, format: 'json', apiKey },
-            headers: { 'User-Agent': USER_AGENT },
-            timeout: REQUEST_TIMEOUT_MS,
-          },
-        ),
-      );
-      results = response.data.results;
+      return (await request(this.apiKey)).data;
     } catch (err) {
-      // axios errors embed the request URL, which carries the key.
+      // axios errors embed the request config, which carries the key.
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      throw new GeocodingUnavailableError(
-        status ? `Geoapify answered HTTP ${status}` : 'Geoapify request failed',
+      throw (
+        (status && statusErrors[status]?.()) ||
+        new GeocodingUnavailableError(
+          status ? `${api} answered HTTP ${status}` : `${api} request failed`,
+        )
       );
     }
-
-    if (!Array.isArray(results)) {
-      throw new GeocodingUnavailableError('Geoapify response had no results');
-    }
-    return results;
   }
 }

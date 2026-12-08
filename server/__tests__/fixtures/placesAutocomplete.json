@@ -20,11 +20,7 @@
             "text": "UT, USA"
           }
         },
-        "types": [
-          "tourist_attraction",
-          "point_of_interest",
-          "establishment"
-        ]
+        "types": ["tourist_attraction", "point_of_interest", "establishment"]
       }
     },
     {
@@ -59,11 +55,7 @@
             "text": "UT, USA"
           }
         },
-        "types": [
-          "tourist_attraction",
-          "point_of_interest",
-          "establishment"
-        ]
+        "types": ["tourist_attraction", "point_of_interest", "establishment"]
       }
     },
     {
@@ -86,11 +78,7 @@
             "text": "UT, USA"
           }
         },
-        "types": [
-          "tourist_attraction",
-          "point_of_interest",
-          "establishment"
-        ]
+        "types": ["tourist_attraction", "point_of_interest", "establishment"]
       }
     },
     {
@@ -113,11 +101,7 @@
             "text": "UT, USA"
           }
         },
-        "types": [
-          "tourist_attraction",
-          "point_of_interest",
-          "establishment"
-        ]
+        "types": ["tourist_attraction", "point_of_interest", "establishment"]
       }
     },
     {
@@ -140,11 +124,7 @@
             "text": "UT, USA"
           }
         },
-        "types": [
-          "tourist_attraction",
-          "point_of_interest",
-          "establishment"
-        ]
+        "types": ["tourist_attraction", "point_of_interest", "establishment"]
       }
     },
     {
@@ -167,11 +147,7 @@
             "text": "UT, USA"
           }
         },
-        "types": [
-          "tourist_attraction",
-          "point_of_interest",
-          "establishment"
-        ]
+        "types": ["tourist_attraction", "point_of_interest", "establishment"]
       }
     }
   ]

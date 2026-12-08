@@ -48,8 +48,11 @@ export interface LatLon {
 export type RouteWaypoint = { placeId: string } | LatLon;
 
 export interface Place extends LatLon {
+  placeId: string;
   label: string;
 }
+
+export type PlaceSuggestion = Pick<Place, 'placeId' | 'label'>;
 
 export interface Leg {
   durationSec: number;

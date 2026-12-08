@@ -49,13 +49,11 @@ beforeEach(() => {
 });
 
 const start = {
-  placeId: 'ChIJdenver',
   label: 'Denver, CO',
   lat: 39.74,
   lon: -104.99,
 };
 const end = {
-  placeId: 'ChIJmoab',
   label: 'Moab, UT',
   lat: 38.57,
   lon: -109.55,
@@ -366,7 +364,8 @@ describe('large route bodies', () => {
 });
 
 const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
-const suggestion = { placeId: start.placeId, label: start.label };
+const denver = { placeId: 'ChIJdenver', ...start };
+const suggestion = { placeId: denver.placeId, label: denver.label };
 
 describe('geocode endpoints', () => {
   test('GET /api/geocode requires q of at least 3 characters', async () => {
@@ -442,19 +441,19 @@ describe('geocode endpoints', () => {
   });
 
   test('GET /api/geocode/place returns the place', async () => {
-    geocoding.resolve.mockResolvedValue(start);
+    geocoding.resolve.mockResolvedValue(denver);
 
     const response = await request(app)
       .get('/api/geocode/place')
       .query({ placeId: 'ChIJdenver', sessionToken: SESSION_TOKEN });
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ place: start });
+    expect(response.body.data).toEqual({ place: denver });
     expect(geocoding.resolve).toHaveBeenCalledWith('ChIJdenver', SESSION_TOKEN);
   });
 
   test('GET /api/geocode/place resolves without a sessionToken', async () => {
-    geocoding.resolve.mockResolvedValue(start);
+    geocoding.resolve.mockResolvedValue(denver);
 
     const response = await request(app)
       .get('/api/geocode/place')
@@ -487,7 +486,7 @@ describe('geocode endpoints', () => {
   });
 
   test('GET /api/geocode/reverse returns the place', async () => {
-    const reverse = geocoding.reverse.mockResolvedValue(start);
+    const reverse = geocoding.reverse.mockResolvedValue(denver);
 
     const response = await request(app)
       .get('/api/geocode/reverse')
@@ -495,7 +494,7 @@ describe('geocode endpoints', () => {
 
     expect(response.status).toBe(200);
     expect(reverse).toHaveBeenCalledWith(39.74, -104.99);
-    expect(response.body.data).toEqual({ place: start });
+    expect(response.body.data).toEqual({ place: denver });
   });
 
   test.each([

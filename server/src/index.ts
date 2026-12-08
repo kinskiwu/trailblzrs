@@ -1,6 +1,5 @@
 import axios from 'axios';
 import dotenv from 'dotenv';
-import { LRUCache } from 'lru-cache';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { connectDB } from './config/dbConfig.js';
@@ -19,18 +18,12 @@ import { createPlanRouter } from './routes/planRouter.js';
 import { createTripsRouter } from './routes/tripsRouter.js';
 import { createVehiclesRouter } from './routes/vehiclesRouter.js';
 import { ForecastService } from './services/forecastService.js';
-import {
-  GEOAPIFY_MIN_INTERVAL_MS,
-  GeocodingService,
-  SEARCH_CACHE_OPTIONS,
-} from './services/geocodingService.js';
+import { GeocodingService } from './services/geocodingService.js';
 import { ParksService } from './services/parksService.js';
 import { RoutingService } from './services/routingService.js';
 import { TripsService } from './services/tripsService.js';
 import { VehicleService } from './services/vehicleService.js';
-import type { Place } from './types.js';
 import { errorMessage } from './utils/errorResponses.js';
-import { createThrottle } from './utils/throttle.js';
 
 dotenv.config();
 
@@ -46,9 +39,7 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
   const routingService = new RoutingService(axios, config.googleMapsServerKey);
   const geocodingService = new GeocodingService(
     axios,
-    config.geoapifyApiKey,
-    createThrottle(GEOAPIFY_MIN_INTERVAL_MS),
-    new LRUCache<string, Place[]>(SEARCH_CACHE_OPTIONS),
+    config.googleMapsServerKey,
   );
 
   return {

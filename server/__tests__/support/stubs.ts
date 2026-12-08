@@ -9,8 +9,6 @@ import type { TripsService } from '../../src/services/tripsService.js';
 type ApiClient = Pick<typeof axios, 'get'>;
 type ParkModel = Pick<typeof Park, 'findOneAndUpdate' | 'find' | 'findOne'>;
 
-export const passThrough = <T>(fn: () => Promise<T>) => fn();
-
 /** Answers only the URLs in `responses`; any other URL rejects, so a real call fails the test. */
 export const stubAxios = (responses: Record<string, unknown> = {}) => {
   const get = jest.fn<(url: string, config?: object) => Promise<unknown>>(

@@ -77,12 +77,11 @@ Copy the environment template, then fill in the values below:
 cp server/env.example server/.env
 ```
 
-| Variable                 | Required         | Where to get it                                                                                                                                   |
-| ------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`            | Yes              | The connection string from [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database). Allow your IP address under Network Access. |
-| `NPS_API_KEY`            | Yes              | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
-| `GEOAPIFY_API_KEY`       | For place search | [geoapify.com](https://www.geoapify.com). It powers place search for the start and end points.                                                    |
-| `GOOGLE_MAPS_SERVER_KEY` | No               | Google Maps Platform key for routing. Without it, routing answers 503.                                                                            |
+| Variable                 | Required | Where to get it                                                                                                                                   |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`            | Yes      | The connection string from [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database). Allow your IP address under Network Access. |
+| `NPS_API_KEY`            | Yes      | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
+| `GOOGLE_MAPS_SERVER_KEY` | No       | Google Maps Platform key for routing and place search. Without it, both answer 503.                                                               |
 
 These values are for local development. Create a separate Atlas cluster and database for them, such as `trailblzrs-dev`. Production sets its own variables on the host.
 

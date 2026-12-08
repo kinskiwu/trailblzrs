@@ -10,6 +10,7 @@ export const createPlanRouter = (
 
   router.post('/plan', planController.plan);
   router.get('/geocode', geocodeController.search);
+  router.get('/geocode/place', geocodeController.resolve);
   router.get('/geocode/reverse', geocodeController.reverse);
 
   return router;

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { jest } from '@jest/globals';
 import request from 'supertest';
 import type { Express } from 'express';
@@ -84,6 +85,7 @@ describe('error middleware', () => {
       search: jest
         .fn<GeocodingService['search']>()
         .mockRejectedValue(new GeocodingUnavailableError('timeout')),
+      resolve: jest.fn<GeocodingService['resolve']>(),
       reverse: jest.fn<GeocodingService['reverse']>(),
     };
     const geocodeApp = buildTestApp({
@@ -93,7 +95,9 @@ describe('error middleware', () => {
       ),
     });
 
-    const response = await request(geocodeApp).get('/api/geocode?q=yosemite');
+    const response = await request(geocodeApp)
+      .get('/api/geocode')
+      .query({ q: 'yosemite', sessionToken: randomUUID() });
 
     expect(response.status).toBe(503);
     expect(response.body.success).toBe(false);

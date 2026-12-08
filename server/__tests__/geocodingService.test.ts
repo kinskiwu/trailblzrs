@@ -292,10 +292,7 @@ describe('GeocodingService.reverse', () => {
 
 describe('GeocodingService without a key', () => {
   test('every method throws GeocodingUnavailableError and makes no call', async () => {
-    const { get, post, service } = serviceFor(
-      { data: autocomplete },
-      undefined,
-    );
+    const { get, post, service } = serviceFor({ data: autocomplete }, '');
 
     const failures = await Promise.all([
       service.search('zion', SESSION_TOKEN).catch((err: unknown) => err),

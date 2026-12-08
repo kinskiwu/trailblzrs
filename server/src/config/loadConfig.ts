@@ -5,7 +5,6 @@ const REQUIRED_VARIABLES = ['MONGODB_URI', 'NPS_API_KEY'] as const;
 export interface Config {
   mongodbUri: string;
   npsApiKey: string;
-  geoapifyApiKey?: string;
   googleMapsServerKey?: string;
   clientOrigin?: string;
   port: number;
@@ -35,7 +34,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   return {
     mongodbUri: env.MONGODB_URI!,
     npsApiKey: env.NPS_API_KEY!,
-    geoapifyApiKey: env.GEOAPIFY_API_KEY || undefined,
     googleMapsServerKey: env.GOOGLE_MAPS_SERVER_KEY || undefined,
     clientOrigin: env.CLIENT_ORIGIN || undefined,
     port: parsePort(env.PORT),
