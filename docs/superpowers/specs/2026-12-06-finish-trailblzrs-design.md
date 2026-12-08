@@ -116,7 +116,7 @@ Hosting:
 Test-first (red, green, refactor) for every behaviour change. Tests go where a bug would hurt and where the test is cheap to keep:
 
 - **Write tests for:** pure logic (`buildTripDetails`, humidity averaging, forecast parsing, `feelsLikeF`, `rateDay`, `toGpx`, `toIcs`, request validation); API contracts through supertest (status codes and body shape for POST, PUT, GET trips); one client flow per user goal (create a trip, edit a trip) with Testing Library.
-- **Mock at the edge:** tests stub NPS and NWS HTTP calls with recorded fixtures, so they are fast and do not flake on the real APIs. Google calls are always stubbed, with hand-written fixtures that use invented coordinates; no recorded Google response is committed.
+- **Mock at the edge:** tests stub NPS and NWS HTTP calls with recorded fixtures. That keeps them fast and free of flakes from the real APIs. Tests always stub Google calls, with hand-written fixtures that use invented coordinates. The repo holds no recorded Google response.
 - **Do not write tests for:** CSS, styling, snapshot output, PWA config, thin components that only render props, or type-level checks that `tsc` already covers.
 - **Type checking is a test:** `tsc --noEmit` runs in CI for client and server.
 
