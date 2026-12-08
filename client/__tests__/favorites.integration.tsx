@@ -177,7 +177,10 @@ describe('Favourites on Explore', () => {
       const heart = await heartFor('Arches');
       fireEvent.click(heart);
 
-      expect(await screen.findByRole('status')).toHaveTextContent(message);
+      expect(await screen.findByText(message)).toHaveAttribute(
+        'role',
+        'status',
+      );
       expect(heart).toHaveAttribute('aria-pressed', 'false');
     },
   );
@@ -282,7 +285,7 @@ describe('Favourites on Explore', () => {
     });
 
     fireEvent.click(await heartFor('Arches'));
-    await screen.findByRole('status');
+    await screen.findByText("Couldn't save this park. Try again.");
     fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

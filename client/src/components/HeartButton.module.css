@@ -40,3 +40,8 @@
   color: var(--accent-soft-ink);
   font-size: var(--text-caption-sm);
 }
+
+/* An empty region stays in the page so assistive tech watches it. */
+.failure:empty {
+  padding: 0;
+}

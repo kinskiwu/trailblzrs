@@ -30,14 +30,12 @@ const HeartButton = ({ parkId, parkName }: HeartButtonProps) => {
       >
         <IconHeart />
       </button>
-      {error && (
-        <span
-          role='status'
-          className={styles.failure}
-        >
-          {favoriteFailureMessage(error)}
-        </span>
-      )}
+      <span
+        role='status'
+        className={styles.failure}
+      >
+        {error && favoriteFailureMessage(error)}
+      </span>
     </span>
   );
 };

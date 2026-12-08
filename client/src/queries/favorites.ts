@@ -4,6 +4,7 @@ import type { Park } from '../types';
 import { useParksByIds } from './parks';
 
 const FAVORITES_KEY = ['favorites'];
+const TOGGLE_KEY = ['favorites', 'toggle'];
 const FAVORITES_STALE_MS = 5 * 60 * 1000;
 
 const TOO_MANY_SAVES = 'Too many saves. Wait a minute and try again.';
@@ -42,13 +43,19 @@ export const useToggleFavorite = () => {
   const queryClient = useQueryClient();
 
   const setSaved = ({ parkId, saved }: Toggle) =>
-    queryClient.setQueryData<string[]>(FAVORITES_KEY, (ids = []) =>
-      saved
-        ? [...ids.filter((id) => id !== parkId), parkId]
-        : ids.filter((id) => id !== parkId),
+    queryClient.setQueryData<string[]>(
+      FAVORITES_KEY,
+      (ids) =>
+        ids &&
+        (saved
+          ? [...ids.filter((id) => id !== parkId), parkId]
+          : ids.filter((id) => id !== parkId)),
     );
 
   return useMutation<void, Error, Toggle, void>({
+    mutationKey: TOGGLE_KEY,
+    // Writes run one at a time, so the server ends on the last tap.
+    scope: { id: 'favorites' },
     mutationFn: ({ parkId, saved }) =>
       saved ? favorites.add(parkId) : favorites.remove(parkId),
     // Offline must fail at once; a paused toggle would fire later against a heart that looks settled.
@@ -58,7 +65,11 @@ export const useToggleFavorite = () => {
       setSaved(toggle);
     },
     onError: (_error, { parkId, saved }) => setSaved({ parkId, saved: !saved }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: FAVORITES_KEY }),
+    // A refetch while another toggle is still in flight would undo its optimistic state.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: TOGGLE_KEY }) === 1
+        ? queryClient.invalidateQueries({ queryKey: FAVORITES_KEY })
+        : undefined,
   });
 };
 
