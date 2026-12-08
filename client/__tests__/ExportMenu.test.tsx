@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import ExportMenu from '../src/components/ExportMenu';
 import { toGpx, toIcs } from '../src/lib/exportTrip';
 import type { TripDay, TripRoute } from '../src/types';
@@ -62,11 +62,18 @@ const setup = (
   return { share, clipboard, download };
 };
 
+const openShareSheet = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
+  return within(screen.getByRole('dialog', { name: 'Share trip' }));
+};
+
 describe('ExportMenu', () => {
   test('Share uses navigator.share with the trip link', async () => {
     const { share, clipboard } = setup();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Share link' }),
+    );
 
     expect(share).toHaveBeenCalledWith(
       expect.objectContaining({ url: TRIP_LINK }),
@@ -78,7 +85,9 @@ describe('ExportMenu', () => {
     const clipboard = { writeText: jest.fn().mockResolvedValue(undefined) };
     setup({ target: { clipboard } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Share link' }),
+    );
 
     expect(clipboard.writeText).toHaveBeenCalledWith(TRIP_LINK);
     expect(await screen.findByText('Link copied')).toBeInTheDocument();
@@ -90,7 +99,9 @@ describe('ExportMenu', () => {
       .mockRejectedValue(new DOMException('cancelled', 'AbortError'));
     setup({ target: { share, clipboard: { writeText: jest.fn() } } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Share link' }),
+    );
     await act(async () => {});
 
     expect(share).toHaveBeenCalled();
@@ -102,7 +113,9 @@ describe('ExportMenu', () => {
     const share = jest.fn().mockRejectedValue(new Error('boom'));
     setup({ target: { share, clipboard: { writeText: jest.fn() } } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Share link' }),
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't share the trip link",
@@ -113,7 +126,7 @@ describe('ExportMenu', () => {
     setup({ route: undefined });
 
     expect(
-      screen.getByRole('button', { name: 'Download GPX' }),
+      openShareSheet().getByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
   });
 
@@ -121,17 +134,19 @@ describe('ExportMenu', () => {
     setup({ stops: [] });
 
     expect(
-      screen.queryByRole('button', { name: 'Download GPX' }),
+      openShareSheet().queryByRole('button', { name: 'Download GPX' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Add to calendar' }),
+      openShareSheet().getByRole('button', { name: 'Add to calendar' }),
     ).toBeInTheDocument();
   });
 
   test('Download GPX saves trailblzrs-<startDate>.gpx with the GPX document', async () => {
     const { download } = setup({ route: undefined });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download GPX' }));
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Download GPX' }),
+    );
 
     expect(download).toHaveBeenCalledWith({
       name: 'trailblzrs-2026-12-10.gpx',
@@ -143,7 +158,9 @@ describe('ExportMenu', () => {
   test('Add to calendar saves trailblzrs-<startDate>.ics with the calendar', async () => {
     const { download } = setup();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to calendar' }));
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Add to calendar' }),
+    );
 
     expect(download).toHaveBeenCalledWith({
       name: 'trailblzrs-2026-12-10.ics',
@@ -155,7 +172,9 @@ describe('ExportMenu', () => {
   test('Open in Google Maps links to the route and opens in a new tab', () => {
     setup();
 
-    const link = screen.getByRole('link', { name: 'Open in Google Maps' });
+    const link = openShareSheet().getByRole('link', {
+      name: 'Open in Google Maps',
+    });
 
     expect(link).toHaveAttribute(
       'href',
@@ -169,10 +188,10 @@ describe('ExportMenu', () => {
     setup({ route: undefined });
 
     expect(
-      screen.queryByRole('link', { name: /Google Maps/ }),
+      openShareSheet().queryByRole('link', { name: /Google Maps/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Download GPX' }),
+      openShareSheet().getByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
   });
 
@@ -180,7 +199,7 @@ describe('ExportMenu', () => {
     setup({ stops: [] });
 
     expect(
-      screen.queryByRole('link', { name: /Google Maps/ }),
+      openShareSheet().queryByRole('link', { name: /Google Maps/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -200,11 +219,21 @@ describe('ExportMenu', () => {
       },
     });
 
+    const sheet = openShareSheet();
     expect(
-      screen.getByRole('link', { name: 'Open in Google Maps, part 1 of 2' }),
+      sheet.getByRole('link', { name: 'Open in Google Maps, part 1 of 2' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Open in Google Maps, part 2 of 2' }),
+      sheet.getByRole('link', { name: 'Open in Google Maps, part 2 of 2' }),
     ).toBeInTheDocument();
+  });
+
+  test('the dock holds only the leading action and Share trip until the sheet opens', () => {
+    setup({ leading: <button type='button'>Edit</button> });
+
+    expect(
+      screen.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['Edit', 'Share trip']);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -234,6 +234,11 @@ const startEditing = async () => {
   await screen.findByText('5 parks picked');
 };
 
+const openShareSheet = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Share trip' }));
+  return within(await screen.findByRole('dialog', { name: 'Share trip' }));
+};
+
 describe('Trips integration', () => {
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -341,7 +346,7 @@ describe('Trips integration', () => {
     await startEditing();
     fireEvent.click(screen.getByText('Cancel editing'));
 
-    expect(screen.getByText('0 parks picked')).toBeInTheDocument();
+    expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Create trip' }),
     ).toBeInTheDocument();
@@ -514,7 +519,7 @@ describe('Trips integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('the itinerary offers the export menu in place of the Google Sheet button', async () => {
+  test('the itinerary dock holds Edit and Share trip, and the exports sit in the Share sheet', async () => {
     renderAt(
       '/trips/trip-1',
       stubApis(
@@ -527,14 +532,23 @@ describe('Trips integration', () => {
       ),
     );
 
+    const dock = await screen.findByRole('region', { name: 'Trip actions' });
     expect(
-      await screen.findByRole('button', { name: 'Share trip' }),
+      within(dock)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Edit', 'Share trip']);
+    expect(within(dock).queryByRole('link')).not.toBeInTheDocument();
+
+    const sheet = await openShareSheet();
+    expect(
+      await sheet.findByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole('button', { name: 'Download GPX' }),
+      sheet.getByRole('button', { name: 'Add to calendar' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Add to calendar' }),
+      sheet.getByRole('link', { name: 'Open in Google Maps' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Google Sheet/)).not.toBeInTheDocument();
   });
@@ -551,15 +565,15 @@ describe('Trips integration', () => {
     apis.parks.getParksByIds = getParksByIds;
     renderAt('/trips/trip-1', apis);
 
-    await screen.findByRole('button', { name: 'Share trip' });
+    const sheet = await openShareSheet();
     expect(
-      screen.queryByRole('button', { name: 'Download GPX' }),
+      sheet.queryByRole('button', { name: 'Download GPX' }),
     ).not.toBeInTheDocument();
 
     resolveParks([parkWithCoordinates('a')]);
 
     expect(
-      await screen.findByRole('button', { name: 'Download GPX' }),
+      await sheet.findByRole('button', { name: 'Download GPX' }),
     ).toBeInTheDocument();
   });
 
@@ -585,9 +599,8 @@ describe('Trips integration', () => {
     );
     renderAt('/trips/trip-1', apis);
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Download GPX' }),
-    );
+    const sheet = await openShareSheet();
+    fireEvent.click(await sheet.findByRole('button', { name: 'Download GPX' }));
 
     const gpx = await readBlob(blobs[0]);
     expect(gpx.match(/<name>(.*?)<\/name>/g)).toEqual([
@@ -604,12 +617,12 @@ describe('Trips integration', () => {
       .mockRejectedValue(new Error('Network Error'));
     renderAt('/trips/trip-1', apis);
 
-    await screen.findByRole('button', { name: 'Share trip' });
+    const sheet = await openShareSheet();
     await waitFor(() => expect(apis.parks.getParksByIds).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(
-      screen.queryByRole('button', { name: 'Download GPX' }),
+      sheet.queryByRole('button', { name: 'Download GPX' }),
     ).not.toBeInTheDocument();
   });
 

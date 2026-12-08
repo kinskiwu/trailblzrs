@@ -224,7 +224,9 @@ describe('Parks Page Integration', () => {
     renderParksPage({ apis: {} });
 
     await screen.findByRole('heading', { name: 'Where to?' });
-    expect(screen.getByText('0 parks picked')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Your trip' }),
+    ).not.toBeInTheDocument();
 
     const addButtons = await screen.findAllByRole('button', {
       name: /^Add .* to trip$/,
@@ -409,7 +411,7 @@ describe('Parks Page Integration', () => {
 
     expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
     expect(screen.getByText('Pick a visit date to add parks')).toBeVisible();
-    expect(screen.getByText('0 parks picked')).toBeInTheDocument();
+    expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
   });
 
   test('the tray shows the photos of picked parks, fetched by id', async () => {

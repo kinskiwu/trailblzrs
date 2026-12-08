@@ -32,4 +32,12 @@ describe('TabBar', () => {
       );
     },
   );
+
+  test('every tab shows its name as visible text', () => {
+    renderAt('/map');
+
+    ['Home', 'Map', 'Plan', 'Trips'].forEach((name) => {
+      expect(screen.getByText(name)).toHaveClass('caption');
+    });
+  });
 });

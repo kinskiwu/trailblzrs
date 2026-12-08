@@ -1,5 +1,6 @@
 import {
   estimateFuel,
+  formatGasPrice,
   hasGallonPrice,
   isUsableVehicle,
   pricePerGallonFor,
@@ -50,5 +51,15 @@ describe('vehicle input guards', () => {
     expect(pricePerGallonFor('Electricity', prices)).toBe(0);
     expect(hasGallonPrice('Regular Gasoline')).toBe(true);
     expect(hasGallonPrice('Electricity')).toBe(false);
+  });
+});
+
+describe('formatGasPrice', () => {
+  test.each([
+    [3.1, '3.10'],
+    [4, '4.00'],
+    [3.639, '3.64'],
+  ])('formats %s as %s', (value, text) => {
+    expect(formatGasPrice(value)).toBe(text);
   });
 });

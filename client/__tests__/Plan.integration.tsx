@@ -379,6 +379,21 @@ describe('Plan screen', () => {
     expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.1);
   });
 
+  test('the gas price shows two decimals until the field is focused', async () => {
+    renderPlan();
+    await pickCar();
+    const gas = await screen.findByLabelText('Gas price per gallon');
+    await screen.findByText('2023 Ram 2500 4WD');
+
+    expect(gas).toHaveDisplayValue('4.10');
+
+    fireEvent.focus(gas);
+    expect(gas).toHaveDisplayValue('4.1');
+
+    fireEvent.blur(gas);
+    expect(gas).toHaveDisplayValue('4.10');
+  });
+
   test('car picker: editing the gas price keeps the chosen car', async () => {
     renderPlan();
     await pickCar();
