@@ -1,332 +1,478 @@
-## Trailblzrs API Design
+# Trailblzrs API design
 
-## Overview
+The server is an Express 5 app that serves JSON under `/api`. It stores parks, trips, favourites and accounts in MongoDB, and calls the National Park Service, the National Weather Service, fueleconomy.gov and Google Maps Platform.
 
-The Trailblzrs API enables users to discover national parks and view weather forecasts. The API interacts with the National Park Service (NPS) API and National Weather Service (NWS) API to provide data about parks and weather conditions for planning trips.
+## Structure
 
-## Architecture and Design Patterns
+`server/src/app.ts` builds the app from its dependencies. `server/src/index.ts` is the only place that builds real ones.
 
-The API follows a layered architecture with clear separation of concerns:
+- **Routers** in `server/src/routes/` map a method and path to a controller method.
+- **Controllers** in `server/src/controllers/` validate the request and shape the response.
+- **Services** in `server/src/services/` hold the logic and call the upstreams.
+- **Models** in `server/src/models/` define the Mongoose schemas.
 
-1. **Controllers**: Handle HTTP requests/responses and route validation
-2. **Services**: Implement business logic and interact with external APIs
-3. **Models**: Define data schemas for MongoDB using Mongoose
-4. **Routes**: Define API endpoints and connect them to controllers
+Every service and controller takes its dependencies through its constructor.
 
-This implementation uses the following design patterns:
-- **Dependency Injection**: Services are injected into controllers, allowing for better testability and decoupling
+## Conventions
+
+### Auth
+
+Better Auth owns `/api/auth/*`. It reads the raw body, so `app.ts` mounts it before `express.json()`. Everything else under `/api` except `GET /api/health` goes through `requireSession` (`server/src/middleware/requireSession.ts`).
+
+A request without a valid session cookie gets `401` with the message `Sign in required`. With a session, `res.locals.user` holds `{ userId, name }`.
+
+### Response shape
+
+A success is `{ "success": true, "data": ... }`. A success with no body is `204`. A failure is:
+
+```json
+{ "success": false, "message": "Trip not found", "details": null }
+```
+
+`details` is a string or `null`. Every error comes through `server/src/middleware/errorHandler.ts`, except `401` from `requireSession`, `404` for an unknown endpoint and `429` from a rate limit, which use the same shape.
+
+| Status | When                                                                                               | `message`                                                |
+| ------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 400    | A parameter or body fails validation.                                                              | The validation message, such as `Add at least one park`. |
+| 401    | The session cookie is missing or expired.                                                          | `Sign in required`                                       |
+| 403    | The trip belongs to another user.                                                                  | `Not allowed`                                            |
+| 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.              | `Trip not found`, `Endpoint not found`                   |
+| 413    | The JSON body is over the default 100 kB limit.                                                    | `Request body too large`                                 |
+| 429    | A rate limit is spent.                                                                             | `Too many requests`                                      |
+| 500    | Any other failure. The server logs it and sends no detail.                                         | `Something went wrong`                                   |
+| 503    | An upstream is down, or the park catalog or a Google key is not set up. `details` names the cause. | `Service unavailable`                                    |
+
+A request body that is not valid JSON gets `400` with `Malformed JSON body`. A request for an unknown path gets `404` with `details` such as `GET /api/nope is not a valid endpoint`.
+
+### Rate limits
+
+Limits are per signed-in user, per minute, with a fixed window (`server/src/middleware/rateLimits.ts`). A response carries the `RateLimit` and `RateLimit-Policy` headers (IETF draft 8). Routes in one row share one counter.
+
+| Routes                                                              | Limit per minute |
+| ------------------------------------------------------------------- | ---------------- |
+| `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse`    | 60               |
+| `POST /api/plan`                                                    | 20               |
+| `GET /api/trips/:tripId/route`                                      | 20               |
+| `POST /api/trips`, `PUT /api/trips/:tripId`                         | 30               |
+| `PUT /api/me/favorites/:parkId`, `DELETE /api/me/favorites/:parkId` | 30               |
+
+Reads of parks, trips, forecasts and vehicles have no limit.
+
+### Cross-origin requests
+
+In production the server serves the built client and sets no CORS headers. In development the server allows the one origin in `CLIENT_ORIGIN`, and Better Auth trusts it.
 
 ## Endpoints
 
-### 1. Parks
+### Health
+
+`GET /api/health` needs no session. It returns `200` with `{ "status": "ok" }`, with no `success` or `data` wrapper.
+
+### Auth
+
+Accounts cannot be created over HTTP. `POST /api/auth/sign-up/email` answers `400` with the code `EMAIL_PASSWORD_SIGN_UP_DISABLED`. An admin adds accounts with `npm run users:add` (see the README).
+
+| Method | Path                      | Body                  | Result                                                                                |
+| ------ | ------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/sign-in/email` | `{ email, password }` | `200` with `{ user, ... }` and a session cookie. `401` for a wrong email or password. |
+| GET    | `/api/auth/get-session`   | none                  | `200` with `{ session, user }`, or `null` when signed out.                            |
+| POST   | `/api/auth/sign-out`      | none                  | `200` and the session cookie is cleared.                                              |
+
+Better Auth answers with its own JSON, not the `success` wrapper. It serves its other endpoints under the same prefix; the app uses these three. See the [Better Auth docs](https://www.better-auth.com/docs/authentication/email-password).
+
+Passwords are 8 to 128 characters. A session lasts 30 days.
+
+### Parks
+
+The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date, and again every 24 hours. It counts as out of date when the newest row is over 24 hours old or any row lacks `states` or coordinates. While the catalog is empty and the sync has not finished, park lists answer `503`.
 
 #### GET /api/parks
 
-Get national parks with filtering options.
+Lists parks sorted by name.
 
-**Query Parameters:**
-- `page` (integer, optional): Page number for pagination. Default: 1
-- `limit` (integer, optional): Number of parks per page. Default: 6
-- `state` (string, optional): Filter parks by state code (e.g., 'CA', 'NY')
+| Query   | Type    | Notes                                                                        |
+| ------- | ------- | ---------------------------------------------------------------------------- |
+| `page`  | integer | Default 1. A value below 1 or not a number becomes 1.                        |
+| `limit` | integer | Default 6, clamped to 1 through 24.                                          |
+| `state` | string  | A two-letter state code. Matches any state a park spans, so `UT` finds Zion. |
+| `q`     | string  | A case-insensitive match on the park name, over the whole catalog.           |
+| `ids`   | string  | Comma-separated park IDs. When present it replaces the paging and filters.   |
 
-**Response:**
+`200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; unknown IDs are left out. An `ids` value with no IDs gets `400`. `state` or `q` given twice gets `400`.
+
+A `Park` has these fields, plus `_id`, `createdAt` and `updatedAt`:
+
 ```json
 {
-  "success": true,
-  "data": {
-    "parks": [
-      {
-        "parkId": "PARK123",
-        "image": "https://...",
-        "name": "Yosemite National Park",
-        "city": "Yosemite Valley",
-        "state": "CA",
-        "description": "Park description text",
-        "activities": ["Hiking", "Camping"...],
-        "historicalRelevance": ["Native American Heritage"...],
-        "npsLink": "https://www.nps.gov/yose",
-        "directions": "https://www.nps.gov/yose/directions",
-        "geolocation": {
-          "latitude": 37.8651,
-          "longitude": -119.5383
-        }
-      }
-    ]
-  }
+  "parkId": "6DA17C86-088E-4B4D-B862-7C1BD5CF236B",
+  "parkCode": "yose",
+  "image": "https://www.nps.gov/...jpg",
+  "imageCredit": "NPS / Photographer",
+  "imageAlt": "Granite cliffs above a valley",
+  "name": "Yosemite National Park",
+  "city": "Yosemite National Park",
+  "state": "CA",
+  "states": ["CA"],
+  "description": "Not just a great valley...",
+  "activities": ["Hiking", "Camping"],
+  "historicalRelevance": ["Geology"],
+  "npsLink": "https://www.nps.gov/yose",
+  "directions": "https://www.nps.gov/yose/planyourvisit/directions.htm",
+  "geolocation": { "latitude": 37.84883288, "longitude": -119.5571873 }
 }
 ```
 
-### 2. Weather Forecast
+#### GET /api/parks/pins
+
+Lists a map pin for every park that has coordinates and matches `state` and `q` (the same filters as above, no paging).
+
+`200` with `{ "pins": [{ "parkId": "...", "name": "...", "lat": 37.84, "lon": -119.55 }] }`, sorted by name.
+
+#### GET /api/parks/:parkId/alerts
+
+Lists current NPS alerts for a stored park. The server caches them for 15 minutes per park. When NPS fails, it answers an empty list so the page still renders.
+
+`200` with `{ "alerts": [{ "id", "title", "description", "category", "url", "lastIndexedDate" }] }`. `404` with `Park not found` when the park is not in the catalog.
+
+### Forecast
 
 #### GET /api/forecast
 
-Get weather forecast for a park on a specific date.
+| Query       | Notes                         |
+| ----------- | ----------------------------- |
+| `parkId`    | Required. A stored park's ID. |
+| `visitDate` | Required. `YYYY-MM-DD`.       |
 
-**Query Parameters:**
-- `parkId` (string, required): Park identifier
-- `visitDate` (string, required): Format YYYY-MM-DD
+`200` with a `Forecast`. A missing query value gets `400` with `Both parkId and visitDate are required`. An unknown park, a park without coordinates, or an NWS failure gets `500`. NWS covers about the next 7 days; a date past that gives `null` fields.
 
-**Response:**
 ```json
 {
   "success": true,
   "data": {
-    "parkId": "PARK123",
-    "visitDate": "2025-02-25",
     "high": 75,
     "low": 45,
     "weather": "Partly Cloudy",
-    "windSpeed": "5-10 mph"
+    "windSpeed": "5 to 10 mph",
+    "humidity": 40,
+    "precipitationChance": 10,
+    "icon": "https://api.weather.gov/icons/land/day/sct?size=medium"
   }
 }
 ```
 
-### 3. Trips
+Every `Forecast` field can be `null`.
+
+### Trips
+
+A trip belongs to the user who saved it. Park details and forecasts are copied into the trip when it is saved. A trip stores Google place IDs for its route and no other Google content.
+
+#### Trip body
+
+`POST` and `PUT` take the same body:
+
+```json
+{
+  "name": "Utah loop",
+  "parkSelections": [
+    { "parkId": "PARK123", "visitDate": "2026-06-01" },
+    { "parkId": "PARK456", "visitDate": "2026-06-02" }
+  ],
+  "route": {
+    "startPlaceId": "ChIJ...",
+    "endPlaceId": "ChIJ...",
+    "roundTrip": false,
+    "maxDriveHours": 6,
+    "days": [{ "date": "2026-06-01", "parkIds": ["PARK123"] }]
+  },
+  "vehicle": {
+    "vehicleId": 12345,
+    "label": "2022 Toyota Sienna",
+    "mpg": 36,
+    "fuelType": "Regular Gasoline",
+    "passengers": 4,
+    "pricePerGallon": 3.1
+  }
+}
+```
+
+| Field            | Rule                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `parkSelections` | Required. 1 to 30 items, each a stored `parkId` once and a real `YYYY-MM-DD` `visitDate`.                                         |
+| `name`           | Optional text of up to 60 characters. Blank text means no name.                                                                   |
+| `route`          | Optional. `roundTrip` needs `endPlaceId` equal to `startPlaceId`. `maxDriveHours` is 1 to 12. Each day lists only selected parks. |
+| `vehicle`        | Optional. `mpg` 5 to 150, `passengers` 1 to 15, `pricePerGallon` 0 to 20, `vehicleId` a positive integer.                         |
+
+A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
+
+The server builds the days itself: it groups the selections by date in date order, fetches each forecast (4 at a time), and stores a `null` forecast for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
 
 #### POST /api/trips
 
-Create a new trip with park selections.
+Creates a trip owned by the caller. `201` with `{ "tripId": "uuid" }`.
 
-**Request Body:**
+#### PUT /api/trips/:tripId
+
+Replaces a trip the caller owns. It replaces the whole trip: a `name`, `route` or `vehicle` the body leaves out is cleared. `200` with `{ "tripId": "uuid" }`. `404` with `Trip not found` when no trip has that ID. `403` with `Not allowed` when another user owns it.
+
+#### GET /api/trips
+
+Lists the caller's trips, most recently updated first.
+
+| Query   | Notes                                           |
+| ------- | ----------------------------------------------- |
+| `limit` | Optional whole number. Default 20, at most 100. |
+
+`200` with `{ "trips": [TripSummary] }`:
+
 ```json
 {
-  "parkSelections": [
-    {
-      "parkId": "PARK123",
-      "visitDate": "2025-02-25"
-    },
-    {
-      "parkId": "PARK456",
-      "visitDate": "2025-02-26"
-    }
-    // At least 5 park selections are required
-  ]
+  "tripId": "uuid",
+  "name": "Utah loop",
+  "coverImage": "https://www.nps.gov/...jpg",
+  "startDate": "2026-06-01",
+  "endDate": "2026-06-02",
+  "parkCount": 2,
+  "updatedAt": "2026-12-01T10:00:00.000Z"
 }
 ```
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "tripId": "TRIP123",
-    "tripDetails": [
-      {
-        "date": "2025-02-25",
-        "parkDetails": [
-          {
-            "parkId": "PARK123",
-            "parkName": "Yosemite National Park",
-            "state": "CA",
-            "npsLink": "https://www.nps.gov/yose",
-            "directions": "https://www.nps.gov/yose/directions"
-          }
-        ],
-        "forecastDetails": [
-          {
-            "parkId": "PARK123",
-            "high": 75,
-            "low": 45,
-            "weather": "Partly Cloudy",
-            "windSpeed": "5-10 mph"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+`name` and `coverImage` are left out when unset.
 
 #### GET /api/trips/:tripId
 
-Get a trip by ID.
+Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip not found` when no trip has that ID.
 
-**Response:**
 ```json
 {
   "success": true,
   "data": {
-    "tripId": "TRIP123",
+    "tripId": "uuid",
+    "name": "Utah loop",
+    "coverImage": "https://www.nps.gov/...jpg",
+    "ownerName": "Sam",
+    "isOwner": true,
     "tripDetails": [
       {
-        "date": "2025-02-25",
+        "date": "2026-06-01",
         "parkDetails": [
           {
             "parkId": "PARK123",
-            "parkName": "Yosemite National Park",
-            "state": "CA",
-            "npsLink": "https://www.nps.gov/yose",
-            "directions": "https://www.nps.gov/yose/directions"
+            "parkName": "Zion National Park",
+            "state": "UT",
+            "npsLink": "https://www.nps.gov/zion",
+            "directions": "https://www.nps.gov/zion/planyourvisit/directions.htm"
           }
         ],
         "forecastDetails": [
           {
             "parkId": "PARK123",
-            "high": 75,
-            "low": 45,
-            "weather": "Partly Cloudy",
-            "windSpeed": "5-10 mph"
+            "high": 88,
+            "low": 61,
+            "weather": "Sunny",
+            "windSpeed": "5 mph",
+            "humidity": 20,
+            "precipitationChance": 0,
+            "icon": "https://..."
           }
         ]
       }
-    ]
-  }
-}
-```
-
-### PUT /api/trips/:tripId (To be implemented in future)
-
-Update a trip by replacing park selections with a new set.
-
-**Request Body:**
-```json
-{
-  "parkSelections": [
-    {
-      "parkId": "PARK123",
-      "visitDate": "2025-02-25"
+    ],
+    "route": {
+      "startPlaceId": "ChIJ...",
+      "endPlaceId": "ChIJ...",
+      "roundTrip": false,
+      "maxDriveHours": 6,
+      "days": []
     },
-    {
-      "parkId": "PARK456",
-      "visitDate": "2025-02-26"
-    }
-    // At least 5 park selections are required
-  ]
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "tripId": "TRIP123",
-    "tripDetails": [
-      {
-        "date": "2025-02-25",
-        "parkDetails": [
-          {
-            "parkId": "PARK123",
-            "parkName": "Yosemite National Park",
-            "state": "CA",
-            "npsLink": "https://www.nps.gov/yose",
-            "directions": "https://www.nps.gov/yose/directions"
-          }
-        ],
-        "forecastDetails": [
-          {
-            "parkId": "PARK123",
-            "high": 75,
-            "low": 45,
-            "weather": "Partly Cloudy",
-            "windSpeed": "5-10 mph"
-          }
-        ]
-      }
-    ]
+    "vehicle": {
+      "vehicleId": 12345,
+      "label": "2022 Toyota Sienna",
+      "mpg": 36,
+      "fuelType": "Regular Gasoline",
+      "passengers": 4,
+      "pricePerGallon": 3.1
+    },
+    "createdAt": "2026-12-01T09:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z"
   }
 }
 ```
 
-## Data Models
+`isOwner` is true when the caller owns the trip. `route`, `vehicle`, `name` and `coverImage` are left out when unset.
 
-### Park Model
+#### GET /api/trips/:tripId/route
 
-```javascript
+Rebuilds a saved trip's live route from its stored place IDs and park coordinates. Nothing it returns is stored. The response has `Cache-Control: no-store`.
+
+`200` with `{ "route": TripRoute }`. `404` with `Trip not found` or `Route not found` (the trip has no route). `503` when Google is not set up or answers badly. See [TripRoute](#triproute).
+
+### Favourites
+
+A favourite is a park ID saved for the signed-in user. The three routes read and write the caller's list only.
+
+| Method | Path                        | Result                                                                                                                                |
+| ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/me/favorites`         | `200` with `{ "data": ["PARK123", ...] }`, the park IDs in the order saved.                                                           |
+| PUT    | `/api/me/favorites/:parkId` | `204`. Saving a park twice changes nothing. `404` with `Park not found` for an unknown park. `400` when the ID is over 64 characters. |
+| DELETE | `/api/me/favorites/:parkId` | `204`. Removing a park that is not saved changes nothing.                                                                             |
+
+`GET` returns the list directly in `data`, not inside an object. `PUT` and `DELETE` share the limit of 30 writes per minute.
+
+### Plan
+
+#### POST /api/plan
+
+Orders parks for the least driving and splits them into days under a daily drive limit. It calls Google Routes.
+
+```json
 {
-  parkId: String,           // NPS ID (required, unique)
-  image: String,            // Park image URL (first image)
-  name: String,             // Park name
-  city: String,             // City location
-  state: String,            // State code
-  description: String,      // Park description
-  activities: [String],     // Available activities
-  historicalRelevance: [String], // Historical topics
-  npsLink: String,          // NPS website URL
-  directions: String,       // Directions URL
-  geolocation: {
-    latitude: Number,       // Geographic coordinates
-    longitude: Number
+  "start": {
+    "placeId": "ChIJ...",
+    "label": "Salt Lake City, UT",
+    "lat": 40.76,
+    "lon": -111.89
   },
-  createdAt: Date,          // Timestamps from Mongoose
-  updatedAt: Date
+  "end": {
+    "placeId": "ChIJ...",
+    "label": "Denver, CO",
+    "lat": 39.74,
+    "lon": -104.99
+  },
+  "roundTrip": false,
+  "parkIds": ["PARK123", "PARK456"],
+  "startDate": "2026-06-01",
+  "maxDriveHours": 6
 }
 ```
 
-### Trip Model
+| Field           | Rule                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `start`, `end`  | A place with `placeId`, `label`, `lat` and `lon`. `end` is required when `roundTrip` is false and ignored when it is true. |
+| `parkIds`       | 1 to 25 stored park IDs, each once.                                                                                        |
+| `startDate`     | A real `YYYY-MM-DD` date.                                                                                                  |
+| `maxDriveHours` | A number from 1 to 12.                                                                                                     |
 
-```javascript
+`200` with a `PlanResult`:
+
+```json
 {
-  tripId: String,           // Unique identifier (required, unique)
-  tripDetails: [            // Array of day plans
+  "route": { "...": "a TripRoute" },
+  "parkSelections": [{ "parkId": "PARK456", "visitDate": "2026-06-01" }],
+  "daysNeeded": 3
+}
+```
+
+A bad field or an unknown park gets `400`. `503` when Google is not set up or answers badly.
+
+#### TripRoute
+
+```json
+{
+  "start": {
+    "placeId": "ChIJ...",
+    "label": "Salt Lake City, UT",
+    "lat": 40.76,
+    "lon": -111.89
+  },
+  "end": {
+    "placeId": "ChIJ...",
+    "label": "Salt Lake City, UT",
+    "lat": 40.76,
+    "lon": -111.89
+  },
+  "roundTrip": true,
+  "maxDriveHours": 6,
+  "days": [
     {
-      date: String,         // Date
-      parkDetails: [        // Embedded park information
-        {
-          parkId: String,
-          parkName: String, // Park name
-          state: String,    // State code
-          npsLink: String,  // NPS website URL
-          directions: String // Directions URL
-        }
-      ],
-      forecastDetails: [    // Embedded weather information
-        {
-          parkId: String,
-          high: Number,     // High temperature
-          low: Number,      // Low temperature
-          weather: String,  // Weather conditions
-          windSpeed: String // Wind speed
-        }
-      ]
+      "date": "2026-06-01",
+      "parkIds": ["PARK456"],
+      "driveMinutes": 240,
+      "distanceMiles": 210,
+      "longDrive": false
     }
   ],
-  createdAt: Date,          // Timestamps from Mongoose
-  updatedAt: Date
+  "geometry": [[-111.89, 40.76]]
 }
 ```
 
-## Authentication and Authorization
+`geometry` is a list of `[longitude, latitude]` points along the whole route. `longDrive` is true when a single drive leg that day is over `maxDriveHours`.
 
-The API currently does not implement authentication. All endpoints are publicly accessible.
+### Places
 
-## Error Handling
+All three need `GOOGLE_MAPS_SERVER_KEY`. Without it they answer `503`. They share the limit of 60 requests per minute.
 
-The API returns standardized error responses:
+#### GET /api/geocode
+
+Suggests places as the user types. Use one `sessionToken` for a typing session.
+
+| Query          | Notes                            |
+| -------------- | -------------------------------- |
+| `q`            | Required, at least 3 characters. |
+| `sessionToken` | Required, a UUID v4.             |
+
+`200` with `{ "suggestions": [{ "placeId", "label" }] }`, at most 5, limited to the US.
+
+#### GET /api/geocode/place
+
+Resolves a place ID to coordinates.
+
+| Query          | Notes                                                 |
+| -------------- | ----------------------------------------------------- |
+| `placeId`      | Required.                                             |
+| `sessionToken` | Optional, a UUID v4. Pass the one used in the search. |
+
+`200` with `{ "place": { "placeId", "label", "lat", "lon" } }`. `404` with `Place not found` for an unknown ID.
+
+#### GET /api/geocode/reverse
+
+Names the place at a point.
+
+| Query | Notes                  |
+| ----- | ---------------------- |
+| `lat` | Required, -90 to 90.   |
+| `lon` | Required, -180 to 180. |
+
+`200` with `{ "place": { "placeId", "label", "lat", "lon" } }`. `503` when Google finds no place there.
+
+### Vehicles
+
+These routes read fueleconomy.gov and cache the answer on the server.
+
+| Method | Path                                       | Cache    | Result                                                         |
+| ------ | ------------------------------------------ | -------- | -------------------------------------------------------------- |
+| GET    | `/api/vehicles/years`                      | 7 days   | `{ "items": [{ "text", "value" }] }`                           |
+| GET    | `/api/vehicles/makes?year=`                | 7 days   | `{ "items": [...] }`                                           |
+| GET    | `/api/vehicles/models?year=&make=`         | 7 days   | `{ "items": [...] }`                                           |
+| GET    | `/api/vehicles/options?year=&make=&model=` | 7 days   | `{ "items": [...] }`                                           |
+| GET    | `/api/vehicles/:id`                        | 30 days  | `{ "vehicle": VehicleSpec }`                                   |
+| GET    | `/api/fuel-prices`                         | 12 hours | `{ "prices": { "regular", "midgrade", "premium", "diesel" } }` |
+
+A missing menu parameter gets `400` with `Query parameters required: ...`. A vehicle ID that is not a positive whole number gets `400`. An unknown vehicle gets `404` with `Vehicle not found`. A fueleconomy.gov failure gets `503`.
 
 ```json
 {
-  "success": false,
-  "message": "Error message",
-  "details": "Additional error details"
+  "vehicleId": 12345,
+  "label": "2022 Toyota Sienna",
+  "mpg": 36,
+  "cityMpg": 36,
+  "highwayMpg": 36,
+  "fuelType": "Regular Gasoline",
+  "vehicleClass": "Minivan - 2WD",
+  "bodyType": "minivan"
 }
 ```
 
-Common error status codes:
-- `400`: Bad Request - Missing or invalid parameters
-- `404`: Not Found - Resource not found
-- `500`: Internal Server Error - Server-side processing error
+`bodyType` is one of `minivan`, `suv`, `pickup`, `van`, `wagon`, `hatchback`, `sedan` or `coupe`. Prices are US dollars per gallon.
 
-## External API Dependencies
+## Upstreams
 
-- **National Park Service API**: Source of park data
-  - Requires API key set as `NPS_API_KEY` environment variable
-  - Base URL: `https://developer.nps.gov/api/v1/parks`
+| Upstream                     | Used for                                               | Timeout | Credential               |
+| ---------------------------- | ------------------------------------------------------ | ------- | ------------------------ |
+| NPS developer API            | The park catalog sync and park alerts.                 | 8 s     | `NPS_API_KEY`            |
+| NWS `api.weather.gov`        | Forecasts. The server sends a Trailblzrs `User-Agent`. | 8 s     | None                     |
+| fueleconomy.gov web services | Vehicle menus, vehicle records and fuel prices.        | 8 s     | None                     |
+| Google Places (New)          | Place search and place details.                        | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
+| Google Geocoding             | Reverse lookup.                                        | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
+| Google Routes                | Stop order, legs and route geometry.                   | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
 
-- **National Weather Service API**: Source of weather forecasts
-  - Public API (no key required)
-  - Base URL: `https://api.weather.gov/points`
-
-## Database
-
-The API uses MongoDB for data persistence:
-- Requires connection string set as `MONGODB_URI` environment variable
-- Stores park data fetched from NPS API
-- Stores trip information created by users
-
-## Development and Testing
-
-- **Node.js and npm**: Project built with Node.js and managed with npm
-- **Express**: Web framework used for API routes
-- **Jest**: Testing framework for unit and integration tests
-- **Supertest**: HTTP assertion library for API testing
+The server never sends a key to the client or writes one to a log.
