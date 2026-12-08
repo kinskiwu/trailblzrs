@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -20,19 +26,19 @@ import {
 import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { unusedApis } from './support/unusedApis';
-import type { Park } from '../src/types';
+import type { Park, ParkPin } from '../src/types';
 
 jest.mock('../src/components/ParksMap', () => {
   const { createElement } = jest.requireActual('react');
   return {
     __esModule: true,
     default: ({
-      parks,
+      pins,
       selectedIds,
       canAdd,
       onToggle,
     }: {
-      parks: Park[];
+      pins: ParkPin[];
       selectedIds: string[];
       canAdd: boolean;
       onToggle: (parkId: string) => void;
@@ -41,20 +47,26 @@ jest.mock('../src/components/ParksMap', () => {
         'div',
         {
           'data-testid': 'parks-map',
-          'data-parks': parks.map((park) => park.parkId).join(','),
+          'data-pins': pins.map((pin) => pin.parkId).join(','),
           'data-selected': selectedIds.join(','),
           'data-can-add': String(canAdd),
         },
-        parks.map((park) =>
+        pins.map((pin) =>
           createElement(
             'button',
-            { key: park.parkId, onClick: () => onToggle(park.parkId) },
-            `toggle ${park.name}`,
+            { key: pin.parkId, onClick: () => onToggle(pin.parkId) },
+            `toggle ${pin.name}`,
           ),
         ),
       ),
   };
 });
+
+const PINS: ParkPin[] = [
+  { parkId: 'arches', name: 'Arches', lat: 38.7, lon: -109.6 },
+  { parkId: 'zion', name: 'Zion', lat: 37.3, lon: -113 },
+  { parkId: 'bryce', name: 'Bryce Canyon', lat: 37.6, lon: -112.2 },
+];
 
 const VISIT_DATE = '2025-03-10';
 const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
@@ -127,6 +139,7 @@ const renderParksPage = ({
   apis: Partial<{
     getParks: Apis['parks']['getParks'];
     getParksByIds: Apis['parks']['getParksByIds'];
+    getPins: Apis['parks']['getPins'];
     createTrip: Apis['trips']['createTrip'];
   }>;
   initialSelections?: ParkSelection[];
@@ -146,6 +159,7 @@ const renderParksPage = ({
             getParks: apis.getParks ?? jest.fn().mockResolvedValue(mockParks),
             getParksByIds:
               apis.getParksByIds ?? jest.fn().mockResolvedValue([]),
+            getPins: apis.getPins ?? jest.fn().mockResolvedValue(PINS),
             getAlerts: jest.fn(),
           },
           trips: {
@@ -418,14 +432,26 @@ describe('Parks Page Integration', () => {
     expect(getParksByIds).toHaveBeenCalledWith([mockParks[0].parkId]);
   });
 
-  test('search narrows the parks on the page by name', async () => {
+  test('the search box says it searches national parks', async () => {
     renderParksPage({ apis: {} });
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+
+    expect(screen.getByPlaceholderText('Search national parks')).toBeVisible();
+  });
+
+  test('search asks the server for matches and shows what it returns', async () => {
+    const getParks = jest.fn(({ q }: { q?: string }) =>
+      Promise.resolve(q === 'zzz' ? [] : mockParks),
+    );
+    renderParksPage({ apis: { getParks } });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'zzz' },
     });
-    expect(screen.getByText('No parks match your search.')).toBeVisible();
+    expect(
+      await screen.findByText('No parks match your search.'),
+    ).toBeVisible();
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'dayton' },
@@ -435,19 +461,88 @@ describe('Parks Page Integration', () => {
     ).toHaveLength(1);
   });
 
-  test('the map search narrows the pins by name', async () => {
-    renderParksPage({ apis: {}, path: '/map?q=zzz' });
-    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
-      'data-parks',
-      '',
-    );
-    fireEvent.change(screen.getByRole('searchbox'), {
-      target: { value: 'dayton' },
+  describe('typing', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test('asks for "yose" once, 250 ms after the last key, not once per key', async () => {
+      const getParks = jest.fn().mockResolvedValue(mockParks);
+      renderParksPage({ apis: { getParks } });
+      await act(() => jest.advanceTimersByTimeAsync(0));
+      getParks.mockClear();
+
+      const box = screen.getByRole('searchbox');
+      for (const value of ['y', 'yo', 'yos', 'yose']) {
+        fireEvent.change(box, { target: { value } });
+        await act(() => jest.advanceTimersByTimeAsync(100));
+      }
+      expect(getParks).not.toHaveBeenCalled();
+
+      await act(() => jest.advanceTimersByTimeAsync(150));
+      expect(getParks).toHaveBeenCalledTimes(1);
+      expect(getParks).toHaveBeenCalledWith({
+        page: 1,
+        state: null,
+        q: 'yose',
+      });
     });
-    expect(screen.getByTestId('parks-map')).toHaveAttribute(
-      'data-parks',
-      mockParks[0].parkId,
+  });
+
+  test('a new search goes back to the first page', async () => {
+    renderParksPage({ apis: {}, path: '/?state=OH&page=3' });
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'a' } });
+
+    expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=a');
+  });
+
+  test('the map draws a pin for every park matching the state and search', async () => {
+    const getPins = jest.fn().mockResolvedValue(PINS);
+    renderParksPage({ apis: { getPins }, path: '/map?state=UT&q=zion' });
+
+    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
+      'data-pins',
+      'arches,zion,bryce',
     );
+    expect(getPins).toHaveBeenCalledWith({ state: 'UT', q: 'zion' });
+  });
+
+  test('the map has no page control', async () => {
+    renderParksPage({ apis: {}, path: '/map' });
+    await screen.findByTestId('parks-map');
+
+    expect(screen.queryByText(/^Page \d/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
+  });
+
+  test('the map search narrows the pins through the server', async () => {
+    const getPins = jest.fn(({ q }: { q?: string }) =>
+      Promise.resolve(q ? PINS.slice(0, 1) : PINS),
+    );
+    renderParksPage({ apis: { getPins }, path: '/map' });
+    await screen.findByTestId('parks-map');
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'arch' },
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('parks-map')).toHaveAttribute(
+        'data-pins',
+        'arches',
+      ),
+    );
+    expect(getPins).toHaveBeenLastCalledWith({ q: 'arch' });
+  });
+
+  test('the map says so when the pins fail to load', async () => {
+    renderParksPage({
+      apis: { getPins: jest.fn().mockRejectedValue(new Error('down')) },
+      path: '/map',
+    });
+
+    expect(await screen.findByText(/Failed to load parks/)).toBeVisible();
   });
 
   test('the filters sheet is drawn straight under the body, above the tab bar', async () => {

@@ -30,6 +30,7 @@ const setup = (searchResult = [{ placeId: 'p1', label: zion.label }]) => {
     parks: {
       getParks: jest.fn(),
       getParksByIds: jest.fn(),
+      getPins: jest.fn(),
       getAlerts: jest.fn(),
     },
     trips: {

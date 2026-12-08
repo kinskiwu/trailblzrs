@@ -71,6 +71,7 @@ const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
     parks: {
       getParks,
       getParksByIds: jest.fn().mockResolvedValue([]),
+      getPins: jest.fn(),
       getAlerts: jest.fn().mockResolvedValue([]),
     },
     trips: {

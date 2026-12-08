@@ -86,6 +86,7 @@ const renderMap = (route: TripRoute | null = ROUTE, activeDay?: string) => {
     parks: {
       getParks: jest.fn(),
       getParksByIds,
+      getPins: jest.fn(),
       getAlerts: jest.fn().mockResolvedValue([]),
     },
     trips: {

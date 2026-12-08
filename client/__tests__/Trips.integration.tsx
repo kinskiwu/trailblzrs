@@ -164,6 +164,7 @@ const stubApis = (
   parks: {
     getParks: jest.fn().mockResolvedValue(mockParks),
     getParksByIds: jest.fn().mockResolvedValue([]),
+    getPins: jest.fn(),
     getAlerts: jest.fn().mockResolvedValue([]),
     ...parks,
   },
