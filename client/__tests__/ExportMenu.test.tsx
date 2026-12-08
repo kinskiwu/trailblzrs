@@ -151,4 +151,60 @@ describe('ExportMenu', () => {
       content: toIcs(trip, 'trip-1'),
     });
   });
+
+  test('Open in Google Maps links to the route and opens in a new tab', () => {
+    setup();
+
+    const link = screen.getByRole('link', { name: 'Open in Google Maps' });
+
+    expect(link).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/dir/?api=1&origin=37.77,-122.42&destination=37.77,-122.42&waypoints=37.86,-119.53&travelmode=driving',
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  test('Open in Google Maps is hidden without a route, offline or while the route loads', () => {
+    setup({ route: undefined });
+
+    expect(
+      screen.queryByRole('link', { name: /Open in Google Maps/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Download GPX' }),
+    ).toBeInTheDocument();
+  });
+
+  test('Open in Google Maps is hidden while the stops are still loading', () => {
+    setup({ stops: [] });
+
+    expect(
+      screen.queryByRole('link', { name: /Open in Google Maps/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('a trip that needs several links shows one numbered link per part', () => {
+    const parkIds = ['a', 'b', 'c', 'd'];
+    const manyStops = parkIds.map((id, i) => ({
+      parkId: id,
+      name: id,
+      lat: 30 + i,
+      lon: -100 - i,
+    }));
+    setup({
+      stops: manyStops,
+      route: {
+        ...route,
+        days: [{ ...route.days[0], parkIds }],
+      },
+    });
+
+    expect(
+      screen.getByRole('link', { name: 'Open in Google Maps, part 1 of 2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Open in Google Maps, part 2 of 2' }),
+    ).toBeInTheDocument();
+  });
 });
