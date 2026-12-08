@@ -355,7 +355,7 @@
 
 **Files:**
 - Create: `server/src/models/favoriteSchema.ts`, `server/src/services/favoritesService.ts`, `server/src/controllers/favoritesController.ts`, `server/src/routes/favoritesRouter.ts`, `server/__tests__/favorites.integration.ts`.
-- Modify: `server/src/app.ts` (`AppRouters.favorites`, mounted at `/api/me/favorites`), `server/src/index.ts`.
+- Modify: `server/src/app.ts` (`AppRouters.favorites`, mounted at `/api/me/favorites`), `server/src/index.ts`, `server/__tests__/support/buildTestApp.ts` (an empty `favorites` router by default).
 
 **Interfaces:**
 - Produces:
