@@ -16,4 +16,4 @@ jobs:
     name: check
     runs-on: ubuntu-26.04
     steps:
-      - uses: kinskiwu/agent-safeguards@77c8cef3afb5ab6f411a7eb755b56b2345da5ae5 # v0.12.0
+      - uses: kinskiwu/agent-safeguards@2e0531e342d520f714f6de0d1e23a8c70eb77ee6 # v0.13.0

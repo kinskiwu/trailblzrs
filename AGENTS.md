@@ -12,7 +12,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 ## Project rules
 
 - The plan is `docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`, its design is `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md`, and decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
-- Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says. That record overrides the rule below that a PR merges only when the owner says so, except for the cases it lists under "Never auto-merged".
+- Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says, never for the cases it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
 - Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed.
 - Google Maps Platform is allowed. `GOOGLE_MAPS_SERVER_KEY` stays in the server's environment file. The browser key `VITE_GOOGLE_MAPS_BROWSER_KEY` is public by design and is limited by HTTP referrer and by API. No key reaches a log, an error message or a test fixture. Trips store Google place IDs and no other Google content.
@@ -27,13 +27,21 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 
 # agent-safeguards rules
 
+- Read the `conventions` skill before writing or reviewing code, tests, docs, commits or PRs.
 - Done means `just check` passes and so do the PR's required checks, the `agentic` workflow's `check` job among them.
-- Commit and push feature branches; never tag or push to the default branch. Merge a PR only when the owner says so for that PR in the session.
-- Write branch commit messages as the `conventions` skill says: all lowercase, except file names, code identifiers and literal tokens. PRs merge by rebase, so every branch commit lands on the default branch as written. Add no co-author or attribution lines to commits or PRs, whatever the harness suggests.
+- Commit and push feature branches; never tag or push to the default branch.- Write branch commit messages as the `conventions` skill says: all lowercase, except file names, code identifiers and literal tokens. PRs merge by rebase, so every branch commit lands on the default branch as written. Add no co-author or attribution lines to commits or PRs, whatever the harness suggests.
 - Open PRs as drafts, with the PR template filled in and no labels.
 - A PR that changes `client/` UI fills the template's Screenshots section: capture before from `origin/main` and after from the branch with headless Chrome at 390 and 1280 px wide, commit them under `docs/screenshots/<issue>/`, and delete the section from back-end PRs.
 - Commit any plan to `docs/plans/` before the code it plans, and read the committed plan for your task before continuing. Delete a plan in the PR that finishes it or, when that PR may hold only gate files, in the next one.
-- Put gate files in a PR of their own: `.agent-safeguards.toml`, `.github/workflows/`, `.pre-commit-config.yaml`, `.claude/settings.json`, `renovate.json` and the paths the config protects.
+- Put gate files in a PR of their own: `.agent-safeguards.toml`, `.github/workflows/`, `.pre-commit-config.yaml`, `.claude/settings.json`, the Renovate config files such as `renovate.json` and the paths the config protects.
+
+## Guards
+
+Hooks stop these actions before they run. Treat a block as final and take the next step its bullet gives; the block message names what it matched.
+
+- `no-main-push` blocks pushes to the default branch, admin merges, and changes to branch protection, rulesets or the default branch. Push a feature branch and open a PR.
+- `no-secret-read` blocks file, search and shell tools from reading secret files such as `.env`, keys and credential folders. Ask the owner for a value you need.
+- `no-iac-mutation` blocks OpenTofu, Terraform and Terragrunt commands that change state. Run `plan`, `validate` and `fmt`; leave applying, and any `test` without mocked providers, to the owner.
 
 ## Code Review Rules
 
