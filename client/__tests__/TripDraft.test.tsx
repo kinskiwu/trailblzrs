@@ -36,6 +36,7 @@ const stored: StoredRoute = {
 
 const tripWith = (route: Trip['route']): Trip => ({
   tripId: 'abc',
+  isOwner: true,
   tripDetails: [
     {
       date: '2026-12-06',

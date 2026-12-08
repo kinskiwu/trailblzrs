@@ -59,7 +59,7 @@ const TripList = () => {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>
-            {data.length} {data.length === 1 ? 'trip' : 'trips'}
+            {shown.length} {shown.length === 1 ? 'trip' : 'trips'}
           </p>
           <h1 className={styles.title}>My trips</h1>
         </div>

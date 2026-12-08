@@ -806,18 +806,12 @@ describe('Trips integration', () => {
       expect(getTrip).toHaveBeenCalledTimes(12);
     });
 
-    test('a card beyond the prefetched ten loads its own trip and shows its photo and vehicle', async () => {
+    test('a card beyond the prefetched ten loads its own trip and shows its vehicle', async () => {
       const listed = summaries(11);
       listed[10] = summary('trip-11', inDays(20), inDays(21), 2);
-      const parks = [
-        { ...mockParks[0], parkId: 'a', image: 'https://img.test/a.jpg' },
-      ];
       renderAt(
         '/trips',
-        stubApis(
-          { listTrips: jest.fn().mockResolvedValue(listed) },
-          { getParksByIds: jest.fn().mockResolvedValue(parks) },
-        ),
+        stubApis({ listTrips: jest.fn().mockResolvedValue(listed) }),
       );
 
       const cards = await screen.findAllByRole('link', {
@@ -828,12 +822,6 @@ describe('Trips integration', () => {
       )!;
 
       expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
-      await waitFor(() =>
-        expect(card.querySelector('img')).toHaveAttribute(
-          'src',
-          'https://img.test/a.jpg',
-        ),
-      );
     });
 
     test('a card beyond the prefetched ten does not refetch its trip when the filter chips remount it', async () => {

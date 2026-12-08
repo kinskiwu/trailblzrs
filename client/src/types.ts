@@ -41,6 +41,10 @@ export interface Trip {
   tripDetails: TripDay[];
   route?: StoredRoute | LegacyRoute;
   vehicle?: VehicleSettings;
+  name?: string;
+  coverImage?: string;
+  isOwner: boolean;
+  ownerName?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,6 +55,8 @@ export interface TripSummary {
   endDate: string;
   parkCount: number;
   updatedAt: string;
+  name?: string;
+  coverImage?: string;
 }
 
 export type ApiResponse<T> =

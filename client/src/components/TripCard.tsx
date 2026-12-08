@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
-import { formatDateRange, startsInLabel } from '../lib/tripLabel';
-import { useParksByIds } from '../queries/parks';
+import { startsInLabel, tripTitle } from '../lib/tripLabel';
 import { useTrip } from '../queries/trips';
 import type { TripSummary } from '../types';
 import { IconCar, IconClock } from './icons';
@@ -15,8 +14,6 @@ interface TripCardProps {
 
 const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
   const { data: trip } = useTrip(summary.tripId, fetchIfMissing);
-  const firstParkId = trip?.tripDetails[0]?.parkDetails[0]?.parkId;
-  const { data: parks = [] } = useParksByIds(firstParkId ? [firstParkId] : []);
 
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
@@ -27,8 +24,8 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
       className={styles.card}
     >
       <PhotoCard
-        image={parks[0]?.image}
-        title={formatDateRange(summary.startDate, summary.endDate)}
+        image={summary.coverImage}
+        title={tripTitle(summary)}
         subtitle={parkCount}
         badge={
           <>

@@ -31,6 +31,7 @@ const inDays = (days: number) => {
 
 const tripOn = (date: string, forecast: Forecast): Trip => ({
   tripId: 'trip-1',
+  isOwner: true,
   tripDetails: [
     {
       date,

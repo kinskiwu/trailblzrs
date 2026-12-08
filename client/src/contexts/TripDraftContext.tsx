@@ -20,6 +20,8 @@ export interface TripDraftValue {
   setVehicle: (vehicle: VehicleSettings | null) => void;
   visitDate: string | null;
   setVisitDate: (visitDate: string | null) => void;
+  name: string;
+  setName: (name: string) => void;
   currentTripId: string | null;
   setCurrentTripId: (tripId: string | null) => void;
   editingTripId: string | null;
@@ -60,6 +62,7 @@ export const TripDraftProvider = ({
   const [plannedRoute, setPlannedRoute] = useState<TripRoute | null>(null);
   const [editingRoute, setEditingRoute] = useState<StoredRoute | null>(null);
   const [vehicle, setVehicle] = useState<VehicleSettings | null>(null);
+  const [name, setName] = useState('');
   const [editingTripId, setEditingTripId] = useState<string | null>(null);
 
   const discardRoute = () => {
@@ -72,10 +75,14 @@ export const TripDraftProvider = ({
     setPlannedRoute(liveRoute ?? null);
     setEditingRoute(isStoredRoute(trip.route) ? trip.route : null);
     setVehicle(trip.vehicle ?? null);
+    setName(trip.name ?? '');
     setEditingTripId(trip.tripId);
   };
 
-  const stopEditing = () => setEditingTripId(null);
+  const stopEditing = () => {
+    setEditingTripId(null);
+    setName('');
+  };
 
   const resetDraft = () => {
     discardRoute();
@@ -83,6 +90,7 @@ export const TripDraftProvider = ({
     setVisitDate(null);
     setCurrentTripId(null);
     setVehicle(null);
+    setName('');
     setEditingTripId(null);
   };
 
@@ -127,6 +135,8 @@ export const TripDraftProvider = ({
         setVehicle,
         visitDate,
         setVisitDate,
+        name,
+        setName,
         currentTripId,
         setCurrentTripId,
         editingTripId,

@@ -17,7 +17,7 @@ import { formatDriveTime } from '../lib/formatDriveTime';
 import { isNetworkError } from '../lib/isNetworkError';
 import { shareTrip, type ShareNotice } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
-import { dayAnchor, formatDateRange, formatWeekday } from '../lib/tripLabel';
+import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
 import { useParksByIds } from '../queries/parks';
@@ -74,7 +74,11 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const coverPark = parks.get(parkIds[0]);
   const dates = tripDetails.map((day) => day.date).sort();
   const title = dates.length
-    ? formatDateRange(dates[0], dates[dates.length - 1])
+    ? tripTitle({
+        name: data?.name,
+        startDate: dates[0],
+        endDate: dates[dates.length - 1],
+      })
     : 'Your itinerary';
   const parkCount = uniqueParkIds(tripDetails).length;
   const totals = liveRoute?.days.length
@@ -227,7 +231,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                   : toExportStops(parkIds, tripParks)
               }
               leading={
-                data && (
+                data?.isOwner && (
                   <button
                     type='button'
                     className={styles.edit}

@@ -78,13 +78,15 @@ export const useTripList = () => {
 
 export const useSaveTrip = () => {
   const { trips } = useApi();
-  const { editingTripId } = useTripDraft();
+  const { editingTripId, name } = useTripDraft();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: TripBody) =>
-      editingTripId
-        ? trips.updateTrip(editingTripId, body)
-        : trips.createTrip(body),
+    mutationFn: (body: TripBody) => {
+      const named = name.trim() ? { ...body, name: name.trim() } : body;
+      return editingTripId
+        ? trips.updateTrip(editingTripId, named)
+        : trips.createTrip(named);
+    },
     networkMode: 'offlineFirst',
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trips'] }),
   });

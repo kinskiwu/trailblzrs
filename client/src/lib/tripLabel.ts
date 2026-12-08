@@ -18,6 +18,16 @@ export const formatDateRange = (start: string, end: string) => {
   return `${monthDay(start)} – ${sameMonth ? format(end, { day: 'numeric' }) : monthDay(end)}`;
 };
 
+export const tripTitle = ({
+  name,
+  startDate,
+  endDate,
+}: {
+  name?: string;
+  startDate: string;
+  endDate: string;
+}) => name || formatDateRange(startDate, endDate);
+
 export const formatWeekday = (isoDate: string) =>
   format(isoDate, { weekday: 'short' });
 

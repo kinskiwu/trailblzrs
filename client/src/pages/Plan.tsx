@@ -5,6 +5,7 @@ import CarPicker from '../components/CarPicker';
 import {
   IconBack,
   IconCalendar,
+  IconEdit,
   IconFuel,
   IconRoute,
   IconUsers,
@@ -36,6 +37,7 @@ const MAX_TRIP_DAYS = 14;
 const MAX_START_DAYS_AHEAD = 7;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
+const TRIP_NAME_MAX_LENGTH = 60;
 const DEFAULT_DRIVE_HOURS = 6;
 const MANUAL_VEHICLE_ID = 0;
 const MIN_TRAVELERS = 1;
@@ -81,6 +83,8 @@ const Plan = () => {
     applyPlan,
     vehicle: draftVehicle,
     setVehicle,
+    name,
+    setName,
   } = useTripDraft();
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
@@ -194,6 +198,23 @@ const Plan = () => {
 
       <div className={styles.layout}>
         <div className={styles.form}>
+          <div className={styles.group}>
+            <label className={styles.field}>
+              <span className={styles.lead}>
+                <IconEdit />
+              </span>
+              <span className={styles.text}>
+                <small>Trip name</small>
+                <input
+                  type='text'
+                  value={name}
+                  maxLength={TRIP_NAME_MAX_LENGTH}
+                  placeholder='Optional'
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </span>
+            </label>
+          </div>
           <h2 className={styles.label}>Route</h2>
           <div className={styles.group}>
             <StartPointPicker

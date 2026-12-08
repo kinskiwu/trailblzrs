@@ -59,12 +59,12 @@ const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
 const axiosFailure = (message: string, response?: { status: number }) =>
   Object.assign(new Error(message), { isAxiosError: true, response });
 const networkError = () => axiosFailure('Network Error');
-const serverError = () =>
-  axiosFailure('Service Unavailable', { status: 503 });
+const serverError = () => axiosFailure('Service Unavailable', { status: 503 });
 const unauthorized = () => axiosFailure('Unauthorized', { status: 401 });
 
 const sharedTrip: Trip = {
   tripId: 'abc',
+  isOwner: true,
   tripDetails: [
     {
       date: '2026-12-10',
@@ -504,10 +504,7 @@ describe('AuthGate', () => {
       '/trips',
       stubApis({
         getSession: jest.fn().mockResolvedValue(null),
-        signIn: jest
-          .fn()
-          .mockResolvedValueOnce(ana)
-          .mockResolvedValueOnce(ben),
+        signIn: jest.fn().mockResolvedValueOnce(ana).mockResolvedValueOnce(ben),
       }),
     );
     await screen.findByRole('button', { name: 'Sign in' });

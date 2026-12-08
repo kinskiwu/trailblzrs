@@ -13,6 +13,7 @@ export interface TripBody {
   parkSelections: ParkSelection[];
   route?: StoredRoute;
   vehicle?: VehicleSettings;
+  name?: string;
 }
 
 export class TripsApi {
