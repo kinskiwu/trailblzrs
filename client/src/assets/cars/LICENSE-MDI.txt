@@ -9,7 +9,7 @@ van.svg        van-utility
 wagon.svg      car-estate
 
 minivan.svg and suv.svg are derived from the same shapes and wheel geometry.
-All eight are cropped to viewBox "0 4 24 15" and filled #3b403d.
+All eight are cropped to viewBox "0 4 24 15" and filled #d5d9dc.
 
 Upstream license, unchanged:
 
