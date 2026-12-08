@@ -12,7 +12,7 @@ const ok = (_req: unknown, res: { json: (body: object) => void }) => {
 const servers: Server[] = [];
 const connection = new Agent({ keepAlive: true, maxSockets: 1 });
 
-const buildApp = () => {
+const buildApp = async () => {
   const plan = Router();
   plan.get('/geocode', ok);
   plan.get('/geocode/place', ok);
@@ -27,7 +27,7 @@ const buildApp = () => {
   favorites.get('/', ok);
   favorites.put('/:parkId', ok);
   favorites.delete('/:parkId', ok);
-  const server = listenOnLoopback(
+  const server = await listenOnLoopback(
     buildTestApp(
       { plan, trips, tripRoute, favorites },
       { auth: signedInAsHeaderUser() },
@@ -60,7 +60,7 @@ describe('rate limits', () => {
   afterAll(() => connection.destroy());
 
   test('the 61st geocode call in a minute is 429 for that user only', async () => {
-    const server = buildApp();
+    const server = await buildApp();
     const ana = caller(server, 'ana');
 
     const sixtieth = await repeat(60, () => ana('get', '/api/geocode'));
@@ -79,7 +79,7 @@ describe('rate limits', () => {
   });
 
   test('geocode subpaths share the geocode limit', async () => {
-    const ana = caller(buildApp(), 'ana');
+    const ana = caller(await buildApp(), 'ana');
     await repeat(60, () => ana('get', '/api/geocode'));
 
     const response = await ana('get', '/api/geocode/place');
@@ -88,14 +88,14 @@ describe('rate limits', () => {
   });
 
   test('the 21st plan call in a minute is 429', async () => {
-    const ana = caller(buildApp(), 'ana');
+    const ana = caller(await buildApp(), 'ana');
 
     expect((await repeat(20, () => ana('post', '/api/plan'))).status).toBe(200);
     expect((await ana('post', '/api/plan')).status).toBe(429);
   });
 
   test('the 21st trip route call in a minute is 429, apart from the plan limit', async () => {
-    const ana = caller(buildApp(), 'ana');
+    const ana = caller(await buildApp(), 'ana');
 
     expect(
       (await repeat(20, () => ana('get', '/api/trips/t1/route'))).status,
@@ -105,7 +105,7 @@ describe('rate limits', () => {
   });
 
   test('POST and PUT /api/trips share a limit of 30 writes a minute', async () => {
-    const ana = caller(buildApp(), 'ana');
+    const ana = caller(await buildApp(), 'ana');
 
     await repeat(15, () => ana('post', '/api/trips'));
     expect((await repeat(15, () => ana('put', '/api/trips/t1'))).status).toBe(
@@ -116,7 +116,7 @@ describe('rate limits', () => {
   });
 
   test('PUT and DELETE favourites share a limit of 30 writes a minute', async () => {
-    const ana = caller(buildApp(), 'ana');
+    const ana = caller(await buildApp(), 'ana');
 
     await repeat(15, () => ana('put', '/api/me/favorites/p1'));
     expect(
@@ -128,7 +128,7 @@ describe('rate limits', () => {
   });
 
   test('reading trips is not limited', async () => {
-    const ana = caller(buildApp(), 'ana');
+    const ana = caller(await buildApp(), 'ana');
 
     expect((await repeat(40, () => ana('get', '/api/trips'))).status).toBe(200);
   });

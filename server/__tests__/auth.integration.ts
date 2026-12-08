@@ -1,3 +1,4 @@
+import type { Server } from 'node:http';
 import { Router } from 'express';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
@@ -14,7 +15,7 @@ describe('real Better Auth against MongoDB', () => {
   let mongod: MongoMemoryServer;
   let connection: mongoose.Connection;
   let auth: ReturnType<typeof createAuth>;
-  let server: ReturnType<typeof listenOnLoopback>;
+  let server: Server;
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -29,7 +30,7 @@ describe('real Better Auth against MongoDB', () => {
     parks.get('/', (_req, res) => {
       res.json({ user: res.locals.user });
     });
-    server = listenOnLoopback(buildTestApp({ parks }, { auth }));
+    server = await listenOnLoopback(buildTestApp({ parks }, { auth }));
     await addUser(await auth.$context, {
       email: 'Ana@Example.com',
       name: 'Ana Wu',
