@@ -509,6 +509,32 @@ describe('Parks Page Integration', () => {
     });
   });
 
+  test('does not say nothing matches while the next search is still loading', async () => {
+    const getParks = jest.fn(({ q }: { q?: string }) =>
+      q === 'dayton' ? new Promise<never>(() => {}) : Promise.resolve([]),
+    );
+    renderParksPage({ apis: { getParks } });
+    fireEvent.change(await screen.findByRole('searchbox'), {
+      target: { value: 'zzz' },
+    });
+    expect(
+      await screen.findByText('No parks match your search.'),
+    ).toBeVisible();
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'dayton' },
+    });
+
+    await waitFor(() =>
+      expect(getParks).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'dayton' }),
+      ),
+    );
+    expect(
+      screen.queryByText('No parks match your search.'),
+    ).not.toBeInTheDocument();
+  });
+
   test('a new search goes back to the first page', async () => {
     renderParksPage({ apis: {}, path: '/?state=OH&page=3' });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
