@@ -507,22 +507,22 @@
 
 **Files:**
 - Modify:
-  - `client/src/pages/Plan.tsx:271-289`;
+  - `client/src/pages/Plan.tsx:280-303`;
   - `client/src/pages/Itinerary.tsx`, `client/src/pages/Itinerary.module.css:79,162-190`;
   - `client/src/components/ExportMenu.tsx`, which gains GPX and calendar as Share sheet items;
   - `client/src/components/TripTray.tsx`, `client/src/components/TabBar.module.css:29-35`.
-- Tests: `client/__tests__/Plan.integration.tsx`, `client/__tests__/ExportMenu.test.tsx`, `client/__tests__/TabBar.test.tsx`, `client/__tests__/Parks.integration.tsx`.
+- Tests: `client/__tests__/Plan.integration.tsx`, `client/__tests__/ExportMenu.test.tsx`, `client/__tests__/TabBar.test.tsx`, `client/__tests__/Parks.integration.tsx`, `client/__tests__/Trips.integration.tsx` (the itinerary's tests).
 
 **Interfaces:**
 - Produces: `formatGasPrice(value: number): string` in `client/src/lib/fuel.ts`, returning `value.toFixed(2)`.
 
 - [ ] **Step 1: Write failing tests.**
-  - The gas input shows `3.10` for `3.1` when not focused, and its label reads "Gas · US avg".
+  - The gas input shows `3.10` for `3.1` when not focused, and its label stays "Gas price" (decision `2026-12-06-sketch-gaps.md`).
   - The itinerary dock has exactly two buttons, "Edit" and "Share trip". "Download GPX" and "Add to calendar" appear inside the Share sheet.
   - With 0 picks no tray renders; after one pick it shows "1 park picked".
   - Tab labels are rendered as visible text: not positioned absolutely, checked by the class not being the visually-hidden one.
 - [ ] **Step 2:** Run the tests. Expected: FAIL.
-- [ ] **Step 3:** Implement. The itinerary sheet's `padding-bottom` becomes `calc(var(--dock-height) + env(safe-area-inset-bottom) + var(--space-6))`, with `--dock-height: 64px` set on `.screen`.
+- [ ] **Step 3:** Implement. The itinerary sheet's `padding-bottom` becomes `calc(var(--dock-height) + env(safe-area-inset-bottom) + var(--space-6))`, with `--dock-height: 64px` set on `.screen`. The dock also clears the Google map at scroll-top.
 - [ ] **Step 4:** Run `cd client && npm test`. Expected: PASS. Take screenshots of Plan, the itinerary scrolled to the last day, Explore with no picks, and the tab bar. Commit `fix(client): format gas price and clear the itinerary dock`.
 
 ### Task 15: Live forecast on the itinerary (M5)
