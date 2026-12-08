@@ -14,6 +14,7 @@ export const buildTestApp = (
       parks: Router(),
       forecast: Router(),
       trips: Router(),
+      favorites: Router(),
       vehicles: Router(),
       plan: Router(),
       tripRoute: Router(),

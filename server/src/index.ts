@@ -7,6 +7,7 @@ import { createApp } from './app.js';
 import { createAuth } from './auth.js';
 import { connectDB } from './config/dbConfig.js';
 import { loadConfig } from './config/loadConfig.js';
+import { FavoritesController } from './controllers/favoritesController.js';
 import { ForecastController } from './controllers/forecastController.js';
 import { GeocodeController } from './controllers/geocodeController.js';
 import { ParksController } from './controllers/parksController.js';
@@ -14,14 +15,17 @@ import { PlanController } from './controllers/planController.js';
 import { TripRouteController } from './controllers/tripRouteController.js';
 import { TripsController } from './controllers/tripsController.js';
 import { VehiclesController } from './controllers/vehiclesController.js';
+import { Favorite } from './models/favoriteSchema.js';
 import { Park } from './models/parkSchema.js';
 import { Trip } from './models/tripSchema.js';
+import { createFavoritesRouter } from './routes/favoritesRouter.js';
 import { createForecastRouter } from './routes/forecastRouter.js';
 import { createParksRouter } from './routes/parksRouter.js';
 import { createPlanRouter } from './routes/planRouter.js';
 import { createTripRouteRouter } from './routes/tripRouteRouter.js';
 import { createTripsRouter } from './routes/tripsRouter.js';
 import { createVehiclesRouter } from './routes/vehiclesRouter.js';
+import { FavoritesService } from './services/favoritesService.js';
 import { ForecastService, type NwsPoints } from './services/forecastService.js';
 import { GeocodingService } from './services/geocodingService.js';
 import { ParksCatalog } from './services/parksCatalog.js';
@@ -73,6 +77,9 @@ const buildRouters = (config: ReturnType<typeof loadConfig>) => {
         forecastService,
         FORECAST_CONCURRENCY,
       ),
+    ),
+    favorites: createFavoritesRouter(
+      new FavoritesController(new FavoritesService(Favorite)),
     ),
     vehicles: createVehiclesRouter(
       new VehiclesController(new VehicleService(axios)),

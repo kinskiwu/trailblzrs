@@ -12,6 +12,7 @@ export interface AppRouters {
   parks: Router;
   forecast: Router;
   trips: Router;
+  favorites: Router;
   vehicles: Router;
   plan: Router;
   tripRoute: Router;
@@ -55,6 +56,7 @@ export const createApp = ({
   app.use('/api/parks', routers.parks);
   app.use('/api/forecast', routers.forecast);
   app.use('/api/trips', routers.trips);
+  app.use('/api/me/favorites', routers.favorites);
   app.use('/api/trips', routers.tripRoute);
   app.use('/api', routers.vehicles);
   app.use('/api', routers.plan);
