@@ -324,8 +324,9 @@
   - `server/src/models/tripSchema.ts`: `ownerId: { type: String, index: true }`, `ownerName: String`, `name: { type: String, trim: true, maxlength: 60 }`, `coverImage: String`;
   - `server/src/services/tripsService.ts`, `server/src/controllers/tripsController.ts`;
   - `server/src/services/requestValidation.ts`, where `TripBody` gains `name?`;
+  - `server/src/services/tripRouteService.ts`, `server/src/controllers/tripRouteController.ts`: the controller passes `res.locals.user.userId` to `getTripRoute(tripId, viewerId)`, which calls `getTripById(tripId, viewerId)`. `GET /api/trips/:tripId/route` follows the rule of `GET /api/trips/:tripId`: any signed-in user;
   - `server/src/types.ts`, `server/package.json` (script `trips:assign-owner`).
-- Tests: `tripsService.test.ts`, `trips.integration.ts`.
+- Tests: `tripsService.test.ts`, `trips.integration.ts`, `tripRouteService.test.ts`, `tripRoute.integration.ts`.
 
 **Interfaces:**
 - Produces:
