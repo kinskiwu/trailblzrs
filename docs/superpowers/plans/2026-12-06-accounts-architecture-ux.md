@@ -465,6 +465,7 @@
   - The greeting reads "Where to, Ana?". With a blank name it reads "Where to?".
   - The heart has `aria-label` "Save Arches" and `aria-pressed="false"`. A click sets `aria-pressed="true"` before the request resolves.
   - When `add` rejects, it returns to `"false"` and a `role="status"` message announces the failure (Review Focus 5).
+  - A 429 from `add` announces "Too many saves. Wait a minute and try again.". A 404 announces "That park is no longer available.". Any other error announces "Couldn't save this park. Try again.". Each returns the heart to `"false"` and none crashes the page.
   - The "Saved" chip shows only favourited parks, fetched through `useParksByIds`.
   - A park photo's `alt` is the park's `imageAlt` (M6 narrow fix: the client `Park` type gains `parkCode` and `imageAlt`).
 - [ ] **Step 2:** Run the tests. Expected: FAIL.
