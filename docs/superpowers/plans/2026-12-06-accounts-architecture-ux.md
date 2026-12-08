@@ -30,7 +30,7 @@
   - Throttle queues capped at 50.
   - Forecast concurrency 4 per save.
   - Upstream timeout 8,000 ms.
-- **Rate limits per user per minute:** `/api/geocode*` 60, `/api/plan` 20, trip writes (`POST` and `PUT /api/trips`) 30. Over the limit returns 429 with `standardHeaders: 'draft-8'`.
+- **Rate limits per user per minute:** `/api/geocode*` 60, `/api/plan` 20, `GET /api/trips/:tripId/route` 20, trip writes (`POST` and `PUT /api/trips`) 30. Over the limit returns 429 with `standardHeaders: 'draft-8'`.
 - **Session:** `session.expiresIn` is 30 days (2,592,000 s). `emailAndPassword: { enabled: true, disableSignUp: true }`. Passwords are 8–128 characters.
 - **Dev user:** `dev@trailblzrs.test`, password from `DEV_USER_PASSWORD`. `seed:dev` refuses when `NODE_ENV=production`.
 - **Copy, verbatim:**
@@ -274,13 +274,13 @@
   export type Auth = ReturnType<typeof createAuth>
   export interface SessionUser { userId: string; name: string }
   export const requireSession: (auth: { api: Pick<Auth['api'], 'getSession'> }) => RequestHandler   // sets res.locals.user: SessionUser, else 401 envelope
-  export const createRateLimits: () => { geocode: RequestHandler; plan: RequestHandler; tripWrites: RequestHandler }  // keyGenerator: res.locals.user.userId
+  export const createRateLimits: () => { geocode: RequestHandler; plan: RequestHandler; tripRoute: RequestHandler; tripWrites: RequestHandler }  // keyGenerator: res.locals.user.userId
   export interface AppDeps { auth: Auth | AuthStub; routers: AppRouters; clientDist?: string; corsOrigin?: string }
   // test support: signedInAuth(user: SessionUser): AuthStub ; signedOutAuth(): AuthStub
   ```
 - Mount order in `createApp`:
   1. `app.all('/api/auth/*splat', toNodeHandler(auth))`.
-  2. `express.json({ limit: '5mb' })`.
+  2. `express.json()` with the default limit.
   3. `GET /api/health`, which replaces `/api/test`.
   4. `app.use('/api', requireSession(auth))`.
   5. The rate limiters on their paths.
@@ -313,7 +313,7 @@
   - `session: { expiresIn: 2_592_000 }`;
   - `database: mongodbAdapter(db)`.
 
-  Then implement `requireSession`, `createRateLimits` (60, 20 and 30 per 60,000 ms, `standardHeaders: 'draft-8'`, `legacyHeaders: false`) and the three scripts. Scripts read flags from `process.argv`, prompt with `@inquirer/password`, load `dotenv` and `loadConfig`, and connect and disconnect Mongo.
+  Then implement `requireSession`, `createRateLimits` (60, 20, 20 and 30 per 60,000 ms, `standardHeaders: 'draft-8'`, `legacyHeaders: false`) and the three scripts. Scripts read flags from `process.argv`, prompt with `@inquirer/password`, load `dotenv` and `loadConfig`, and connect and disconnect Mongo.
 - [ ] **Step 5:** Run `cd server && npm test && npm run typecheck`. Expected: PASS. Run `npm run seed:dev` against a local Mongo, then `curl -i -X POST localhost:3000/api/auth/sign-in/email` with the dev user. Expected: 200 and `Set-Cookie: ...HttpOnly`. Commit `feat(server): add family accounts with better auth`.
 
 ### Task 8: Trip ownership and names (H1)
