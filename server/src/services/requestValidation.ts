@@ -1,4 +1,5 @@
 import type {
+  ParkSelection,
   PlanRequest,
   Place,
   StoredDay,
@@ -12,6 +13,7 @@ export type Validation<T> =
   | { ok: false; message: string };
 
 export const MAX_PLAN_PARKS = 25;
+export const MAX_TRIP_PARKS = 30;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
@@ -21,6 +23,8 @@ const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 const fail = (message: string) => ({ ok: false, message }) as const;
 const pass = <T>(value: T) => ({ ok: true, value }) as const;
+
+export type TripBody = TripExtras & { parkSelections: ParkSelection[] };
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -192,21 +196,67 @@ function validateVehicle(input: unknown): Validation<VehicleSettings> {
   return pass({ vehicleId, label, mpg, fuelType, passengers, pricePerGallon });
 }
 
-export function validateTripExtras(input: unknown): Validation<TripExtras> {
-  const { route, vehicle } = isRecord(input) ? input : ({} as UnknownRecord);
-  const extras: TripExtras = {};
+function validateParkSelection(
+  item: unknown,
+  index: number,
+): Validation<ParkSelection> {
+  const { parkId, visitDate } = isRecord(item) ? item : ({} as UnknownRecord);
+  const label = `parkSelections[${index}]`;
+  if (!isNonEmptyString(parkId)) {
+    return fail(`${label}.parkId must be a non-empty string`);
+  }
+  if (!isCalendarDate(visitDate)) {
+    return fail(`${label}.visitDate must be a valid YYYY-MM-DD date`);
+  }
+  return pass({ parkId, visitDate });
+}
+
+function validateParkSelections(input: unknown): Validation<ParkSelection[]> {
+  if (!Array.isArray(input)) return fail('parkSelections must be an array');
+  if (input.length === 0) return fail('Add at least one park');
+  if (input.length > MAX_TRIP_PARKS) {
+    return fail(`Save up to ${MAX_TRIP_PARKS} parks at a time`);
+  }
+
+  const selections: ParkSelection[] = [];
+  for (const [index, item] of input.entries()) {
+    const selection = validateParkSelection(item, index);
+    if (!selection.ok) return selection;
+    selections.push(selection.value);
+  }
+  if (new Set(selections.map(({ parkId }) => parkId)).size !== input.length) {
+    return fail('Each park can appear only once');
+  }
+  return pass(selections);
+}
+
+const routeListsOnlyParks = (route: StoredRoute, parkIds: Set<string>) =>
+  route.days.every((day) => day.parkIds.every((id) => parkIds.has(id)));
+
+export function validateTripBody(input: unknown): Validation<TripBody> {
+  const { parkSelections, route, vehicle } = isRecord(input)
+    ? input
+    : ({} as UnknownRecord);
+
+  const selections = validateParkSelections(parkSelections);
+  if (!selections.ok) return selections;
+  const body: TripBody = { parkSelections: selections.value };
 
   if (route !== undefined) {
     const validRoute = validateStoredRoute(route);
     if (!validRoute.ok) return validRoute;
-    extras.route = validRoute.value;
+    const selectedIds = new Set(selections.value.map(({ parkId }) => parkId));
+    if (!routeListsOnlyParks(validRoute.value, selectedIds)) {
+      return fail('route.days[].parkIds must be selected parks');
+    }
+    body.route = validRoute.value;
   }
   if (vehicle !== undefined) {
     const validVehicle = validateVehicle(vehicle);
     if (!validVehicle.ok) return validVehicle;
-    extras.vehicle = validVehicle.value;
+    body.vehicle = validVehicle.value;
   }
-  return pass(extras);
+  return pass(body);
 }
 
 export function validateTripListLimit(input: unknown): Validation<number> {

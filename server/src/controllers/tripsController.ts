@@ -4,11 +4,11 @@ import type { ParksService } from '../services/parksService.js';
 import type { TripsService } from '../services/tripsService.js';
 import type { TripDay, TripExtras } from '../types.js';
 import {
+  MissingParksError,
   buildTripDetails,
-  validateParkSelections,
 } from '../services/tripBuilder.js';
 import {
-  validateTripExtras,
+  validateTripBody,
   validateTripListLimit,
 } from '../services/requestValidation.js';
 import { NotFoundError, ValidationError } from '../utils/httpErrors.js';
@@ -54,17 +54,19 @@ export class TripsController {
   private async tripDetailsFromBody(
     req: Request,
   ): Promise<{ tripDetails: TripDay[]; extras: TripExtras }> {
-    // Express 5 leaves req.body undefined when the request carries no body.
-    const body = (req.body ?? {}) as { parkSelections?: unknown };
-    const validation = validateParkSelections(body.parkSelections);
-    if (!validation.ok) throw new ValidationError(validation.message);
-    const extras = validateTripExtras(body);
-    if (!extras.ok) throw new ValidationError(extras.message);
-    const tripDetails = await buildTripDetails(validation.selections, {
-      parksService: this.parksService,
-      forecastService: this.forecastService,
-    });
-    return { tripDetails, extras: extras.value };
+    const body = validateTripBody(req.body);
+    if (!body.ok) throw new ValidationError(body.message);
+    const { parkSelections, ...extras } = body.value;
+    try {
+      const tripDetails = await buildTripDetails(parkSelections, {
+        parksService: this.parksService,
+        forecastService: this.forecastService,
+      });
+      return { tripDetails, extras };
+    } catch (error) {
+      if (!(error instanceof MissingParksError)) throw error;
+      throw new ValidationError('Unknown park IDs', error.missingIds.join(','));
+    }
   }
 
   /**

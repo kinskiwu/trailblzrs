@@ -2,8 +2,6 @@ import type { Forecast, ParkSelection, TripDay } from '../types.js';
 import type { ForecastService } from './forecastService.js';
 import type { ParksService } from './parksService.js';
 
-const VISIT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
 export const EMPTY_FORECAST: Forecast = {
   high: null,
   low: null,
@@ -24,44 +22,6 @@ export class MissingParksError extends Error {
 export interface TripBuilderDeps {
   parksService: Pick<ParksService, 'getParksByIds'>;
   forecastService: Pick<ForecastService, 'getForecastByParkId'>;
-}
-
-type Validation =
-  | { ok: true; selections: ParkSelection[] }
-  | { ok: false; message: string };
-
-const isNonEmptyString = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0;
-
-function selectionProblem(item: unknown, index: number): string | null {
-  const { parkId, visitDate } = (item ?? {}) as Partial<ParkSelection>;
-  const label = `parkSelections[${index}]`;
-  if (!isNonEmptyString(parkId))
-    return `${label}.parkId must be a non-empty string`;
-  if (typeof visitDate !== 'string' || !VISIT_DATE_PATTERN.test(visitDate)) {
-    return `${label}.visitDate must be YYYY-MM-DD`;
-  }
-  return null;
-}
-
-export function validateParkSelections(input: unknown): Validation {
-  if (!Array.isArray(input)) {
-    return { ok: false, message: 'parkSelections must be an array' };
-  }
-  if (input.length === 0)
-    return { ok: false, message: 'Add at least one park' };
-
-  for (const [index, item] of input.entries()) {
-    const problem = selectionProblem(item, index);
-    if (problem) return { ok: false, message: problem };
-  }
-
-  const selections = input as ParkSelection[];
-  const uniqueParkIds = new Set(selections.map(({ parkId }) => parkId));
-  if (uniqueParkIds.size !== selections.length) {
-    return { ok: false, message: 'Each park can appear only once' };
-  }
-  return { ok: true, selections };
 }
 
 export async function buildTripDetails(

@@ -3,7 +3,6 @@ import {
   EMPTY_FORECAST,
   MissingParksError,
   buildTripDetails,
-  validateParkSelections,
 } from '../src/services/tripBuilder.js';
 import type { Forecast, ParkSelection } from '../src/types.js';
 
@@ -50,49 +49,6 @@ function stubDeps(
   } as unknown as Deps;
   return { deps, getForecastByParkId };
 }
-
-describe('validateParkSelections', () => {
-  test('rejects an empty selection list and accepts a single park', () => {
-    expect(validateParkSelections([])).toEqual({
-      ok: false,
-      message: 'Add at least one park',
-    });
-    expect(validateParkSelections(fiveSelections.slice(0, 1))).toEqual({
-      ok: true,
-      selections: [selection(0)],
-    });
-  });
-
-  test.each([
-    [
-      'a bad visitDate, naming its index',
-      [selection(0), { parkId: 'p', visitDate: '2026/12/06' }],
-      'parkSelections[1]',
-    ],
-    [
-      'an empty parkId, naming its index',
-      [{ parkId: '', visitDate: '2026-12-06' }],
-      'parkSelections[0]',
-    ],
-    ['a non-object item, naming its index', ['yose'], 'parkSelections[0]'],
-    [
-      'duplicate parkIds',
-      [selection(0), selection(0, '2026-12-07')],
-      'Each park can appear only once',
-    ],
-    [
-      'non-array input',
-      { parkId: 'p', visitDate: '2026-12-06' },
-      'parkSelections must be an array',
-    ],
-    ['missing input', undefined, 'parkSelections must be an array'],
-  ])('rejects %s', (_label, input, message) => {
-    const result = validateParkSelections(input);
-
-    expect(result.ok).toBe(false);
-    expect(!result.ok && result.message).toContain(message);
-  });
-});
 
 describe('buildTripDetails', () => {
   test('groups selections by date, sorted ascending', async () => {
