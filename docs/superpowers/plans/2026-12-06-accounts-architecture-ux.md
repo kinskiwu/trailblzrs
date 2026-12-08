@@ -414,9 +414,11 @@
   - A 5xx: the children, with the note "Server unavailable: showing the last copy loaded on this device", not the sign-in form.
   - A user: the children.
 
-  `TripDraftProvider` wraps `AuthGate`, so the draft survives a sign-in by the same user. `AuthGate` remembers the last signed-in `userId` in memory. When a different user signs in, it calls `resetDraft()`, clears the query cache and runs `clearOfflineCaches()` before it shows any data. When the session first answers after an offline start, the last user is unknown, so it clears the query cache and the offline caches and keeps the draft. `main.tsx`'s `QueryCache` and `MutationCache` `onError`, on a 401, clear the query cache, run `clearOfflineCaches()` and set `['session']` to `null`.
+  `TripDraftProvider` wraps `AuthGate`, so the draft survives a sign-in by the same user. `AuthGate` remembers the last signed-in `userId` in memory. When a different user signs in, it calls `resetDraft()` before it shows any data; the sign-in itself has already cleared the query cache and run `clearOfflineCaches()`. When the session first answers after an offline start, the last user is unknown, so it clears the query cache and the offline caches and keeps the draft. `main.tsx`'s `QueryCache` and `MutationCache` `onError`, on a 401, clear the query cache, run `clearOfflineCaches()` and set `['session']` to `null`.
 
   Owner decisions, 2026-12-08: "All as recommended". A user change, and a 401 on a mutation, clear the offline caches and the query cache. A 5xx on `get-session` shows a "can't reach the server" note, not the sign-in form. An offline start shows the offline note. My trips needs no before screenshot.
+
+  Owner decisions, 2026-12-08, second round: "Both as recommended (Recommended)". Every sign-in, including a cold sign-in after a reload, clears the offline caches and the query cache before the app shows. A `clearOfflineCaches()` that rejects or does not settle within 3 s is dropped without logging, and the app continues. Sign-out and the 401 handler use the same call.
 
 - [ ] **Step 1: Write failing tests** (`ApiProvider` stubs, fresh `QueryClient` with `retry: false`):
   - `getSession` resolving `null` shows a "Sign in" button and the admin copy from Global Constraints, with no sign-up link.
@@ -435,6 +437,8 @@
   - Signing in as a different user than the last one deletes the offline caches before the trips page shows.
   - A session that first answers after an offline start clears the query cache and the offline caches.
   - A 401 on a mutation deletes the offline caches and keeps the draft.
+  - A cold sign-in, with no known last user, deletes the offline caches and clears the query cache before the trips page shows.
+  - `clearOfflineCaches` rejecting does not stop sign-in. One that never settles lets sign-in continue after the timeout, with fake timers.
 - [ ] **Step 2:** Run `cd client && npm test -- AuthGate clearOfflineCaches`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `AuthApi` calls the paths verified in Task 7, with `withCredentials` left at its same-origin default. The account button is a 44 px circle showing the first initial.
 - [ ] **Step 4:** Run `cd client && npm test && npm run typecheck`. Expected: PASS. Take screenshots of sign-in and the account sheet. Commit `feat(client): sign in and out`.
