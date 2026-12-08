@@ -23,7 +23,7 @@
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
     "@inquirer/password": "^6.0.0",
-    "axios": "^1.7.9",
+    "axios": "^1.22.0",
     "better-auth": "^1.7.30",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -31,9 +31,9 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "lru-cache": "^11.5.4",
-    "mongoose": "^8.10.1",
+    "mongoose": "^8.24.13",
     "p-limit": "^7.3.3",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
