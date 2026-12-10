@@ -65,7 +65,7 @@ export class VehicleService {
 
   constructor(
     private apiClient: Pick<typeof axios, 'get'>,
-    clock?: Perf,
+    clock: Perf,
   ) {
     this.cache = new LRUCache({
       max: MAX_CACHED_ENTRIES,
