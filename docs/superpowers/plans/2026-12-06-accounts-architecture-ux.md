@@ -199,7 +199,7 @@
 
 **Interfaces:**
 - Produces:
-  - `UPSTREAM_TIMEOUT_MS = 8000`, exported from each service file that calls out.
+  - `UPSTREAM_TIMEOUT_MS = 8000`, exported from `server/src/services/upstream.ts` and imported by each service file that calls out.
   - `NWS_USER_AGENT = '(Trailblzrs, https://github.com/kinskiwu/Trailblzrs)'`.
   - `ForecastService(apiClient, parkModel, pointsCache: LRUCache<string, NwsPoints>)`, where the cache is built in `index.ts` with `max: 500` and `ttl: 86_400_000`.
   - `buildTripDetails(selections, deps & { forecastConcurrency: number })`.

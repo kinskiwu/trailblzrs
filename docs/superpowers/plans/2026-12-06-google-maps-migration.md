@@ -40,7 +40,7 @@
   - Details: `GET https://places.googleapis.com/v1/places/{placeId}`, query `sessionToken`, mask `id,location,formattedAddress`.
   - Reverse: `GET https://maps.googleapis.com/maps/api/geocode/json`, params `latlng` and `key`. Geocoding answers errors in a `status` field (`OK`, `ZERO_RESULTS`, `OVER_QUERY_LIMIT`, `OVER_DAILY_LIMIT`, `REQUEST_DENIED`, `INVALID_REQUEST`, `UNKNOWN_ERROR`); every status except `OK` is an error.
   - Search starts at 3 characters. A session token is a UUID v4 (Google allows at most 36 ASCII characters).
-- **Limits:** plan `parkIds` at most 25 (`MAX_PLAN_PARKS`). Upstream timeout 8,000 ms on every Google call, as `UPSTREAM_TIMEOUT_MS = 8000` exported from each service file that calls out (the accounts plan's Task 5 convention).
+- **Limits:** plan `parkIds` at most 25 (`MAX_PLAN_PARKS`). Upstream timeout 8,000 ms on every Google call, as `UPSTREAM_TIMEOUT_MS = 8000` exported from `server/src/services/upstream.ts` and imported by each service file that calls out.
 - **What is stored (terms of service):** a trip stores `startPlaceId`, `endPlaceId`, `roundTrip`, `maxDriveHours`, and `days` as `{ date, parkIds }`. It never stores Google coordinates, labels, route geometry, `driveMinutes`, `distanceMiles` or `longDrive`. The server never caches Google answers; `GeocodingService` has no cache. The route response sends `Cache-Control: no-store`.
 - **Attribution:** the map keeps its Google logo. A search list shows Google attribution.
 - **Client DI:** API classes keep their `http = axios` default; `ApiProvider` supplies them. Client tests render with `ApiProvider` stubs, a fresh `QueryClient` with `retry: false`, and mock `@vis.gl/react-google-maps`. No test calls Google or needs a key.
@@ -158,7 +158,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
   export interface Config { /* accounts fields */ googleMapsServerKey?: string }   // osrmUrl is gone
   export interface LatLon { lat: number; lon: number }
   export type RouteWaypoint = { placeId: string } | LatLon
-  export const UPSTREAM_TIMEOUT_MS = 8000                                   // routingService.ts
+  import { UPSTREAM_TIMEOUT_MS } from './upstream.js'                       // routingService.ts
   // tripPlanner.ts: loadParkPlaces(parkIds, parksService): Promise<LatLon[]>   (was Place[]; parks have no place ID)
   export class RoutingService {
     constructor(apiClient: Pick<typeof axios, 'post'>, apiKey: string | undefined)
@@ -197,7 +197,7 @@ curl -s -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
 - Consumes: `LatLon` (G3); `NotFoundError`, `ValidationError`.
 - Produces:
   ```ts
-  export const UPSTREAM_TIMEOUT_MS = 8000                                   // geocodingService.ts
+  import { UPSTREAM_TIMEOUT_MS } from './upstream.js'                       // geocodingService.ts
   export interface Place { placeId: string; label: string; lat: number; lon: number }
   export interface PlaceSuggestion { placeId: string; label: string }
   export class GeocodingService {
