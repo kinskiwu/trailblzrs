@@ -9,9 +9,6 @@ export class ForecastController {
     this.getForecast = this.getForecast.bind(this);
   }
 
-  /**
-   * Fetches the weather forecast for a given park and date
-   */
   async getForecast(req: Request, res: Response) {
     const { parkId, visitDate } = req.query as Record<string, string>;
 

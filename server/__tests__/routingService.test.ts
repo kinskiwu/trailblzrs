@@ -3,8 +3,8 @@ import { AxiosError, type AxiosRequestConfig } from 'axios';
 import {
   RoutingService,
   RoutingUnavailableError,
-  UPSTREAM_TIMEOUT_MS,
 } from '../src/services/routingService.js';
+import { UPSTREAM_TIMEOUT_MS } from '../src/services/upstream.js';
 import type { LatLon } from '../src/types.js';
 import { loadFixture } from './fixtures/loadFixture.js';
 

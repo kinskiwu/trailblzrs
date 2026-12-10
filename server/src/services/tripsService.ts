@@ -146,9 +146,6 @@ export class TripsService {
     }
   }
 
-  /**
-   * Lists the owner's trip summaries, most recently updated first
-   */
   async listTrips(ownerId: string, limit: number): Promise<TripSummary[]> {
     try {
       const rows = await this.tripModel
@@ -163,9 +160,6 @@ export class TripsService {
     }
   }
 
-  /**
-   * Retrieves a trip for any signed-in viewer, marking whether they own it
-   */
   async getTripById(
     tripId: string,
     viewerId: string,

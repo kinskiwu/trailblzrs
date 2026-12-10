@@ -44,12 +44,14 @@ function stubDeps(
         directions: `https://mock.com/${parkId}/directions`,
       })),
   );
+  const warn = jest.fn();
   const deps = {
     parksService: { getParksByIds },
     forecastService: { getForecastByParkId },
     forecastConcurrency,
+    logger: { warn },
   } as unknown as Deps;
-  return { deps, getForecastByParkId };
+  return { deps, getForecastByParkId, warn };
 }
 
 describe('buildTripDetails', () => {
@@ -82,13 +84,16 @@ describe('buildTripDetails', () => {
     ]);
   });
 
-  test('a failed forecast stores EMPTY_FORECAST for that park and the trip still builds', async () => {
-    const { deps } = stubDeps(async (parkId) => {
+  test('a failed forecast logs its park ID, stores EMPTY_FORECAST for that park and the trip still builds', async () => {
+    const { deps, warn } = stubDeps(async (parkId) => {
       if (parkId === 'park-2') throw new Error('NWS down');
       return FORECAST;
     });
 
     const [day] = await buildTripDetails(fiveSelections, deps);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.join(' ')).toContain('park-2');
 
     expect(day?.forecastDetails.find((f) => f.parkId === 'park-2')).toEqual({
       parkId: 'park-2',

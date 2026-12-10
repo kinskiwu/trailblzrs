@@ -87,6 +87,8 @@ export const fakeForecastService = () => ({
   getForecastByParkId: jest.fn<ForecastService['getForecastByParkId']>(),
 });
 
+export const silentLogger = { warn: () => {} };
+
 export const fakeTripsService = () => ({
   createTrip: jest.fn<TripsService['createTrip']>(),
   updateTrip: jest.fn<TripsService['updateTrip']>(),

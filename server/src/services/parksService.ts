@@ -7,10 +7,10 @@ import {
   NotFoundError,
   UpstreamUnavailableError,
 } from '../utils/httpErrors.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
 const ALERTS_CACHE_TTL_MS = 15 * 60 * 1000;
-export const UPSTREAM_TIMEOUT_MS = 8000;
 
 interface NpsAlert extends ParkAlert {
   parkCode: string;
@@ -43,7 +43,6 @@ export class ParksService {
   ) {}
 
   /**
-   * Pages the stored parks by name, filtered by state and name search
    * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
   async getParks({ page, limit, ...filters }: ParksQuery) {
@@ -64,7 +63,6 @@ export class ParksService {
   }
 
   /**
-   * Lists every matching park that has coordinates, for the map
    * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
   async getPins(filters: Omit<ParksQuery, 'page' | 'limit'>) {

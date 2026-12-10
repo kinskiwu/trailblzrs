@@ -1,5 +1,6 @@
 import pLimit from 'p-limit';
 import type { Forecast, ParkSelection, TripDay } from '../types.js';
+import { errorMessage } from '../utils/errorResponses.js';
 import type { ForecastService } from './forecastService.js';
 import type { ParksService } from './parksService.js';
 
@@ -24,11 +25,17 @@ export interface TripBuilderDeps {
   parksService: Pick<ParksService, 'getParksByIds'>;
   forecastService: Pick<ForecastService, 'getForecastByParkId'>;
   forecastConcurrency: number;
+  logger: Pick<Console, 'warn'>;
 }
 
 export async function buildTripDetails(
   selections: ParkSelection[],
-  { parksService, forecastService, forecastConcurrency }: TripBuilderDeps,
+  {
+    parksService,
+    forecastService,
+    forecastConcurrency,
+    logger,
+  }: TripBuilderDeps,
 ): Promise<TripDay[]> {
   const parks = await parksService.getParksByIds(
     selections.map(({ parkId }) => parkId),
@@ -51,6 +58,11 @@ export async function buildTripDetails(
   for (const [index, { parkId, visitDate }] of selections.entries()) {
     const park = parksById.get(parkId)!;
     const forecast = forecasts[index]!;
+    if (forecast.status === 'rejected')
+      logger.warn(
+        `Forecast failed for park ${parkId}; saved an empty forecast:`,
+        errorMessage(forecast.reason),
+      );
     const day = daysByDate.get(visitDate) ?? {
       date: visitDate,
       parkDetails: [],

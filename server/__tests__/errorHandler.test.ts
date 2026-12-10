@@ -20,6 +20,7 @@ import {
   fakeForecastService,
   fakeParksService,
   fakeTripsService,
+  silentLogger,
 } from './support/stubs.js';
 
 const selection = { parkId: 'park-1', visitDate: '2025-04-15' };
@@ -35,7 +36,13 @@ describe('error middleware', () => {
     parks.getParksByIds.mockResolvedValue([{ parkId: 'park-1' }] as never);
     app = buildTestApp({
       trips: createTripsRouter(
-        new TripsController(trips, parks, fakeForecastService(), 4),
+        new TripsController(
+          trips,
+          parks,
+          fakeForecastService(),
+          4,
+          silentLogger,
+        ),
       ),
     });
   });

@@ -6,9 +6,9 @@ import {
   NotFoundError,
   UpstreamUnavailableError,
 } from '../utils/httpErrors.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const BASE_URL = 'https://www.fueleconomy.gov/ws/rest';
-export const UPSTREAM_TIMEOUT_MS = 8000;
 const MAX_CACHED_ENTRIES = 1000;
 
 const HOUR_MS = 60 * 60 * 1000;

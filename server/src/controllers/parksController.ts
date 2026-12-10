@@ -38,9 +38,6 @@ export class ParksController {
     this.getAlerts = this.getAlerts.bind(this);
   }
 
-  /**
-   * Fetches a paginated list of parks, or the stored parks for `?ids=a,b`
-   */
   async getParks(req: Request, res: Response) {
     if (req.query.ids !== undefined) {
       const parkIds = (typeof req.query.ids === 'string' ? req.query.ids : '')

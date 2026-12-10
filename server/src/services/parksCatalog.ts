@@ -1,10 +1,10 @@
 import type axios from 'axios';
 import type { Park } from '../models/parkSchema.js';
 import { UpstreamUnavailableError } from '../utils/httpErrors.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 const NPS_PARKS_LIMIT = 1000;
-export const UPSTREAM_TIMEOUT_MS = 8000;
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 const INCOMPLETE_ROW = {
@@ -66,7 +66,6 @@ export class ParksCatalog {
   ) {}
 
   /**
-   * Upserts every NPS park into Mongo with one bulkWrite
    * @returns the number of parks written
    */
   async sync(): Promise<number> {

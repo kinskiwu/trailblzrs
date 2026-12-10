@@ -26,6 +26,7 @@ export class TripsController {
     private parksService: Pick<ParksService, 'getParksByIds'>,
     private forecastService: Pick<ForecastService, 'getForecastByParkId'>,
     private forecastConcurrency: number,
+    private logger: Pick<Console, 'warn'>,
   ) {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);
@@ -33,9 +34,6 @@ export class TripsController {
     this.listTrips = this.listTrips.bind(this);
   }
 
-  /**
-   * Creates a new trip
-   */
   async createTrip(req: Request, res: Response) {
     const { tripDetails, extras } = await this.tripDetailsFromBody(req);
     const { tripId } = await this.tripsService.createTrip(
@@ -71,6 +69,7 @@ export class TripsController {
         parksService: this.parksService,
         forecastService: this.forecastService,
         forecastConcurrency: this.forecastConcurrency,
+        logger: this.logger,
       });
       const [coverImage] = await findCoverImages(this.parksService, [
         tripDetails,
@@ -82,9 +81,6 @@ export class TripsController {
     }
   }
 
-  /**
-   * Lists the signed-in user's trip summaries, newest first
-   */
   async listTrips(req: Request, res: Response) {
     const limit = validateTripListLimit(req.query.limit);
     if (!limit.ok) throw new ValidationError(limit.message);
@@ -95,9 +91,6 @@ export class TripsController {
     res.status(200).json({ success: true, data: { trips } });
   }
 
-  /**
-   * Fetches trip details by trip ID for any signed-in user
-   */
   async getTripById(req: Request<{ tripId: string }>, res: Response) {
     const { tripId } = req.params;
     if (!tripId) throw new ValidationError('Trip ID is required');

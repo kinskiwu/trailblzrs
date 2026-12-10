@@ -10,10 +10,10 @@ import {
   type HumidityReading,
   type NwsPeriod,
 } from './forecastParsing.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const BASE_URL = 'https://api.weather.gov/points';
 
-export const UPSTREAM_TIMEOUT_MS = 8000;
 export const NWS_USER_AGENT =
   '(Trailblzrs, https://github.com/kinskiwu/Trailblzrs)';
 

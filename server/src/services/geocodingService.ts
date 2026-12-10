@@ -4,8 +4,8 @@ import {
   NotFoundError,
   UpstreamUnavailableError,
 } from '../utils/httpErrors.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
-export const UPSTREAM_TIMEOUT_MS = 8000;
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const PLACE_DETAILS_URL = 'https://places.googleapis.com/v1/places';
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';

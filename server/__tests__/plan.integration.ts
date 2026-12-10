@@ -17,6 +17,7 @@ import {
   fakeForecastService,
   fakeParksService,
   fakeTripsService,
+  silentLogger,
 } from './support/stubs.js';
 
 let app: Express;
@@ -45,7 +46,9 @@ beforeEach(() => {
       new PlanController({ routingService: routing, parksService: parks }),
       new GeocodeController(geocoding),
     ),
-    trips: createTripsRouter(new TripsController(trips, parks, forecast, 4)),
+    trips: createTripsRouter(
+      new TripsController(trips, parks, forecast, 4, silentLogger),
+    ),
   });
 });
 

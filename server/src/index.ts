@@ -51,6 +51,7 @@ const startServer = async () => {
         models: { park: Park, trip: Trip, favorite: Favorite },
         now: Date.now,
         clock: performance,
+        logger: console,
       }),
       clientDist,
       corsOrigin: config.isProduction ? undefined : config.clientOrigin,

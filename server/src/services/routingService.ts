@@ -1,8 +1,8 @@
 import axios from 'axios';
 import type { LatLon, Leg, OptimizedRoute, RouteWaypoint } from '../types.js';
 import { UpstreamUnavailableError } from '../utils/httpErrors.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
-export const UPSTREAM_TIMEOUT_MS = 8000;
 const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 const REOPEN_FIELD_MASK =
   'routes.legs.duration,routes.legs.distanceMeters,routes.polyline.geoJsonLinestring';

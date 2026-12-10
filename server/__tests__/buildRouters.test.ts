@@ -23,6 +23,7 @@ const stubDeps = (): RouterDeps => ({
   },
   now: () => 0,
   clock: { now: () => 0 },
+  logger: { warn: jest.fn() },
 });
 
 describe('buildRouters', () => {

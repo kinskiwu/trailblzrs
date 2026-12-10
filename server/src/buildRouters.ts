@@ -46,6 +46,7 @@ export interface RouterDeps {
   };
   now: () => number;
   clock: Perf;
+  logger: Pick<Console, 'warn'>;
 }
 
 export const buildRouters = ({
@@ -54,6 +55,7 @@ export const buildRouters = ({
   models,
   now,
   clock,
+  logger,
 }: RouterDeps): AppRouters => {
   const parksService = new ParksService(
     http,
@@ -85,6 +87,7 @@ export const buildRouters = ({
         parksService,
         forecastService,
         FORECAST_CONCURRENCY,
+        logger,
       ),
     ),
     favorites: createFavoritesRouter(

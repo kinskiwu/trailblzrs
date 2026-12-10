@@ -15,6 +15,7 @@ import {
   fakeParksService,
   fakeTripsService,
   stubTripModel,
+  silentLogger,
 } from './support/stubs.js';
 
 let app: Express;
@@ -36,11 +37,14 @@ beforeEach(() => {
         parks,
         forecast,
         4,
+        silentLogger,
       ),
     ),
   });
   app = buildTestApp({
-    trips: createTripsRouter(new TripsController(trips, parks, forecast, 4)),
+    trips: createTripsRouter(
+      new TripsController(trips, parks, forecast, 4, silentLogger),
+    ),
   });
 });
 
@@ -416,6 +420,7 @@ describe('Trips API ownership against MongoDB', () => {
       parks,
       forecast,
       4,
+      silentLogger,
     );
     const appFor = (user: SessionUser) =>
       buildTestApp(
