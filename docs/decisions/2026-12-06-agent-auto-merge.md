@@ -30,6 +30,7 @@ These wait for the owner:
 
 - 2026-12-06: the owner extended auto-merge to every agent PR, in their words: "you have been authorized to review and merge for me going forward." Asked whether PRs that change the merge rules, `AGENTS.md`/`CLAUDE.md`, CI workflows or the safeguards config should still wait for them, the owner chose "Agents merge everything".
 - 2026-12-06: the owner removed the limit on open agent PRs, in their words: "There should be no limit of how many PRs can be open".
+- 2026-12-10: Renovate PRs merge under the same checks as agent PRs. Asked whether to review and merge Renovate PRs under the same rules as agent PRs, the owner said "Yes, same rules". A Renovate PR has no issue, so its conformance review checks the diff against the PR's title and body.
 
 ## Undo
 
