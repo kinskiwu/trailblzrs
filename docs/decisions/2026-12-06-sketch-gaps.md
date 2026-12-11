@@ -2,7 +2,7 @@
 
 Date: 2026-12-06. Decided by: repo owner.
 
-The approved sketch (`docs/design/ui-sketch.html`) shows six things the plan has no data for (issue #33). The owner's words on all six: "Approve all six" (https://github.com/kinskiwu/Trailblzrs/issues/33#issuecomment-7465081340).
+The approved sketch (`docs/design/ui-sketch.html`) shows six things the plan has no data for (issue #33). The owner's words on all six: "Approve all six" (the owner's comment on the archived issue 33).
 
 1. "Sunny this week" chip: dropped from the sketch and Task 20. No task produces forecasts for a list of parks, so Explore shows no weather.
 2. Tray photos for picked parks: kept. The tray reads the picked parks through `useParksByIds` (Task 12), so a park picked on another page or filter still has its photo.
