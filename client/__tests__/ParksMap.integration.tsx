@@ -16,7 +16,9 @@ const mockMap = {
 };
 let mockContainerHeight = 800;
 let mockMapProps: {
-  defaultBounds: { padding: Record<string, number> };
+  defaultBounds: google.maps.LatLngBoundsLiteral & {
+    padding: Record<string, number>;
+  };
   onCameraChanged: (event: { detail: { zoom: number } }) => void;
 };
 
@@ -64,6 +66,14 @@ const ARCHES = pin('arches', 'Arches', 38.7, -109.6);
 const ACADIA = pin('acadia', 'Acadia', 44.35, -68.2);
 const OLYMPIC = pin('olympic', 'Olympic', 48, -123.5);
 const ONE_KM_FROM_ARCHES = pin('canyonlands', 'Canyonlands', 38.709, -109.6);
+const DENALI = pin('denali', 'Denali', 63.3, -150.5);
+const KATMAI = pin('katmai', 'Katmai', 58.6, -155.1);
+const HALEAKALA = pin('haleakala', 'Haleakala', 20.7, -156.2);
+const HAWAII_VOLCANOES = pin('havo', 'Hawaii Volcanoes', 19.4, -155.2);
+const WAR_IN_THE_PACIFIC = pin('wapa', 'War in the Pacific', 13.4, 144.7);
+const AMERICAN_MEMORIAL = pin('amme', 'American Memorial', 15.2, 145.7);
+const AMERICAN_SAMOA = pin('npsa', 'American Samoa', -14.3, -170.7);
+const OFU = pin('ofu', 'Ofu', -14.2, -169.6);
 
 const details: Record<string, Park> = {
   arches: {
@@ -193,6 +203,56 @@ describe('ParksMap fit padding', () => {
     expect(padding.left).toBe(48);
     expect(padding.right).toBe(48);
   });
+});
+
+describe('ParksMap first view', () => {
+  beforeEach(() => mockMap.fitBounds.mockClear());
+
+  test('fits the lower 48 and still draws the pins outside it', () => {
+    renderMap({
+      pins: [ARCHES, ACADIA, OLYMPIC, DENALI, HALEAKALA, WAR_IN_THE_PACIFIC],
+    });
+
+    const lower48 = { north: 48, south: 38.7, east: -68.2, west: -123.5 };
+    expect(mockMapProps.defaultBounds).toMatchObject(lower48);
+    expect(mockMap.fitBounds).toHaveBeenCalledWith(lower48, expect.anything());
+    expect(screen.getByRole('button', { name: 'Denali' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Haleakala' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'War in the Pacific' }),
+    ).toBeVisible();
+  });
+
+  test.each([
+    [
+      'AK',
+      [DENALI, KATMAI],
+      { north: 63.3, south: 58.6, east: -150.5, west: -155.1 },
+    ],
+    [
+      'HI',
+      [HALEAKALA, HAWAII_VOLCANOES],
+      { north: 20.7, south: 19.4, east: -155.2, west: -156.2 },
+    ],
+    [
+      'GU',
+      [WAR_IN_THE_PACIFIC, AMERICAN_MEMORIAL],
+      { north: 15.2, south: 13.4, east: 145.7, west: 144.7 },
+    ],
+    [
+      'AS',
+      [AMERICAN_SAMOA, OFU],
+      { north: -14.2, south: -14.3, east: -169.6, west: -170.7 },
+    ],
+  ])(
+    'fits the %s pins when the filter leaves none in the lower 48',
+    (_state, pins, bounds) => {
+      renderMap({ pins });
+
+      expect(mockMapProps.defaultBounds).toMatchObject(bounds);
+      expect(mockMap.fitBounds).toHaveBeenCalledWith(bounds, expect.anything());
+    },
+  );
 });
 
 describe('ParksMap fit zoom', () => {

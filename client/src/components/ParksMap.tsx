@@ -26,6 +26,19 @@ const fitPaddingFor = (containerHeight: number) => {
 };
 const MAX_FIT_ZOOM = 9;
 const UNITED_STATES_VIEW = { center: { lat: 39.8, lng: -98.5 }, zoom: 3 };
+const LOWER_48 = { north: 50, south: 24, east: -66, west: -125 };
+
+const isInLower48 = ({ lat, lon }: ParkPin) =>
+  lat >= LOWER_48.south &&
+  lat <= LOWER_48.north &&
+  lon >= LOWER_48.west &&
+  lon <= LOWER_48.east;
+
+// Alaska and Hawaii would widen the fit to ~100° of longitude and shrink the lower 48
+const pinsToFit = (pins: ParkPin[]) => {
+  const lower48Pins = pins.filter(isInLower48);
+  return lower48Pins.length ? lower48Pins : pins;
+};
 
 interface ParksMapProps {
   pins: ParkPin[];
@@ -113,7 +126,7 @@ const ParksMap = ({
     useParkAlerts(openPin ? [openPin.parkId] : []).get(openPin?.parkId ?? '')
       ?.length ?? 0;
   const { minLon, maxLon, minLat, maxLat } = extentOf(
-    pins.map(({ lon, lat }): [number, number] => [lon, lat]),
+    pinsToFit(pins).map(({ lon, lat }): [number, number] => [lon, lat]),
   );
   const bounds = { north: maxLat, south: minLat, east: maxLon, west: minLon };
   const boundsKey = pins.length ? Object.values(bounds).join(',') : '';
