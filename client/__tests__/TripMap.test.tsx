@@ -121,6 +121,10 @@ describe('TripMap', () => {
 
   test.each([
     {
+      height: 0,
+      padding: { top: 24.75, right: 48, bottom: 41.25, left: 48 },
+    },
+    {
       height: 220,
       padding: { top: 24.75, right: 48, bottom: 41.25, left: 48 },
     },
