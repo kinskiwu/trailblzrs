@@ -690,7 +690,7 @@ describe('leaving the plan page', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Open plan' }));
   };
 
-  test('keeps the start, Leave on, route settings, mpg, gas price and travelers', async () => {
+  test('keeps the start, end, Leave on, route settings, mpg, gas price and travelers', async () => {
     renderPlan(
       stubApis({
         vehicles: {
@@ -716,10 +716,18 @@ describe('leaving the plan page', () => {
       { target: { value: '9' } },
     );
     await locateStart();
+    fireEvent.change(screen.getByLabelText('End'), {
+      target: { value: 'den' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: DENVER.label }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('End')).toHaveValue(DENVER.label),
+    );
 
     await leaveAndReturn();
 
     expect(await screen.findByLabelText('Start')).toHaveValue(DENVER.label);
+    expect(screen.getByLabelText('End')).toHaveValue(DENVER.label);
     expect(screen.getByLabelText('Leave on')).toHaveValue(inDays(2));
     expect(screen.getByRole('radio', { name: 'One-way' })).toBeChecked();
     expect(
@@ -730,6 +738,36 @@ describe('leaving the plan page', () => {
     expect(screen.getByRole('status', { name: 'Travelers' })).toHaveTextContent(
       String(DEFAULT_PASSENGERS - 1),
     );
+  });
+
+  test('a kept Leave on date from an earlier day shows today', async () => {
+    const KeepYesterday = () => {
+      const { updatePlanForm } = useTripDraft();
+      return (
+        <button
+          type='button'
+          onClick={() => updatePlanForm({ startDate: inDays(-1) })}
+        >
+          Keep yesterday
+        </button>
+      );
+    };
+    render(
+      <QueryClientProvider client={newQueryClient()}>
+        <ApiProvider apis={stubApis()}>
+          <TripDraftProvider initialSelections={SELECTIONS}>
+            <MemoryRouter initialEntries={['/plan']}>
+              <KeepYesterday />
+              <Plan />
+            </MemoryRouter>
+          </TripDraftProvider>
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep yesterday' }));
+
+    expect(screen.getByLabelText('Leave on')).toHaveValue(inDays(0));
   });
 });
 

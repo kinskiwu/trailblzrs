@@ -115,7 +115,11 @@ const Plan = () => {
   const end =
     planForm.end === undefined ? (savedEnd.data ?? null) : planForm.end;
   const roundTrip = planForm.roundTrip ?? savedRoute?.roundTrip ?? true;
-  const startDate = planForm.startDate ?? isoDate(0);
+  const today = isoDate(0);
+  const startDate =
+    planForm.startDate && planForm.startDate >= today
+      ? planForm.startDate
+      : today;
   const maxDriveHours =
     planForm.maxDriveHours ?? savedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS;
   const edited = planForm.vehicle ?? draftVehicle;
@@ -150,7 +154,7 @@ const Plan = () => {
   const canPlan =
     request !== null &&
     !overParkLimit &&
-    startDate >= isoDate(0) &&
+    startDate >= today &&
     startDate <= isoDate(MAX_START_DAYS_AHEAD) &&
     !planTrip.isPending;
 
@@ -273,7 +277,7 @@ const Plan = () => {
                 <input
                   type='date'
                   value={startDate}
-                  min={isoDate(0)}
+                  min={today}
                   max={isoDate(MAX_START_DAYS_AHEAD)}
                   onChange={(event) =>
                     updatePlanForm({ startDate: event.target.value })
