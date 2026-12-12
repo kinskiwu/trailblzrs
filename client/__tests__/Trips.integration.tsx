@@ -459,7 +459,7 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
   });
 
-  test('a trip card link is named by its title, relative day or dates, and park count', async () => {
+  test('a trip card link is named by its title, relative day or dates, park count and vehicle', async () => {
     renderAt(
       '/trips',
       stubApis({
@@ -467,6 +467,7 @@ describe('Trips integration', () => {
           .fn()
           .mockResolvedValue([
             summary('named', inDays(3), inDays(5), 4, { name: 'Utah loop' }),
+            summary('zion', inDays(-20), inDays(-18), 2, { name: 'Zion' }),
             summary('done', inDays(-9), inDays(-7), 1),
           ]),
       }),
@@ -474,17 +475,20 @@ describe('Trips integration', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'Utah loop, in 3 days, 4 parks',
+        name: `Utah loop, in 3 days, 4 parks, ${vehicle.label}`,
       }),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
 
     expect(
-      screen.getByRole('link', {
-        name: new RegExp(
-          `^${formatDateRange(inDays(-9), inDays(-7))}, 1 park(,|$)`,
-        ),
+      await screen.findByRole('link', {
+        name: `Zion, ${formatDateRange(inDays(-20), inDays(-18))}, 2 parks, ${vehicle.label}`,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', {
+        name: `${formatDateRange(inDays(-9), inDays(-7))}, 1 park, ${vehicle.label}`,
       }),
     ).toBeInTheDocument();
   });
