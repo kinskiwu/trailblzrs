@@ -26,6 +26,7 @@ let geocoding: {
   search: jest.Mock<GeocodingService['search']>;
   resolve: jest.Mock<GeocodingService['resolve']>;
   reverse: jest.Mock<GeocodingService['reverse']>;
+  findPlaceId: jest.Mock<GeocodingService['findPlaceId']>;
 };
 let parks: ReturnType<typeof fakeParksService>;
 let forecast: ReturnType<typeof fakeForecastService>;
@@ -37,13 +38,18 @@ beforeEach(() => {
     search: jest.fn<GeocodingService['search']>(),
     resolve: jest.fn<GeocodingService['resolve']>(),
     reverse: jest.fn<GeocodingService['reverse']>(),
+    findPlaceId: jest.fn<GeocodingService['findPlaceId']>(),
   };
   parks = fakeParksService();
   forecast = fakeForecastService();
   trips = fakeTripsService();
   app = buildTestApp({
     plan: createPlanRouter(
-      new PlanController({ routingService: routing, parksService: parks }),
+      new PlanController({
+        routingService: routing,
+        parksService: parks,
+        geocodingService: geocoding,
+      }),
       new GeocodeController(geocoding),
     ),
     trips: createTripsRouter(
@@ -136,6 +142,43 @@ describe('POST /api/plan', () => {
         ],
         daysNeeded: 1,
       },
+    });
+  });
+
+  test.each([
+    [
+      'by its Google place when one is found',
+      async () => 'place-romo',
+      { placeId: 'place-romo' },
+    ],
+    ['by its coordinates when none is found', async () => undefined, null],
+    [
+      'by its coordinates when the lookup fails',
+      async () => {
+        throw new GeocodingUnavailableError('Google Places request failed');
+      },
+      null,
+    ],
+  ])('POST /api/plan routes a park %s', async (_case, lookup, expected) => {
+    stubParks([parkDocs[0]]);
+    geocoding.findPlaceId.mockImplementation(lookup);
+    const optimize = routing.optimize.mockResolvedValue({
+      order: [0, 1],
+      legs: [hour, hour],
+      geometry,
+    });
+
+    const response = await request(app)
+      .post('/api/plan')
+      .send({ ...validPlan, parkIds: ['romo'] });
+
+    expect(response.status).toBe(200);
+    expect(geocoding.findPlaceId).toHaveBeenCalledWith(
+      'Rocky Mountain',
+      parkPlace(0),
+    );
+    expect(optimize).toHaveBeenCalledWith([start, expected ?? parkPlace(0)], {
+      roundTrip: true,
     });
   });
 

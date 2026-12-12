@@ -23,6 +23,7 @@ const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const DETAILS_URL = 'https://places.googleapis.com/v1/places';
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
+const SEARCH_TEXT_URL = 'https://places.googleapis.com/v1/places:searchText';
 
 type Outcome = { data: unknown } | Error;
 
@@ -290,6 +291,49 @@ describe('GeocodingService.reverse', () => {
   });
 });
 
+describe('GeocodingService.findPlaceId', () => {
+  test('posts an IDs-only text search biased to the point and returns the first place', async () => {
+    const { post, service } = serviceFor({
+      data: { places: [{ id: 'ChIJzion' }, { id: 'ChIJother' }] },
+    });
+
+    const placeId = await service.findPlaceId('Zion National Park', {
+      lat: 37.3,
+      lon: -113.03,
+    });
+
+    expect(placeId).toBe('ChIJzion');
+    expect(post).toHaveBeenCalledWith(
+      SEARCH_TEXT_URL,
+      {
+        textQuery: 'Zion National Park',
+        pageSize: 1,
+        locationBias: {
+          circle: {
+            center: { latitude: 37.3, longitude: -113.03 },
+            radius: 50000,
+          },
+        },
+      },
+      {
+        headers: { 'X-Goog-Api-Key': API_KEY, 'X-Goog-FieldMask': 'places.id' },
+        timeout: UPSTREAM_TIMEOUT_MS,
+      },
+    );
+  });
+
+  test.each([
+    ['no places key', {}],
+    ['an empty list', { places: [] }],
+  ])('finds no place when Google returns %s', async (_case, data) => {
+    const { service } = serviceFor({ data });
+
+    await expect(
+      service.findPlaceId('Nowhere', { lat: 1, lon: 2 }),
+    ).resolves.toBeUndefined();
+  });
+});
+
 describe('GeocodingService without a key', () => {
   test('every method throws GeocodingUnavailableError and makes no call', async () => {
     const { get, post, service } = serviceFor({ data: autocomplete }, '');
@@ -298,6 +342,9 @@ describe('GeocodingService without a key', () => {
       service.search('zion', SESSION_TOKEN).catch((err: unknown) => err),
       service.resolve('ChIJabc').catch((err: unknown) => err),
       service.reverse(1, 2).catch((err: unknown) => err),
+      service
+        .findPlaceId('Zion', { lat: 1, lon: 2 })
+        .catch((err: unknown) => err),
     ]);
 
     for (const failure of failures) {

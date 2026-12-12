@@ -110,7 +110,7 @@ export const buildRouters = ({
       ),
     ),
     plan: createPlanRouter(
-      new PlanController({ routingService, parksService }),
+      new PlanController({ routingService, parksService, geocodingService }),
       new GeocodeController(geocodingService),
     ),
   };
