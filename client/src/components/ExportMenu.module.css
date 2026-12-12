@@ -43,6 +43,10 @@
   font-size: var(--text-caption);
 }
 
+.notice:not(:empty) {
+  margin-bottom: var(--space-3);
+}
+
 .notice:empty {
   margin: 0;
 }
@@ -50,7 +54,7 @@
 .manual {
   display: grid;
   gap: var(--space-1);
-  margin-top: var(--space-3);
+  margin: var(--space-3) 0;
   color: var(--ink);
   font-size: var(--text-caption);
   font-weight: 700;

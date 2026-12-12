@@ -108,6 +108,11 @@ describe('ExportMenu', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       shows === 'copied' ? 'Link copied' : '',
     );
+    if (target.share) {
+      expect(target.share).toHaveBeenLastCalledWith(
+        expect.objectContaining({ url: TRIP_LINK }),
+      );
+    }
     if (shows === 'copied') {
       expect(copies.writeText).toHaveBeenLastCalledWith(TRIP_LINK);
     }
