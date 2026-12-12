@@ -36,20 +36,20 @@ describe('UpdatePrompt', () => {
     expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);
   });
 
-  test('hides the banner when dismissed, without reloading', () => {
+  test('empties the status region when dismissed, without reloading', () => {
     render(<UpdatePrompt />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(mockUpdateServiceWorker).not.toHaveBeenCalled();
   });
 
-  test('shows nothing while no update is waiting', () => {
+  test('keeps the status region empty while no update is waiting', () => {
     mockUpdateWaiting = false;
 
     render(<UpdatePrompt />);
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });
