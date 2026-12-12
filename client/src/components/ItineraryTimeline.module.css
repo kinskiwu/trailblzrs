@@ -159,6 +159,13 @@
   text-decoration: underline;
 }
 
+.alert-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
 .tip {
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
