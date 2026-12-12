@@ -1,5 +1,9 @@
 import { createContext, use, useState, type ReactNode } from 'react';
-import { isStoredRoute, toStoredRoute } from '../lib/storedRoute';
+import {
+  fitRouteToSelections,
+  isStoredRoute,
+  toStoredRoute,
+} from '../lib/storedRoute';
 import type {
   ParkSelection,
   Place,
@@ -108,6 +112,14 @@ export const TripDraftProvider = ({
     setEditingRoute(null);
   };
 
+  const savedRoute = plannedRoute ? toStoredRoute(plannedRoute) : editingRoute;
+
+  // The live route no longer matches the parks, but its stored form still saves without re-planning.
+  const keepStoredRoute = () => {
+    setPlannedRoute(null);
+    setEditingRoute(savedRoute);
+  };
+
   const startEditing = (trip: Trip, liveRoute?: TripRoute) => {
     setParkSelections(selectionsOf(trip));
     const storedRoute = isStoredRoute(trip.route) ? trip.route : null;
@@ -147,7 +159,7 @@ export const TripDraftProvider = ({
   };
 
   const addParkSelection = (parkId: string, date: string) => {
-    discardRoute();
+    keepStoredRoute();
     setParkSelections((previous) =>
       previous.some((p) => p.parkId === parkId)
         ? previous
@@ -156,7 +168,7 @@ export const TripDraftProvider = ({
   };
 
   const removeParkSelection = (parkId: string) => {
-    discardRoute();
+    keepStoredRoute();
     setParkSelections((previous) =>
       previous.filter((p) => p.parkId !== parkId),
     );
@@ -175,7 +187,9 @@ export const TripDraftProvider = ({
         removeParkSelection,
         clearParkSelections,
         plannedRoute,
-        routeForSave: plannedRoute ? toStoredRoute(plannedRoute) : editingRoute,
+        routeForSave: savedRoute
+          ? fitRouteToSelections(savedRoute, parkSelections)
+          : null,
         applyPlan,
         vehicle,
         setVehicle,

@@ -8,6 +8,7 @@ import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { firstName } from '../lib/firstName';
+import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSession } from '../queries/auth';
 import { useParksFilters, useParksByIds } from '../queries/parks';
@@ -99,10 +100,13 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
         ...(routeForSave && { route: routeForSave }),
         ...(routeForSave && vehicle && { vehicle }),
       });
+      const saveNotice: SaveNotice = editingTripId
+        ? 'Changes saved'
+        : 'Trip saved';
       setCurrentTripId(tripId);
       stopEditing();
       clearParkSelections();
-      navigate(`/trips/${tripId}`);
+      navigate(`/trips/${tripId}`, { state: { saveNotice } });
     } catch (err) {
       setTripError(editingTripId ? EDIT_ERROR : CREATE_ERROR);
       console.error('Error saving trip:', (err as Error).message);

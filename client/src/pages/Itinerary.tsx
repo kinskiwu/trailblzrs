@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import ExportMenu from '../components/ExportMenu';
 import { GlassPill } from '../components/PhotoCard';
 import ItineraryTimeline from '../components/ItineraryTimeline';
@@ -15,6 +15,7 @@ import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { isNetworkError } from '../lib/isNetworkError';
+import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
 import { shareTrip, type ShareNotice } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
 import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
@@ -93,6 +94,19 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   }, [tripId, setCurrentTripId]);
 
   const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
+  const loaded = data !== undefined;
+  const { pathname, state } = useLocation();
+  const arrivedNotice = saveNoticeOf(state);
+  const [saveNotice, setSaveNotice] = useState<SaveNotice>();
+
+  // The replace stops a reload from repeating the notice.
+  useEffect(() => {
+    if (!loaded || !arrivedNotice) return;
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- a live region announces text added after it mounts
+    setSaveNotice(arrivedNotice);
+    navigate(pathname, { replace: true, state: null });
+  }, [loaded, arrivedNotice, navigate, pathname]);
+
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
   const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
@@ -211,6 +225,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       </header>
 
       <div className={styles.sheet}>
+        <div role='status'>
+          {saveNotice && <p className={styles.note}>{saveNotice}</p>}
+        </div>
         {!online && (
           <p
             role='status'

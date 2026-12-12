@@ -105,25 +105,39 @@ describe('trip draft route', () => {
     expect(result.current.routeForSave).toEqual(toStoredRoute(live));
   });
 
-  test.each([
+  test.each<
+    [string, (d: ReturnType<typeof useTripDraft>) => void, StoredRoute['days']]
+  >([
     [
       'adding a park',
-      (d: ReturnType<typeof useTripDraft>) =>
-        d.addParkSelection('seki', '2026-12-07'),
+      (d) => d.addParkSelection('seki', '2026-12-07'),
+      [
+        { date: '2026-12-06', parkIds: ['yose'] },
+        { date: '2026-12-07', parkIds: ['seki'] },
+      ],
     ],
-    [
-      'removing a park',
-      (d: ReturnType<typeof useTripDraft>) => d.removeParkSelection('yose'),
-    ],
-    [
-      'clearing the parks',
-      (d: ReturnType<typeof useTripDraft>) => d.clearParkSelections(),
-    ],
-  ])('%s drops both the planned and the editing route', (_name, change) => {
+    ['removing a park', (d) => d.removeParkSelection('yose'), []],
+  ])(
+    '%s drops the planned route and saves the route fitted to the parks',
+    (_name, change, days) => {
+      const { result } = setup();
+      act(() => result.current.startEditing(tripWith(stored), live));
+
+      act(() => change(result.current));
+
+      expect(result.current.plannedRoute).toBeNull();
+      expect(result.current.routeForSave).toEqual(
+        days.length ? { ...toStoredRoute(live), days } : null,
+      );
+    },
+  );
+
+  test('clearing the parks drops both the planned and the editing route', () => {
     const { result } = setup();
     act(() => result.current.startEditing(tripWith(stored), live));
 
-    act(() => change(result.current));
+    act(() => result.current.clearParkSelections());
+    act(() => result.current.addParkSelection('seki', '2026-12-07'));
 
     expect(result.current.routeForSave).toBeNull();
     expect(result.current.plannedRoute).toBeNull();

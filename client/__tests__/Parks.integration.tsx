@@ -93,7 +93,15 @@ const route: TripRoute = {
   end: { placeId: 'denver-id', label: 'Denver, CO', lat: 39.74, lon: -104.99 },
   roundTrip: true,
   maxDriveHours: 6,
-  days: [],
+  days: [
+    {
+      date: VISIT_DATE,
+      parkIds: fiveSelections.map(({ parkId }) => parkId),
+      driveMinutes: 300,
+      distanceMiles: 250,
+      longDrive: false,
+    },
+  ],
   geometry: [],
 };
 const vehicle: VehicleSettings = {
@@ -294,7 +302,12 @@ describe('Parks Page Integration', () => {
         endPlaceId: 'denver-id',
         roundTrip: true,
         maxDriveHours: 6,
-        days: [],
+        days: [
+          {
+            date: VISIT_DATE,
+            parkIds: fiveSelections.map(({ parkId }) => parkId),
+          },
+        ],
       },
       vehicle,
     });

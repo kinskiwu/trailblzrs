@@ -327,9 +327,10 @@ describe('Trips integration', () => {
     expect(updateTrip).toHaveBeenCalledTimes(2);
   });
 
-  test('changing the parks of a routed trip saves without the old route or vehicle', async () => {
+  test('changing the parks of a routed trip saves the stored route fitted to them, and says the changes were saved', async () => {
     const apis = stubApis();
     renderAt('/trips/trip-1', apis);
+    await screen.findByRole('group', { name: 'Trip totals' });
 
     await startEditing();
     fireEvent.click(
@@ -337,11 +338,34 @@ describe('Trips integration', () => {
     );
     fireEvent.click(screen.getByText('Save changes'));
 
-    await findItineraryTitle();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Changes saved'),
+    );
     const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
     expect(body.parkSelections).toHaveLength(6);
-    expect(body).not.toHaveProperty('route');
-    expect(body).not.toHaveProperty('vehicle');
+    expect(body.route).toEqual({
+      ...storedRoute,
+      days: [
+        ...storedRoute.days,
+        { date: '2026-12-12', parkIds: [mockParks[0].parkId] },
+      ],
+    });
+    expect(body.vehicle).toEqual(vehicle);
+  });
+
+  test('Create trip lands on the trip, which says it was saved', async () => {
+    const createTrip = jest.fn().mockResolvedValue('trip-1');
+    renderAt('/parks', stubApis({ createTrip }));
+
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Trip saved'),
+    );
+    expect(await findItineraryTitle()).toHaveFocus();
   });
 
   test('Cancel editing returns the Parks page to creating a new trip', async () => {
@@ -1033,29 +1057,29 @@ describe('Trips integration', () => {
     { url: '', link: false },
     { url: '   ', link: false },
     { url: 'https://www.nps.gov/alerts/1', link: true },
-  ])('an alert with url "$url" shows its title as a link: $link', async ({
-    url,
-    link,
-  }) => {
-    renderTrip(savedTrip, {
-      getAlerts: jest.fn(async (parkId: string) =>
-        parkId === 'a' ? [{ ...alert('1', 'Tioga Road closed'), url }] : [],
-      ),
-    });
+  ])(
+    'an alert with url "$url" shows its title as a link: $link',
+    async ({ url, link }) => {
+      renderTrip(savedTrip, {
+        getAlerts: jest.fn(async (parkId: string) =>
+          parkId === 'a' ? [{ ...alert('1', 'Tioga Road closed'), url }] : [],
+        ),
+      });
 
-    fireEvent.click(await screen.findByText('Alerts (1)'));
+      fireEvent.click(await screen.findByText('Alerts (1)'));
 
-    const title = screen.getByText('Tioga Road closed');
-    expect(title).toBeVisible();
-    const anchor = title.closest('a');
-    if (!link) {
-      expect(anchor).not.toBeInTheDocument();
-      return;
-    }
-    expect(anchor).toHaveAttribute('href', url);
-    expect(anchor).toHaveAttribute('target', '_blank');
-    expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
-  });
+      const title = screen.getByText('Tioga Road closed');
+      expect(title).toBeVisible();
+      const anchor = title.closest('a');
+      if (!link) {
+        expect(anchor).not.toBeInTheDocument();
+        return;
+      }
+      expect(anchor).toHaveAttribute('href', url);
+      expect(anchor).toHaveAttribute('target', '_blank');
+      expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+    },
+  );
 
   test('itinerary renders when the alerts call fails', async () => {
     renderTrip(savedTrip, {

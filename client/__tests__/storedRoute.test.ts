@@ -1,10 +1,16 @@
 import {
+  fitRouteToSelections,
   isStoredRoute,
   MAX_PLAN_PARKS,
   toStoredRoute,
 } from '../src/lib/storedRoute';
 import { visitOrder } from '../src/components/visitOrder';
-import type { LegacyRoute, StoredRoute, TripRoute } from '../src/types';
+import type {
+  LegacyRoute,
+  ParkSelection,
+  StoredRoute,
+  TripRoute,
+} from '../src/types';
 
 const home = { placeId: 'home', label: 'Home', lat: 37.77, lon: -122.42 };
 
@@ -66,4 +72,68 @@ describe('visitOrder', () => {
 
 test('a plan holds at most 25 parks', () => {
   expect(MAX_PLAN_PARKS).toBe(25);
+});
+
+describe('fitRouteToSelections', () => {
+  const route: StoredRoute = {
+    startPlaceId: 'home',
+    endPlaceId: 'home',
+    roundTrip: true,
+    maxDriveHours: 6,
+    days: [
+      { date: '2026-12-06', parkIds: ['yose'] },
+      { date: '2026-12-08', parkIds: ['seki', 'kica'] },
+    ],
+  };
+  const pick = (parkId: string, visitDate: string): ParkSelection => ({
+    parkId,
+    visitDate,
+  });
+  const routed = [
+    pick('yose', '2026-12-06'),
+    pick('seki', '2026-12-08'),
+    pick('kica', '2026-12-08'),
+  ];
+
+  test.each<[string, ParkSelection[], StoredRoute['days'] | null]>([
+    ['keeps the days when the parks are unchanged', routed, route.days],
+    [
+      'adds a park to the end of the day of its visit date',
+      [...routed, pick('pinn', '2026-12-08')],
+      [
+        { date: '2026-12-06', parkIds: ['yose'] },
+        { date: '2026-12-08', parkIds: ['seki', 'kica', 'pinn'] },
+      ],
+    ],
+    [
+      'adds a park with a new visit date as a new day in date order',
+      [...routed, pick('pinn', '2026-12-07')],
+      [
+        { date: '2026-12-06', parkIds: ['yose'] },
+        { date: '2026-12-07', parkIds: ['pinn'] },
+        { date: '2026-12-08', parkIds: ['seki', 'kica'] },
+      ],
+    ],
+    [
+      'removes a park and drops a day left empty',
+      routed.slice(1),
+      [{ date: '2026-12-08', parkIds: ['seki', 'kica'] }],
+    ],
+    ['is null when no park is left', [], null],
+    [
+      'is null above the plan limit, which the route rebuild cannot hold',
+      [
+        ...routed,
+        ...Array.from({ length: MAX_PLAN_PARKS - 2 }, (_, index) =>
+          pick(`extra-${index}`, '2026-12-09'),
+        ),
+      ],
+      null,
+    ],
+  ])('%s', (_name, selections, days) => {
+    const fitted = fitRouteToSelections(route, selections);
+
+    expect(fitted && fitted.days).toEqual(days);
+    if (fitted) expect(fitted).toMatchObject({ startPlaceId: 'home' });
+  });
 });
