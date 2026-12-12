@@ -774,7 +774,9 @@ describe('Trips integration', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to Trips' }),
+    ).toHaveAttribute('href', '/trips');
   });
 
   test('a trip whose request got no response says it was never opened here, even while the browser reports online', async () => {
@@ -786,22 +788,61 @@ describe('Trips integration', () => {
         "This trip hasn't been opened on this device yet. Connect to load it.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument();
   });
 
-  test('a trip the server rejected shows the load error', async () => {
+  test('a trip still loading offers a way back to Trips', async () => {
+    const getTrip = jest.fn(() => new Promise<Trip>(() => {}));
+    renderAt('/trips/trip-1', stubApis({ getTrip }));
+
+    expect(await screen.findByText('Loading...')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to Trips' }),
+    ).toHaveAttribute('href', '/trips');
+  });
+
+  test('a trip link that is not found says so plainly, with a way back to Trips', async () => {
     const getTrip = jest
       .fn()
       .mockRejectedValue(
-        axiosFailure('Request failed with status code 500', { status: 500 }),
+        axiosFailure('Request failed with status code 404', { status: 404 }),
       );
-    renderAt('/trips/trip-1', stubApis({ getTrip }));
+    renderAt('/trips/missing', stubApis({ getTrip }));
 
     expect(
       await screen.findByText(
-        'Failed to load trip: Request failed with status code 500',
+        "This trip doesn't exist or isn't shared with you.",
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to Trips' }),
+    ).toHaveAttribute('href', '/trips');
+    expect(screen.queryByText(/status code/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Try again' }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('a trip the server failed to send offers a retry that loads it', async () => {
+    const getTrip = jest
+      .fn()
+      .mockRejectedValueOnce(
+        axiosFailure('Request failed with status code 500', { status: 500 }),
+      )
+      .mockResolvedValue(savedTrip);
+    renderAt('/trips/trip-1', stubApis({ getTrip }));
+
+    expect(
+      await screen.findByText("Couldn't load this trip."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/status code/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to Trips' }),
+    ).toHaveAttribute('href', '/trips');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await findItineraryTitle()).toBeInTheDocument();
   });
 
   describe('prefetching listed trips for offline reading', () => {
