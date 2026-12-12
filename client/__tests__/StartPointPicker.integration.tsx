@@ -73,6 +73,17 @@ const type = (text: string) =>
   fireEvent.change(screen.getByLabelText('Start'), { target: { value: text } });
 
 describe('StartPointPicker', () => {
+  test('leaves place names as typed, with no browser autofill', () => {
+    setup();
+
+    const input = screen.getByLabelText('Start');
+
+    expect(input).toHaveAttribute('autocorrect', 'off');
+    expect(input).toHaveAttribute('autocapitalize', 'words');
+    expect(input).toHaveAttribute('spellcheck', 'false');
+    expect(input).toHaveAttribute('autocomplete', 'off');
+  });
+
   test('searches with the session token and shows Google attribution', async () => {
     const { searchPlaces } = setup();
 
