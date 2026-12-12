@@ -22,8 +22,7 @@ const toDateInputValue = (date: Date) =>
 const isBookable = (value: string, first: string, last: string) =>
   value >= first && value <= last;
 
-// Chrome reports each typed year digit as a full value (0002, 0020, 0202),
-// so a date counts as complete once its year has four significant digits.
+// Chrome reports each typed year digit as a full date (0002-, 0020-, 0202-).
 const isCompleteDate = (value: string) =>
   value.length === 'yyyy-mm-dd'.length && !value.startsWith('0');
 
@@ -93,6 +92,7 @@ const VisitDateField = () => {
       {outOfRange ? (
         <span
           id={messageId}
+          role='alert'
           className={styles.error}
         >
           Visit date must be within the next {MAX_DAYS_AHEAD} days

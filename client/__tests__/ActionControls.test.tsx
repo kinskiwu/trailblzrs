@@ -53,6 +53,9 @@ const draftVisitDate = () =>
   screen.getByRole('status', { name: 'Draft visit date' }).textContent;
 
 describe('ActionControls visit date', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 5, 15, 12) }));
+  afterEach(() => jest.useRealTimers());
+
   test('keeps each partial year as typed and sets an in-range date', () => {
     renderControls();
     const target = daysFromToday(3);
