@@ -7,23 +7,34 @@ export interface ParksPageQuery {
   q?: string;
 }
 
+export interface ParksPage {
+  parks: Park[];
+  pageCount: number;
+}
+
 export interface ParkPinsQuery {
   state?: string;
   q?: string;
 }
+
+export const PARKS_PAGE_SIZE = 6;
 
 export class ParksApi {
   constructor(
     private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios,
   ) {}
 
-  async getParks({ page, state, q }: ParksPageQuery): Promise<Park[]> {
-    const { data } = await this.http.get<ApiResponse<{ parks: Park[] }>>(
-      '/api/parks',
-      { params: { page, state, q } },
-    );
+  async getParks({ page, state, q }: ParksPageQuery): Promise<ParksPage> {
+    const { data } = await this.http.get<
+      ApiResponse<{ parks: Park[]; total: number }>
+    >('/api/parks', {
+      params: { page, limit: PARKS_PAGE_SIZE, state, q },
+    });
     if (!data.success) throw new Error(data.message);
-    return data.data.parks;
+    return {
+      parks: data.data.parks,
+      pageCount: Math.ceil(data.data.total / PARKS_PAGE_SIZE),
+    };
   }
 
   async getPins({ state, q }: ParkPinsQuery): Promise<ParkPin[]> {

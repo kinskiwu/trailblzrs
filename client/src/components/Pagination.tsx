@@ -2,7 +2,7 @@ import { useParksFilters } from '../queries/parks';
 import { IconBack } from './icons';
 import styles from './Pagination.module.css';
 
-const Pagination = () => {
+const Pagination = ({ pageCount }: { pageCount: number }) => {
   const { page, setPage } = useParksFilters();
 
   return (
@@ -25,6 +25,7 @@ const Pagination = () => {
         className={`${styles.step} ${styles.next}`}
         aria-label='Next page'
         onClick={() => setPage(page + 1)}
+        disabled={page >= pageCount}
       >
         <IconBack />
       </button>

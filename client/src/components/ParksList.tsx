@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useSavedParks } from '../queries/favorites';
 import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
@@ -15,18 +15,30 @@ const locationOf = (park: Park) =>
   [park.city, park.state].filter(Boolean).join(', ');
 
 const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
-  const { page, state, saved, sortBy, searchText, isSearchSettled } =
+  const { page, setPage, state, saved, sortBy, searchText, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
     { page, state, q: searchText },
     { enabled: isSearchSettled && !saved },
   );
   const savedParks = useSavedParks(saved);
-  const { data, isPending, isError } = saved ? savedParks : catalog;
+  const { isPending, isError } = saved ? savedParks : catalog;
+  const data = saved ? savedParks.data : catalog.data?.parks;
   const isPlaceholderData = !saved && catalog.isPlaceholderData;
+  const pageCount = catalog.data?.pageCount ?? 0;
+  const lastPage = Math.max(pageCount, 1);
+  const isPastLastPage =
+    !saved &&
+    catalog.isSuccess &&
+    !catalog.isPlaceholderData &&
+    page > lastPage;
   const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
     useTripDraft();
   const [detailParkId, setDetailParkId] = useState<string>();
+
+  useEffect(() => {
+    if (isPastLastPage) setPage(lastPage, { replace: true });
+  }, [isPastLastPage, lastPage, setPage]);
 
   if (isError && !data)
     return (
@@ -148,7 +160,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                 : 'No parks found.'}
         </p>
       )}
-      {!saved && <Pagination />}
+      {!saved && <Pagination pageCount={pageCount} />}
       {detailPark && (
         <ParkDetail
           park={detailPark}

@@ -7,14 +7,20 @@ const httpReturning = (data: unknown) => ({
 });
 
 describe('ParksApi', () => {
-  test('getParks sends the search text as q', async () => {
-    const http = httpReturning({ success: true, data: { parks: [] } });
+  test('getParks asks for a page of the search and counts its pages', async () => {
+    const parks = [{ parkId: 'yose', name: 'Yosemite' }];
+    const http = httpReturning({ success: true, data: { parks, total: 13 } });
 
-    await new ParksApi(http).getParks({ page: 2, state: 'UT', q: 'yose' });
+    const result = await new ParksApi(http).getParks({
+      page: 2,
+      state: 'UT',
+      q: 'yose',
+    });
 
     expect(http.get).toHaveBeenCalledWith('/api/parks', {
-      params: { page: 2, state: 'UT', q: 'yose' },
+      params: { page: 2, limit: 6, state: 'UT', q: 'yose' },
     });
+    expect(result).toEqual({ parks, pageCount: 3 });
   });
 
   test('getPins reads a pin for every park matching the state and search', async () => {
