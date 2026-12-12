@@ -43,7 +43,15 @@
 }
 
 .count {
+  justify-self: start;
+  padding: 0;
+  background: none;
+  color: inherit;
   font-size: var(--text-body);
+  font-weight: 700;
+  text-align: start;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 .save {

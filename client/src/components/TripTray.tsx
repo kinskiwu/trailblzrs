@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Park, ParkSelection } from '../types';
+import PickedParksSheet from './PickedParksSheet';
 import styles from './TripTray.module.css';
 
 const MAX_FACES = 3;
@@ -20,6 +22,7 @@ const TripTray = ({
   saveLabel,
   isSaving,
 }: TripTrayProps) => {
+  const [picksOpen, setPicksOpen] = useState(false);
   const count = selected.length;
   if (count === 0) return null;
 
@@ -48,9 +51,14 @@ const TripTray = ({
           })}
         </div>
         <div className={styles.text}>
-          <b className={styles.count}>
+          <button
+            type='button'
+            className={styles.count}
+            aria-haspopup='dialog'
+            onClick={() => setPicksOpen(true)}
+          >
             {count} {count === 1 ? 'park' : 'parks'} picked
-          </b>
+          </button>
           <button
             type='button'
             className={styles.save}
@@ -68,6 +76,12 @@ const TripTray = ({
           Plan trip
         </button>
       </section>
+      {picksOpen && (
+        <PickedParksSheet
+          parks={parks}
+          onClose={() => setPicksOpen(false)}
+        />
+      )}
     </div>
   );
 };
