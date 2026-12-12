@@ -67,7 +67,9 @@ const renderExplore = ({
           auth: { ...unusedApis.auth, getSession },
           favorites: { list, add, remove },
           parks: {
-            getParks: jest.fn().mockResolvedValue(allParks),
+            getParks: jest
+              .fn()
+              .mockResolvedValue({ parks: allParks, pageCount: 1 }),
             getParksByIds,
             getPins: jest.fn().mockResolvedValue([]),
             getAlerts: jest.fn(),

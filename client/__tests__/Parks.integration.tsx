@@ -156,7 +156,9 @@ const renderParksPage = ({
         apis={{
           ...unusedApis,
           parks: {
-            getParks: apis.getParks ?? jest.fn().mockResolvedValue(mockParks),
+            getParks:
+              apis.getParks ??
+              jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 3 }),
             getParksByIds:
               apis.getParksByIds ?? jest.fn().mockResolvedValue([]),
             getPins: apis.getPins ?? jest.fn().mockResolvedValue(PINS),
@@ -437,7 +439,7 @@ describe('Parks Page Integration', () => {
 
   test('search asks the server for matches and shows what it returns', async () => {
     const getParks = jest.fn(({ q }: { q?: string }) =>
-      Promise.resolve(q === 'zzz' ? [] : mockParks),
+      Promise.resolve({ parks: q === 'zzz' ? [] : mockParks, pageCount: 1 }),
     );
     renderParksPage({ apis: { getParks } });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
@@ -462,7 +464,9 @@ describe('Parks Page Integration', () => {
     afterEach(() => jest.useRealTimers());
 
     test('typing on page 3 asks for nothing until the search settles, then for page 1 of it', async () => {
-      const getParks = jest.fn().mockResolvedValue(mockParks);
+      const getParks = jest
+        .fn()
+        .mockResolvedValue({ parks: mockParks, pageCount: 3 });
       renderParksPage({ apis: { getParks }, path: '/?state=OH&page=3' });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
@@ -483,7 +487,9 @@ describe('Parks Page Integration', () => {
     });
 
     test('asks for "yose" once, 250 ms after the last key, not once per key', async () => {
-      const getParks = jest.fn().mockResolvedValue(mockParks);
+      const getParks = jest
+        .fn()
+        .mockResolvedValue({ parks: mockParks, pageCount: 1 });
       renderParksPage({ apis: { getParks } });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
@@ -507,7 +513,9 @@ describe('Parks Page Integration', () => {
 
   test('does not say nothing matches while the next search is still loading', async () => {
     const getParks = jest.fn(({ q }: { q?: string }) =>
-      q === 'dayton' ? new Promise<never>(() => {}) : Promise.resolve([]),
+      q === 'dayton'
+        ? new Promise<never>(() => {})
+        : Promise.resolve({ parks: [], pageCount: 0 }),
     );
     renderParksPage({ apis: { getParks } });
     fireEvent.change(await screen.findByRole('searchbox'), {
@@ -629,7 +637,9 @@ describe('Parks Page Integration', () => {
 
   test('an empty page without a search says no parks were found', async () => {
     renderParksPage({
-      apis: { getParks: jest.fn().mockResolvedValue([]) },
+      apis: {
+        getParks: jest.fn().mockResolvedValue({ parks: [], pageCount: 0 }),
+      },
     });
     expect(await screen.findByText('No parks found.')).toBeVisible();
     expect(
@@ -644,13 +654,14 @@ describe('Parks Page Integration', () => {
       name,
       activities: Array.from({ length: count }, (_, i) => `activity ${i}`),
     });
-    const getParks = jest
-      .fn()
-      .mockResolvedValue([
+    const getParks = jest.fn().mockResolvedValue({
+      parks: [
         withActivities('Bryce', 1),
         withActivities('Arches', 2),
         withActivities('Zion', 9),
-      ]);
+      ],
+      pageCount: 1,
+    });
     renderParksPage({ apis: { getParks } });
     const order = () =>
       screen

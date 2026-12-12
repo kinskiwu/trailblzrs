@@ -164,7 +164,7 @@ const stubApis = (
 ): Apis => ({
   ...unusedApis,
   parks: {
-    getParks: jest.fn().mockResolvedValue(mockParks),
+    getParks: jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 1 }),
     getParksByIds: jest.fn().mockResolvedValue([]),
     getPins: jest.fn(),
     getAlerts: jest.fn().mockResolvedValue([]),
