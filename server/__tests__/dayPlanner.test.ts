@@ -1,6 +1,7 @@
 import {
   METRES_PER_MILE,
   describeDays,
+  describeLeg,
   planDays,
 } from '../src/services/dayPlanner.js';
 import type { Leg } from '../src/types.js';
@@ -178,5 +179,12 @@ describe('describeDays', () => {
 
     expect(described.map((d) => d.driveMinutes)).toEqual([30, 30]);
     expect(described[1]?.parkIds).toEqual([]);
+  });
+});
+
+test('describeLeg gives a leg its rounded drive minutes and miles', () => {
+  expect(describeLeg({ durationSec: 1789, distanceM: 30577.536 })).toEqual({
+    driveMinutes: 30,
+    distanceMiles: 19,
   });
 });

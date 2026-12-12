@@ -149,6 +149,7 @@ describe('getTripRoute', () => {
           longDrive: false,
         },
       ],
+      finalLeg: { driveMinutes: 30, distanceMiles: 10 },
       geometry,
     });
   });
