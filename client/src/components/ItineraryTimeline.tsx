@@ -105,7 +105,9 @@ const StopWeather = ({
 };
 
 const AlertTitle = ({ alert }: { alert: ParkAlert }) => {
-  if (!alert.url.trim()) return alert.title;
+  if (!alert.url.trim()) {
+    return <span className={styles.alertTitle}>{alert.title}</span>;
+  }
   return (
     <a
       href={alert.url}
