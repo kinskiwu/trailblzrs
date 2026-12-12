@@ -26,7 +26,7 @@ export const usePageHeading = (title: string) => {
       if (handled && !wasReplaced(focusedHeadingRef.current)) return;
       focusedPathRef.current = pathname;
       focusedHeadingRef.current = heading;
-      heading.focus();
+      heading.focus({ preventScroll: true });
     },
     [pathname],
   );

@@ -3,9 +3,12 @@ import Parks from './pages/Parks';
 import Plan from './pages/Plan';
 import Trips from './pages/Trips';
 import NotFound from './pages/NotFound';
+import { useScrollToTopOnNewPage } from './lib/useScrollToTopOnNewPage';
 import { Routes, Route } from 'react-router';
 
 function App() {
+  useScrollToTopOnNewPage();
+
   return (
     <>
       <main>
