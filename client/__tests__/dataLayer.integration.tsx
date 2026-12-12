@@ -66,7 +66,9 @@ const trip = (tripDetails: Trip['tripDetails'] = []): Trip => ({
 });
 
 const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
-  const getParks = overrides.getParks ?? jest.fn().mockResolvedValue(mockParks);
+  const getParks =
+    overrides.getParks ??
+    jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 3 });
   const apis: Apis = {
     ...unusedApis,
     parks: {
@@ -211,7 +213,7 @@ describe('client data layer', () => {
   test('a failed background refetch keeps the parks list on screen', async () => {
     const getParks = jest
       .fn()
-      .mockResolvedValueOnce(mockParks)
+      .mockResolvedValueOnce({ parks: mockParks, pageCount: 1 })
       .mockRejectedValue(new Error('Network Error'));
     const { apis } = stubApis({ getParks });
     const queryClient = newQueryClient();
