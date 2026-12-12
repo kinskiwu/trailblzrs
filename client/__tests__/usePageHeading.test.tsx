@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { usePageHeading } from '../src/lib/usePageHeading';
 
 const StartPage = () => {
@@ -20,6 +20,7 @@ const StartPage = () => {
 
 const LoadingPage = () => {
   const headingRef = usePageHeading('Next');
+  const navigate = useNavigate();
   const [loaded, setLoaded] = useState(false);
   if (!loaded)
     return (
@@ -37,12 +38,20 @@ const LoadingPage = () => {
       </p>
     );
   return (
-    <h1
-      ref={headingRef}
-      tabIndex={-1}
-    >
-      Next heading
-    </h1>
+    <>
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+      >
+        Next heading
+      </h1>
+      <button
+        type='button'
+        onClick={() => navigate(-1)}
+      >
+        Back
+      </button>
+    </>
   );
 };
 
@@ -63,11 +72,13 @@ const renderAt = (path: string) =>
   );
 
 describe('usePageHeading', () => {
-  test('titles the first page and leaves focus where the browser put it', () => {
+  test('titles the first page and focuses its heading', () => {
     renderAt('/');
 
     expect(document.title).toBe('Start · Trailblzrs');
-    expect(document.body).toHaveFocus();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Start heading' }),
+    ).toHaveFocus();
   });
 
   test('after a navigation, focuses the new page heading, then its loaded heading', () => {
@@ -82,6 +93,13 @@ describe('usePageHeading', () => {
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Next heading' }),
+    ).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(document.title).toBe('Start · Trailblzrs');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Start heading' }),
     ).toHaveFocus();
   });
 });

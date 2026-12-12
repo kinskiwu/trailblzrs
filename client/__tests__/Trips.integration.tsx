@@ -264,7 +264,8 @@ describe('Trips integration', () => {
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));
 
-    expect(await findItineraryTitle()).toBeInTheDocument();
+    expect(await findItineraryTitle()).toHaveFocus();
+    expect(document.title).toBe(`${TRIP_TITLE} · Trailblzrs`);
     expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
       parkSelections,
       route: { ...storedRoute, maxDriveHours: 7 },
