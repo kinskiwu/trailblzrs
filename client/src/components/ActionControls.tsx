@@ -22,7 +22,7 @@ const toDateInputValue = (date: Date) =>
 const isBookable = (value: string, first: string, last: string) =>
   value >= first && value <= last;
 
-// Chrome reports each typed year digit as a full date (0002-, 0020-, 0202-).
+// Chrome reports each typed year digit as a full date (0002-, 0020-), see #13.
 const isCompleteDate = (value: string) =>
   value.length === 'yyyy-mm-dd'.length && !value.startsWith('0');
 
