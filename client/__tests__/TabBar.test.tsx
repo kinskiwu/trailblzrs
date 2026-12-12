@@ -1,35 +1,49 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import TabBar from '../src/components/TabBar';
+import { TripDraftProvider } from '../src/contexts/TripDraftContext';
+import type { ParkSelection } from '../src/types';
 
-const renderAt = (path: string) =>
+const ONE_PICK: ParkSelection[] = [{ parkId: 'yose', visitDate: '2026-12-20' }];
+
+const renderAt = (path: string, picks: ParkSelection[] = []) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <TabBar />
-    </MemoryRouter>,
+    <TripDraftProvider initialSelections={picks}>
+      <MemoryRouter initialEntries={[path]}>
+        <TabBar />
+      </MemoryRouter>
+    </TripDraftProvider>,
   );
 
+const mainNav = () => screen.getByRole('navigation', { name: 'Main' });
+
 describe('TabBar', () => {
-  test.each(['/map', '/trips'])('shows on %s with that tab current', (path) => {
-    renderAt(path);
-
-    expect(screen.getByRole('navigation', { name: 'Main' })).not.toHaveClass(
-      'phoneHidden',
-    );
-    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
-      'href',
-      path,
-    );
-  });
-
-  test.each(['/', '/parks', '/plan', '/trips/abc123'])(
-    'steps aside on phones for the screen’s bottom action on %s',
+  test.each(['/', '/map', '/trips'])(
+    'shows on %s with that tab current',
     (path) => {
       renderAt(path);
 
-      expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass(
-        'phoneHidden',
+      expect(mainNav()).not.toHaveClass('phoneHidden');
+      expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
+        'href',
+        path,
       );
+    },
+  );
+
+  test.each([
+    { path: '/', picks: ONE_PICK, hidden: true },
+    { path: '/parks', picks: ONE_PICK, hidden: true },
+    { path: '/parks', picks: [], hidden: false },
+    { path: '/plan', picks: [], hidden: true },
+    { path: '/trips/abc123', picks: [], hidden: true },
+    { path: '/map', picks: ONE_PICK, hidden: false },
+  ])(
+    'on phones, $path with $picks.length picks hides the bar: $hidden',
+    ({ path, picks, hidden }) => {
+      renderAt(path, picks);
+
+      expect(mainNav().classList.contains('phoneHidden')).toBe(hidden);
     },
   );
 
