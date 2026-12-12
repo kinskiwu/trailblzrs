@@ -33,8 +33,9 @@ const uniqueParkIds = (tripDetails: TripDay[]) => [
 
 // Matched by shape, like isUnauthorized, so this page needs no axios import.
 const isNotFound = (error: unknown): boolean =>
-  (error as { response?: { status?: number } } | null)?.response?.status ===
-  404;
+  error instanceof Error &&
+  'isAxiosError' in error &&
+  (error as { response?: { status?: number } }).response?.status === 404;
 
 // The tab bar is hidden on every trip page, so each state before the trip loads carries its own way back.
 const LoadNotice = ({
@@ -47,7 +48,12 @@ const LoadNotice = ({
   retrying?: boolean;
 }) => (
   <div className={styles.notice}>
-    <p className={styles.message}>{children}</p>
+    <p
+      role='status'
+      className={styles.message}
+    >
+      {children}
+    </p>
     <div className={styles.noticeActions}>
       {onRetry && (
         <button
