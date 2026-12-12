@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import ExportMenu from '../components/ExportMenu';
 import { GlassPill } from '../components/PhotoCard';
@@ -31,6 +31,45 @@ const uniqueParkIds = (tripDetails: TripDay[]) => [
   ),
 ];
 
+// Matched by shape, like isUnauthorized, so this page needs no axios import.
+const isNotFound = (error: unknown): boolean =>
+  (error as { response?: { status?: number } } | null)?.response?.status ===
+  404;
+
+// The tab bar is hidden on every trip page, so each state before the trip loads carries its own way back.
+const LoadNotice = ({
+  children,
+  onRetry,
+  retrying = false,
+}: {
+  children: ReactNode;
+  onRetry?: () => void;
+  retrying?: boolean;
+}) => (
+  <div className={styles.notice}>
+    <p className={styles.message}>{children}</p>
+    <div className={styles.noticeActions}>
+      {onRetry && (
+        <button
+          type='button'
+          className={styles.retry}
+          disabled={retrying}
+          onClick={onRetry}
+        >
+          Try again
+        </button>
+      )}
+      <Link
+        to='/trips'
+        className={styles.backToTrips}
+      >
+        <IconBack />
+        Back to Trips
+      </Link>
+    </div>
+  </div>
+);
+
 const Itinerary = ({ tripId }: { tripId: string }) => {
   const navigate = useNavigate();
   const { setCurrentTripId, startEditing } = useTripDraft();
@@ -42,7 +81,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     setCurrentTripId(tripId);
   }, [tripId, setCurrentTripId]);
 
-  const { data, isPending, error } = useTrip(tripId);
+  const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
   const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
@@ -56,18 +95,31 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   } = useParksByIds(parkIds);
 
   if (error && !data) {
-    return online && !isNetworkError(error) ? (
-      <p className={`${styles.message} ${styles.error}`}>
-        Failed to load trip: {error.message}
-      </p>
-    ) : (
-      <p className={styles.message}>
-        This trip hasn&apos;t been opened on this device yet. Connect to load
-        it.
-      </p>
+    if (isNotFound(error)) {
+      return (
+        <LoadNotice>
+          This trip doesn&apos;t exist or isn&apos;t shared with you.
+        </LoadNotice>
+      );
+    }
+    if (!online || isNetworkError(error)) {
+      return (
+        <LoadNotice>
+          This trip hasn&apos;t been opened on this device yet. Connect to load
+          it.
+        </LoadNotice>
+      );
+    }
+    return (
+      <LoadNotice
+        retrying={isFetching}
+        onRetry={() => refetch()}
+      >
+        Couldn&apos;t load this trip.
+      </LoadNotice>
     );
   }
-  if (isPending) return <p className={styles.message}>Loading...</p>;
+  if (isPending) return <LoadNotice>Loading...</LoadNotice>;
 
   // eslint-disable-next-line @eslint-react/purity -- today follows the clock past midnight
   const today = new Date().toLocaleDateString('en-CA');

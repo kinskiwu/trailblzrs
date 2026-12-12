@@ -151,12 +151,12 @@ describe('client data layer', () => {
     const { apis } = stubApis({ getTrip });
     renderAt('/trips/abc', apis);
 
-    expect(await screen.findAllByText(/Failed to load trip/)).toHaveLength(1);
+    expect(await screen.findAllByText(/Couldn.t load this trip/)).toHaveLength(1);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(getTrip).toHaveBeenCalledTimes(1);
     expect(getTrip).toHaveBeenCalledWith('abc');
-    expect(screen.getAllByText(/Failed to load trip/)).toHaveLength(1);
+    expect(screen.getAllByText(/Couldn.t load this trip/)).toHaveLength(1);
   });
 
   test('a saved trip with a stored route shows the trip map from the live route and one without does not', async () => {
@@ -198,7 +198,7 @@ describe('client data layer', () => {
 
     expect(getTrip).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('heading', { name: 'Mar 10' })).toBeInTheDocument();
-    expect(screen.queryByText(/Failed to load trip/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Couldn.t load this trip/)).not.toBeInTheDocument();
   });
 
   test('a failed trip load with the default query client does not retry', async () => {
@@ -206,7 +206,7 @@ describe('client data layer', () => {
     const { apis } = stubApis({ getTrip });
     renderAt('/trips/abc', apis, new QueryClient());
 
-    expect(await screen.findByText(/Failed to load trip/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn.t load this trip/)).toBeInTheDocument();
     expect(getTrip).toHaveBeenCalledTimes(1);
   });
 
