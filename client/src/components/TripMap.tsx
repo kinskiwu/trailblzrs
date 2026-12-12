@@ -13,6 +13,9 @@ import MapMarker from './MapMarker';
 import styles from './TripMap.module.css';
 
 const FIT_PADDING = { top: 48, right: 48, bottom: 80, left: 48 };
+const MAX_VERTICAL_PADDING_SHARE = 0.3;
+// Matches .map in TripMap.module.css, for the first paint before the map can measure itself.
+const MAP_HEIGHT = 220;
 const ROUTE_LINE_WIDTH = 4;
 
 export interface MapStop {
@@ -27,6 +30,19 @@ interface TripMapProps {
   parks: MapStop[];
   activeDay?: string;
 }
+
+const fitPaddingFor = (containerHeight: number) => {
+  const vertical = FIT_PADDING.top + FIT_PADDING.bottom;
+  const scale = Math.min(
+    1,
+    (containerHeight * MAX_VERTICAL_PADDING_SHARE) / vertical,
+  );
+  return {
+    ...FIT_PADDING,
+    top: FIT_PADDING.top * scale,
+    bottom: FIT_PADDING.bottom * scale,
+  };
+};
 
 const tokenColor = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -55,7 +71,7 @@ const RouteLayer = ({ route, parks, activeDay }: TripMapProps) => {
   );
 
   useEffect(() => {
-    map?.fitBounds(bounds, FIT_PADDING);
+    map?.fitBounds(bounds, fitPaddingFor(map.getDiv().clientHeight));
     // bounds is rebuilt every render; boundsKey is its value
     // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [map, boundsKey]);
@@ -124,7 +140,7 @@ const TripMap = (props: TripMapProps) => (
     <MapCanvas
       defaultBounds={{
         ...boundsOf(props.route, props.parks),
-        padding: FIT_PADDING,
+        padding: fitPaddingFor(MAP_HEIGHT),
       }}
       gestureHandling='cooperative'
     >

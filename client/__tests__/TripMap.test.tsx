@@ -3,7 +3,11 @@ import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import TripMap from '../src/components/TripMap';
 import type { TripRoute } from '../src/types';
 
-const mockMap = { fitBounds: jest.fn() };
+const mockMap = {
+  fitBounds: jest.fn(),
+  getDiv: () => ({ clientHeight: mockContainerHeight }),
+};
+let mockContainerHeight = 800;
 const mockPolyline = jest.fn();
 
 jest.mock('@vis.gl/react-google-maps', () => {
@@ -67,6 +71,7 @@ describe('TripMap', () => {
   beforeEach(() => {
     mockMap.fitBounds.mockClear();
     mockPolyline.mockClear();
+    mockContainerHeight = 800;
   });
 
   test('draws one numbered marker per park and one for the start', () => {
@@ -110,8 +115,25 @@ describe('TripMap', () => {
     expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
     expect(mockMap.fitBounds).toHaveBeenCalledWith(
       { north: 39, south: 37, east: -109, west: -112 },
-      { top: 48, right: 48, bottom: 80, left: 48 },
+      expect.anything(),
     );
+  });
+
+  test.each([
+    {
+      height: 220,
+      padding: { top: 24.75, right: 48, bottom: 41.25, left: 48 },
+    },
+    {
+      height: 600,
+      padding: { top: 48, right: 48, bottom: 80, left: 48 },
+    },
+  ])('pads the fit to a $height px map', ({ height, padding }) => {
+    mockContainerHeight = height;
+
+    renderTripMap();
+
+    expect(mockMap.fitBounds).toHaveBeenCalledWith(expect.anything(), padding);
   });
 
   test('fits the map again when the route changes', () => {
