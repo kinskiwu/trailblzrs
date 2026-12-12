@@ -232,3 +232,75 @@ describe('Parks API sorted by most activities', () => {
     },
   );
 });
+
+describe('Parks API filtered by state', () => {
+  let mongod: MongoMemoryServer;
+  let connection: mongoose.Connection;
+  let app: Express;
+
+  const park = (name: string, state: string, states: string[]) => ({
+    parkId: `p-${name.toLowerCase().replaceAll(' ', '-')}`,
+    name,
+    state,
+    states,
+  });
+
+  beforeAll(async () => {
+    mongod = await MongoMemoryServer.create();
+    connection = await mongoose.createConnection(mongod.getUri()).asPromise();
+    const parkModel = connection.model('Park', Park.schema);
+    await parkModel.insertMany([
+      park('Butterfield Trail', 'NM', [
+        'MO',
+        'AR',
+        'OK',
+        'TX',
+        'NM',
+        'AZ',
+        'CA',
+      ]),
+      park('Yosemite', 'CA', ['CA']),
+      park('White Sands', 'NM', ['NM']),
+      park('Arlington House', 'VA', ['DC']),
+      park('Wolf Trap', 'VA', ['VA']),
+    ]);
+    const service = new ParksService(
+      stubAxios().client,
+      'test-key',
+      parkModel,
+      () => 0,
+    );
+    app = buildTestApp({
+      parks: createParksRouter(new ParksController(service)),
+    });
+  });
+
+  afterAll(async () => {
+    await connection.close();
+    await mongod.stop();
+  });
+
+  test.each([
+    ['ca', 'name', ['Butterfield Trail', 'Yosemite']],
+    ['CA', 'activities', ['Butterfield Trail', 'Yosemite']],
+    ['NM', 'name', ['Butterfield Trail', 'White Sands']],
+    ['dc', 'name', ['Arlington House']],
+    ['VA', 'name', ['Wolf Trap']],
+    ['ZZ', 'name', []],
+  ])(
+    'GET /api/parks?state=%s&sort=%s returns exactly the parks whose states list it',
+    async (state, sort, names) => {
+      const response = await request(app).get(
+        `/api/parks?state=${state}&sort=${sort}&limit=24`,
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.total).toBe(names.length);
+      expect(
+        response.body.data.parks
+          .map((found: { name: string }) => found.name)
+          .sort(),
+      ).toEqual(names);
+    },
+  );
+});

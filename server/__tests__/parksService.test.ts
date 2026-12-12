@@ -46,6 +46,24 @@ describe('ParksService.getParks', () => {
     });
   });
 
+  test('filters by name on membership in the upper-cased states list', async () => {
+    const parkModel = stubParkModel([{ parkId: 'p-whho' }]);
+
+    await serviceWith(parkModel).getParks({
+      page: 1,
+      limit: 6,
+      state: 'dc',
+      sort: 'name',
+    });
+
+    expect(parkModel.find).toHaveBeenCalledWith(
+      { states: 'DC' },
+      null,
+      expect.anything(),
+    );
+    expect(parkModel.countDocuments).toHaveBeenCalledWith({ states: 'DC' });
+  });
+
   test('fails closed by most activities when the catalog is empty', async () => {
     const service = serviceWith(stubParkModel());
 
