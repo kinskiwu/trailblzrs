@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { IconBag, IconMap } from '../components/icons';
 import ParksList from '../components/ParksList';
@@ -8,6 +8,7 @@ import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { firstName } from '../lib/firstName';
+import { usePageHeading } from '../lib/usePageHeading';
 import { useSession } from '../queries/auth';
 import { useParksFilters, useParksByIds } from '../queries/parks';
 import { useSaveTrip } from '../queries/trips';
@@ -51,12 +52,21 @@ const StateChip = () => {
   );
 };
 
-const Greeting = () => {
+const PAGE_TITLES: Record<ParksView, string> = {
+  list: 'Explore parks',
+  map: 'Park map',
+};
+
+const Greeting = ({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) => {
   const { data: user } = useSession();
   const name = firstName(user?.name ?? '');
 
   return (
-    <h1 className={styles.title}>
+    <h1
+      ref={headingRef}
+      tabIndex={-1}
+      className={styles.title}
+    >
       {name ? `Where to, ${name}?` : 'Where to?'}
     </h1>
   );
@@ -79,6 +89,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   const [tripError, setTripError] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const navigate = useNavigate();
+  const headingRef = usePageHeading(PAGE_TITLES[view]);
 
   const handleSaveTrip = async () => {
     setTripError(null);
@@ -108,6 +119,13 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   if (view === 'map')
     return (
       <div className={styles.mapScreen}>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={styles.visuallyHidden}
+        >
+          {PAGE_TITLES.map}
+        </h1>
         <ParksMapView />
         <div className={styles.overlay}>
           {search}
@@ -121,7 +139,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Plan your next road trip</p>
-          <Greeting />
+          <Greeting headingRef={headingRef} />
         </div>
         <nav
           className={styles.shortcuts}

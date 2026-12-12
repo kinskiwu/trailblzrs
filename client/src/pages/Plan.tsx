@@ -1,4 +1,10 @@
-import { useState, type ChangeEvent, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type CSSProperties,
+} from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
@@ -23,6 +29,7 @@ import {
   isUsableVehicle,
 } from '../lib/fuel';
 import { MAX_PLAN_PARKS, toStoredRoute } from '../lib/storedRoute';
+import { usePageHeading } from '../lib/usePageHeading';
 import { usePlanTrip, useSavedPlace } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { PlanRequest, VehicleSettings } from '../types';
@@ -96,6 +103,12 @@ const Plan = () => {
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
   const planTrip = usePlanTrip();
+  const headingRef = usePageHeading('Plan your trip');
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (planTrip.isSuccess || planTrip.isError) resultsRef.current?.focus();
+  }, [planTrip.isSuccess, planTrip.isError]);
 
   const savedRoute = plannedRoute
     ? toStoredRoute(plannedRoute)
@@ -204,7 +217,13 @@ const Plan = () => {
         >
           <IconBack />
         </button>
-        <h1 className={styles.title}>Road trip</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={styles.title}
+        >
+          Road trip
+        </h1>
       </header>
       <p className={styles.parks}>
         {parkIds.length === 0 ? (
@@ -418,8 +437,11 @@ const Plan = () => {
           </div>
         </div>
 
-        <div
+        <section
+          ref={resultsRef}
+          tabIndex={-1}
           className={styles.results}
+          aria-label='Route plan'
           aria-live='polite'
         >
           {planTrip.isError && (
@@ -507,7 +529,7 @@ const Plan = () => {
               </button>
             </section>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

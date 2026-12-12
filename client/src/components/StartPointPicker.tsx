@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { newSessionToken } from '../lib/sessionToken';
 import {
   usePlaceSearch,
@@ -27,6 +27,7 @@ const StartPointPicker = ({
   allowLocation = false,
 }: StartPointPickerProps) => {
   const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(value?.label ?? '');
   const [notice, setNotice] = useState<string | null>(null);
   const [sessionToken, setSessionToken] = useState(newSessionToken);
@@ -46,6 +47,7 @@ const StartPointPicker = ({
         onSuccess: (place) => {
           setSessionToken(newSessionToken());
           choose(place);
+          inputRef.current?.focus();
         },
         onError: () => setNotice(PLACE_UNAVAILABLE),
       },
@@ -84,6 +86,7 @@ const StartPointPicker = ({
         <div className={styles.text}>
           <label htmlFor={inputId}>{label}</label>
           <input
+            ref={inputRef}
             id={inputId}
             type='search'
             autoComplete='off'

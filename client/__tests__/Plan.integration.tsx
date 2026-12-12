@@ -290,6 +290,17 @@ describe('Plan screen', () => {
     expect(await screen.findByText(/^parks page:/)).toBeInTheDocument();
   });
 
+  test('opening the plan from another page titles it and focuses the Road trip heading', async () => {
+    renderPlan(stubApis(), ['/parks']);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open plan' }));
+
+    expect(document.title).toBe('Plan your trip · Trailblzrs');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Road trip' }),
+    ).toHaveFocus();
+  });
+
   test('back on a freshly opened page goes home', async () => {
     renderPlan();
 
@@ -467,6 +478,7 @@ describe('Plan screen', () => {
       expect(apis.plan.resolvePlace).toHaveBeenCalledWith('denver-id', 't1'),
     );
     expect(search).toHaveValue(DENVER.label);
+    expect(search).toHaveFocus();
   });
 
   test('Plan shows total miles, per-day drive time and miles, and the fuel estimate for the chosen car', async () => {
@@ -479,6 +491,7 @@ describe('Plan screen', () => {
     expect(
       await screen.findByText('Total distance: 300 mi'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Route plan' })).toHaveFocus();
     expect(screen.getByText('Day 1: 4 h 30 min, 210 mi')).toBeInTheDocument();
     expect(screen.getByText('Day 2: 2 h 30 min, 90 mi')).toBeInTheDocument();
     const estimate = screen.getByRole('region', { name: 'Fuel estimate' });
@@ -600,6 +613,7 @@ describe('Plan screen', () => {
       screen.queryByRole('link', { name: 'Pick dates by hand' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Total distance/)).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Route plan' })).toHaveFocus();
   });
 
   test('vehicle lookup failure falls back to a manual mpg field', async () => {
