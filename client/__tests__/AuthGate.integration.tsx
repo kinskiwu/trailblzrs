@@ -59,8 +59,7 @@ const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
 const axiosFailure = (message: string, response?: { status: number }) =>
   Object.assign(new Error(message), { isAxiosError: true, response });
 const networkError = () => axiosFailure('Network Error');
-const serverError = () =>
-  axiosFailure('Service Unavailable', { status: 503 });
+const serverError = () => axiosFailure('Service Unavailable', { status: 503 });
 const unauthorized = () => axiosFailure('Unauthorized', { status: 401 });
 
 const sharedTrip: Trip = {
@@ -257,7 +256,10 @@ describe('AuthGate', () => {
     );
   });
 
-  test('signing in renders the app', async () => {
+  test('signing in renders the app at the top', async () => {
+    const scrollTo = jest
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(() => {});
     const apis = stubApis({ getSession: jest.fn().mockResolvedValue(null) });
     renderAt('/trips', apis);
     await screen.findByRole('button', { name: 'Sign in' });
@@ -271,6 +273,8 @@ describe('AuthGate', () => {
       'ana@example.com',
       'not-a-real-password',
     );
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
   });
 
   test('signing in on a shared trip link opens that trip, with the URL unchanged', async () => {
@@ -505,10 +509,7 @@ describe('AuthGate', () => {
       '/trips',
       stubApis({
         getSession: jest.fn().mockResolvedValue(null),
-        signIn: jest
-          .fn()
-          .mockResolvedValueOnce(ana)
-          .mockResolvedValueOnce(ben),
+        signIn: jest.fn().mockResolvedValueOnce(ana).mockResolvedValueOnce(ben),
       }),
     );
     await screen.findByRole('button', { name: 'Sign in' });
