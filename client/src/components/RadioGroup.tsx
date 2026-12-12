@@ -32,11 +32,14 @@ const RadioGroup = <Value extends string>({
       {options.map((option) => (
         <label
           key={option.value}
+          htmlFor={`${nameId}-${option.value}`}
           className={styles.option}
         >
           <input
             type='radio'
+            id={`${nameId}-${option.value}`}
             name={nameId}
+            value={option.value}
             className={styles.input}
             checked={option.value === value}
             onChange={() => onChange(option.value)}
