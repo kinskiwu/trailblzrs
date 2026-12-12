@@ -39,7 +39,8 @@ export const exportFileName = (
   startDate: string,
   extension: string,
 ) => {
-  const slug = slugify(tripName ?? '', { lower: true, strict: true });
+  const words = (tripName ?? '').replace(/[_.]/g, ' ');
+  const slug = slugify(words, { lower: true, strict: true });
   return `${slug ? `${slug}-` : ''}${startDate}.${extension}`;
 };
 
