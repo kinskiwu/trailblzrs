@@ -15,6 +15,8 @@ jest.mock('@vis.gl/react-google-maps', () => {
   const { createElement } = jest.requireActual('react');
   return {
     __esModule: true,
+    APILoadingStatus: { FAILED: 'FAILED', AUTH_FAILURE: 'AUTH_FAILURE' },
+    useApiLoadingStatus: () => 'LOADED',
     APIProvider: ({ children }: { children: unknown }) =>
       createElement('div', null, children),
     Map: (props: { children: unknown } & typeof mockMapProps) => {
