@@ -119,6 +119,6 @@ export const useParksFilters = () => {
     setQuery: (query: string) =>
       update({ q: query, page: null }, { replace: true }),
     setSortBy: (sortBy: SortBy) =>
-      update({ sort: sortBy === 'name' ? null : sortBy }),
+      update({ sort: sortBy === 'name' ? null : sortBy, page: null }),
   };
 };
