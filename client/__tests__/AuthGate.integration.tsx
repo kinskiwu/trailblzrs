@@ -257,6 +257,11 @@ describe('AuthGate', () => {
       error: serverError,
       message: "Couldn't sign in. Try again in a moment.",
     },
+    {
+      failure: 'a network failure',
+      error: networkError,
+      message: "Couldn't sign in. Try again in a moment.",
+    },
   ])(
     'a sign-in refused for $failure says so and stays on sign-in',
     async ({ error, message }) => {
