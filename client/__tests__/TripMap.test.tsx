@@ -8,6 +8,7 @@ const mockMap = {
   getDiv: () => ({ clientHeight: mockContainerHeight }),
 };
 let mockContainerHeight = 800;
+let mockMapProps: { isFractionalZoomEnabled?: boolean };
 const mockPolyline = jest.fn();
 
 jest.mock('@vis.gl/react-google-maps', () => {
@@ -16,8 +17,10 @@ jest.mock('@vis.gl/react-google-maps', () => {
     __esModule: true,
     APIProvider: ({ children }: { children: unknown }) =>
       createElement('div', null, children),
-    Map: ({ children }: { children: unknown }) =>
-      createElement('div', null, children),
+    Map: (props: { children: unknown } & typeof mockMapProps) => {
+      mockMapProps = props;
+      return createElement('div', null, props.children);
+    },
     AdvancedMarker: ({ children }: { children: unknown }) =>
       createElement('div', { 'data-testid': 'marker' }, children),
     Polyline: (props: unknown) => {
@@ -138,6 +141,12 @@ describe('TripMap', () => {
     renderTripMap();
 
     expect(mockMap.fitBounds).toHaveBeenCalledWith(expect.anything(), padding);
+  });
+
+  test('zooms in fractional steps so the fit fills the map', () => {
+    renderTripMap();
+
+    expect(mockMapProps.isFractionalZoomEnabled).toBe(true);
   });
 
   test('fits the map again when the route changes', () => {

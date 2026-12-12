@@ -147,6 +147,8 @@ const TripMap = (props: TripMapProps) => (
         padding: fitPaddingFor(MAP_HEIGHT),
       }}
       gestureHandling='cooperative'
+      // Raster maps default to whole zoom levels, which can halve how much of the map the route fills.
+      isFractionalZoomEnabled
     >
       <RouteLayer {...props} />
     </MapCanvas>
