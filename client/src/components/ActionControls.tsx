@@ -29,16 +29,9 @@ const isCompleteDate = (value: string) =>
 const VisitDateField = () => {
   const { visitDate, setVisitDate } = useTripDraft();
   const [typed, setTyped] = useState(visitDate ?? '');
-  const [shownVisitDate, setShownVisitDate] = useState(visitDate);
   const [outOfRange, setOutOfRange] = useState(false);
   const inputId = useId();
   const messageId = useId();
-
-  if (visitDate !== shownVisitDate) {
-    setShownVisitDate(visitDate);
-    setTyped(visitDate ?? '');
-    setOutOfRange(false);
-  }
 
   // eslint-disable-next-line @eslint-react/purity -- bounds follow the clock past midnight
   const today = new Date();
@@ -48,13 +41,8 @@ const VisitDateField = () => {
   const firstValue = toDateInputValue(today);
   const lastValue = toDateInputValue(lastDay);
 
-  const commit = (value: string | null) => {
-    setShownVisitDate(value);
-    setVisitDate(value);
-  };
-
   const rejectOutOfRange = () => {
-    commit(null);
+    setVisitDate(null);
     setOutOfRange(true);
   };
 
@@ -63,8 +51,8 @@ const VisitDateField = () => {
     setTyped(value);
     setOutOfRange(false);
 
-    if (!value) commit(null);
-    else if (isBookable(value, firstValue, lastValue)) commit(value);
+    if (!value) setVisitDate(null);
+    else if (isBookable(value, firstValue, lastValue)) setVisitDate(value);
     else if (isCompleteDate(value)) rejectOutOfRange();
   };
 
@@ -110,6 +98,7 @@ const VisitDateField = () => {
 
 const ActionControls = () => {
   const { state, setState, sortBy, setSortBy } = useParksFilters();
+  const { resetCount } = useTripDraft();
 
   return (
     <div className={styles.controls}>
@@ -133,7 +122,7 @@ const ActionControls = () => {
         </select>
       </label>
 
-      <VisitDateField />
+      <VisitDateField key={resetCount} />
 
       <label className={styles.field}>
         <span className={styles.label}>Sort by</span>

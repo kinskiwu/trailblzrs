@@ -2,6 +2,7 @@ import { createContext, use, useState, type ReactNode } from 'react';
 import { isStoredRoute, toStoredRoute } from '../lib/storedRoute';
 import type {
   ParkSelection,
+  Place,
   StoredRoute,
   Trip,
   TripRoute,
@@ -9,6 +10,18 @@ import type {
 } from '../types';
 
 export type RouteSettings = Omit<StoredRoute, 'days'>;
+
+/** The Plan page's inputs; an unset field falls back to the saved route or the default. */
+export interface PlanForm {
+  start?: Place | null;
+  end?: Place | null;
+  roundTrip?: boolean;
+  startDate?: string;
+  maxDriveHours?: number;
+  vehicle?: VehicleSettings;
+}
+
+const EMPTY_PLAN_FORM: PlanForm = {};
 
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
@@ -28,6 +41,9 @@ export interface TripDraftValue {
   setCurrentTripId: (tripId: string | null) => void;
   editingTripId: string | null;
   editingRouteSettings: RouteSettings | null;
+  planForm: PlanForm;
+  updatePlanForm: (changes: PlanForm) => void;
+  resetCount: number;
   startEditing: (trip: Trip, liveRoute?: TripRoute) => void;
   stopEditing: () => void;
   resetDraft: () => void;
@@ -81,6 +97,11 @@ export const TripDraftProvider = ({
   const [editingTripId, setEditingTripId] = useState<string | null>(null);
   const [editingRouteSettings, setEditingRouteSettings] =
     useState<RouteSettings | null>(null);
+  const [planForm, setPlanForm] = useState<PlanForm>(EMPTY_PLAN_FORM);
+  const [resetCount, setResetCount] = useState(0);
+
+  const updatePlanForm = (changes: PlanForm) =>
+    setPlanForm((previous) => ({ ...previous, ...changes }));
 
   const discardRoute = () => {
     setPlannedRoute(null);
@@ -96,12 +117,14 @@ export const TripDraftProvider = ({
     setVehicle(trip.vehicle ?? null);
     setName(trip.name ?? '');
     setEditingTripId(trip.tripId);
+    setPlanForm(EMPTY_PLAN_FORM);
   };
 
   const stopEditing = () => {
     setEditingTripId(null);
     setEditingRouteSettings(null);
     setName('');
+    setPlanForm(EMPTY_PLAN_FORM);
   };
 
   const resetDraft = () => {
@@ -113,6 +136,8 @@ export const TripDraftProvider = ({
     setName('');
     setEditingTripId(null);
     setEditingRouteSettings(null);
+    setPlanForm(EMPTY_PLAN_FORM);
+    setResetCount((count) => count + 1);
   };
 
   const applyPlan = (selections: ParkSelection[], route: TripRoute) => {
@@ -162,6 +187,9 @@ export const TripDraftProvider = ({
         setCurrentTripId,
         editingTripId,
         editingRouteSettings,
+        planForm,
+        updatePlanForm,
+        resetCount,
         startEditing,
         stopEditing,
         resetDraft,

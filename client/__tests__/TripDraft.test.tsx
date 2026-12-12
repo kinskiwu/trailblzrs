@@ -154,12 +154,19 @@ describe('trip draft route settings', () => {
       'resetting the draft',
       (d: ReturnType<typeof useTripDraft>) => d.resetDraft(),
     ],
-  ])('%s clears the stored route settings', (_name, finish) => {
-    const { result } = setup();
-    act(() => result.current.startEditing(tripWith(stored)));
+  ])(
+    '%s clears the stored route settings and the plan form',
+    (_name, finish) => {
+      const { result } = setup();
+      act(() => result.current.startEditing(tripWith(stored)));
+      act(() =>
+        result.current.updatePlanForm({ start: home, maxDriveHours: 3 }),
+      );
 
-    act(() => finish(result.current));
+      act(() => finish(result.current));
 
-    expect(result.current.editingRouteSettings).toBeNull();
-  });
+      expect(result.current.editingRouteSettings).toBeNull();
+      expect(result.current.planForm).toEqual({});
+    },
+  );
 });

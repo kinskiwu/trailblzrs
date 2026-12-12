@@ -25,7 +25,7 @@ import {
 import { MAX_PLAN_PARKS, toStoredRoute } from '../lib/storedRoute';
 import { usePlanTrip, useSavedPlace } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
-import type { PlanRequest, Place, VehicleSettings } from '../types';
+import type { PlanRequest, VehicleSettings } from '../types';
 import styles from './Plan.module.css';
 
 const TRIP_TYPES = [
@@ -90,6 +90,8 @@ const Plan = () => {
     setName,
     plannedRoute,
     editingRouteSettings,
+    planForm,
+    updatePlanForm,
   } = useTripDraft();
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
@@ -107,18 +109,18 @@ const Plan = () => {
     knownPlaces,
   );
 
-  const [chosenStart, setChosenStart] = useState<Place | null>();
-  const [chosenEnd, setChosenEnd] = useState<Place | null>();
-  const [roundTrip, setRoundTrip] = useState(savedRoute?.roundTrip ?? true);
-  const [startDate, setStartDate] = useState(() => isoDate(0));
-  const [maxDriveHours, setMaxDriveHours] = useState(
-    savedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS,
-  );
   const [gasFocused, setGasFocused] = useState(false);
-  const [edited, setEdited] = useState<VehicleSettings | null>(draftVehicle);
   const start =
-    chosenStart === undefined ? (savedStart.data ?? null) : chosenStart;
-  const end = chosenEnd === undefined ? (savedEnd.data ?? null) : chosenEnd;
+    planForm.start === undefined ? (savedStart.data ?? null) : planForm.start;
+  const end =
+    planForm.end === undefined ? (savedEnd.data ?? null) : planForm.end;
+  const roundTrip = planForm.roundTrip ?? savedRoute?.roundTrip ?? true;
+  const startDate = planForm.startDate ?? isoDate(0);
+  const maxDriveHours =
+    planForm.maxDriveHours ?? savedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS;
+  const edited = planForm.vehicle ?? draftVehicle;
+  const setEdited = (changed: VehicleSettings) =>
+    updatePlanForm({ vehicle: changed });
 
   const manualVehicle = {
     ...MANUAL_VEHICLE,
@@ -251,7 +253,7 @@ const Plan = () => {
               key={savedStart.data?.placeId}
               label='Start'
               value={start}
-              onChange={setChosenStart}
+              onChange={(place) => updatePlanForm({ start: place })}
               allowLocation
             />
             {!roundTrip && (
@@ -259,7 +261,7 @@ const Plan = () => {
                 key={savedEnd.data?.placeId}
                 label='End'
                 value={end}
-                onChange={setChosenEnd}
+                onChange={(place) => updatePlanForm({ end: place })}
               />
             )}
             <label className={styles.field}>
@@ -273,7 +275,9 @@ const Plan = () => {
                   value={startDate}
                   min={isoDate(0)}
                   max={isoDate(MAX_START_DAYS_AHEAD)}
-                  onChange={(event) => setStartDate(event.target.value)}
+                  onChange={(event) =>
+                    updatePlanForm({ startDate: event.target.value })
+                  }
                 />
               </span>
             </label>
@@ -284,7 +288,7 @@ const Plan = () => {
             label='Trip type'
             options={TRIP_TYPES}
             value={roundTrip ? 'round' : 'one-way'}
-            onChange={(type) => setRoundTrip(type === 'round')}
+            onChange={(type) => updatePlanForm({ roundTrip: type === 'round' })}
           />
 
           <div className={styles.card}>
@@ -301,7 +305,9 @@ const Plan = () => {
               max={MAX_DRIVE_HOURS}
               step={1}
               style={{ '--fill': `${driveFillPercent}%` } as CSSProperties}
-              onChange={(event) => setMaxDriveHours(toNumber(event))}
+              onChange={(event) =>
+                updatePlanForm({ maxDriveHours: toNumber(event) })
+              }
             />
           </div>
 
