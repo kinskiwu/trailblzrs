@@ -3,7 +3,7 @@ import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParksFilters, type SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
 
-// Every code in the NPS catalog's `states` lists: states, DC, then territories.
+// Every code that appears in the NPS catalog's `states` lists.
 const STATES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID',
   'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO',

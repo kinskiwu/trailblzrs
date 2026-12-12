@@ -303,6 +303,24 @@ describe('Parks Page Integration', () => {
     ).toBeInTheDocument();
   });
 
+  test.each([
+    ['Santa Fe', 'NM', ['MO', 'NM', 'CA'], 'MO, NM, CA'],
+    ['McLean', 'VA', ['DC'], 'DC'],
+    ['Bayfield', 'WI', ['WI'], 'Bayfield, WI'],
+  ])(
+    'the featured card in %s, %s spanning %j reads "%s"',
+    async (city, state, states, subtitle) => {
+      const getParks = jest.fn().mockResolvedValue({
+        parks: [{ ...mockParks[0], city, state, states }],
+        pageCount: 1,
+      });
+
+      renderParksPage({ apis: { getParks } });
+
+      expect(await screen.findByText(subtitle)).toBeInTheDocument();
+    },
+  );
+
   test('displays error when park data fails to load', async () => {
     const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
     renderParksPage({ apis: { getParks } });
