@@ -6,6 +6,7 @@
 
 .tray {
   display: flex;
+  min-height: var(--dock-height);
   align-items: center;
   gap: var(--space-3);
   padding: 10px 10px 10px var(--space-4);
