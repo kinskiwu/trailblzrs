@@ -95,13 +95,18 @@ describe('ActionControls visit date', () => {
     expect(visitDateInput()).toHaveAccessibleDescription(OUT_OF_RANGE_MESSAGE);
   });
 
-  test('clears a set date from the field when the draft resets', () => {
+  test.each([
+    ['a set date', 1],
+    ['a rejected date', 8],
+  ])('clears %s from the field when the draft resets', (_, daysAhead) => {
     renderControls();
-    typeDate(daysFromToday(1));
+    typeDate(daysFromToday(daysAhead));
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset draft' }));
 
     expect(visitDateInput().value).toBe('');
     expect(draftVisitDate()).toBe('none');
+    expect(visitDateInput()).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText(OUT_OF_RANGE_MESSAGE)).not.toBeInTheDocument();
   });
 });

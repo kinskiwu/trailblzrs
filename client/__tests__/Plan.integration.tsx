@@ -9,10 +9,11 @@ import {
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { PlanApi } from '../src/api/PlanApi';
+import { DEFAULT_PASSENGERS } from '../src/lib/fuel';
 import { useSaveTrip } from '../src/queries/trips';
 import { unusedApis } from './support/unusedApis';
 import {
@@ -169,6 +170,7 @@ const DraftProbe = () => {
       {parkSelections.map((p) => `${p.parkId}@${p.visitDate}`).join(',')}
       {plannedRoute ? ' with route' : ' without route'}
       {vehicle ? ` in ${vehicle.label}` : ''}
+      <Link to='/plan'>Open plan</Link>
     </div>
   );
 };
@@ -676,6 +678,61 @@ describe('Plan screen', () => {
   });
 });
 
+describe('leaving the plan page', () => {
+  const inDays = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return date.toLocaleDateString('en-CA');
+  };
+
+  const leaveAndReturn = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Open plan' }));
+  };
+
+  test('keeps the start, Leave on, route settings, mpg, gas price and travelers', async () => {
+    renderPlan(
+      stubApis({
+        vehicles: {
+          getVehicle: jest.fn().mockRejectedValue(new Error('down')),
+        },
+      }),
+      ['/parks', '/plan'],
+    );
+    fireEvent.change(
+      await screen.findByLabelText('Combined miles per gallon'),
+      { target: { value: '25' } },
+    );
+    fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+      target: { value: '4.5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
+    fireEvent.change(screen.getByLabelText('Leave on'), {
+      target: { value: inDays(2) },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'One-way' }));
+    fireEvent.change(
+      screen.getByRole('slider', { name: 'Max driving per day' }),
+      { target: { value: '9' } },
+    );
+    await locateStart();
+
+    await leaveAndReturn();
+
+    expect(await screen.findByLabelText('Start')).toHaveValue(DENVER.label);
+    expect(screen.getByLabelText('Leave on')).toHaveValue(inDays(2));
+    expect(screen.getByRole('radio', { name: 'One-way' })).toBeChecked();
+    expect(
+      screen.getByRole('slider', { name: 'Max driving per day' }),
+    ).toHaveValue('9');
+    expect(screen.getByLabelText('Combined miles per gallon')).toHaveValue(25);
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.5);
+    expect(screen.getByRole('status', { name: 'Travelers' })).toHaveTextContent(
+      String(DEFAULT_PASSENGERS - 1),
+    );
+  });
+});
+
 describe('trip name', () => {
   const renderPlanAs = async (name: string) => {
     const apis = stubApis();
@@ -864,6 +921,26 @@ describe('editing a saved trip', () => {
     expect(
       await screen.findByText(`saves ${DENVER.placeId} to ${MOAB.placeId}`),
     ).toBeInTheDocument();
+  });
+
+  test('editing the trip again shows its saved settings, not the last changes', async () => {
+    editSavedTrip(lookUpPlacesById());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Start')).toHaveValue(DENVER.label),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Round trip' }));
+    fireEvent.change(
+      screen.getByRole('slider', { name: 'Max driving per day' }),
+      { target: { value: '3' } },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit trip' }));
+
+    expect(await screen.findByRole('radio', { name: 'One-way' })).toBeChecked();
+    expect(
+      screen.getByRole('slider', { name: 'Max driving per day' }),
+    ).toHaveValue('8');
   });
 
   test('a trip opened with its live route shows the start without a place lookup', async () => {
