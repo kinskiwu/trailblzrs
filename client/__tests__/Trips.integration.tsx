@@ -459,6 +459,36 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
   });
 
+  test('a trip card link is named by its title, relative day or dates, and park count', async () => {
+    renderAt(
+      '/trips',
+      stubApis({
+        listTrips: jest
+          .fn()
+          .mockResolvedValue([
+            summary('named', inDays(3), inDays(5), 4, { name: 'Utah loop' }),
+            summary('done', inDays(-9), inDays(-7), 1),
+          ]),
+      }),
+    );
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Utah loop, in 3 days, 4 parks',
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
+
+    expect(
+      screen.getByRole('link', {
+        name: new RegExp(
+          `^${formatDateRange(inDays(-9), inDays(-7))}, 1 park(,|$)`,
+        ),
+      }),
+    ).toBeInTheDocument();
+  });
+
   test('the count above the list follows the selected tab', async () => {
     renderAt(
       '/trips',
