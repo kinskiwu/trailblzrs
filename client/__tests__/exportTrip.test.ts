@@ -239,6 +239,7 @@ describe('exportFileName', () => {
       file: 'zion-and-bryce-spring-2026-12-15.gpx',
     },
     { name: 'Café Ñandú', file: 'cafe-nandu-2026-12-15.gpx' },
+    { name: 'Zion_Bryce day.2', file: 'zion-bryce-day-2-2026-12-15.gpx' },
     { name: '../../etc/passwd', file: 'etcpasswd-2026-12-15.gpx' },
     { name: '🏜️ ★', file: '2026-12-15.gpx' },
     { name: '', file: '2026-12-15.gpx' },
