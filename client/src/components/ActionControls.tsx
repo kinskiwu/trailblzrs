@@ -33,6 +33,7 @@ const VisitDateField = () => {
   const [outOfRange, setOutOfRange] = useState(false);
   const inputId = useId();
   const messageId = useId();
+  const [today] = useState(() => new Date());
 
   if (visitDate !== shownVisitDate) {
     setShownVisitDate(visitDate);
@@ -40,8 +41,7 @@ const VisitDateField = () => {
     setOutOfRange(false);
   }
 
-  const today = new Date();
-  const lastDay = new Date();
+  const lastDay = new Date(today);
   lastDay.setDate(today.getDate() + MAX_DAYS_AHEAD);
   const firstValue = toDateInputValue(today);
   const lastValue = toDateInputValue(lastDay);

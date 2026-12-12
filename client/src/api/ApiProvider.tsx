@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import type { AuthApi } from './AuthApi';
 import type { FavoritesApi } from './FavoritesApi';
 import type { ForecastApi } from './ForecastApi';
@@ -25,10 +25,10 @@ export const ApiProvider = ({
 }: {
   apis: Apis;
   children: ReactNode;
-}) => <ApiContext.Provider value={apis}>{children}</ApiContext.Provider>;
+}) => <ApiContext value={apis}>{children}</ApiContext>;
 
 export const useApi = (): Apis => {
-  const apis = useContext(ApiContext);
+  const apis = use(ApiContext);
   if (!apis) throw new Error('useApi must be used within an ApiProvider');
   return apis;
 };

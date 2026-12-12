@@ -110,7 +110,7 @@ const Plan = () => {
   const [chosenStart, setChosenStart] = useState<Place | null>();
   const [chosenEnd, setChosenEnd] = useState<Place | null>();
   const [roundTrip, setRoundTrip] = useState(savedRoute?.roundTrip ?? true);
-  const [startDate, setStartDate] = useState(isoDate(0));
+  const [startDate, setStartDate] = useState(() => isoDate(0));
   const [maxDriveHours, setMaxDriveHours] = useState(
     savedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS,
   );
