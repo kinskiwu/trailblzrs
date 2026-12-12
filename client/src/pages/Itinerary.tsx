@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router';
 import ExportMenu from '../components/ExportMenu';
 import { GlassPill } from '../components/PhotoCard';
@@ -20,6 +20,7 @@ import { isStoredRoute } from '../lib/storedRoute';
 import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
+import { usePageHeading } from '../lib/usePageHeading';
 import { useParksByIds } from '../queries/parks';
 import { useTrip, useTripRoute } from '../queries/trips';
 import type { TripDay } from '../types';
@@ -40,15 +41,19 @@ const isNotFound = (error: unknown): boolean =>
 // The tab bar is hidden on every trip page, so each state before the trip loads carries its own way back.
 const LoadNotice = ({
   children,
+  messageRef,
   onRetry,
   retrying = false,
 }: {
   children: ReactNode;
+  messageRef: Ref<HTMLParagraphElement>;
   onRetry?: () => void;
   retrying?: boolean;
 }) => (
   <div className={styles.notice}>
     <p
+      ref={messageRef}
+      tabIndex={-1}
       role='status'
       className={styles.message}
     >
@@ -99,38 +104,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     isLoading: loadingParks,
     isError: parksFailed,
   } = useParksByIds(parkIds);
-
-  if (error && !data) {
-    if (isNotFound(error)) {
-      return (
-        <LoadNotice>
-          This trip doesn&apos;t exist or isn&apos;t shared with you.
-        </LoadNotice>
-      );
-    }
-    if (!online || isNetworkError(error)) {
-      return (
-        <LoadNotice>
-          This trip hasn&apos;t been opened on this device yet. Connect to load
-          it.
-        </LoadNotice>
-      );
-    }
-    return (
-      <LoadNotice
-        retrying={isFetching}
-        onRetry={() => refetch()}
-      >
-        Couldn&apos;t load this trip.
-      </LoadNotice>
-    );
-  }
-  if (isPending) return <LoadNotice>Loading...</LoadNotice>;
-
-  // eslint-disable-next-line @eslint-react/purity -- today follows the clock past midnight
-  const today = new Date().toLocaleDateString('en-CA');
-  const parks = new Map(tripParks.map((park) => [park.parkId, park]));
-  const coverPark = parks.get(parkIds[0]);
   const dates = tripDetails.map((day) => day.date).sort();
   const title = dates.length
     ? tripTitle({
@@ -139,6 +112,41 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         endDate: dates[dates.length - 1],
       })
     : 'Your itinerary';
+  const headingRef = usePageHeading(title);
+
+  if (error && !data) {
+    if (isNotFound(error)) {
+      return (
+        <LoadNotice messageRef={headingRef}>
+          This trip doesn&apos;t exist or isn&apos;t shared with you.
+        </LoadNotice>
+      );
+    }
+    if (!online || isNetworkError(error)) {
+      return (
+        <LoadNotice messageRef={headingRef}>
+          This trip hasn&apos;t been opened on this device yet. Connect to load
+          it.
+        </LoadNotice>
+      );
+    }
+    return (
+      <LoadNotice
+        messageRef={headingRef}
+        retrying={isFetching}
+        onRetry={() => refetch()}
+      >
+        Couldn&apos;t load this trip.
+      </LoadNotice>
+    );
+  }
+  if (isPending)
+    return <LoadNotice messageRef={headingRef}>Loading...</LoadNotice>;
+
+  // eslint-disable-next-line @eslint-react/purity -- today follows the clock past midnight
+  const today = new Date().toLocaleDateString('en-CA');
+  const parks = new Map(tripParks.map((park) => [park.parkId, park]));
+  const coverPark = parks.get(parkIds[0]);
   const parkCount = uniqueParkIds(tripDetails).length;
   const totals = liveRoute?.days.length
     ? tripTotals(liveRoute, data?.vehicle)
@@ -189,7 +197,12 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           </button>
         </div>
         <div className={styles.title}>
-          <h1>{title}</h1>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+          >
+            {title}
+          </h1>
           <p>
             {`${parkCount} ${parkCount === 1 ? 'park' : 'parks'}`}
             {liveRoute && ` · from ${liveRoute.start.label}`}

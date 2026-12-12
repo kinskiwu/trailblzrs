@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
+import { usePageHeading } from '../lib/usePageHeading';
 import {
   MAX_PREFETCHED_TRIPS,
   usePrefetchTrips,
@@ -39,15 +40,29 @@ const TripList = () => {
   const online = useIsOnline();
   const [filter, setFilter] = useState<Filter>('upcoming');
   usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], online);
+  const headingRef = usePageHeading('My trips');
 
   if (error && !data) {
     return (
-      <p className={`${styles.message} ${styles.error}`}>
+      <p
+        ref={headingRef}
+        tabIndex={-1}
+        className={`${styles.message} ${styles.error}`}
+      >
         Failed to load trips: {error.message}
       </p>
     );
   }
-  if (isPending) return <p className={styles.message}>Loading...</p>;
+  if (isPending)
+    return (
+      <p
+        ref={headingRef}
+        tabIndex={-1}
+        className={styles.message}
+      >
+        Loading...
+      </p>
+    );
 
   const shown = tripsFor(data, filter);
   const prefetchedIds = new Set(
@@ -61,7 +76,13 @@ const TripList = () => {
           <p className={styles.eyebrow}>
             {shown.length} {shown.length === 1 ? 'trip' : 'trips'}
           </p>
-          <h1 className={styles.title}>My trips</h1>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className={styles.title}
+          >
+            My trips
+          </h1>
         </div>
         <div className={styles.actions}>
           <AccountSheet />
