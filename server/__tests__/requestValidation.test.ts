@@ -3,6 +3,7 @@ import {
   MAX_PLAN_PARKS,
   MAX_TRIP_PARKS,
   validateParkId,
+  validateParkSort,
   validatePlanRequest,
   validateStoredRoute,
   validateTripBody,
@@ -322,4 +323,24 @@ describe('validateParkId', () => {
       message: expect.stringContaining('Park ID'),
     });
   });
+});
+
+describe('validateParkSort', () => {
+  test.each([
+    [undefined, 'name'],
+    ['name', 'name'],
+    ['activities', 'activities'],
+  ])('reads sort %s as %s', (input, sort) => {
+    expect(validateParkSort(input)).toEqual({ ok: true, value: sort });
+  });
+
+  test.each([['popular'], [''], [['name', 'activities']]])(
+    'rejects sort %j',
+    (input) => {
+      expect(validateParkSort(input)).toEqual({
+        ok: false,
+        message: expect.stringContaining('sort'),
+      });
+    },
+  );
 });

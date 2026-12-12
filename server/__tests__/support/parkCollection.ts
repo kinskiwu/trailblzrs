@@ -45,6 +45,11 @@ export const fakeParkCollection = (initial: StoredPark[] = []) => {
       [...parks.values()].filter((park) => matches(park, filter)).length,
   );
   const findOne = jest.fn(async () => null);
+  const aggregate = jest.fn(async () => {
+    throw new Error(
+      'fakeParkCollection runs no aggregations; use a MongoDB memory server',
+    );
+  });
   const estimatedDocumentCount = jest.fn(async () => parks.size);
   const bulkWrite = jest.fn(async (operations: UpsertOp[]) => {
     for (const { updateOne } of operations) {
@@ -67,6 +72,7 @@ export const fakeParkCollection = (initial: StoredPark[] = []) => {
       countDocuments,
       estimatedDocumentCount,
       bulkWrite,
+      aggregate,
     } as unknown as Pick<
       typeof Park,
       | 'find'
@@ -74,6 +80,7 @@ export const fakeParkCollection = (initial: StoredPark[] = []) => {
       | 'countDocuments'
       | 'estimatedDocumentCount'
       | 'bulkWrite'
+      | 'aggregate'
     >,
   };
 };

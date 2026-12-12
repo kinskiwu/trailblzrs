@@ -39,7 +39,11 @@ export interface RouterDeps {
   models: {
     park: Pick<
       typeof Park,
-      'find' | 'findOne' | 'countDocuments' | 'estimatedDocumentCount'
+      | 'find'
+      | 'findOne'
+      | 'countDocuments'
+      | 'estimatedDocumentCount'
+      | 'aggregate'
     >;
     trip: Pick<typeof Trip, 'findOneAndUpdate' | 'find' | 'findOne'>;
     favorite: Pick<typeof Favorite, 'find' | 'updateOne' | 'deleteOne'>;

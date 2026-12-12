@@ -1,5 +1,9 @@
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
 import request from 'supertest';
+import type { Express } from 'express';
 import { ParksController } from '../src/controllers/parksController.js';
+import { Park } from '../src/models/parkSchema.js';
 import { createParksRouter } from '../src/routes/parksRouter.js';
 import { ParksCatalog } from '../src/services/parksCatalog.js';
 import { ParksService } from '../src/services/parksService.js';
@@ -133,17 +137,20 @@ describe('Parks API', () => {
     ).toEqual(['p-yose', 'p-zion']);
   });
 
-  test.each(['ids=,', 'ids=yose&ids=zion', 'q=a&q=b'])(
-    'GET /api/parks?%s is a 400',
-    async (query) => {
-      const { app } = await seededApp();
+  test.each([
+    'ids=,',
+    'ids=yose&ids=zion',
+    'q=a&q=b',
+    'sort=popular',
+    'sort=name&sort=activities',
+  ])('GET /api/parks?%s is a 400', async (query) => {
+    const { app } = await seededApp();
 
-      const response = await request(app).get(`/api/parks?${query}`);
+    const response = await request(app).get(`/api/parks?${query}`);
 
-      expect(response.status).toBe(400);
-      expect(response.body.success).toBe(false);
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
 
   test.each(['/api/parks', '/api/parks/pins'])(
     'GET %s is a 503 with the JSON envelope when the catalog is empty and NPS is down',
@@ -158,6 +165,70 @@ describe('Parks API', () => {
         message: 'Service unavailable',
         details: 'NPS',
       });
+    },
+  );
+});
+
+describe('Parks API sorted by most activities', () => {
+  let mongod: MongoMemoryServer;
+  let connection: mongoose.Connection;
+  let app: Express;
+
+  const park = (name: string, activityCount: number) => ({
+    parkId: `p-${name.toLowerCase()}`,
+    name,
+    states: ['UT'],
+    activities: Array.from({ length: activityCount }, (_, i) => `a${i}`),
+  });
+
+  beforeAll(async () => {
+    mongod = await MongoMemoryServer.create();
+    connection = await mongoose.createConnection(mongod.getUri()).asPromise();
+    const parkModel = connection.model('Park', Park.schema);
+    await parkModel.insertMany([
+      park('Arches', 1),
+      park('Bryce', 3),
+      park('Capitol', 3),
+      park('Denali', 0),
+      park('Everglades', 5),
+    ]);
+    await parkModel.collection.insertOne({
+      parkId: 'p-glacier',
+      name: 'Glacier',
+    });
+    const service = new ParksService(
+      stubAxios().client,
+      'test-key',
+      parkModel,
+      () => 0,
+    );
+    app = buildTestApp({
+      parks: createParksRouter(new ParksController(service)),
+    });
+  });
+
+  afterAll(async () => {
+    await connection.close();
+    await mongod.stop();
+  });
+
+  test.each([
+    [1, ['Everglades', 'Bryce']],
+    [2, ['Capitol', 'Arches']],
+    [3, ['Denali', 'Glacier']],
+  ])(
+    'GET /api/parks?sort=activities&page=%i pages the whole catalog, most activities first',
+    async (page, names) => {
+      const response = await request(app).get(
+        `/api/parks?sort=activities&limit=2&page=${page}`,
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.total).toBe(6);
+      expect(
+        response.body.data.parks.map((found: { name: string }) => found.name),
+      ).toEqual(names);
+      expect(response.body.data.parks[0]).not.toHaveProperty('activityCount');
     },
   );
 });
