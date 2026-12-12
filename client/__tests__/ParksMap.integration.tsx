@@ -209,7 +209,15 @@ describe('ParksMap first view', () => {
 
   test('fits the lower 48 and still draws the pins outside it', () => {
     renderMap({
-      pins: [ARCHES, ACADIA, OLYMPIC, DENALI, HALEAKALA, WAR_IN_THE_PACIFIC],
+      pins: [
+        ARCHES,
+        ACADIA,
+        OLYMPIC,
+        DENALI,
+        HALEAKALA,
+        WAR_IN_THE_PACIFIC,
+        AMERICAN_SAMOA,
+      ],
     });
 
     const lower48 = { north: 48, south: 38.7, east: -68.2, west: -123.5 };
@@ -219,6 +227,9 @@ describe('ParksMap first view', () => {
     expect(screen.getByRole('button', { name: 'Haleakala' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'War in the Pacific' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'American Samoa' }),
     ).toBeVisible();
   });
 
