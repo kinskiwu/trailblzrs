@@ -14,7 +14,7 @@ import styles from './TripMap.module.css';
 
 const FIT_PADDING = { top: 48, right: 48, bottom: 80, left: 48 };
 const MAX_VERTICAL_PADDING_SHARE = 0.3;
-// Matches .map in TripMap.module.css, for the first paint before the map can measure itself.
+// Matches .map in TripMap.module.css, for when the map cannot measure itself.
 const MAP_HEIGHT = 220;
 const ROUTE_LINE_WIDTH = 4;
 
@@ -71,7 +71,11 @@ const RouteLayer = ({ route, parks, activeDay }: TripMapProps) => {
   );
 
   useEffect(() => {
-    map?.fitBounds(bounds, fitPaddingFor(map.getDiv().clientHeight));
+    if (!map) return;
+    map.fitBounds(
+      bounds,
+      fitPaddingFor(map.getDiv().clientHeight || MAP_HEIGHT),
+    );
     // bounds is rebuilt every render; boundsKey is its value
     // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [map, boundsKey]);
