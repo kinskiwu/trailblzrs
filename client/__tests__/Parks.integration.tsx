@@ -249,6 +249,50 @@ describe('Parks Page Integration', () => {
     ).toBeInTheDocument();
   });
 
+  test('park cards list every state a park spans, not its address state', async () => {
+    const trail = {
+      ...mockParks[0],
+      parkId: 'p-butterfield',
+      name: 'Butterfield Trail',
+      city: 'Santa Fe',
+      state: 'NM',
+      states: ['MO', 'AR', 'OK', 'TX', 'NM', 'AZ', 'CA'],
+    };
+    const memorial = {
+      ...mockParks[0],
+      parkId: 'p-arlington',
+      name: 'Arlington House',
+      city: 'McLean',
+      state: 'VA',
+      states: ['DC'],
+    };
+    const lakeshore = {
+      ...mockParks[0],
+      parkId: 'p-apostle',
+      name: 'Apostle Islands',
+      city: 'Bayfield',
+      state: 'WI',
+      states: ['WI'],
+    };
+    const getParks = jest.fn().mockResolvedValue({
+      parks: [trail, memorial, lakeshore],
+      pageCount: 1,
+    });
+
+    renderParksPage({ apis: { getParks }, path: '/?state=CA' });
+
+    expect(
+      await screen.findByText('MO, AR, OK, TX, NM, AZ, CA'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Santa Fe, NM')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Arlington House DC details' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Apostle Islands WI details' }),
+    ).toBeInTheDocument();
+  });
+
   test('displays error when park data fails to load', async () => {
     const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
     renderParksPage({ apis: { getParks } });
