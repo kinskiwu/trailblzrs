@@ -41,11 +41,13 @@
   --bar-height: 66px;
   --bar-inset-top: calc(var(--space-4) + env(safe-area-inset-top));
   --bar-inset-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+
+  /* Leave out the safe-area insets, which body already pads. */
   --bar-clearance-top: calc(
-    var(--bar-inset-top) + var(--bar-height) + var(--space-2)
+    var(--space-4) + var(--bar-height) + var(--space-2)
   );
   --bar-clearance-bottom: calc(
-    var(--bar-inset-bottom) + var(--dock-height) + var(--space-6)
+    var(--space-6) + var(--dock-height) + var(--space-6)
   );
   --font: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
   --text-title-lg: 30px;

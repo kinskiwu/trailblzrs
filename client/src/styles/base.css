@@ -11,12 +11,16 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-bottom: var(--bar-clearance-bottom);
+    scroll-padding-bottom: calc(
+      var(--bar-clearance-bottom) + env(safe-area-inset-bottom)
+    );
   }
 
   @media (width >= 1024px) {
     html {
-      scroll-padding-top: var(--bar-clearance-top);
+      scroll-padding-top: calc(
+        var(--bar-clearance-top) + env(safe-area-inset-top)
+      );
     }
   }
 

@@ -110,7 +110,7 @@
   }
 
   .overlay {
-    top: var(--bar-clearance-top);
+    top: calc(var(--bar-clearance-top) + env(safe-area-inset-top));
   }
 }
 
