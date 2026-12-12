@@ -660,6 +660,12 @@ describe('Plan screen', () => {
       screen.getByRole('button', { name: 'Use this plan' }),
     ).toBeDisabled();
 
+    fireEvent.change(gas, { target: { value: '0' } });
+
+    expect(
+      screen.getByRole('button', { name: 'Use this plan' }),
+    ).toBeDisabled();
+
     fireEvent.change(gas, { target: { value: '5' } });
 
     expect(screen.getByText('$41.67')).toBeInTheDocument();

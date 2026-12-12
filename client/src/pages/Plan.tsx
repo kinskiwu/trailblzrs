@@ -203,7 +203,7 @@ const Plan = () => {
     [!start, 'Add a start point'],
     [!roundTrip && !end, 'Add an end point'],
     [
-      startDate < today || startDate > isoDate(MAX_START_DAYS_AHEAD),
+      startDate > isoDate(MAX_START_DAYS_AHEAD),
       `Pick a Leave on date within the next ${MAX_START_DAYS_AHEAD} days`,
     ],
   ]);
@@ -216,7 +216,10 @@ const Plan = () => {
       : null;
   const totalMiles =
     result?.route.days.reduce((sum, day) => sum + day.distanceMiles, 0) ?? 0;
-  const vehicleIsUsable = vehicle !== null && isUsableVehicle(vehicle);
+  const vehicleIsUsable =
+    vehicle !== null &&
+    isUsableVehicle(vehicle) &&
+    isPositive(vehicle.pricePerGallon);
   const fuelIsEstimable =
     vehicle !== null && (isManualVehicle || hasGallonPrice(vehicle.fuelType));
   const fuelPrompt = firstReason([
