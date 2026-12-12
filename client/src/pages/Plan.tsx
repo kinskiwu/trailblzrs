@@ -104,7 +104,7 @@ const Plan = () => {
   const fuelPrices = useFuelPrices();
   const planTrip = usePlanTrip();
   const headingRef = usePageHeading('Plan your trip');
-  const resultsRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (planTrip.isSuccess || planTrip.isError) resultsRef.current?.focus();

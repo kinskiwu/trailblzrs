@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { isUnauthorized } from '../lib/isUnauthorized';
+import { usePageHeading } from '../lib/usePageHeading';
 import { useSignIn } from '../queries/auth';
 import styles from './SignIn.module.css';
 
@@ -13,6 +14,7 @@ const failureMessage = (error: unknown) =>
 
 const SignIn = () => {
   const signIn = useSignIn();
+  const headingRef = usePageHeading('Sign in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -27,7 +29,13 @@ const SignIn = () => {
         className={styles.form}
         onSubmit={submit}
       >
-        <h1 className={styles.title}>Trailblzrs</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={styles.title}
+        >
+          Trailblzrs
+        </h1>
         <label className={styles.field}>
           Email
           <input
