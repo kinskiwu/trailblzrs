@@ -1,7 +1,7 @@
 .screen {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--space-2) var(--gutter) 160px;
+  padding: var(--space-2) var(--gutter) var(--bar-clearance-bottom);
 }
 
 .message {
@@ -107,7 +107,7 @@
 
 @media (width >= 1024px) {
   .screen {
-    padding-top: 88px;
+    padding-top: var(--bar-clearance-top);
   }
 
   .list {

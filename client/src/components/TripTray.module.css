@@ -1,6 +1,6 @@
 .dock {
   position: fixed;
-  inset: auto var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+  inset: auto var(--gutter) var(--bar-inset-bottom);
   z-index: 10;
 }
 

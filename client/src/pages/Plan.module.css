@@ -1,7 +1,7 @@
 .page {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--space-2) var(--gutter) 130px;
+  padding: var(--space-2) var(--gutter) var(--bar-clearance-bottom);
   color: var(--ink);
 }
 
@@ -291,7 +291,7 @@
 
 .dock {
   position: fixed;
-  inset: auto var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+  inset: auto var(--gutter) var(--bar-inset-bottom);
   z-index: 10;
 }
 
@@ -404,7 +404,7 @@
 
 @media (width >= 1024px) {
   .page {
-    padding-top: 88px;
+    padding-top: var(--bar-clearance-top);
     padding-bottom: var(--space-8);
   }
 

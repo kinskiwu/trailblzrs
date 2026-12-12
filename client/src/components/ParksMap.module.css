@@ -89,9 +89,7 @@
 .peek {
   position: absolute;
   right: var(--gutter);
-  bottom: calc(
-    var(--space-6) + 66px + var(--space-8) + env(safe-area-inset-bottom)
-  );
+  bottom: calc(var(--bar-inset-bottom) + var(--bar-height) + var(--space-8));
   left: var(--gutter);
   display: flex;
   gap: var(--space-3);
