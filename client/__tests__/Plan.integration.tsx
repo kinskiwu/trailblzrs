@@ -99,6 +99,12 @@ const planResult = (daysNeeded: number): PlanResult => ({
   daysNeeded,
 });
 
+const inDays = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString('en-CA');
+};
+
 const menu = (...values: string[]) =>
   values.map((value) => ({ text: value, value }));
 
@@ -636,22 +642,149 @@ describe('Plan screen', () => {
     expect(await screen.findByText('12.0 gal')).toBeInTheDocument();
   });
 
-  test('an emptied gas price hides the estimate and disables "Use this plan"', async () => {
+  test('an emptied gas price asks for one and a typed price replaces the lookup', async () => {
     renderPlan();
     await screen.findByText('36 mpg');
     await planRoute();
     await screen.findByText('8.3 gal');
+    const gas = screen.getByLabelText('Gas price per gallon');
 
-    fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
-      target: { value: '' },
-    });
+    fireEvent.change(gas, { target: { value: '' } });
 
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
     expect(screen.queryByText('8.3 gal')).not.toBeInTheDocument();
     expect(
+      screen.getByRole('region', { name: 'Fuel estimate' }),
+    ).toHaveTextContent('Enter a gas price to estimate fuel cost');
+    expect(
       screen.getByRole('button', { name: 'Use this plan' }),
     ).toBeDisabled();
+
+    fireEvent.change(gas, { target: { value: '5' } });
+
+    expect(screen.getByText('$41.67')).toBeInTheDocument();
   });
+
+  test('a failed gas price lookup leaves the price empty and asks for one instead of $0.00', async () => {
+    renderPlan(
+      stubApis({
+        vehicles: {
+          getFuelPrices: jest.fn().mockRejectedValue(new Error('503')),
+        },
+      }),
+    );
+    fireEvent.change(
+      await screen.findByLabelText('Combined miles per gallon'),
+      { target: { value: '25' } },
+    );
+    await planRoute();
+
+    const estimate = await screen.findByRole('region', {
+      name: 'Fuel estimate',
+    });
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveDisplayValue(
+      '',
+    );
+    expect(estimate).toHaveTextContent(
+      'Enter a gas price to estimate fuel cost',
+    );
+    expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+      target: { value: '4' },
+    });
+
+    expect(within(estimate).getByText('$48.00')).toBeInTheDocument();
+  });
+
+  const typeInto = (label: string, value: string) => {
+    const field = screen.getByLabelText(label);
+    fireEvent.change(field, { target: { value } });
+    return field;
+  };
+  const planButton = () =>
+    screen.getByRole('button', { name: 'Plan my route' });
+  const failVehicleLookup = () =>
+    stubApis({
+      vehicles: { getVehicle: jest.fn().mockRejectedValue(new Error('down')) },
+    });
+  const manyParks = Array.from({ length: 26 }, (_, index) => ({
+    parkId: `park${index}`,
+    visitDate: '2026-12-06',
+  }));
+
+  type BlockedControl = {
+    problem: string;
+    selections?: ParkSelection[];
+    apis?: () => Apis;
+    arrange: () => Promise<HTMLElement>;
+    message: string;
+  };
+
+  test.each<BlockedControl>([
+    {
+      problem: 'no parks',
+      selections: [],
+      arrange: async () => planButton(),
+      message: 'Pick at least one park',
+    },
+    {
+      problem: '26 parks',
+      selections: manyParks,
+      arrange: async () => planButton(),
+      message: 'Pick 25 parks or fewer',
+    },
+    {
+      problem: 'no start point',
+      arrange: async () => planButton(),
+      message: 'Add a start point',
+    },
+    {
+      problem: 'a one-way trip with no end point',
+      arrange: async () => {
+        await locateStart();
+        fireEvent.click(screen.getByRole('radio', { name: 'One-way' }));
+        return planButton();
+      },
+      message: 'Add an end point',
+    },
+    {
+      problem: 'a Leave on date past the next 7 days',
+      arrange: async () => {
+        await locateStart();
+        typeInto('Leave on', inDays(10));
+        return planButton();
+      },
+      message: 'Pick a Leave on date within the next 7 days',
+    },
+    ...['0', '-5', 'abc'].flatMap((value) => [
+      {
+        problem: `a gas price of ${value}`,
+        arrange: async () => typeInto('Gas price per gallon', value),
+        message: 'Enter a gas price above $0',
+      },
+      {
+        problem: `an MPG of ${value}`,
+        apis: failVehicleLookup,
+        arrange: async () => {
+          typeInto('Combined miles per gallon', '25');
+          return typeInto('Combined miles per gallon', value);
+        },
+        message: 'Enter miles per gallon above 0',
+      },
+    ]),
+  ])(
+    '$problem is named next to the control it blocks',
+    async ({ selections = SELECTIONS, apis = stubApis, arrange, message }) => {
+      renderPlan(apis(), ['/plan'], selections);
+      await screen.findByLabelText('Gas price per gallon');
+
+      const control = await arrange();
+
+      expect(control).toHaveAccessibleDescription(message);
+      expect(screen.getByText(message)).toBeVisible();
+    },
+  );
 
   test('an electric car shows no fuel estimate', async () => {
     renderPlan(
@@ -693,12 +826,6 @@ describe('Plan screen', () => {
 });
 
 describe('leaving the plan page', () => {
-  const inDays = (days: number) => {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-    return date.toLocaleDateString('en-CA');
-  };
-
   const leaveAndReturn = async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(await screen.findByRole('link', { name: 'Open plan' }));

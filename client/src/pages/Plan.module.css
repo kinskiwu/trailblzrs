@@ -419,3 +419,8 @@
     margin-top: var(--space-2);
   }
 }
+
+.blocker {
+  margin-bottom: var(--space-2);
+  text-align: center;
+}

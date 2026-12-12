@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ChangeEvent,
@@ -59,13 +60,23 @@ const SAVED_PLACE_UNAVAILABLE =
 const ROUTING_UNAVAILABLE =
   'Route planning is unavailable right now. You can still pick dates by hand.';
 
+const GAS_PRICE_PROMPT = 'Enter a gas price to estimate fuel cost';
+const MPG_PROMPT = 'Enter miles per gallon to estimate fuel cost';
+
+type FuelField = 'mpg' | 'pricePerGallon';
+
+const FUEL_FIELD_ERRORS: Record<FuelField, string> = {
+  mpg: 'Enter miles per gallon above 0',
+  pricePerGallon: 'Enter a gas price above $0',
+};
+
 const MANUAL_VEHICLE: VehicleSettings = {
   vehicleId: MANUAL_VEHICLE_ID,
   label: 'Your car',
   mpg: 0,
   fuelType: '',
   passengers: DEFAULT_PASSENGERS,
-  pricePerGallon: 0,
+  pricePerGallon: Number.NaN,
 };
 
 const isoDate = (daysFromToday: number) => {
@@ -79,6 +90,11 @@ const countOf = (count: number, noun: string) =>
 
 const toNumber = (event: ChangeEvent<HTMLInputElement>) =>
   event.target.valueAsNumber;
+
+const isPositive = (value: number) => value > 0;
+
+const firstReason = (reasons: [boolean, string][]) =>
+  reasons.find(([applies]) => applies)?.[1] ?? null;
 
 const gasPriceValue = (price: number, focused: boolean) => {
   if (Number.isNaN(price)) return '';
@@ -123,6 +139,10 @@ const Plan = () => {
   );
 
   const [gasFocused, setGasFocused] = useState(false);
+  const [typedFields, setTypedFields] = useState<FuelField[]>([]);
+  const blockerId = useId();
+  const mpgErrorId = useId();
+  const gasPriceErrorId = useId();
   const start =
     planForm.start === undefined ? (savedStart.data ?? null) : planForm.start;
   const end =
@@ -141,7 +161,7 @@ const Plan = () => {
 
   const manualVehicle = {
     ...MANUAL_VEHICLE,
-    pricePerGallon: fuelPrices.data?.regular ?? 0,
+    pricePerGallon: fuelPrices.data?.regular ?? Number.NaN,
   };
   const vehicle =
     edited ??
@@ -150,6 +170,19 @@ const Plan = () => {
   const isManualVehicle = vehicle?.vehicleId === MANUAL_VEHICLE_ID;
   const editVehicle = (changes: Partial<VehicleSettings>) =>
     vehicle && setEdited({ ...vehicle, ...changes });
+  const typeFuelField =
+    (field: FuelField) => (event: ChangeEvent<HTMLInputElement>) => {
+      setTypedFields((typed) =>
+        typed.includes(field) ? typed : [...typed, field],
+      );
+      editVehicle({ [field]: toNumber(event) });
+    };
+  const fuelFieldError = (field: FuelField) =>
+    vehicle && typedFields.includes(field) && !isPositive(vehicle[field])
+      ? FUEL_FIELD_ERRORS[field]
+      : null;
+  const mpgError = fuelFieldError('mpg');
+  const gasPriceError = fuelFieldError('pricePerGallon');
 
   const parkIds = parkSelections.map((selection) => selection.parkId);
   const request: PlanRequest | null =
@@ -164,12 +197,17 @@ const Plan = () => {
         }
       : null;
   const overParkLimit = parkIds.length > MAX_PLAN_PARKS;
-  const canPlan =
-    request !== null &&
-    !overParkLimit &&
-    startDate >= today &&
-    startDate <= isoDate(MAX_START_DAYS_AHEAD) &&
-    !planTrip.isPending;
+  const planBlocker = firstReason([
+    [parkIds.length === 0, 'Pick at least one park'],
+    [overParkLimit, `Pick ${MAX_PLAN_PARKS} parks or fewer`],
+    [!start, 'Add a start point'],
+    [!roundTrip && !end, 'Add an end point'],
+    [
+      startDate < today || startDate > isoDate(MAX_START_DAYS_AHEAD),
+      `Pick a Leave on date within the next ${MAX_START_DAYS_AHEAD} days`,
+    ],
+  ]);
+  const canPlan = request !== null && !planBlocker && !planTrip.isPending;
 
   const result =
     planTrip.data &&
@@ -181,8 +219,12 @@ const Plan = () => {
   const vehicleIsUsable = vehicle !== null && isUsableVehicle(vehicle);
   const fuelIsEstimable =
     vehicle !== null && (isManualVehicle || hasGallonPrice(vehicle.fuelType));
+  const fuelPrompt = firstReason([
+    [!isPositive(vehicle?.mpg ?? 0), MPG_PROMPT],
+    [!isPositive(vehicle?.pricePerGallon ?? 0), GAS_PRICE_PROMPT],
+  ]);
   const fuel =
-    result && vehicle && vehicleIsUsable && fuelIsEstimable
+    result && vehicle && vehicleIsUsable && fuelIsEstimable && !fuelPrompt
       ? estimateFuel({
           miles: totalMiles,
           mpg: vehicle.mpg,
@@ -358,9 +400,9 @@ const Plan = () => {
                       aria-label='Combined miles per gallon'
                       min={1}
                       value={vehicle.mpg || ''}
-                      onChange={(event) =>
-                        editVehicle({ mpg: toNumber(event) })
-                      }
+                      aria-invalid={mpgError ? true : undefined}
+                      aria-describedby={mpgError ? mpgErrorId : undefined}
+                      onChange={typeFuelField('mpg')}
                     />
                   ) : (
                     <b>{vehicle.mpg} mpg</b>
@@ -380,15 +422,35 @@ const Plan = () => {
                       min={0}
                       step={0.01}
                       value={gasPriceValue(vehicle.pricePerGallon, gasFocused)}
+                      aria-invalid={gasPriceError ? true : undefined}
+                      aria-describedby={
+                        gasPriceError ? gasPriceErrorId : undefined
+                      }
                       onFocus={() => setGasFocused(true)}
                       onBlur={() => setGasFocused(false)}
-                      onChange={(event) =>
-                        editVehicle({ pricePerGallon: toNumber(event) })
-                      }
+                      onChange={typeFuelField('pricePerGallon')}
                     />
                   </span>
                 </div>
               </div>
+              {mpgError && (
+                <p
+                  id={mpgErrorId}
+                  role='alert'
+                  className={styles.error}
+                >
+                  {mpgError}
+                </p>
+              )}
+              {gasPriceError && (
+                <p
+                  id={gasPriceErrorId}
+                  role='alert'
+                  className={styles.error}
+                >
+                  {gasPriceError}
+                </p>
+              )}
 
               <div className={styles.field}>
                 <span className={styles.lead}>
@@ -425,10 +487,19 @@ const Plan = () => {
           )}
 
           <div className={styles.dock}>
+            {planBlocker && (
+              <p
+                id={blockerId}
+                className={`${styles.error} ${styles.blocker}`}
+              >
+                {planBlocker}
+              </p>
+            )}
             <button
               type='button'
               className={styles.cta}
               disabled={!canPlan}
+              aria-describedby={planBlocker ? blockerId : undefined}
               onClick={() => request && planTrip.mutate(request)}
             >
               <IconRoute />
@@ -476,7 +547,7 @@ const Plan = () => {
                 storedRoute={toStoredRoute(result.route)}
                 route={result.route}
               />
-              {fuel && (
+              {fuelIsEstimable && (fuel || fuelPrompt) && (
                 <section
                   className={styles.estimate}
                   aria-label='Fuel estimate'
@@ -488,21 +559,29 @@ const Plan = () => {
                     </small>
                     <IconFuel />
                   </div>
-                  <p className={styles.cost}>{`$${fuel.cost.toFixed(2)}`}</p>
-                  <div className={styles.figures}>
-                    <div>
-                      <b>{`${fuel.gallons.toFixed(1)} gal`}</b>
-                      <small>fuel</small>
-                    </div>
-                    <div>
-                      <b>{`$${fuel.costPerPerson.toFixed(2)}`}</b>
-                      <small>per person</small>
-                    </div>
-                    <div>
-                      <b>{countOf(result.daysNeeded, 'day')}</b>
-                      <small>{countOf(parkIds.length, 'park')}</small>
-                    </div>
-                  </div>
+                  {fuel ? (
+                    <>
+                      <p
+                        className={styles.cost}
+                      >{`$${fuel.cost.toFixed(2)}`}</p>
+                      <div className={styles.figures}>
+                        <div>
+                          <b>{`${fuel.gallons.toFixed(1)} gal`}</b>
+                          <small>fuel</small>
+                        </div>
+                        <div>
+                          <b>{`$${fuel.costPerPerson.toFixed(2)}`}</b>
+                          <small>per person</small>
+                        </div>
+                        <div>
+                          <b>{countOf(result.daysNeeded, 'day')}</b>
+                          <small>{countOf(parkIds.length, 'park')}</small>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <p>{fuelPrompt}</p>
+                  )}
                 </section>
               )}
               {vehicle && !fuelIsEstimable && (
