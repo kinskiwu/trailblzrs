@@ -259,6 +259,7 @@
 .price {
   display: flex;
   align-items: center;
+  min-width: 0;
   font-size: var(--text-body);
   font-weight: 700;
   line-height: 1.4;

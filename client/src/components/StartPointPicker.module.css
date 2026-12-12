@@ -33,6 +33,7 @@
 }
 
 .text input {
+  width: 100%;
   min-height: 44px;
   padding: 0;
   border: 0;
