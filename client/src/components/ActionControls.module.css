@@ -30,3 +30,9 @@
   font-size: var(--text-caption);
   font-weight: 600;
 }
+
+.error {
+  color: var(--alert-ink);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
