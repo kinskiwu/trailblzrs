@@ -39,7 +39,7 @@ const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
       >
         {parkSelections.map(({ parkId }, index) => {
           const park = parks.find((candidate) => candidate.parkId === parkId);
-          const name = park?.name ?? 'Park';
+          const name = park?.name ?? parkId;
           return (
             <li
               key={parkId}
