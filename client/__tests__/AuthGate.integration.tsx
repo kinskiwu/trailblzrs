@@ -278,8 +278,11 @@ describe('AuthGate', () => {
 
   test('an unknown page links back to the Home tab', async () => {
     renderAt('/no-such-page', stubApis({}));
+    const backLink = await screen.findByRole('link', { name: 'Back to Home' });
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Back to Home' }));
+    expect(backLink).toHaveAttribute('href', '/');
+
+    fireEvent.click(backLink);
 
     expect(
       await screen.findByRole('link', { name: 'Home', current: 'page' }),
