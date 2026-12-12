@@ -742,7 +742,7 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
   });
 
-  test('the GPX file holds the stops in route order and no track', async () => {
+  test('the GPX file holds the trip title, start and stops in route order and no track', async () => {
     const blobs: Blob[] = [];
     Object.assign(URL, {
       createObjectURL: (blob: Blob) => blobs.push(blob) && 'blob:gpx',
@@ -769,6 +769,8 @@ describe('Trips integration', () => {
 
     const gpx = await readBlob(blobs[0]);
     expect(gpx.match(/<name>(.*?)<\/name>/g)).toEqual([
+      '<name>Dec 10 – 11</name>',
+      '<name>Start: Denver, CO</name>',
       '<name>Park a</name>',
       '<name>Park b</name>',
     ]);
@@ -1398,7 +1400,7 @@ describe('Trips integration', () => {
       );
       await waitFor(() =>
         expect(share).toHaveBeenCalledWith({
-          title: 'Trailblzrs trip',
+          title: 'Dec 10 – 11 · Trailblzrs',
           url: `${window.location.origin}/trips/trip-1`,
         }),
       );

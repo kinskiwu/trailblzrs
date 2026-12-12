@@ -166,31 +166,58 @@ describe('ExportMenu', () => {
     ).toBeInTheDocument();
   });
 
-  test('Download GPX saves trailblzrs-<startDate>.gpx with the GPX document', async () => {
-    const { download } = setup({ route: undefined });
+  test.each([
+    {
+      trip: 'a named trip',
+      name: 'Yosemite loop',
+      title: 'Yosemite loop',
+      prefix: 'yosemite-loop-',
+    },
+    {
+      trip: 'an unnamed trip',
+      name: undefined,
+      title: 'Dec 10 – 11',
+      prefix: '',
+    },
+  ])(
+    'downloads for $trip are named for it and carry its title',
+    ({ name, title, prefix }) => {
+      const { download } = setup({ name });
+      const sheet = openShareSheet();
+
+      fireEvent.click(sheet.getByRole('button', { name: 'Download GPX' }));
+      fireEvent.click(sheet.getByRole('button', { name: 'Add to calendar' }));
+
+      expect(download.mock.calls).toEqual([
+        [
+          {
+            name: `${prefix}2026-12-10.gpx`,
+            type: 'application/gpx+xml',
+            content: toGpx({ title, stops, route }),
+          },
+        ],
+        [
+          {
+            name: `${prefix}2026-12-10.ics`,
+            type: 'text/calendar',
+            content: toIcs({ tripId: 'trip-1', title, days: trip, route }),
+          },
+        ],
+      ]);
+    },
+  );
+
+  test('Share link shares the trip under its name', async () => {
+    const { share } = setup({ name: 'Yosemite loop' });
 
     fireEvent.click(
-      openShareSheet().getByRole('button', { name: 'Download GPX' }),
+      openShareSheet().getByRole('button', { name: 'Share link' }),
     );
+    await act(async () => {});
 
-    expect(download).toHaveBeenCalledWith({
-      name: 'trailblzrs-2026-12-10.gpx',
-      type: 'application/gpx+xml',
-      content: toGpx(stops),
-    });
-  });
-
-  test('Add to calendar saves trailblzrs-<startDate>.ics with the calendar', async () => {
-    const { download } = setup();
-
-    fireEvent.click(
-      openShareSheet().getByRole('button', { name: 'Add to calendar' }),
-    );
-
-    expect(download).toHaveBeenCalledWith({
-      name: 'trailblzrs-2026-12-10.ics',
-      type: 'text/calendar',
-      content: toIcs(trip, 'trip-1'),
+    expect(share).toHaveBeenCalledWith({
+      title: 'Yosemite loop · Trailblzrs',
+      url: TRIP_LINK,
     });
   });
 

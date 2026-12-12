@@ -24,13 +24,14 @@ const copyLink = async (
 
 export const shareTrip = async (
   tripId: string,
+  tripTitle: string,
   target: ShareTarget = navigator,
 ): Promise<ShareResult | undefined> => {
   const url = `${window.location.origin}/trips/${tripId}`;
   if (!target.share) return copyLink(url, target.clipboard);
 
   try {
-    await target.share({ title: 'Trailblzrs trip', url });
+    await target.share({ title: `${tripTitle} · Trailblzrs`, url });
     return undefined;
   } catch (error) {
     return isCancelled(error) ? undefined : copyLink(url, target.clipboard);

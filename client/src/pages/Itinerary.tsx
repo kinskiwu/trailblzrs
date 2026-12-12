@@ -202,7 +202,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             aria-label='Share trip link'
             onClick={async () => {
               setShareResult(undefined);
-              setShareResult(await shareTrip(tripId));
+              setShareResult(await shareTrip(tripId, title));
             }}
           >
             <GlassPill>
@@ -304,6 +304,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           {tripDetails.length > 0 && (
             <ExportMenu
               tripId={tripId}
+              name={data?.name}
               trip={tripDetails}
               route={liveRoute}
               stops={

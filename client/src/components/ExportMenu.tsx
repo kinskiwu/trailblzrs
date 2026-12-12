@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
+  exportFileName,
   routeGoogleMapsUrls,
   toGpx,
   toIcs,
@@ -10,6 +11,7 @@ import {
   type ShareResult,
   type ShareTarget,
 } from '../lib/shareTrip';
+import { tripTitle } from '../lib/tripLabel';
 import type { TripDay, TripRoute } from '../types';
 import { IconShare } from './icons';
 import Sheet from './Sheet';
@@ -23,6 +25,7 @@ export interface ExportFile {
 
 interface ExportMenuProps {
   tripId: string;
+  name?: string;
   trip: TripDay[];
   route?: TripRoute;
   stops: ExportStop[];
@@ -78,6 +81,7 @@ export const ShareNotice = ({ result }: { result?: ShareResult }) => {
 
 const ExportMenu = ({
   tripId,
+  name,
   trip,
   route,
   stops,
@@ -87,7 +91,13 @@ const ExportMenu = ({
 }: ExportMenuProps) => {
   const [open, setOpen] = useState(false);
   const [shareResult, setShareResult] = useState<ShareResult>();
-  const startDate = trip.map((day) => day.date).sort()[0];
+  const dates = trip.map((day) => day.date).sort();
+  const startDate = dates[0];
+  const title = tripTitle({
+    name,
+    startDate,
+    endDate: dates[dates.length - 1],
+  });
   const mapsUrls = route ? routeGoogleMapsUrls(route, stops) : [];
 
   const save = (file: ExportFile) => {
@@ -97,7 +107,7 @@ const ExportMenu = ({
 
   const share = async () => {
     setShareResult(undefined);
-    setShareResult(await shareTrip(tripId, target));
+    setShareResult(await shareTrip(tripId, title, target));
   };
 
   return (
@@ -130,9 +140,9 @@ const ExportMenu = ({
                 className={styles.item}
                 onClick={() =>
                   save({
-                    name: `trailblzrs-${startDate}.gpx`,
+                    name: exportFileName(name, startDate, 'gpx'),
                     type: 'application/gpx+xml',
-                    content: toGpx(stops),
+                    content: toGpx({ title, stops, route }),
                   })
                 }
               >
@@ -157,9 +167,9 @@ const ExportMenu = ({
               className={styles.item}
               onClick={() =>
                 save({
-                  name: `trailblzrs-${startDate}.ics`,
+                  name: exportFileName(name, startDate, 'ics'),
                   type: 'text/calendar',
-                  content: toIcs(trip, tripId),
+                  content: toIcs({ tripId, title, days: trip, route }),
                 })
               }
             >
