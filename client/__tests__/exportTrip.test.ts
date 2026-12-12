@@ -1,5 +1,6 @@
 import {
   buildGoogleMapsUrls,
+  exportFileName,
   routeGoogleMapsUrls,
   toExportStops,
   toGpx,
@@ -26,45 +27,124 @@ const tripDay = (date: string, parkNames: string[]): TripDay => ({
   forecastDetails: [],
 });
 
+const saltLake = {
+  placeId: 'slc',
+  label: 'Salt Lake City, UT',
+  lat: 40.76,
+  lon: -111.89,
+};
+const lasVegas = {
+  placeId: 'las',
+  label: 'Las Vegas, NV',
+  lat: 36.17,
+  lon: -115.14,
+};
+
+const plannedDay = (date: string, parkIds: string[]) => ({
+  date,
+  parkIds,
+  driveMinutes: 60,
+  distanceMiles: 50,
+  longDrive: false,
+});
+
+const utahRoute = (overrides: Partial<TripRoute>): TripRoute => ({
+  start: saltLake,
+  end: saltLake,
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [
+    plannedDay('2026-12-15', ['arch']),
+    plannedDay('2026-12-16', ['zion']),
+  ],
+  finalLeg: { driveMinutes: 240, distanceMiles: 300 },
+  geometry: [],
+  ...overrides,
+});
+
+const roundTrip = utahRoute({
+  days: [
+    plannedDay('2026-12-15', ['arch']),
+    plannedDay('2026-12-16', ['zion']),
+    plannedDay('2026-12-17', []),
+  ],
+});
+const oneWay = utahRoute({
+  end: lasVegas,
+  roundTrip: false,
+  days: [
+    plannedDay('2026-12-15', ['arch']),
+    plannedDay('2026-12-16', ['zion']),
+    plannedDay('2026-12-17', []),
+  ],
+});
+const roundTripHomeSameDay = utahRoute({});
+
+const utahStops = [
+  stop('arch', 'Arches', 38.73, -109.59),
+  stop('zion', 'Zion', 37.3, -113.03),
+];
+const utahDays = [
+  tripDay('2026-12-15', ['Arches']),
+  tripDay('2026-12-16', ['Zion']),
+];
+
+const GPX_HEAD = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<gpx version="1.1" creator="Trailblzrs" xmlns="http://www.topografix.com/GPX/1/1">',
+  '<metadata><name>Utah loop</name></metadata>',
+];
+const START_WAYPOINT =
+  '<wpt lat="40.76" lon="-111.89"><name>Start: Salt Lake City, UT</name></wpt>';
+const PARK_WAYPOINTS = [
+  '<wpt lat="38.73" lon="-109.59"><name>Arches</name></wpt>',
+  '<wpt lat="37.3" lon="-113.03"><name>Zion</name></wpt>',
+];
+
 const parseGpx = (gpx: string) =>
   new DOMParser().parseFromString(gpx, 'application/xml');
 
 describe('toGpx', () => {
-  test('writes one waypoint per stop in the given order and no track', () => {
-    const stops = [
-      stop('yose', 'Yosemite', 37.8, -119.5),
-      stop('seki', 'Sequoia', 36.5, -118.5),
-    ];
+  test.each([
+    {
+      trip: 'a round trip',
+      route: roundTrip,
+      waypoints: [START_WAYPOINT, ...PARK_WAYPOINTS],
+    },
+    {
+      trip: 'a one-way trip',
+      route: oneWay,
+      waypoints: [
+        START_WAYPOINT,
+        ...PARK_WAYPOINTS,
+        '<wpt lat="36.17" lon="-115.14"><name>End: Las Vegas, NV</name></wpt>',
+      ],
+    },
+    {
+      trip: 'a trip whose route has not loaded',
+      route: undefined,
+      waypoints: PARK_WAYPOINTS,
+    },
+  ])(
+    'names the trip and lists the waypoints of $trip in visit order',
+    ({ route, waypoints }) => {
+      const gpx = toGpx({ title: 'Utah loop', stops: utahStops, route });
 
-    const gpx = toGpx(stops);
-    const doc = parseGpx(gpx);
+      expect(gpx).toBe([...GPX_HEAD, ...waypoints, '</gpx>', ''].join('\n'));
+      expect(gpx).not.toContain('<trk');
+      expect(parseGpx(gpx).querySelector('parsererror')).toBeNull();
+    },
+  );
 
-    const waypointNames = [...doc.querySelectorAll('wpt > name')].map(
-      (n) => n.textContent,
-    );
-    expect(waypointNames).toEqual(['Yosemite', 'Sequoia']);
-    const waypointCoordinates = [...doc.querySelectorAll('wpt')].map((w) => [
-      w.getAttribute('lat'),
-      w.getAttribute('lon'),
-    ]);
-    expect(waypointCoordinates).toEqual([
-      ['37.8', '-119.5'],
-      ['36.5', '-118.5'],
-    ]);
-    expect(gpx).not.toContain('<trk');
-    const root = doc.documentElement;
-    expect(root.getAttribute('version')).toBe('1.1');
-    expect(root.getAttribute('creator')).toBe('Trailblzrs');
-    expect(root.getAttribute('xmlns')).toBe(
-      'http://www.topografix.com/GPX/1/1',
-    );
-  });
-
-  test('XML-escapes a park name', () => {
+  test('XML-escapes the trip title and a park name', () => {
     const name = `Sequoia & Kings Canyon <"Giant" 'Forest'>`;
 
-    const gpx = toGpx([stop('seki', name, 36.5, -118.5)]);
+    const gpx = toGpx({
+      title: 'Parks & rec',
+      stops: [stop('seki', name, 36.5, -118.5)],
+    });
 
+    expect(gpx).toContain('<metadata><name>Parks &amp; rec</name></metadata>');
     expect(gpx).toContain(
       '<name>Sequoia &amp; Kings Canyon &lt;&quot;Giant&quot; &apos;Forest&apos;&gt;</name>',
     );
@@ -72,30 +152,99 @@ describe('toGpx', () => {
   });
 });
 
+const summaries = (ics: string) =>
+  [...ics.matchAll(/^SUMMARY:(.*)\r$/gm)].map(([, summary]) => summary);
+
 describe('toIcs', () => {
+  test.each([
+    {
+      trip: 'a round trip adds its return day',
+      route: roundTrip,
+      events: ['Utah loop: Arches', 'Utah loop: Zion', 'Utah loop: Drive home'],
+    },
+    {
+      trip: 'a one-way trip adds its drive to the end',
+      route: oneWay,
+      events: [
+        'Utah loop: Arches',
+        'Utah loop: Zion',
+        'Utah loop: Drive to Las Vegas\\, NV',
+      ],
+    },
+    {
+      trip: 'a round trip that drives home after its last park adds no day',
+      route: roundTripHomeSameDay,
+      events: ['Utah loop: Arches', 'Utah loop: Zion'],
+    },
+    {
+      trip: 'a trip whose route has not loaded adds no day',
+      route: undefined,
+      events: ['Utah loop: Arches', 'Utah loop: Zion'],
+    },
+  ])('$trip', ({ route, events }) => {
+    const ics = toIcs({
+      tripId: 'trip-1',
+      title: 'Utah loop',
+      days: utahDays,
+      route,
+    });
+
+    expect(summaries(ics)).toEqual(events);
+    expect(ics.match(/DTSTART;VALUE=DATE:\d+/g)).toEqual(
+      ['20261215', '20261216', '20261217']
+        .slice(0, events.length)
+        .map((date) => `DTSTART;VALUE=DATE:${date}`),
+    );
+    if (events.length === 3) {
+      expect(ics).toContain('UID:trip-1-20261217@trailblzrs\r\n');
+      expect(ics).toContain('DTEND;VALUE=DATE:20261218\r\n');
+    }
+  });
+
   test('emits one all-day event per day with next-day DTEND and CRLF', () => {
-    const trip = [
+    const days = [
       tripDay('2026-12-06', ['Yosemite', 'Sequoia']),
-      tripDay('2026-12-07', ['Death Valley']),
+      tripDay('2026-12-07', []),
     ];
 
-    const ics = toIcs(trip, 'trip-1');
+    const ics = toIcs({ tripId: 'trip-1', title: 'Sierra', days });
 
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(ics).toContain('PRODID:-//Trailblzrs//EN');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261206\r\n');
     expect(ics).toContain('DTEND;VALUE=DATE:20261207\r\n');
-    expect(ics).toContain('SUMMARY:Yosemite\\, Sequoia\r\n');
+    expect(summaries(ics)).toEqual(['Sierra: Yosemite\\, Sequoia', 'Sierra']);
     expect(ics).toContain('UID:trip-1-20261206@trailblzrs\r\n');
     expect(ics).toContain('UID:trip-1-20261207@trailblzrs\r\n');
     expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
   });
 
   test('DTEND rolls over month end', () => {
-    const ics = toIcs([tripDay('2026-12-31', ['Yosemite'])], 'trip-1');
+    const ics = toIcs({
+      tripId: 'trip-1',
+      title: 'Sierra',
+      days: [tripDay('2026-12-31', ['Yosemite'])],
+    });
 
     expect(ics).toContain('DTSTART;VALUE=DATE:20261231\r\n');
     expect(ics).toContain('DTEND;VALUE=DATE:20270101\r\n');
+  });
+});
+
+describe('exportFileName', () => {
+  test.each([
+    { name: 'Utah loop', file: 'utah-loop-2026-12-15.gpx' },
+    {
+      name: '  Zion & Bryce: Spring!  ',
+      file: 'zion-and-bryce-spring-2026-12-15.gpx',
+    },
+    { name: 'Café Ñandú', file: 'cafe-nandu-2026-12-15.gpx' },
+    { name: '../../etc/passwd', file: 'etcpasswd-2026-12-15.gpx' },
+    { name: '🏜️ ★', file: '2026-12-15.gpx' },
+    { name: '', file: '2026-12-15.gpx' },
+    { name: undefined, file: '2026-12-15.gpx' },
+  ])('names the file for $name as $file', ({ name, file }) => {
+    expect(exportFileName(name, '2026-12-15', 'gpx')).toBe(file);
   });
 });
 
