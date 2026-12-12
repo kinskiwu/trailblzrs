@@ -55,7 +55,11 @@ const TripTray = ({
             type='button'
             className={styles.count}
             aria-haspopup='dialog'
-            onClick={() => setPicksOpen(true)}
+            onClick={(event) => {
+              // Safari does not focus a clicked button, and Sheet returns focus to the focused element.
+              event.currentTarget.focus();
+              setPicksOpen(true);
+            }}
           >
             {count} {count === 1 ? 'park' : 'parks'} picked
           </button>

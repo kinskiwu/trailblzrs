@@ -54,7 +54,6 @@ const openPicks = (count: number) => {
   const countButton = screen.getByRole('button', {
     name: `${count} parks picked`,
   });
-  countButton.focus();
   fireEvent.click(countButton);
   return countButton;
 };
@@ -99,11 +98,11 @@ describe('TripTray picks list', () => {
     expect(countButton).toHaveFocus();
   });
 
-  test('removing the last pick closes the list with the tray', () => {
-    renderTray(['zion']);
+  test('removing the last pick, named by its id before its details load, closes the list with the tray', () => {
+    renderTray(['yosemite']);
     fireEvent.click(screen.getByRole('button', { name: '1 park picked' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Zion' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove yosemite' }));
 
     expect(screen.getByTestId('draft')).toBeEmptyDOMElement();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
