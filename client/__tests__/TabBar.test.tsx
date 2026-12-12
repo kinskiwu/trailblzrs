@@ -39,7 +39,7 @@ describe('TabBar', () => {
     { path: '/trips/abc123', picks: [], hidden: true },
     { path: '/map', picks: ONE_PICK, hidden: false },
   ])(
-    'on phones, $path with $picks.length picks hides the bar: $hidden',
+    'on phones, $path with $picks.length picked hides the bar: $hidden',
     ({ path, picks, hidden }) => {
       renderAt(path, picks);
 
