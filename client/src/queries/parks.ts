@@ -111,7 +111,8 @@ export const useParksFilters = () => {
     sortBy: (params.get('sort') === 'activities'
       ? 'activities'
       : 'name') as SortBy,
-    setPage: (page: number) => update({ page: page > 1 ? String(page) : null }),
+    setPage: (page: number, options?: { replace: boolean }) =>
+      update({ page: page > 1 ? String(page) : null }, options),
     setState: (state: string | null) =>
       update({ state, saved: null, page: null }),
     showSaved: () => update({ saved: '1', state: null, page: null }),

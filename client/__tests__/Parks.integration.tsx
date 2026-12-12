@@ -607,6 +607,26 @@ describe('Parks Page Integration', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=da');
   });
 
+  test('a page past the last one is replaced with the last page', async () => {
+    const getParks = jest.fn(({ page }: { page: number }) =>
+      Promise.resolve({
+        parks: page === 1 ? mockParks.slice(0, 1) : [],
+        pageCount: 1,
+      }),
+    );
+    renderParksPage({ apis: { getParks }, path: '/?q=yellow&page=5' });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('search')).toHaveTextContent('?q=yellow'),
+    );
+    expect(
+      await screen.findAllByRole('button', { name: /^Add .* to trip$/ }),
+    ).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'back' }));
+    expect(screen.getByTestId('search')).not.toHaveTextContent('page=5');
+  });
+
   test('an empty page without a search says no parks were found', async () => {
     renderParksPage({
       apis: { getParks: jest.fn().mockResolvedValue([]) },
