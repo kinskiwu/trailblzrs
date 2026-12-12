@@ -33,7 +33,6 @@ const VisitDateField = () => {
   const [outOfRange, setOutOfRange] = useState(false);
   const inputId = useId();
   const messageId = useId();
-  const [today] = useState(() => new Date());
 
   if (visitDate !== shownVisitDate) {
     setShownVisitDate(visitDate);
@@ -41,7 +40,10 @@ const VisitDateField = () => {
     setOutOfRange(false);
   }
 
-  const lastDay = new Date(today);
+  // eslint-disable-next-line @eslint-react/purity -- bounds follow the clock past midnight
+  const today = new Date();
+  // eslint-disable-next-line @eslint-react/purity -- bounds follow the clock past midnight
+  const lastDay = new Date();
   lastDay.setDate(today.getDate() + MAX_DAYS_AHEAD);
   const firstValue = toDateInputValue(today);
   const lastValue = toDateInputValue(lastDay);

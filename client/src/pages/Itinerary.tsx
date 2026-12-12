@@ -55,8 +55,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     isError: parksFailed,
   } = useParksByIds(parkIds);
 
-  const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
-
   if (error && !data) {
     return online && !isNetworkError(error) ? (
       <p className={`${styles.message} ${styles.error}`}>
@@ -71,6 +69,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   }
   if (isPending) return <p className={styles.message}>Loading...</p>;
 
+  // eslint-disable-next-line @eslint-react/purity -- today follows the clock past midnight
+  const today = new Date().toLocaleDateString('en-CA');
   const parks = new Map(tripParks.map((park) => [park.parkId, park]));
   const coverPark = parks.get(parkIds[0]);
   const dates = tripDetails.map((day) => day.date).sort();
