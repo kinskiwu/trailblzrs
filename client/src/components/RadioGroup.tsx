@@ -29,15 +29,15 @@ const RadioGroup = <Value extends string>({
       aria-label={label}
       className={`${styles.group} ${className ?? ''}`}
     >
-      {options.map((option) => (
+      {options.map((option, index) => (
         <label
           key={option.value}
-          htmlFor={`${nameId}-${option.value}`}
+          htmlFor={`${nameId}-${index}`}
           className={styles.option}
         >
           <input
             type='radio'
-            id={`${nameId}-${option.value}`}
+            id={`${nameId}-${index}`}
             name={nameId}
             value={option.value}
             className={styles.input}
