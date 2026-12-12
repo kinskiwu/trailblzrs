@@ -44,7 +44,7 @@ export class PlanApi {
     return data.data.suggestions;
   }
 
-  async resolvePlace(placeId: string, sessionToken: string): Promise<Place> {
+  async resolvePlace(placeId: string, sessionToken?: string): Promise<Place> {
     const { data } = await this.http.get<ApiResponse<{ place: Place }>>(
       '/api/geocode/place',
       { params: { placeId, sessionToken } },

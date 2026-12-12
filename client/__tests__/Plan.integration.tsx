@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { PlanApi } from '../src/api/PlanApi';
@@ -23,6 +23,8 @@ import type {
   ParkSelection,
   Place,
   PlanResult,
+  StoredRoute,
+  Trip,
   TripRoute,
   VehicleSpec,
 } from '../src/types';
@@ -729,5 +731,155 @@ describe('trip draft plan', () => {
 
     act(() => result.current.removeParkSelection('zion'));
     expect(result.current.plannedRoute).toBeNull();
+  });
+});
+
+describe('editing a saved trip', () => {
+  const MOAB: Place = {
+    placeId: 'moab-id',
+    label: 'Moab, UT',
+    lat: 38.57,
+    lon: -109.55,
+  };
+  const ONE_WAY: StoredRoute = {
+    startPlaceId: DENVER.placeId,
+    endPlaceId: MOAB.placeId,
+    roundTrip: false,
+    maxDriveHours: 8,
+    days: [{ date: '2026-12-07', parkIds: ['yose'] }],
+  };
+  const savedTrip: Trip = {
+    tripId: 'trip-1',
+    isOwner: true,
+    tripDetails: [
+      {
+        date: '2026-12-07',
+        parkDetails: [
+          {
+            parkId: 'yose',
+            parkName: 'Yosemite',
+            state: 'CA',
+            npsLink: '',
+            directions: '',
+          },
+        ],
+        forecastDetails: [],
+      },
+    ],
+    route: ONE_WAY,
+    createdAt: '',
+    updatedAt: '',
+  };
+  const placesById: Record<string, Place> = {
+    [DENVER.placeId]: DENVER,
+    [MOAB.placeId]: MOAB,
+  };
+
+  const SavedTripPage = ({ liveRoute }: { liveRoute?: TripRoute }) => {
+    const { startEditing, routeForSave } = useTripDraft();
+    const navigate = useNavigate();
+    return (
+      <>
+        <button
+          type='button'
+          onClick={() => {
+            startEditing(savedTrip, liveRoute);
+            navigate('/plan');
+          }}
+        >
+          Edit trip
+        </button>
+        {routeForSave &&
+          `saves ${routeForSave.startPlaceId} to ${routeForSave.endPlaceId}`}
+      </>
+    );
+  };
+
+  const editSavedTrip = (apis: Apis, liveRoute?: TripRoute) => {
+    render(
+      <QueryClientProvider client={newQueryClient()}>
+        <ApiProvider apis={apis}>
+          <TripDraftProvider>
+            <MemoryRouter initialEntries={['/trips/trip-1']}>
+              <Routes>
+                <Route
+                  path='/trips/trip-1'
+                  element={<SavedTripPage liveRoute={liveRoute} />}
+                />
+                <Route
+                  path='/plan'
+                  element={<Plan />}
+                />
+              </Routes>
+            </MemoryRouter>
+          </TripDraftProvider>
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit trip' }));
+  };
+
+  const lookUpPlacesById = () =>
+    stubApis({
+      plan: {
+        resolvePlace: jest.fn((placeId: string) =>
+          Promise.resolve(placesById[placeId]),
+        ),
+      },
+    });
+
+  test('a one-way trip opens with One-way, its saved start and end, and its drive limit', async () => {
+    const apis = lookUpPlacesById();
+    editSavedTrip(apis);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Start')).toHaveValue(DENVER.label),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('End')).toHaveValue(MOAB.label),
+    );
+    expect(screen.getByRole('radio', { name: 'One-way' })).toBeChecked();
+    expect(screen.getByLabelText('Max driving per day')).toHaveValue('8');
+    expect(apis.plan.resolvePlace).toHaveBeenCalledWith(DENVER.placeId);
+    expect(apis.plan.resolvePlace).toHaveBeenCalledWith(MOAB.placeId);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Plan my route' }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
+    await waitFor(() =>
+      expect(apis.plan.plan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          start: DENVER,
+          end: MOAB,
+          roundTrip: false,
+          maxDriveHours: 8,
+        }),
+      ),
+    );
+  });
+
+  test('a trip opened with its live route shows the start without a place lookup', async () => {
+    const apis = lookUpPlacesById();
+    editSavedTrip(apis, tripRoute(1));
+
+    expect(await screen.findByLabelText('Start')).toHaveValue(DENVER.label);
+    expect(screen.getByRole('radio', { name: 'Round trip' })).toBeChecked();
+    expect(apis.plan.resolvePlace).not.toHaveBeenCalled();
+  });
+
+  test('leaving the planner without replanning keeps the saved start and end', async () => {
+    editSavedTrip(lookUpPlacesById());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Start')).toHaveValue(DENVER.label),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(
+      await screen.findByText(`saves ${DENVER.placeId} to ${MOAB.placeId}`),
+    ).toBeInTheDocument();
   });
 });

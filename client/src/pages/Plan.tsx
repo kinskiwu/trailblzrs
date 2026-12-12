@@ -23,7 +23,7 @@ import {
   isUsableVehicle,
 } from '../lib/fuel';
 import { MAX_PLAN_PARKS, toStoredRoute } from '../lib/storedRoute';
-import { usePlanTrip } from '../queries/plan';
+import { usePlanTrip, useSavedPlace } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { PlanRequest, Place, VehicleSettings } from '../types';
 import styles from './Plan.module.css';
@@ -85,18 +85,37 @@ const Plan = () => {
     setVehicle,
     name,
     setName,
+    plannedRoute,
+    editingRouteSettings,
   } = useTripDraft();
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
   const planTrip = usePlanTrip();
 
-  const [start, setStart] = useState<Place | null>(null);
-  const [end, setEnd] = useState<Place | null>(null);
-  const [roundTrip, setRoundTrip] = useState(true);
+  const savedRoute = plannedRoute
+    ? toStoredRoute(plannedRoute)
+    : editingRouteSettings;
+  const knownPlaces = plannedRoute
+    ? [plannedRoute.start, plannedRoute.end]
+    : [];
+  const savedStart = useSavedPlace(savedRoute?.startPlaceId, knownPlaces);
+  const savedEnd = useSavedPlace(
+    savedRoute && !savedRoute.roundTrip ? savedRoute.endPlaceId : undefined,
+    knownPlaces,
+  );
+
+  const [chosenStart, setChosenStart] = useState<Place | null>();
+  const [chosenEnd, setChosenEnd] = useState<Place | null>();
+  const [roundTrip, setRoundTrip] = useState(savedRoute?.roundTrip ?? true);
   const [startDate, setStartDate] = useState(isoDate(0));
-  const [maxDriveHours, setMaxDriveHours] = useState(DEFAULT_DRIVE_HOURS);
+  const [maxDriveHours, setMaxDriveHours] = useState(
+    savedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS,
+  );
   const [gasFocused, setGasFocused] = useState(false);
   const [edited, setEdited] = useState<VehicleSettings | null>(draftVehicle);
+  const start =
+    chosenStart === undefined ? (savedStart.data ?? null) : chosenStart;
+  const end = chosenEnd === undefined ? (savedEnd.data ?? null) : chosenEnd;
 
   const manualVehicle = {
     ...MANUAL_VEHICLE,
@@ -218,16 +237,18 @@ const Plan = () => {
           <h2 className={styles.label}>Route</h2>
           <div className={styles.group}>
             <StartPointPicker
+              key={savedStart.data?.placeId}
               label='Start'
               value={start}
-              onChange={setStart}
+              onChange={setChosenStart}
               allowLocation
             />
             {!roundTrip && (
               <StartPointPicker
+                key={savedEnd.data?.placeId}
                 label='End'
                 value={end}
-                onChange={setEnd}
+                onChange={setChosenEnd}
               />
             )}
             <label className={styles.field}>

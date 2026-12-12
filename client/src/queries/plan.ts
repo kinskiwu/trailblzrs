@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
 import { useApi } from '../api/ApiProvider';
-import type { PlanRequest } from '../types';
+import type { Place, PlanRequest } from '../types';
 
 const PLACE_SEARCH_DEBOUNCE_MS = 300;
 const PLACE_SEARCH_MIN_CHARACTERS = 3;
 const PLACE_SEARCH_STALE_MS = 10 * 60 * 1000;
+const SAVED_PLACE_STALE_MS = 60 * 60 * 1000;
 
 export const usePlanTrip = () => {
   const { plan } = useApi();
@@ -27,6 +28,23 @@ export const usePlaceSearch = (
     queryFn: () => plan.searchPlaces(debouncedText, sessionToken),
     enabled: enabled && debouncedText.length >= PLACE_SEARCH_MIN_CHARACTERS,
     staleTime: PLACE_SEARCH_STALE_MS,
+    networkMode: 'offlineFirst',
+    retry: false,
+  });
+};
+
+// Trips store only Google place IDs, so a saved start or end is looked up again to show it.
+export const useSavedPlace = (
+  placeId: string | undefined,
+  knownPlaces: Place[],
+) => {
+  const { plan } = useApi();
+  return useQuery({
+    queryKey: ['place', placeId],
+    queryFn: () => plan.resolvePlace(placeId as string),
+    enabled: placeId !== undefined,
+    initialData: () => knownPlaces.find((place) => place.placeId === placeId),
+    staleTime: SAVED_PLACE_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
   });

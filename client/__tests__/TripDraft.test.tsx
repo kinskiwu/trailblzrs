@@ -129,3 +129,37 @@ describe('trip draft route', () => {
     expect(result.current.plannedRoute).toBeNull();
   });
 });
+
+describe('trip draft route settings', () => {
+  test('editing keeps the stored start, end, trip type and drive limit through a park change', () => {
+    const { result } = setup();
+    act(() => result.current.startEditing(tripWith(stored), live));
+
+    act(() => result.current.addParkSelection('seki', '2026-12-07'));
+
+    expect(result.current.editingRouteSettings).toEqual({
+      startPlaceId: 'saved-start',
+      endPlaceId: 'saved-start',
+      roundTrip: true,
+      maxDriveHours: 5,
+    });
+  });
+
+  test.each([
+    [
+      'stopping the edit',
+      (d: ReturnType<typeof useTripDraft>) => d.stopEditing(),
+    ],
+    [
+      'resetting the draft',
+      (d: ReturnType<typeof useTripDraft>) => d.resetDraft(),
+    ],
+  ])('%s clears the stored route settings', (_name, finish) => {
+    const { result } = setup();
+    act(() => result.current.startEditing(tripWith(stored)));
+
+    act(() => finish(result.current));
+
+    expect(result.current.editingRouteSettings).toBeNull();
+  });
+});

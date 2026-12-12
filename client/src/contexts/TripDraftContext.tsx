@@ -8,6 +8,8 @@ import type {
   VehicleSettings,
 } from '../types';
 
+export type RouteSettings = Omit<StoredRoute, 'days'>;
+
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
   addParkSelection: (parkId: string, visitDate: string) => void;
@@ -25,6 +27,7 @@ export interface TripDraftValue {
   currentTripId: string | null;
   setCurrentTripId: (tripId: string | null) => void;
   editingTripId: string | null;
+  editingRouteSettings: RouteSettings | null;
   startEditing: (trip: Trip, liveRoute?: TripRoute) => void;
   stopEditing: () => void;
   resetDraft: () => void;
@@ -34,6 +37,18 @@ const selectionsOf = (trip: Trip): ParkSelection[] =>
   trip.tripDetails.flatMap((day) =>
     day.parkDetails.map(({ parkId }) => ({ parkId, visitDate: day.date })),
   );
+
+const settingsOf = ({
+  startPlaceId,
+  endPlaceId,
+  roundTrip,
+  maxDriveHours,
+}: StoredRoute): RouteSettings => ({
+  startPlaceId,
+  endPlaceId,
+  roundTrip,
+  maxDriveHours,
+});
 
 const TripDraftContext = createContext<TripDraftValue | null>(null);
 
@@ -64,6 +79,8 @@ export const TripDraftProvider = ({
   const [vehicle, setVehicle] = useState<VehicleSettings | null>(null);
   const [name, setName] = useState('');
   const [editingTripId, setEditingTripId] = useState<string | null>(null);
+  const [editingRouteSettings, setEditingRouteSettings] =
+    useState<RouteSettings | null>(null);
 
   const discardRoute = () => {
     setPlannedRoute(null);
@@ -72,8 +89,10 @@ export const TripDraftProvider = ({
 
   const startEditing = (trip: Trip, liveRoute?: TripRoute) => {
     setParkSelections(selectionsOf(trip));
+    const storedRoute = isStoredRoute(trip.route) ? trip.route : null;
     setPlannedRoute(liveRoute ?? null);
-    setEditingRoute(isStoredRoute(trip.route) ? trip.route : null);
+    setEditingRoute(storedRoute);
+    setEditingRouteSettings(storedRoute && settingsOf(storedRoute));
     setVehicle(trip.vehicle ?? null);
     setName(trip.name ?? '');
     setEditingTripId(trip.tripId);
@@ -81,6 +100,7 @@ export const TripDraftProvider = ({
 
   const stopEditing = () => {
     setEditingTripId(null);
+    setEditingRouteSettings(null);
     setName('');
   };
 
@@ -92,6 +112,7 @@ export const TripDraftProvider = ({
     setVehicle(null);
     setName('');
     setEditingTripId(null);
+    setEditingRouteSettings(null);
   };
 
   const applyPlan = (selections: ParkSelection[], route: TripRoute) => {
@@ -140,6 +161,7 @@ export const TripDraftProvider = ({
         currentTripId,
         setCurrentTripId,
         editingTripId,
+        editingRouteSettings,
         startEditing,
         stopEditing,
         resetDraft,
