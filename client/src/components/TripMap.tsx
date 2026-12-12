@@ -57,7 +57,7 @@ const RouteLayer = ({ route, parks, activeDay }: TripMapProps) => {
   useEffect(() => {
     map?.fitBounds(bounds, FIT_PADDING);
     // bounds is rebuilt every render; boundsKey is its value
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [map, boundsKey]);
 
   return (
