@@ -36,6 +36,25 @@ describe('MapMarker', () => {
     );
   });
 
+  test.each([
+    ['takes clicks when its content is interactive', true],
+    ['lets clicks fall through to the map by default', undefined],
+  ])('%s', (_case, clickable) => {
+    render(
+      <MapMarker
+        lat={1}
+        lon={2}
+        clickable={clickable}
+      >
+        <span>Zion</span>
+      </MapMarker>,
+    );
+
+    expect(mockAdvancedMarker).toHaveBeenCalledWith(
+      expect.objectContaining({ clickable: Boolean(clickable) }),
+    );
+  });
+
   test('anchors the bottom edge of its content to the point on request', () => {
     render(
       <MapMarker
