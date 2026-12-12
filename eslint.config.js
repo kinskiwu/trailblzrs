@@ -1,52 +1,34 @@
 import js from "@eslint/js";
+import eslintReact from "@eslint-react/eslint-plugin";
+import { defineConfig } from "eslint/config";
 import globals from "globals";
-import react from "eslint-plugin-react";
-import reactHooks from "eslint-plugin-react-hooks";
-import reactRefresh from "eslint-plugin-react-refresh";
+import { reactRefresh } from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
-export default [
+export default defineConfig([
   { ignores: ["node_modules", "dist", "build", ".cache"] },
 
-  // For client
   {
     files: ["client/**/*.{js,jsx,ts,tsx}"],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser, // Use browser-specific globals
-      parserOptions: {
-        ecmaVersion: "latest",
-        ecmaFeatures: { jsx: true }, // Enable JSX parsing
-        sourceType: "module",
-      },
-    },
-    settings: { react: { version: "18.3" } },
-    plugins: {
-      react,
-      "react-hooks": reactHooks,
-      "react-refresh": reactRefresh,
-    },
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.browser },
+  },
+
+  {
+    files: ["client/**/*.{ts,tsx}"],
+    extends: [
+      tseslint.configs.recommended,
+      eslintReact.configs["recommended-typescript"],
+      reactRefresh.configs.vite(),
+    ],
     rules: {
-      ...js.configs.recommended.rules,
-      ...react.configs.recommended.rules,
-      ...react.configs["jsx-runtime"].rules,
-      ...reactHooks.configs.recommended.rules,
-      "react/jsx-no-target-blank": "off", // Allow links to open in new tabs without security warnings
-      'react/prop-types': 'off', // Disable prop-types enforcement
       "react-refresh/only-export-components": [
         "warn",
-        { allowConstantExport: true }, // Warn when exporting non-components in React Refresh
+        { allowConstantExport: true },
       ],
     },
   },
 
-  // TypeScript rules for client
-  ...tseslint.configs.recommended.map((config) => ({
-    ...config,
-    files: ["client/**/*.{ts,tsx}"],
-  })),
-
-  // Config for test files
   {
     files: [
       "client/__tests__/**/*.{js,jsx,ts,tsx}",
@@ -71,34 +53,24 @@ export default [
     },
   },
 
-  // For server
   {
     files: ["server/**/*.js"],
     languageOptions: {
-      ecmaVersion: 2020,
       globals: {
-        ...globals.node, // Use Node.js-specific globals
+        ...globals.node,
         ...globals.jest,
-      },
-      parserOptions: {
-        ecmaVersion: "latest",
-        sourceType: "module",
       },
     },
     rules: {
       ...js.configs.recommended.rules,
-      "no-console": "warn", // Warn on console.log usage in server code
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],  // Allow unused variables prefixed with _
+      "no-console": "warn",
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
 
-  // For server TypeScript
-  ...tseslint.configs.recommended.map((config) => ({
-    ...config,
-    files: ["server/**/*.ts"],
-  })),
   {
     files: ["server/**/*.ts"],
+    extends: [tseslint.configs.recommended],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -113,4 +85,4 @@ export default [
       ],
     },
   },
-];
+]);
