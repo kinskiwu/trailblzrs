@@ -292,7 +292,7 @@ describe('GeocodingService.reverse', () => {
 });
 
 describe('GeocodingService.findPlaceId', () => {
-  test('posts an IDs-only text search biased to the point and returns the first place', async () => {
+  test('posts an IDs-only text search near the point and returns the first place', async () => {
     const { post, service } = serviceFor({
       data: { places: [{ id: 'ChIJzion' }, { id: 'ChIJother' }] },
     });
@@ -308,10 +308,10 @@ describe('GeocodingService.findPlaceId', () => {
       {
         textQuery: 'Zion National Park',
         pageSize: 1,
-        locationBias: {
-          circle: {
-            center: { latitude: 37.3, longitude: -113.03 },
-            radius: 50000,
+        locationRestriction: {
+          rectangle: {
+            low: { latitude: 36.8, longitude: -113.53 },
+            high: { latitude: 37.8, longitude: -112.53 },
           },
         },
       },
