@@ -106,12 +106,19 @@ export interface PlannedDay {
   longDrive: boolean;
 }
 
+export interface RouteLeg {
+  driveMinutes: number;
+  distanceMiles: number;
+}
+
 export interface TripRoute {
   start: Place;
   end: Place;
   roundTrip: boolean;
   maxDriveHours: number;
   days: PlannedDay[];
+  /** The leg from the last park to the end, already counted in the last day. */
+  finalLeg?: RouteLeg;
   geometry: [number, number][];
 }
 

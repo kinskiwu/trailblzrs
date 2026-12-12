@@ -1,4 +1,4 @@
-import type { Leg, PlannedDay, StoredDay } from '../types.js';
+import type { Leg, PlannedDay, RouteLeg, StoredDay } from '../types.js';
 
 export const METRES_PER_MILE = 1609.344;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -33,12 +33,20 @@ const openDay = (date: string): OpenDay => ({
   longDrive: false,
 });
 
+const toMiles = (distanceM: number): number =>
+  Math.round((distanceM / METRES_PER_MILE) * 10) / 10;
+
 const closeDay = (day: OpenDay): PlannedDay => ({
   date: day.date,
   parkIds: day.parkIds,
   driveMinutes: day.driveMinutes,
-  distanceMiles: Math.round((day.distanceM / METRES_PER_MILE) * 10) / 10,
+  distanceMiles: toMiles(day.distanceM),
   longDrive: day.longDrive,
+});
+
+export const describeLeg = (leg: Leg): RouteLeg => ({
+  driveMinutes: legMinutes(leg),
+  distanceMiles: toMiles(leg.distanceM),
 });
 
 export const planDays = ({

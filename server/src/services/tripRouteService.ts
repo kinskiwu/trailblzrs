@@ -1,6 +1,6 @@
 import type { RouteWaypoint, StoredRoute, TripRoute } from '../types.js';
 import { NotFoundError } from '../utils/httpErrors.js';
-import { describeDays } from './dayPlanner.js';
+import { describeDays, describeLeg } from './dayPlanner.js';
 import type { GeocodingService } from './geocodingService.js';
 import type { ParksService } from './parksService.js';
 import { parkWaypoint } from './parkWaypoints.js';
@@ -54,6 +54,7 @@ export class TripRouteService {
         legs,
         maxDriveMinutes: stored.maxDriveHours * MINUTES_PER_HOUR,
       }),
+      finalLeg: describeLeg(legs[legs.length - 1]!),
       geometry,
     };
   }
