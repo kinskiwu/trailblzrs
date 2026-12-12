@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useState, type FormEvent } from 'react';
 import { isUnauthorized } from '../lib/isUnauthorized';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSignIn } from '../queries/auth';
@@ -17,6 +17,9 @@ const SignIn = () => {
   const headingRef = usePageHeading('Sign in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  // AuthGate swaps in the app without a navigation, so the app would keep this page's scroll.
+  useLayoutEffect(() => () => window.scrollTo(0, 0), []);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

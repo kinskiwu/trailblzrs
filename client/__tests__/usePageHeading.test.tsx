@@ -84,10 +84,13 @@ describe('usePageHeading', () => {
   test('focuses the heading without scrolling', () => {
     const focus = jest.spyOn(HTMLElement.prototype, 'focus');
 
-    renderAt('/');
+    try {
+      renderAt('/');
 
-    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
-    focus.mockRestore();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   test('after a navigation, focuses the new page heading, then its loaded heading', () => {
