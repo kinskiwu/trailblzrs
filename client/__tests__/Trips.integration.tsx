@@ -1220,8 +1220,9 @@ describe('Trips integration', () => {
         end: { ...DENVER, placeId: 'moab-id', label: 'Moab, UT' },
         finalLeg: { driveMinutes: 30, distanceMiles: 20 },
       },
-      day: 'Day 2',
-      steps: ['1 h · 40 mi', 'Drive to Moab, UT · 30 min · 20 mi'],
+      steps: {
+        'Day 2': ['1 h · 40 mi', 'Drive to Moab, UT · 30 min · 20 mi'],
+      },
     },
     {
       name: 'a final leg on a day of its own shows its date',
@@ -1239,19 +1240,34 @@ describe('Trips integration', () => {
         ],
         finalLeg: { driveMinutes: 30, distanceMiles: 20 },
       },
-      day: 'Day 3',
-      steps: ['Drive home on Sat, Dec 12 · 30 min · 20 mi'],
+      steps: { 'Day 3': ['Drive home on Sat, Dec 12 · 30 min · 20 mi'] },
     },
-  ])('$name', async ({ route, day, steps }) => {
+    {
+      name: 'route dates behind the visit dates still end with the drive home',
+      route: {
+        ...liveRoute,
+        days: [
+          { ...liveRoute.days[0]!, date: '2026-12-09' },
+          { ...liveRoute.days[1]!, date: '2026-12-10' },
+        ],
+        finalLeg: { driveMinutes: 30, distanceMiles: 20 },
+      },
+      steps: {
+        'Day 1': ['1 h · 40 mi'],
+        'Day 2': ['Drive home · 30 min · 20 mi'],
+      },
+    },
+  ])('$name', async ({ route, steps }) => {
     renderAt(
       '/trips/trip-1',
       stubApis({ getTripRoute: jest.fn().mockResolvedValue(route) }),
     );
 
-    const region = await screen.findByRole('region', { name: day });
-    const shown = await within(region).findAllByText(/ mi$/);
-
-    expect(shown.map(stepText)).toEqual(steps);
+    for (const [day, expected] of Object.entries(steps)) {
+      const region = await screen.findByRole('region', { name: day });
+      const shown = await within(region).findAllByText(/ mi$/);
+      expect(shown.map(stepText)).toEqual(expected);
+    }
   });
 
   test('the cover shows the first park photo, the date range and where the trip starts', async () => {

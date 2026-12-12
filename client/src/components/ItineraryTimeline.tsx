@@ -205,8 +205,9 @@ const ItineraryTimeline = ({
     if (!drive) return undefined;
     return drive === finalDay && finalLeg ? withoutLeg(drive, finalLeg) : drive;
   };
+  const lastIndex = tripDetails.length - 1;
   const finalLegOwnDay =
-    finalDay && !tripDetails.some((day) => day.date === finalDay.date)
+    finalDay && finalDay.date > tripDetails[lastIndex]!.date
       ? finalDay.date
       : undefined;
 
@@ -214,7 +215,7 @@ const ItineraryTimeline = ({
     <div className={styles.timeline}>
       {tripDetails.map((day, index) => {
         const drive = arrivalDrive(day.date);
-        const endsTrip = finalDay?.date === day.date;
+        const endsTrip = index === lastIndex && !finalLegOwnDay;
         return (
           <section
             key={day.date}
@@ -226,7 +227,7 @@ const ItineraryTimeline = ({
               <Leg
                 drive={drive}
                 label={
-                  index === 0 && route
+                  route && driveDays[0]?.date === day.date
                     ? `Leave ${route.start.label} on ${formatDay(day.date)}`
                     : undefined
                 }
