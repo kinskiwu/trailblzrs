@@ -17,7 +17,7 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: var(--text-body);
+  font-size: var(--text-input);
 }
 
 .input:focus-visible {

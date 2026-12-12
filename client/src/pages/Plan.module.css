@@ -251,7 +251,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: var(--text-body);
+  font-size: var(--text-input);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -260,7 +260,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: var(--text-body);
+  font-size: var(--text-input);
   font-weight: 700;
   line-height: 1.4;
 }
