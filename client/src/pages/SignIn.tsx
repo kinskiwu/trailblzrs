@@ -1,5 +1,4 @@
 import { useLayoutEffect, useState, type FormEvent } from 'react';
-import { isUnauthorized } from '../lib/isUnauthorized';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSignIn } from '../queries/auth';
 import styles from './SignIn.module.css';
@@ -7,10 +6,18 @@ import styles from './SignIn.module.css';
 const ADMIN_COPY =
   "Accounts are added by your family's admin. Forgot your password? Ask them to reset it.";
 
+// Better Auth answers a wrong password and an unknown email with the same 401.
+const FAILURE_BY_STATUS: Partial<Record<number, string>> = {
+  401: "That email and password don't match.",
+  429: 'Too many tries. Wait a few seconds, then try again.',
+};
+const UNAVAILABLE = "Couldn't sign in. Try again in a moment.";
+
+const httpStatusOf = (error: unknown): number | undefined =>
+  (error as { response?: { status?: number } } | null)?.response?.status;
+
 const failureMessage = (error: unknown) =>
-  isUnauthorized(error)
-    ? 'Wrong email or password.'
-    : "Couldn't sign in. Try again in a moment.";
+  FAILURE_BY_STATUS[httpStatusOf(error) ?? 0] ?? UNAVAILABLE;
 
 const SignIn = () => {
   const signIn = useSignIn();

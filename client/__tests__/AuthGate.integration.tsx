@@ -61,6 +61,8 @@ const axiosFailure = (message: string, response?: { status: number }) =>
 const networkError = () => axiosFailure('Network Error');
 const serverError = () => axiosFailure('Service Unavailable', { status: 503 });
 const unauthorized = () => axiosFailure('Unauthorized', { status: 401 });
+const tooManyRequests = () =>
+  axiosFailure('Too Many Requests', { status: 429 });
 
 const sharedTrip: Trip = {
   tripId: 'abc',
@@ -239,21 +241,49 @@ describe('AuthGate', () => {
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 
-  test('a wrong password shows an error and stays on sign-in', async () => {
-    renderAt(
-      '/trips',
-      stubApis({
-        getSession: jest.fn().mockResolvedValue(null),
-        signIn: jest.fn().mockRejectedValue(unauthorized()),
-      }),
-    );
-    await screen.findByRole('button', { name: 'Sign in' });
+  test.each([
+    {
+      failure: 'wrong credentials',
+      error: unauthorized,
+      message: "That email and password don't match.",
+    },
+    {
+      failure: 'too many tries',
+      error: tooManyRequests,
+      message: 'Too many tries. Wait a few seconds, then try again.',
+    },
+    {
+      failure: 'a server error',
+      error: serverError,
+      message: "Couldn't sign in. Try again in a moment.",
+    },
+  ])(
+    'a sign-in refused for $failure says so and stays on sign-in',
+    async ({ error, message }) => {
+      renderAt(
+        '/trips',
+        stubApis({
+          getSession: jest.fn().mockResolvedValue(null),
+          signIn: jest.fn().mockRejectedValue(error()),
+        }),
+      );
+      await screen.findByRole('button', { name: 'Sign in' });
 
-    signInAs('ana@example.com');
+      signInAs('ana@example.com');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Wrong email or password.',
-    );
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+    },
+  );
+
+  test('an unknown page links back to the Home tab', async () => {
+    renderAt('/no-such-page', stubApis({}));
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to Home' }));
+
+    expect(
+      await screen.findByRole('link', { name: 'Home', current: 'page' }),
+    ).toHaveAttribute('href', '/');
   });
 
   test('signing in renders the app at the top', async () => {

@@ -21,7 +21,7 @@ const NotFound = () => {
         to='/'
         className={styles.link}
       >
-        Back to Explore
+        Back to Home
       </Link>
     </div>
   );
