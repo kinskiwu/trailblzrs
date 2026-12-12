@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParksFilters, type SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
@@ -22,15 +22,92 @@ const toDateInputValue = (date: Date) =>
 const isBookable = (value: string, first: string, last: string) =>
   value >= first && value <= last;
 
-const ActionControls = () => {
+// Chrome reports each typed year digit as a full value (0002, 0020, 0202),
+// so a date counts as complete once its year has four significant digits.
+const isCompleteDate = (value: string) =>
+  value.length === 'yyyy-mm-dd'.length && !value.startsWith('0');
+
+const VisitDateField = () => {
   const { visitDate, setVisitDate } = useTripDraft();
-  const { state, setState, sortBy, setSortBy } = useParksFilters();
+  const [typed, setTyped] = useState(visitDate ?? '');
+  const [shownVisitDate, setShownVisitDate] = useState(visitDate);
+  const [outOfRange, setOutOfRange] = useState(false);
+  const inputId = useId();
+  const messageId = useId();
+
+  if (visitDate !== shownVisitDate) {
+    setShownVisitDate(visitDate);
+    setTyped(visitDate ?? '');
+    setOutOfRange(false);
+  }
 
   const today = new Date();
   const lastDay = new Date();
   lastDay.setDate(today.getDate() + MAX_DAYS_AHEAD);
   const firstValue = toDateInputValue(today);
   const lastValue = toDateInputValue(lastDay);
+
+  const commit = (value: string | null) => {
+    setShownVisitDate(value);
+    setVisitDate(value);
+  };
+
+  const rejectOutOfRange = () => {
+    commit(null);
+    setOutOfRange(true);
+  };
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target;
+    setTyped(value);
+    setOutOfRange(false);
+
+    if (!value) commit(null);
+    else if (isBookable(value, firstValue, lastValue)) commit(value);
+    else if (isCompleteDate(value)) rejectOutOfRange();
+  };
+
+  const handleBlur = () => {
+    if (typed && !isBookable(typed, firstValue, lastValue)) rejectOutOfRange();
+  };
+
+  return (
+    <div className={styles.field}>
+      <label
+        htmlFor={inputId}
+        className={styles.label}
+      >
+        Visit date
+      </label>
+      <input
+        id={inputId}
+        type='date'
+        value={typed}
+        min={firstValue}
+        max={lastValue}
+        aria-invalid={outOfRange || undefined}
+        aria-describedby={outOfRange ? messageId : undefined}
+        onChange={handleChange}
+        onBlur={handleBlur}
+      />
+      {outOfRange ? (
+        <span
+          id={messageId}
+          className={styles.error}
+        >
+          Visit date must be within the next {MAX_DAYS_AHEAD} days
+        </span>
+      ) : (
+        !visitDate && (
+          <span className={styles.hint}>Pick a visit date to add parks</span>
+        )
+      )}
+    </div>
+  );
+};
+
+const ActionControls = () => {
+  const { state, setState, sortBy, setSortBy } = useParksFilters();
 
   return (
     <div className={styles.controls}>
@@ -54,24 +131,7 @@ const ActionControls = () => {
         </select>
       </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>Visit date</span>
-        <input
-          type='date'
-          value={visitDate ?? ''}
-          min={firstValue}
-          max={lastValue}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => {
-            const { value } = e.target;
-            if (!value) setVisitDate(null);
-            else if (isBookable(value, firstValue, lastValue))
-              setVisitDate(value);
-          }}
-        />
-        {!visitDate && (
-          <span className={styles.hint}>Pick a visit date to add parks</span>
-        )}
-      </label>
+      <VisitDateField />
 
       <label className={styles.field}>
         <span className={styles.label}>Sort by</span>

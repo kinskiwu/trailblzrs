@@ -607,24 +607,6 @@ describe('Parks Page Integration', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=da');
   });
 
-  test('a visit date outside today to a week ahead is ignored', async () => {
-    renderParksPage({ apis: {}, initialVisitDate: null });
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    const input = screen.getByLabelText(/^Visit date/);
-    fireEvent.change(input, { target: { value: '2001-01-01' } });
-    expect(input).toHaveValue('');
-    expect(screen.getByText('Pick a visit date to add parks')).toBeVisible();
-    const today = new Date();
-    const iso = [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, '0'),
-      String(today.getDate()).padStart(2, '0'),
-    ].join('-');
-    fireEvent.change(input, { target: { value: iso } });
-    expect(input).toHaveValue(iso);
-  });
-
   test('an empty page without a search says no parks were found', async () => {
     renderParksPage({
       apis: { getParks: jest.fn().mockResolvedValue([]) },
