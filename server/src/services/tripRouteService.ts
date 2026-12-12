@@ -1,13 +1,9 @@
-import type {
-  LatLon,
-  RouteWaypoint,
-  StoredRoute,
-  TripRoute,
-} from '../types.js';
+import type { RouteWaypoint, StoredRoute, TripRoute } from '../types.js';
 import { NotFoundError } from '../utils/httpErrors.js';
 import { describeDays } from './dayPlanner.js';
 import type { GeocodingService } from './geocodingService.js';
 import type { ParksService } from './parksService.js';
+import { parkWaypoint } from './parkWaypoints.js';
 import { RoutingUnavailableError } from './routingService.js';
 import type { RoutingService } from './routingService.js';
 import type { TripsService } from './tripsService.js';
@@ -19,7 +15,7 @@ export class TripRouteService {
     private tripsService: Pick<TripsService, 'getTripById'>,
     private parksService: Pick<ParksService, 'getParksByIds'>,
     private routingService: Pick<RoutingService, 'directions'>,
-    private geocodingService: Pick<GeocodingService, 'resolve'>,
+    private geocodingService: Pick<GeocodingService, 'resolve' | 'findPlaceId'>,
   ) {}
 
   /** Rebuilds the live route from stored place IDs; nothing it returns is stored. */
@@ -32,10 +28,10 @@ export class TripRouteService {
     if (!stored?.startPlaceId) throw new NotFoundError('Route');
 
     const parkIds = stored.days.flatMap((day) => day.parkIds);
-    const parkPoints = await this.loadParkPoints(parkIds);
+    const parkWaypoints = await this.loadParkWaypoints(parkIds);
     const waypoints: RouteWaypoint[] = [
       { placeId: stored.startPlaceId },
-      ...parkPoints,
+      ...parkWaypoints,
       { placeId: stored.endPlaceId },
     ];
 
@@ -68,16 +64,23 @@ export class TripRouteService {
       : this.geocodingService.resolve(stored.endPlaceId);
   }
 
-  private async loadParkPoints(parkIds: string[]): Promise<LatLon[]> {
+  private async loadParkWaypoints(parkIds: string[]): Promise<RouteWaypoint[]> {
     const parks = await this.parksService.getParksByIds(parkIds);
     const parksById = new Map(parks.map((park) => [park.parkId, park]));
 
-    return parkIds.map((parkId) => {
-      const { latitude, longitude } = parksById.get(parkId)?.geolocation ?? {};
-      if (latitude == null || longitude == null) {
-        throw new NotFoundError('Park');
-      }
-      return { lat: latitude, lon: longitude };
-    });
+    return Promise.all(
+      parkIds.map((parkId) => {
+        const park = parksById.get(parkId);
+        const { latitude, longitude } = park?.geolocation ?? {};
+        if (latitude == null || longitude == null) {
+          throw new NotFoundError('Park');
+        }
+        return parkWaypoint(
+          park?.name,
+          { lat: latitude, lon: longitude },
+          this.geocodingService,
+        );
+      }),
+    );
   }
 }

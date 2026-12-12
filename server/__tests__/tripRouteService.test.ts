@@ -21,6 +21,7 @@ const placeAt = (placeId: string, lat: number): Place => ({
 
 const park = (parkId: string, latitude: number) => ({
   parkId,
+  name: `Park ${parkId}`,
   geolocation: { latitude, longitude: -110 },
 });
 
@@ -66,6 +67,9 @@ const buildService = (stored: unknown = { route: roundTrip }) => {
     resolve: jest.fn<GeocodingService['resolve']>(async (placeId) =>
       placeAt(placeId, 1),
     ),
+    findPlaceId: jest.fn<GeocodingService['findPlaceId']>(
+      async () => undefined,
+    ),
   };
   const service = new TripRouteService(
     tripsService,
@@ -89,6 +93,26 @@ describe('getTripRoute', () => {
     await service.getTripRoute('abc', VIEWER_ID);
 
     expect(tripsService.getTripById).toHaveBeenCalledWith('abc', VIEWER_ID);
+  });
+
+  test('routes a saved park by its Google place when one is found', async () => {
+    const { service, routingService, geocodingService } = buildService();
+    geocodingService.findPlaceId.mockImplementation(async (name) =>
+      name === 'Park A' ? 'place-A' : undefined,
+    );
+
+    await service.getTripRoute('abc', VIEWER_ID);
+
+    expect(geocodingService.findPlaceId).toHaveBeenCalledWith('Park A', {
+      lat: 10,
+      lon: -110,
+    });
+    expect(routingService.directions).toHaveBeenCalledWith([
+      { placeId: 'S' },
+      { placeId: 'place-A' },
+      { lat: 20, lon: -110 },
+      { placeId: 'S' },
+    ]);
   });
 
   test('routes the stored visit order and resolves the start once', async () => {

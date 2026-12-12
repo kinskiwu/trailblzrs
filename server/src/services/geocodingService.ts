@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Place, PlaceSuggestion } from '../types.js';
+import type { LatLon, Place, PlaceSuggestion } from '../types.js';
 import {
   NotFoundError,
   UpstreamUnavailableError,
@@ -8,6 +8,10 @@ import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const PLACE_DETAILS_URL = 'https://places.googleapis.com/v1/places';
+const SEARCH_TEXT_URL = 'https://places.googleapis.com/v1/places:searchText';
+// Google bills a text search that asks only for places.id under its free IDs-only SKU.
+const PLACE_ID_FIELD_MASK = 'places.id';
+const PLACE_SEARCH_RADIUS_M = 50_000;
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const PLACE_FIELD_MASK = 'id,location,formattedAddress';
 const SEARCH_RESULT_LIMIT = 5;
@@ -16,6 +20,10 @@ interface AutocompleteResponse {
   suggestions?: {
     placePrediction?: { placeId: string; text: { text: string } };
   }[];
+}
+
+interface SearchTextResponse {
+  places?: { id: string }[];
 }
 
 interface PlaceDetailsResponse {
@@ -76,6 +84,34 @@ export class GeocodingService {
           : [],
       )
       .slice(0, SEARCH_RESULT_LIMIT);
+  }
+
+  async findPlaceId(text: string, near: LatLon): Promise<string | undefined> {
+    const { places = [] } = await this.call<SearchTextResponse>(
+      'Google Places',
+      (key) =>
+        this.apiClient.post(
+          SEARCH_TEXT_URL,
+          {
+            textQuery: text,
+            pageSize: 1,
+            locationBias: {
+              circle: {
+                center: { latitude: near.lat, longitude: near.lon },
+                radius: PLACE_SEARCH_RADIUS_M,
+              },
+            },
+          },
+          {
+            headers: {
+              'X-Goog-Api-Key': key,
+              'X-Goog-FieldMask': PLACE_ID_FIELD_MASK,
+            },
+            timeout: UPSTREAM_TIMEOUT_MS,
+          },
+        ),
+    );
+    return places[0]?.id;
   }
 
   async resolve(placeId: string, sessionToken?: string): Promise<Place> {

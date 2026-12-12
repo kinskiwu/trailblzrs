@@ -57,6 +57,9 @@ const buildApp = ({
         lat: 1,
         lon: 2,
       })),
+      findPlaceId: jest.fn<GeocodingService['findPlaceId']>(
+        async () => undefined,
+      ),
     },
   );
   return buildTestApp({

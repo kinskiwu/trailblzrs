@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { LatLon, Leg, OptimizedRoute, RouteWaypoint } from '../types.js';
+import type { Leg, OptimizedRoute, RouteWaypoint } from '../types.js';
 import { UpstreamUnavailableError } from '../utils/httpErrors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
@@ -69,7 +69,7 @@ export class RoutingService {
 
   /** `points` is `[start, ...parks, end?]`; a one-way trip ends at the last point. */
   async optimize(
-    points: LatLon[],
+    points: RouteWaypoint[],
     opts: { roundTrip: boolean },
   ): Promise<OptimizedRoute> {
     const origin = points[0]!;

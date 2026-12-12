@@ -1,6 +1,7 @@
-import type { LatLon, PlanRequest, PlanResult } from '../types.js';
+import type { PlanRequest, PlanResult, RouteWaypoint } from '../types.js';
 import { planDays } from './dayPlanner.js';
 import type { ParksService } from './parksService.js';
+import { parkWaypoint, type ParkPlaceFinder } from './parkWaypoints.js';
 import { RoutingUnavailableError } from './routingService.js';
 import type { RoutingService } from './routingService.js';
 import { ValidationError } from '../utils/httpErrors.js';
@@ -12,12 +13,13 @@ const MINUTES_PER_HOUR = 60;
 export interface TripPlannerDeps {
   routingService: Pick<RoutingService, 'optimize'>;
   parksService: Pick<ParksService, 'getParksByIds'>;
+  geocodingService: ParkPlaceFinder;
 }
 
-async function loadParkPlaces(
+async function loadParkWaypoints(
   parkIds: string[],
-  parksService: TripPlannerDeps['parksService'],
-): Promise<LatLon[]> {
+  { parksService, geocodingService }: TripPlannerDeps,
+): Promise<RouteWaypoint[]> {
   const parks = await parksService.getParksByIds(parkIds);
   const parksById = new Map(parks.map((park) => [park.parkId, park]));
 
@@ -25,24 +27,30 @@ async function loadParkPlaces(
   if (unknownIds.length > 0)
     throw new ValidationError(`Unknown parks: ${unknownIds.join(', ')}`);
 
-  return parkIds.map((parkId) => {
-    const park = parksById.get(parkId)!;
-    const { latitude, longitude } = park.geolocation ?? {};
-    if (latitude == null || longitude == null) {
-      throw new Error(`Park ${parkId} has no coordinates`);
-    }
-    return { lat: latitude, lon: longitude };
-  });
+  return Promise.all(
+    parkIds.map((parkId) => {
+      const park = parksById.get(parkId)!;
+      const { latitude, longitude } = park.geolocation ?? {};
+      if (latitude == null || longitude == null) {
+        throw new Error(`Park ${parkId} has no coordinates`);
+      }
+      return parkWaypoint(
+        park.name,
+        { lat: latitude, lon: longitude },
+        geocodingService,
+      );
+    }),
+  );
 }
 
 /** Routing input is `[start, ...parks, end?]`, so park `i` sits at index `i + 1`. */
 export async function planTrip(
   { start, end, roundTrip, parkIds, startDate, maxDriveHours }: PlanRequest,
-  { routingService, parksService }: TripPlannerDeps,
+  deps: TripPlannerDeps,
 ): Promise<PlanResult> {
-  const parkPlaces = await loadParkPlaces(parkIds, parksService);
-  const points = [start, ...parkPlaces, ...(end ? [end] : [])];
-  const { order, legs, geometry } = await routingService.optimize(points, {
+  const parkWaypoints = await loadParkWaypoints(parkIds, deps);
+  const points = [start, ...parkWaypoints, ...(end ? [end] : [])];
+  const { order, legs, geometry } = await deps.routingService.optimize(points, {
     roundTrip,
   });
 
