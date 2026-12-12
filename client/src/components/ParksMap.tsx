@@ -74,19 +74,13 @@ const ClusterMarker = ({
     <MapMarker
       lat={lat}
       lon={lon}
-      clickable
+      title={`${count} parks, zoom in`}
+      onClick={() => {
+        map?.moveCamera({ center: { lat, lng: lon }, zoom: expansionZoom });
+        onZoomIn(expansionZoom);
+      }}
     >
-      <button
-        type='button'
-        className={styles.cluster}
-        aria-label={`${count} parks, zoom in`}
-        onClick={() => {
-          map?.moveCamera({ center: { lat, lng: lon }, zoom: expansionZoom });
-          onZoomIn(expansionZoom);
-        }}
-      >
-        {count}
-      </button>
+      <span className={styles.cluster}>{count}</span>
     </MapMarker>
   );
 };
@@ -177,14 +171,10 @@ const ParksMap = ({
               lat={lat}
               lon={lon}
               anchor={showsPhoto ? 'bottom' : 'center'}
-              clickable
+              title={pickOrder ? `${name}, pick ${pickOrder}` : name}
+              onClick={() => setOpenParkId(parkId)}
             >
-              <button
-                type='button'
-                className={styles.pin}
-                aria-label={pickOrder ? `${name}, pick ${pickOrder}` : name}
-                onClick={() => setOpenParkId(parkId)}
-              >
+              <span className={styles.pin}>
                 {showsPhoto ? (
                   <span
                     className={[styles.bubble, pickOrder && styles.picked]
@@ -209,7 +199,7 @@ const ParksMap = ({
                     {pickOrder || ''}
                   </span>
                 )}
-              </button>
+              </span>
             </MapMarker>
           );
         })}

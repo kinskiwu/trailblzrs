@@ -10,7 +10,8 @@ interface MapMarkerProps {
   lat: number;
   lon: number;
   anchor?: keyof typeof ANCHOR_POINTS;
-  clickable?: boolean;
+  title?: string;
+  onClick?: () => void;
   children: ReactNode;
 }
 
@@ -18,13 +19,15 @@ const MapMarker = ({
   lat,
   lon,
   anchor = 'center',
-  clickable = false,
+  title,
+  onClick,
   children,
 }: MapMarkerProps) => (
   <AdvancedMarker
     position={{ lat, lng: lon }}
     anchorPoint={[...ANCHOR_POINTS[anchor]]}
-    clickable={clickable}
+    title={title}
+    onClick={onClick}
   >
     {children}
   </AdvancedMarker>

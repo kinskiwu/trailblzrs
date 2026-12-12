@@ -36,22 +36,21 @@ describe('MapMarker', () => {
     );
   });
 
-  test.each([
-    ['takes clicks when its content is interactive', true],
-    ['lets clicks fall through to the map by default', undefined],
-  ])('%s', (_case, clickable) => {
+  test('hands its click handler and name to the map marker', () => {
+    const onClick = jest.fn();
     render(
       <MapMarker
         lat={1}
         lon={2}
-        clickable={clickable}
+        title='Zion'
+        onClick={onClick}
       >
-        <span>Zion</span>
+        <span>Z</span>
       </MapMarker>,
     );
 
     expect(mockAdvancedMarker).toHaveBeenCalledWith(
-      expect.objectContaining({ clickable: Boolean(clickable) }),
+      expect.objectContaining({ title: 'Zion', onClick }),
     );
   });
 

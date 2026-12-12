@@ -30,8 +30,20 @@ jest.mock('@vis.gl/react-google-maps', () => {
       mockMapProps = props;
       return createElement('div', null, props.children);
     },
-    AdvancedMarker: ({ children }: { children: unknown }) =>
-      createElement('div', null, children),
+    AdvancedMarker: ({
+      children,
+      title,
+      onClick,
+    }: {
+      children: unknown;
+      title?: string;
+      onClick?: () => void;
+    }) =>
+      createElement(
+        'div',
+        onClick && { role: 'button', 'aria-label': title, onClick },
+        children,
+      ),
     useMap: () => mockMap,
   };
 });
