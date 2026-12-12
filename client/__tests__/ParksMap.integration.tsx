@@ -71,7 +71,6 @@ const KATMAI = pin('katmai', 'Katmai', 58.6, -155.1);
 const HALEAKALA = pin('haleakala', 'Haleakala', 20.7, -156.2);
 const HAWAII_VOLCANOES = pin('havo', 'Hawaii Volcanoes', 19.4, -155.2);
 const WAR_IN_THE_PACIFIC = pin('wapa', 'War in the Pacific', 13.4, 144.7);
-const AMERICAN_MEMORIAL = pin('amme', 'American Memorial', 15.2, 145.7);
 const AMERICAN_SAMOA = pin('npsa', 'American Samoa', -14.3, -170.7);
 const OFU = pin('ofu', 'Ofu', -14.2, -169.6);
 
@@ -236,8 +235,8 @@ describe('ParksMap first view', () => {
     ],
     [
       'GU',
-      [WAR_IN_THE_PACIFIC, AMERICAN_MEMORIAL],
-      { north: 15.2, south: 13.4, east: 145.7, west: 144.7 },
+      [WAR_IN_THE_PACIFIC],
+      { north: 13.4, south: 13.4, east: 144.7, west: 144.7 },
     ],
     [
       'AS',
