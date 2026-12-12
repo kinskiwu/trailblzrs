@@ -18,7 +18,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
   const { page, setPage, state, saved, sortBy, searchText, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
-    { page, state, q: searchText },
+    { page, state, q: searchText, sort: sortBy },
     { enabled: isSearchSettled && !saved },
   );
   const savedParks = useSavedParks(saved);
@@ -60,7 +60,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
     else onNeedVisitDate();
   };
 
-  const parks = sortParks(data, sortBy);
+  const parks = saved ? sortParks(data, sortBy) : data;
   const [featured, ...more] = parks;
   const detailPark = parks.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;

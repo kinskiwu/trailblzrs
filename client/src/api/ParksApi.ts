@@ -1,10 +1,13 @@
 import axios from 'axios';
 import type { ApiResponse, Park, ParkAlert, ParkPin } from '../types';
 
+export type SortBy = 'name' | 'activities';
+
 export interface ParksPageQuery {
   page: number;
   state: string | null;
   q?: string;
+  sort: SortBy;
 }
 
 export interface ParksPage {
@@ -24,11 +27,11 @@ export class ParksApi {
     private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios,
   ) {}
 
-  async getParks({ page, state, q }: ParksPageQuery): Promise<ParksPage> {
+  async getParks({ page, state, q, sort }: ParksPageQuery): Promise<ParksPage> {
     const { data } = await this.http.get<
       ApiResponse<{ parks: Park[]; total: number }>
     >('/api/parks', {
-      params: { page, limit: PARKS_PAGE_SIZE, state, q },
+      params: { page, limit: PARKS_PAGE_SIZE, state, q, sort },
     });
     if (!data.success) throw new Error(data.message);
     return {

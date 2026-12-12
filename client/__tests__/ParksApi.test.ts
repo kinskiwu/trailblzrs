@@ -7,7 +7,7 @@ const httpReturning = (data: unknown) => ({
 });
 
 describe('ParksApi', () => {
-  test('getParks asks for a page of the search and counts its pages', async () => {
+  test('getParks asks for a sorted page of the search and counts its pages', async () => {
     const parks = [{ parkId: 'yose', name: 'Yosemite' }];
     const http = httpReturning({ success: true, data: { parks, total: 13 } });
 
@@ -15,10 +15,11 @@ describe('ParksApi', () => {
       page: 2,
       state: 'UT',
       q: 'yose',
+      sort: 'activities',
     });
 
     expect(http.get).toHaveBeenCalledWith('/api/parks', {
-      params: { page: 2, limit: 6, state: 'UT', q: 'yose' },
+      params: { page: 2, limit: 6, state: 'UT', q: 'yose', sort: 'activities' },
     });
     expect(result).toEqual({ parks, pageCount: 3 });
   });

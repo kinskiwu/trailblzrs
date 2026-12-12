@@ -2,22 +2,22 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { useDebounce } from 'use-debounce';
 import { useApi } from '../api/ApiProvider';
-import type { ParkPinsQuery, ParksPageQuery } from '../api/ParksApi';
+import type { ParkPinsQuery, ParksPageQuery, SortBy } from '../api/ParksApi';
 import type { Park, ParkAlert } from '../types';
 
-export type SortBy = 'name' | 'activities';
+export type { SortBy };
 
 const PARKS_STALE_MS = 5 * 60 * 1000;
 const SEARCH_DEBOUNCE_MS = 250;
 
 export const useParksPage = (
-  { page, state, q }: ParksPageQuery,
+  { page, state, q, sort }: ParksPageQuery,
   { enabled = true } = {},
 ) => {
   const { parks } = useApi();
   return useQuery({
-    queryKey: ['parks', { page, state, q }],
-    queryFn: () => parks.getParks({ page, state, q }),
+    queryKey: ['parks', { page, state, q, sort }],
+    queryFn: () => parks.getParks({ page, state, q, sort }),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
