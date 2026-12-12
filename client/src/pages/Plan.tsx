@@ -46,6 +46,9 @@ const FIRST_ENTRY_KEY = 'default';
 
 const PARK_LIMIT_MESSAGE = `Plan up to ${MAX_PLAN_PARKS} parks at a time`;
 
+const SAVED_PLACE_UNAVAILABLE =
+  "Couldn't load this trip's start or end. Pick it again.";
+
 const ROUTING_UNAVAILABLE =
   'Route planning is unavailable right now. You can still pick dates by hand.';
 
@@ -235,6 +238,14 @@ const Plan = () => {
             </label>
           </div>
           <h2 className={styles.label}>Route</h2>
+          {(savedStart.isError || savedEnd.isError) && (
+            <p
+              role='alert'
+              className={styles.error}
+            >
+              {SAVED_PLACE_UNAVAILABLE}
+            </p>
+          )}
           <div className={styles.group}>
             <StartPointPicker
               key={savedStart.data?.placeId}

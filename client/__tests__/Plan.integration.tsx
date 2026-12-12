@@ -828,7 +828,7 @@ describe('editing a saved trip', () => {
       },
     });
 
-  test('a one-way trip opens with One-way, its saved start and end, and its drive limit', async () => {
+  test('a one-way trip opens with its saved start, end and drive limit, and leaving keeps them', async () => {
     const apis = lookUpPlacesById();
     editSavedTrip(apis);
 
@@ -859,6 +859,11 @@ describe('editing a saved trip', () => {
         }),
       ),
     );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByText(`saves ${DENVER.placeId} to ${MOAB.placeId}`),
+    ).toBeInTheDocument();
   });
 
   test('a trip opened with its live route shows the start without a place lookup', async () => {
@@ -870,16 +875,16 @@ describe('editing a saved trip', () => {
     expect(apis.plan.resolvePlace).not.toHaveBeenCalled();
   });
 
-  test('leaving the planner without replanning keeps the saved start and end', async () => {
-    editSavedTrip(lookUpPlacesById());
-    await waitFor(() =>
-      expect(screen.getByLabelText('Start')).toHaveValue(DENVER.label),
+  test('a failed place lookup leaves the start empty and says to pick it again', async () => {
+    editSavedTrip(
+      stubApis({
+        plan: { resolvePlace: jest.fn().mockRejectedValue(new Error('503')) },
+      }),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-
-    expect(
-      await screen.findByText(`saves ${DENVER.placeId} to ${MOAB.placeId}`),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load this trip's start or end. Pick it again.",
+    );
+    expect(screen.getByLabelText('Start')).toHaveValue('');
   });
 });
