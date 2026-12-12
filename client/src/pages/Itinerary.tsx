@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import ExportMenu from '../components/ExportMenu';
+import ExportMenu, { ShareNotice } from '../components/ExportMenu';
 import { GlassPill } from '../components/PhotoCard';
 import ItineraryTimeline from '../components/ItineraryTimeline';
 import TripRouteMap from '../components/TripRouteMap';
@@ -16,7 +16,7 @@ import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { isNetworkError } from '../lib/isNetworkError';
 import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
-import { shareTrip, type ShareNotice } from '../lib/shareTrip';
+import { shareTrip, type ShareResult } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
 import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
 import { tripTotals } from '../lib/tripTotals';
@@ -87,7 +87,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const { setCurrentTripId, startEditing } = useTripDraft();
   const online = useIsOnline();
   const [activeDay, setActiveDay] = useState<string>();
-  const [shareNotice, setShareNotice] = useState<ShareNotice>();
+  const [shareResult, setShareResult] = useState<ShareResult>();
 
   useEffect(() => {
     setCurrentTripId(tripId);
@@ -201,8 +201,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             className={styles.coverAction}
             aria-label='Share trip link'
             onClick={async () => {
-              setShareNotice(undefined);
-              setShareNotice(await shareTrip(tripId));
+              setShareResult(undefined);
+              setShareResult(await shareTrip(tripId));
             }}
           >
             <GlassPill>
@@ -237,14 +237,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             Offline: showing the last copy loaded on this device
           </p>
         )}
-        {shareNotice && (
-          <p
-            role={shareNotice.kind}
-            className={styles.note}
-          >
-            {shareNotice.text}
-          </p>
-        )}
+        <ShareNotice result={shareResult} />
         <div>
           {totals && (
             <div
