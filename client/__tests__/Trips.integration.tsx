@@ -1046,6 +1046,9 @@ describe('Trips integration', () => {
       stubApis({ getTrip: jest.fn().mockResolvedValue(trip) }, parks),
     );
 
+  const stepText = (step: HTMLElement) =>
+    step.textContent?.replace(/\s+/g, ' ');
+
   const alert = (id: string, title: string): ParkAlert => ({
     id,
     title,
@@ -1063,7 +1066,9 @@ describe('Trips integration', () => {
     );
     renderTrip(savedTrip, { getAlerts });
 
-    const alertsToggle = await screen.findByText('Alerts (2)');
+    const alertsToggle = await within(
+      await screen.findByRole('article', { name: 'Park a' }),
+    ).findByText('Alerts (2)');
     expect(screen.getAllByText(/^Alerts \(/)).toHaveLength(1);
     expect(screen.getByText('Tioga Road closed')).not.toBeVisible();
 
@@ -1175,13 +1180,78 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', apis);
 
     expect(
-      await screen.findByText('2 h 30 min · 141 mi from Denver, CO'),
+      await screen.findByText(
+        'Leave Denver, CO on Thu, Dec 10 · 2 h 30 min · 141 mi',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByTestId('trip-map')).toBeInTheDocument();
     const stats = screen.getByRole('group', { name: 'Trip totals' });
     expect(within(stats).getByText('201')).toBeInTheDocument();
     expect(within(stats).getByText('4 h')).toBeInTheDocument();
     expect(getTripRoute).toHaveBeenCalledWith('trip-1');
+  });
+
+  test('a round trip ends with the drive home, and the steps add up to the totals', async () => {
+    const getTripRoute = jest.fn().mockResolvedValue({
+      ...liveRoute,
+      finalLeg: { driveMinutes: 30, distanceMiles: 20 },
+    });
+    renderAt('/trips/trip-1', stubApis({ getTripRoute }));
+
+    const lastDay = await screen.findByRole('region', { name: 'Day 2' });
+    const steps = await within(lastDay).findAllByText(/ mi$/);
+
+    expect(steps.map(stepText)).toEqual([
+      '1 h · 40 mi',
+      'Drive home · 30 min · 20 mi',
+    ]);
+    expect(lastDay.lastElementChild).toHaveTextContent('Drive home');
+    const stats = screen.getByRole('group', { name: 'Trip totals' });
+    expect(within(stats).getByText('100')).toBeInTheDocument();
+    expect(within(stats).getByText('2 h 30 min')).toBeInTheDocument();
+  });
+
+  test.each([
+    {
+      name: 'a one-way trip drives to its end',
+      route: {
+        ...liveRoute,
+        roundTrip: false,
+        end: { ...DENVER, placeId: 'moab-id', label: 'Moab, UT' },
+        finalLeg: { driveMinutes: 30, distanceMiles: 20 },
+      },
+      day: 'Day 2',
+      steps: ['1 h · 40 mi', 'Drive to Moab, UT · 30 min · 20 mi'],
+    },
+    {
+      name: 'a final leg on a day of its own shows its date',
+      route: {
+        ...liveRoute,
+        days: [
+          ...liveRoute.days,
+          {
+            date: '2026-12-12',
+            parkIds: [],
+            driveMinutes: 30,
+            distanceMiles: 20,
+            longDrive: false,
+          },
+        ],
+        finalLeg: { driveMinutes: 30, distanceMiles: 20 },
+      },
+      day: 'Day 3',
+      steps: ['Drive home on Sat, Dec 12 · 30 min · 20 mi'],
+    },
+  ])('$name', async ({ route, day, steps }) => {
+    renderAt(
+      '/trips/trip-1',
+      stubApis({ getTripRoute: jest.fn().mockResolvedValue(route) }),
+    );
+
+    const region = await screen.findByRole('region', { name: day });
+    const shown = await within(region).findAllByText(/ mi$/);
+
+    expect(shown.map(stepText)).toEqual(steps);
   });
 
   test('the cover shows the first park photo, the date range and where the trip starts', async () => {

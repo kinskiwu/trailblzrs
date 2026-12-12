@@ -297,8 +297,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         </div>
         <ItineraryTimeline
           tripDetails={tripDetails}
-          driveDays={liveRoute?.days}
-          startLabel={liveRoute?.start.label}
+          route={liveRoute}
           parks={parks}
           today={today}
         />

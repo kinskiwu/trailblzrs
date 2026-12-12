@@ -10,7 +10,9 @@ import type {
   ParkAlert,
   ParkDetails,
   PlannedDay,
+  RouteLeg,
   TripDay,
+  TripRoute,
 } from '../types';
 import { IconAlert, IconCar, IconSwap } from './icons';
 import styles from './ItineraryTimeline.module.css';
@@ -139,25 +141,39 @@ const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
   );
 };
 
-const Leg = ({ drive, from }: { drive: PlannedDay; from?: string }) => (
+const keepTogether = (text: string) => text.replaceAll(' ', '\u00a0');
+
+const Leg = ({ label, drive }: { label?: string; drive: RouteLeg }) => (
   <p className={styles.leg}>
     <IconCar />
-    {`${formatDriveTime(drive.driveMinutes)} · ${Math.round(drive.distanceMiles)} mi${from ? ` from ${from}` : ''}`}
+    {[
+      label,
+      keepTogether(formatDriveTime(drive.driveMinutes)),
+      keepTogether(`${Math.round(drive.distanceMiles)} mi`),
+    ]
+      .filter(Boolean)
+      .join(' · ')}
   </p>
 );
 
+const withoutLeg = (day: PlannedDay, leg: RouteLeg): RouteLeg => ({
+  driveMinutes: day.driveMinutes - leg.driveMinutes,
+  distanceMiles: day.distanceMiles - leg.distanceMiles,
+});
+
+const finalLegLabel = (route: TripRoute) =>
+  route.roundTrip ? 'Drive home' : `Drive to ${route.end.label}`;
+
 interface ItineraryTimelineProps {
   tripDetails: TripDay[];
-  driveDays?: PlannedDay[];
-  startLabel?: string;
+  route?: TripRoute;
   parks: Map<string, Park>;
   today: string;
 }
 
 const ItineraryTimeline = ({
   tripDetails,
-  driveDays = [],
-  startLabel,
+  route,
   parks,
   today,
 }: ItineraryTimelineProps) => {
@@ -181,10 +197,24 @@ const ItineraryTimeline = ({
     return <p className={styles.empty}>No trip details available.</p>;
   }
 
+  const driveDays = route?.days ?? [];
+  const finalDay = driveDays.at(-1);
+  const finalLeg = route?.finalLeg;
+  const arrivalDrive = (date: string): RouteLeg | undefined => {
+    const drive = driveDays.find((d) => d.date === date);
+    if (!drive) return undefined;
+    return drive === finalDay && finalLeg ? withoutLeg(drive, finalLeg) : drive;
+  };
+  const finalLegOwnDay =
+    finalDay && !tripDetails.some((day) => day.date === finalDay.date)
+      ? finalDay.date
+      : undefined;
+
   return (
     <div className={styles.timeline}>
       {tripDetails.map((day, index) => {
-        const drive = driveDays.find((d) => d.date === day.date);
+        const drive = arrivalDrive(day.date);
+        const endsTrip = finalDay?.date === day.date;
         return (
           <section
             key={day.date}
@@ -195,7 +225,11 @@ const ItineraryTimeline = ({
             {drive && (
               <Leg
                 drive={drive}
-                from={index === 0 ? startLabel : undefined}
+                label={
+                  index === 0 && route
+                    ? `Leave ${route.start.label} on ${formatDay(day.date)}`
+                    : undefined
+                }
               />
             )}
             {day.parkDetails.map((park) => {
@@ -230,9 +264,9 @@ const ItineraryTimeline = ({
                         stored={forecast}
                         today={today}
                       />
+                      <ParkAlerts alerts={alertsByPark.get(park.parkId)} />
                     </div>
                   </article>
-                  <ParkAlerts alerts={alertsByPark.get(park.parkId)} />
                   {swaps
                     .filter(
                       (swap) =>
@@ -251,9 +285,27 @@ const ItineraryTimeline = ({
                 </div>
               );
             })}
+            {endsTrip && route && finalLeg && (
+              <Leg
+                drive={finalLeg}
+                label={finalLegLabel(route)}
+              />
+            )}
           </section>
         );
       })}
+      {route && finalLeg && finalLegOwnDay && (
+        <section
+          id={dayAnchor(finalLegOwnDay)}
+          aria-label={`Day ${tripDetails.length + 1}`}
+          className={styles.day}
+        >
+          <Leg
+            drive={finalLeg}
+            label={`${finalLegLabel(route)} on ${formatDay(finalLegOwnDay)}`}
+          />
+        </section>
+      )}
     </div>
   );
 };
