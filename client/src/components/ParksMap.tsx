@@ -74,6 +74,7 @@ const ClusterMarker = ({
     <MapMarker
       lat={lat}
       lon={lon}
+      clickable
     >
       <button
         type='button'
@@ -176,6 +177,7 @@ const ParksMap = ({
               lat={lat}
               lon={lon}
               anchor={showsPhoto ? 'bottom' : 'center'}
+              clickable
             >
               <button
                 type='button'
