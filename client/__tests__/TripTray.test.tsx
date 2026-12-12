@@ -1,0 +1,114 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import TripTray from '../src/components/TripTray';
+import {
+  TripDraftProvider,
+  useTripDraft,
+} from '../src/contexts/TripDraftContext';
+import type { Park } from '../src/types';
+
+const VISIT_DATE = '2025-03-10';
+
+const PARKS: Park[] = [
+  { parkId: 'arches', name: 'Arches', activities: [], historicalRelevance: [] },
+  { parkId: 'zion', name: 'Zion', activities: [], historicalRelevance: [] },
+  {
+    parkId: 'bryce',
+    name: 'Bryce Canyon',
+    activities: [],
+    historicalRelevance: [],
+  },
+];
+
+const TrayFromDraft = () => {
+  const { parkSelections } = useTripDraft();
+  return (
+    <>
+      <p data-testid='draft'>
+        {parkSelections.map(({ parkId }) => parkId).join(',')}
+      </p>
+      <TripTray
+        selected={parkSelections}
+        parks={PARKS}
+        onPlan={jest.fn()}
+        onSave={jest.fn()}
+        saveLabel='Create trip'
+        isSaving={false}
+      />
+    </>
+  );
+};
+
+const renderTray = (parkIds: string[]) =>
+  render(
+    <TripDraftProvider
+      initialSelections={parkIds.map((parkId) => ({
+        parkId,
+        visitDate: VISIT_DATE,
+      }))}
+    >
+      <TrayFromDraft />
+    </TripDraftProvider>,
+  );
+
+const openPicks = (count: number) => {
+  const countButton = screen.getByRole('button', {
+    name: `${count} parks picked`,
+  });
+  countButton.focus();
+  fireEvent.click(countButton);
+  return countButton;
+};
+
+describe('TripTray picks list', () => {
+  test('the count opens the picks in visit order, and removing one updates the draft', () => {
+    renderTray(['zion', 'arches', 'bryce']);
+
+    openPicks(3);
+
+    const list = within(screen.getByRole('dialog', { name: 'Your picks' }));
+    expect(
+      list.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(['1ZionRemove', '2ArchesRemove', '3Bryce CanyonRemove']);
+
+    fireEvent.click(list.getByRole('button', { name: 'Remove Zion' }));
+
+    expect(screen.getByTestId('draft')).toHaveTextContent('arches,bryce');
+    expect(
+      list.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(['1ArchesRemove', '2Bryce CanyonRemove']);
+    expect(
+      screen.getByRole('button', { name: '2 parks picked' }),
+    ).toBeInTheDocument();
+    expect(list.getByRole('button', { name: 'Remove Arches' })).toHaveFocus();
+  });
+
+  test.each([
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    [
+      'a tap outside',
+      () =>
+        fireEvent.click(document.body.querySelector('[aria-hidden="true"]')!),
+    ],
+  ])('%s closes the list and focus returns to the count', (_, close) => {
+    renderTray(['zion', 'arches']);
+    const countButton = openPicks(2);
+
+    close();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(countButton).toHaveFocus();
+  });
+
+  test('removing the last pick closes the list with the tray', () => {
+    renderTray(['zion']);
+    fireEvent.click(screen.getByRole('button', { name: '1 park picked' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Zion' }));
+
+    expect(screen.getByTestId('draft')).toBeEmptyDOMElement();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Your trip' }),
+    ).not.toBeInTheDocument();
+  });
+});
