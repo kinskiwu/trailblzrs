@@ -354,7 +354,9 @@ describe('Trips integration', () => {
     fireEvent.click(screen.getByText('Save changes'));
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Changes saved'),
+      expect(
+        screen.getByText('Changes saved').closest('[role="status"]'),
+      ).toBeInTheDocument(),
     );
     const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
     expect(body.parkSelections).toHaveLength(6);
@@ -382,7 +384,9 @@ describe('Trips integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Trip saved'),
+      expect(
+        screen.getByText('Trip saved').closest('[role="status"]'),
+      ).toBeInTheDocument(),
     );
     expect(await findItineraryTitle()).toHaveFocus();
     expect(screen.getByTestId('location-state')).toHaveTextContent('null');

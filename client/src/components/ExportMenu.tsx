@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   routeGoogleMapsUrls,
   toGpx,
@@ -7,7 +7,7 @@ import {
 } from '../lib/exportTrip';
 import {
   shareTrip,
-  type ShareNotice,
+  type ShareResult,
   type ShareTarget,
 } from '../lib/shareTrip';
 import type { TripDay, TripRoute } from '../types';
@@ -40,6 +40,42 @@ const downloadFile = ({ name, type, content }: ExportFile) => {
   setTimeout(() => URL.revokeObjectURL(url));
 };
 
+export const ShareNotice = ({ result }: { result?: ShareResult }) => {
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const fieldId = useId();
+
+  useEffect(() => {
+    fieldRef.current?.focus();
+  }, [result]);
+
+  return (
+    <>
+      <p
+        role='status'
+        className={styles.notice}
+      >
+        {result?.kind === 'copied' && 'Link copied'}
+      </p>
+      {result?.kind === 'manual' && (
+        <div className={styles.manual}>
+          <label htmlFor={fieldId}>Trip link</label>
+          <input
+            ref={fieldRef}
+            id={fieldId}
+            readOnly
+            value={result.url}
+            aria-describedby={`${fieldId}-hint`}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <small id={`${fieldId}-hint`}>
+            Copy this link to share the trip.
+          </small>
+        </div>
+      )}
+    </>
+  );
+};
+
 const ExportMenu = ({
   tripId,
   trip,
@@ -50,18 +86,18 @@ const ExportMenu = ({
   leading,
 }: ExportMenuProps) => {
   const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState<ShareNotice>();
+  const [shareResult, setShareResult] = useState<ShareResult>();
   const startDate = trip.map((day) => day.date).sort()[0];
   const mapsUrls = route ? routeGoogleMapsUrls(route, stops) : [];
 
   const save = (file: ExportFile) => {
-    setNotice(undefined);
+    setShareResult(undefined);
     download(file);
   };
 
   const share = async () => {
-    setNotice(undefined);
-    setNotice(await shareTrip(tripId, target));
+    setShareResult(undefined);
+    setShareResult(await shareTrip(tripId, target));
   };
 
   return (
@@ -130,14 +166,7 @@ const ExportMenu = ({
               Add to calendar
             </button>
           </div>
-          {notice && (
-            <p
-              role={notice.kind}
-              className={styles.notice}
-            >
-              {notice.text}
-            </p>
-          )}
+          <ShareNotice result={shareResult} />
         </Sheet>
       )}
     </div>

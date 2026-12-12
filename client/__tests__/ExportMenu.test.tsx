@@ -68,58 +68,78 @@ const openShareSheet = () => {
 };
 
 describe('ExportMenu', () => {
-  test('Share uses navigator.share with the trip link', async () => {
-    const { share, clipboard } = setup();
-
-    fireEvent.click(
-      openShareSheet().getByRole('button', { name: 'Share link' }),
-    );
-
-    expect(share).toHaveBeenCalledWith(
-      expect.objectContaining({ url: TRIP_LINK }),
-    );
-    expect(clipboard.writeText).not.toHaveBeenCalled();
-  });
-
-  test('Share without navigator.share copies the link and shows "Link copied"', async () => {
-    const clipboard = { writeText: jest.fn().mockResolvedValue(undefined) };
-    setup({ target: { clipboard } });
-
-    fireEvent.click(
-      openShareSheet().getByRole('button', { name: 'Share link' }),
-    );
-
-    expect(clipboard.writeText).toHaveBeenCalledWith(TRIP_LINK);
-    expect(await screen.findByText('Link copied')).toBeInTheDocument();
-  });
-
-  test('cancelling the share sheet (AbortError) shows no error', async () => {
-    const share = jest
+  const copies = { writeText: jest.fn().mockResolvedValue(undefined) };
+  const refuses = {
+    writeText: jest
       .fn()
-      .mockRejectedValue(new DOMException('cancelled', 'AbortError'));
-    setup({ target: { share, clipboard: { writeText: jest.fn() } } });
+      .mockRejectedValue(new DOMException('denied', 'NotAllowedError')),
+  };
+  const shares = jest.fn().mockResolvedValue(undefined);
+  const shareFails = jest
+    .fn()
+    .mockRejectedValue(new DOMException('blocked', 'NotAllowedError'));
+
+  test.each([
+    {
+      way: 'Web Share',
+      target: { share: shares, clipboard: copies },
+      shows: 'nothing',
+    },
+    { way: 'clipboard only', target: { clipboard: copies }, shows: 'copied' },
+    {
+      way: 'a failed share',
+      target: { share: shareFails, clipboard: copies },
+      shows: 'copied',
+    },
+    {
+      way: 'a refused clipboard',
+      target: { clipboard: refuses },
+      shows: 'field',
+    },
+    { way: 'neither', target: {}, shows: 'field' },
+  ])('Share link with $way shows $shows', async ({ target, shows }) => {
+    setup({ target });
 
     fireEvent.click(
       openShareSheet().getByRole('button', { name: 'Share link' }),
     );
     await act(async () => {});
 
-    expect(share).toHaveBeenCalled();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      shows === 'copied' ? 'Link copied' : '',
+    );
+    if (shows === 'copied') {
+      expect(copies.writeText).toHaveBeenLastCalledWith(TRIP_LINK);
+    }
+    const field = screen.queryByRole('textbox', { name: 'Trip link' });
+    if (shows === 'field') {
+      expect(field).toHaveValue(TRIP_LINK);
+      expect(field).toHaveAttribute('readonly');
+      expect(field).toHaveFocus();
+    } else {
+      expect(field).not.toBeInTheDocument();
+    }
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  test('a share failure other than cancelling shows an error', async () => {
-    const share = jest.fn().mockRejectedValue(new Error('boom'));
-    setup({ target: { share, clipboard: { writeText: jest.fn() } } });
+  test('cancelling the share sheet (AbortError) copies nothing and shows nothing', async () => {
+    const share = jest
+      .fn()
+      .mockRejectedValue(new DOMException('cancelled', 'AbortError'));
+    const clipboard = { writeText: jest.fn() };
+    setup({ target: { share, clipboard } });
 
     fireEvent.click(
       openShareSheet().getByRole('button', { name: 'Share link' }),
     );
+    await act(async () => {});
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't share the trip link",
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({ url: TRIP_LINK }),
     );
+    expect(clipboard.writeText).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
   test('Download GPX shows for a trip with stops and no route', () => {
