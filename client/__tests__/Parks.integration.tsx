@@ -649,7 +649,7 @@ describe('Parks Page Integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('sort asks the server for that order and shows the parks as sent', async () => {
+  test('sort asks the server for page 1 in that order and shows the parks as sent', async () => {
     const withActivities = (name: string, count: number): Park => ({
       ...mockParks[0],
       parkId: name,
@@ -661,9 +661,9 @@ describe('Parks Page Integration', () => {
         sort === 'activities'
           ? [withActivities('Bryce', 1), withActivities('Zion', 9)]
           : [withActivities('Arches', 2), withActivities('Bryce', 1)],
-      pageCount: 1,
+      pageCount: 3,
     }));
-    renderParksPage({ apis: { getParks } });
+    renderParksPage({ apis: { getParks }, path: '/?page=2' });
     const order = () =>
       screen
         .getAllByRole('button', { name: / details$/ })
@@ -671,7 +671,7 @@ describe('Parks Page Integration', () => {
 
     await screen.findByRole('button', { name: 'Arches details' });
     expect(getParks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sort: 'name' }),
+      expect.objectContaining({ page: 2, sort: 'name' }),
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
@@ -681,8 +681,17 @@ describe('Parks Page Integration', () => {
 
     await screen.findByRole('button', { name: 'Bryce details' });
     expect(getParks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sort: 'activities' }),
+      expect.objectContaining({ page: 1, sort: 'activities' }),
     );
     expect(order()).toEqual(['Bryce details', 'Zion OH details']);
+
+    fireEvent.change(screen.getByLabelText(/^Sort by/), {
+      target: { value: 'name' },
+    });
+
+    await screen.findByRole('button', { name: 'Arches details' });
+    expect(getParks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sort: 'name' }),
+    );
   });
 });
