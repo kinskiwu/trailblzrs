@@ -245,6 +245,10 @@
   min-height: 44px;
 }
 
+.spec b {
+  overflow-wrap: anywhere;
+}
+
 .spec b,
 .spec input {
   min-width: 0;
