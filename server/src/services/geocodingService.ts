@@ -11,7 +11,8 @@ const PLACE_DETAILS_URL = 'https://places.googleapis.com/v1/places';
 const SEARCH_TEXT_URL = 'https://places.googleapis.com/v1/places:searchText';
 // Google bills a text search that asks only for places.id under its free IDs-only SKU.
 const PLACE_ID_FIELD_MASK = 'places.id';
-const PLACE_SEARCH_RADIUS_M = 50_000;
+// Text Search restricts only to a rectangle; half a degree keeps a park's place within about 55 km.
+const PLACE_SEARCH_HALF_SPAN_DEG = 0.5;
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const PLACE_FIELD_MASK = 'id,location,formattedAddress';
 const SEARCH_RESULT_LIMIT = 5;
@@ -95,10 +96,16 @@ export class GeocodingService {
           {
             textQuery: text,
             pageSize: 1,
-            locationBias: {
-              circle: {
-                center: { latitude: near.lat, longitude: near.lon },
-                radius: PLACE_SEARCH_RADIUS_M,
+            locationRestriction: {
+              rectangle: {
+                low: {
+                  latitude: near.lat - PLACE_SEARCH_HALF_SPAN_DEG,
+                  longitude: near.lon - PLACE_SEARCH_HALF_SPAN_DEG,
+                },
+                high: {
+                  latitude: near.lat + PLACE_SEARCH_HALF_SPAN_DEG,
+                  longitude: near.lon + PLACE_SEARCH_HALF_SPAN_DEG,
+                },
               },
             },
           },

@@ -27,19 +27,19 @@ async function loadParkWaypoints(
   if (unknownIds.length > 0)
     throw new ValidationError(`Unknown parks: ${unknownIds.join(', ')}`);
 
+  const centres = parkIds.map((parkId) => {
+    const { name, geolocation } = parksById.get(parkId)!;
+    const { latitude, longitude } = geolocation ?? {};
+    if (latitude == null || longitude == null) {
+      throw new Error(`Park ${parkId} has no coordinates`);
+    }
+    return { name, centre: { lat: latitude, lon: longitude } };
+  });
+
   return Promise.all(
-    parkIds.map((parkId) => {
-      const park = parksById.get(parkId)!;
-      const { latitude, longitude } = park.geolocation ?? {};
-      if (latitude == null || longitude == null) {
-        throw new Error(`Park ${parkId} has no coordinates`);
-      }
-      return parkWaypoint(
-        park.name,
-        { lat: latitude, lon: longitude },
-        geocodingService,
-      );
-    }),
+    centres.map(({ name, centre }) =>
+      parkWaypoint(name, centre, geocodingService),
+    ),
   );
 }
 

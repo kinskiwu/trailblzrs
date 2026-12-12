@@ -68,19 +68,19 @@ export class TripRouteService {
     const parks = await this.parksService.getParksByIds(parkIds);
     const parksById = new Map(parks.map((park) => [park.parkId, park]));
 
+    const centres = parkIds.map((parkId) => {
+      const park = parksById.get(parkId);
+      const { latitude, longitude } = park?.geolocation ?? {};
+      if (latitude == null || longitude == null) {
+        throw new NotFoundError('Park');
+      }
+      return { name: park?.name, centre: { lat: latitude, lon: longitude } };
+    });
+
     return Promise.all(
-      parkIds.map((parkId) => {
-        const park = parksById.get(parkId);
-        const { latitude, longitude } = park?.geolocation ?? {};
-        if (latitude == null || longitude == null) {
-          throw new NotFoundError('Park');
-        }
-        return parkWaypoint(
-          park?.name,
-          { lat: latitude, lon: longitude },
-          this.geocodingService,
-        );
-      }),
+      centres.map(({ name, centre }) =>
+        parkWaypoint(name, centre, this.geocodingService),
+      ),
     );
   }
 }

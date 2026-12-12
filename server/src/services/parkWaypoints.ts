@@ -18,7 +18,8 @@ export async function parkWaypoint(
     const placeId = await finder.findPlaceId(name, centre);
     return placeId ? { placeId } : centre;
   } catch (error) {
-    if (error instanceof GeocodingUnavailableError) return centre;
-    throw error;
+    if (!(error instanceof GeocodingUnavailableError)) throw error;
+    console.warn(`Routing ${name} by coordinates: ${error.message}`);
+    return centre;
   }
 }
