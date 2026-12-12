@@ -170,9 +170,3 @@
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
 }
-
-@media (width >= 1024px) {
-  .day {
-    scroll-margin-top: 88px;
-  }
-}

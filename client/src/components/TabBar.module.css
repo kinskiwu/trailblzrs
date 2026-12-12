@@ -1,11 +1,11 @@
 .bar {
   position: fixed;
-  inset: auto var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+  inset: auto var(--gutter) var(--bar-inset-bottom);
   z-index: 10;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  height: 66px;
+  height: var(--bar-height);
   padding: 0 var(--space-2);
   border-radius: var(--r-pill);
   background: var(--dark);
@@ -41,7 +41,7 @@
 
 @media (width >= 1024px) {
   .bar {
-    inset: var(--space-4) auto auto 50%;
+    inset: var(--bar-inset-top) auto auto 50%;
     width: 440px;
     transform: translateX(-50%);
   }
