@@ -126,8 +126,8 @@ describe('client data layer', () => {
     await screen.findByText('Page 2');
 
     expect(getParks.mock.calls).toEqual([
-      [{ page: 1, state: null }],
-      [{ page: 2, state: null }],
+      [{ page: 1, state: null, sort: 'name' }],
+      [{ page: 2, state: null, sort: 'name' }],
     ]);
   });
 
@@ -142,7 +142,11 @@ describe('client data layer', () => {
     });
     await screen.findByText('Page 1');
 
-    expect(getParks).toHaveBeenLastCalledWith({ page: 1, state: 'CA' });
+    expect(getParks).toHaveBeenLastCalledWith({
+      page: 1,
+      state: 'CA',
+      sort: 'name',
+    });
     expect(getParks).toHaveBeenCalledTimes(2);
   });
 

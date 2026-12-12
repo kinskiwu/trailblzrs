@@ -483,6 +483,7 @@ describe('Parks Page Integration', () => {
         page: 1,
         state: 'OH',
         q: 'zion',
+        sort: 'name',
       });
     });
 
@@ -507,6 +508,7 @@ describe('Parks Page Integration', () => {
         page: 1,
         state: null,
         q: 'yose',
+        sort: 'name',
       });
     });
   });
@@ -647,47 +649,40 @@ describe('Parks Page Integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('sort orders parks by name or by most activities', async () => {
+  test('sort asks the server for that order and shows the parks as sent', async () => {
     const withActivities = (name: string, count: number): Park => ({
       ...mockParks[0],
       parkId: name,
       name,
       activities: Array.from({ length: count }, (_, i) => `activity ${i}`),
     });
-    const getParks = jest.fn().mockResolvedValue({
-      parks: [
-        withActivities('Bryce', 1),
-        withActivities('Arches', 2),
-        withActivities('Zion', 9),
-      ],
+    const getParks = jest.fn(async ({ sort }: { sort: string }) => ({
+      parks:
+        sort === 'activities'
+          ? [withActivities('Bryce', 1), withActivities('Zion', 9)]
+          : [withActivities('Arches', 2), withActivities('Bryce', 1)],
       pageCount: 1,
-    });
+    }));
     renderParksPage({ apis: { getParks } });
     const order = () =>
       screen
         .getAllByRole('button', { name: / details$/ })
         .map((button) => button.getAttribute('aria-label'));
 
-    await screen.findAllByRole('button', { name: / details$/ });
-    expect(order()).toEqual([
-      'Arches details',
-      'Bryce OH details',
-      'Zion OH details',
-    ]);
+    await screen.findByRole('button', { name: 'Arches details' });
+    expect(getParks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'name' }),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.change(screen.getByLabelText(/^Sort by/), {
       target: { value: 'activities' },
     });
-    expect(order()).toEqual([
-      'Zion details',
-      'Arches OH details',
-      'Bryce OH details',
-    ]);
 
-    fireEvent.change(screen.getByLabelText(/^Sort by/), {
-      target: { value: 'name' },
-    });
-    expect(order()[0]).toBe('Arches details');
+    await screen.findByRole('button', { name: 'Bryce details' });
+    expect(getParks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'activities' }),
+    );
+    expect(order()).toEqual(['Bryce details', 'Zion OH details']);
   });
 });
