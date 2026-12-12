@@ -27,7 +27,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();
   const { resetDraft } = useTripDraft();
   const [seenUser, setSeenUser] = useState<SeenUser>(null);
-  const clearingFor = useRef<string | null>(null);
+  const clearingForRef = useRef<string | null>(null);
   const userId = user?.userId ?? null;
   const unreachable =
     !user &&
@@ -39,26 +39,29 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (unreachable) {
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- tracks the signed-in user across auth query results
       setSeenUser((seen) => seen ?? UNKNOWN_USER);
       return;
     }
     if (userId === null) return;
     if (!userChanged) {
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- tracks the signed-in user across auth query results
       setSeenUser(userId);
       return;
     }
     if (seenUser !== UNKNOWN_USER) {
       // Signing in has already cleared the caches.
       resetDraft();
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- tracks the signed-in user across auth query results
       setSeenUser(userId);
       return;
     }
-    if (clearingFor.current === userId) return;
-    clearingFor.current = userId;
+    if (clearingForRef.current === userId) return;
+    clearingForRef.current = userId;
     // The last user is unknown after an offline start, so the caches go but a draft made then stays.
     clearUserData(queryClient);
     void clearOfflineCachesQuietly().then(() => {
-      clearingFor.current = null;
+      clearingForRef.current = null;
       setSeenUser(userId);
     });
   }, [unreachable, userId, userChanged, seenUser, queryClient, resetDraft]);

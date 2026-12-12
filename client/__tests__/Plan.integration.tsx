@@ -677,7 +677,7 @@ describe('Plan screen', () => {
 });
 
 describe('trip name', () => {
-  const usePlanAs = async (name: string) => {
+  const renderPlanAs = async (name: string) => {
     const apis = stubApis();
     apis.trips.createTrip = jest.fn().mockResolvedValue('trip-9');
     renderPlan(apis);
@@ -702,7 +702,7 @@ describe('trip name', () => {
   });
 
   test('saving a plan named "Utah loop" sends name "Utah loop"', async () => {
-    const apis = await usePlanAs('  Utah loop ');
+    const apis = await renderPlanAs('  Utah loop ');
     await waitFor(() =>
       expect(apis.trips.createTrip).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Utah loop' }),
@@ -711,7 +711,7 @@ describe('trip name', () => {
   });
 
   test('saving a plan with a blank name sends no name', async () => {
-    const apis = await usePlanAs('   ');
+    const apis = await renderPlanAs('   ');
     await waitFor(() => expect(apis.trips.createTrip).toHaveBeenCalled());
     expect(apis.trips.createTrip).toHaveBeenCalledWith(
       expect.not.objectContaining({ name: expect.anything() }),

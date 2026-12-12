@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { isStoredRoute, toStoredRoute } from '../lib/storedRoute';
 import type {
   ParkSelection,
@@ -53,7 +53,7 @@ const settingsOf = ({
 const TripDraftContext = createContext<TripDraftValue | null>(null);
 
 export const useTripDraft = (): TripDraftValue => {
-  const value = useContext(TripDraftContext);
+  const value = use(TripDraftContext);
   if (!value)
     throw new Error('useTripDraft must be used within a TripDraftProvider');
   return value;
@@ -143,7 +143,7 @@ export const TripDraftProvider = ({
   };
 
   return (
-    <TripDraftContext.Provider
+    <TripDraftContext
       value={{
         parkSelections,
         addParkSelection,
@@ -168,6 +168,6 @@ export const TripDraftProvider = ({
       }}
     >
       {children}
-    </TripDraftContext.Provider>
+    </TripDraftContext>
   );
 };

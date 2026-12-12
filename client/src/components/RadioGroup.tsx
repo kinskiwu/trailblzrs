@@ -21,7 +21,7 @@ const RadioGroup = <Value extends string>({
   onChange,
   className,
 }: RadioGroupProps<Value>) => {
-  const name = useId();
+  const nameId = useId();
 
   return (
     <div
@@ -36,7 +36,7 @@ const RadioGroup = <Value extends string>({
         >
           <input
             type='radio'
-            name={name}
+            name={nameId}
             className={styles.input}
             checked={option.value === value}
             onChange={() => onChange(option.value)}
