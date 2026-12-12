@@ -1028,6 +1028,34 @@ describe('Trips integration', () => {
     expect(getAlerts).toHaveBeenCalledWith('a');
   });
 
+  test.each([
+    { url: '', link: false },
+    { url: '   ', link: false },
+    { url: 'https://www.nps.gov/alerts/1', link: true },
+  ])('an alert with url "$url" shows its title as a link: $link', async ({
+    url,
+    link,
+  }) => {
+    renderTrip(savedTrip, {
+      getAlerts: jest.fn(async (parkId: string) =>
+        parkId === 'a' ? [{ ...alert('1', 'Tioga Road closed'), url }] : [],
+      ),
+    });
+
+    fireEvent.click(await screen.findByText('Alerts (1)'));
+
+    const title = screen.getByText('Tioga Road closed');
+    expect(title).toBeVisible();
+    const anchor = title.closest('a');
+    if (!link) {
+      expect(anchor).not.toBeInTheDocument();
+      return;
+    }
+    expect(anchor).toHaveAttribute('href', url);
+    expect(anchor).toHaveAttribute('target', '_blank');
+    expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   test('itinerary renders when the alerts call fails', async () => {
     renderTrip(savedTrip, {
       getAlerts: jest.fn().mockRejectedValue(new Error('NPS down')),

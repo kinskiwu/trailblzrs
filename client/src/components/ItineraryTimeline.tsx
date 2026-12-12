@@ -104,6 +104,19 @@ const StopWeather = ({
   );
 };
 
+const AlertTitle = ({ alert }: { alert: ParkAlert }) => {
+  if (!alert.url.trim()) return alert.title;
+  return (
+    <a
+      href={alert.url}
+      target='_blank'
+      rel='noopener noreferrer'
+    >
+      {alert.title}
+    </a>
+  );
+};
+
 const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
   if (!alerts?.length) return null;
   return (
@@ -115,7 +128,7 @@ const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
       <ul className={styles.alertList}>
         {alerts.map((alert) => (
           <li key={alert.id}>
-            <a href={alert.url}>{alert.title}</a>
+            <AlertTitle alert={alert} />
             <p>{alert.description}</p>
           </li>
         ))}
