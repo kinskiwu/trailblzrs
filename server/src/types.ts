@@ -184,9 +184,13 @@ export interface PlanResult {
   daysNeeded: number;
 }
 
+export const PARK_SORTS = ['name', 'activities'] as const;
+export type ParkSort = (typeof PARK_SORTS)[number];
+
 export interface ParksQuery {
   page: number;
   limit: number;
+  sort: ParkSort;
   state?: string;
   q?: string;
 }

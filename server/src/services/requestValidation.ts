@@ -1,11 +1,13 @@
-import type {
-  ParkSelection,
-  PlanRequest,
-  Place,
-  StoredDay,
-  StoredRoute,
-  TripExtras,
-  VehicleSettings,
+import {
+  PARK_SORTS,
+  type ParkSort,
+  type ParkSelection,
+  type PlanRequest,
+  type Place,
+  type StoredDay,
+  type StoredRoute,
+  type TripExtras,
+  type VehicleSettings,
 } from '../types.js';
 
 export type Validation<T> =
@@ -291,6 +293,17 @@ export function validateTripListLimit(input: unknown): Validation<number> {
 export function validateParkId(input: unknown): Validation<string> {
   if (!isNonEmptyString(input) || input.length > MAX_PARK_ID_LENGTH) {
     return fail(`Park ID must be 1 to ${MAX_PARK_ID_LENGTH} characters`);
+  }
+  return pass(input);
+}
+
+const isParkSort = (value: unknown): value is ParkSort =>
+  PARK_SORTS.includes(value as ParkSort);
+
+export function validateParkSort(input: unknown): Validation<ParkSort> {
+  if (input === undefined) return pass('name');
+  if (!isParkSort(input)) {
+    return fail(`sort must be one of ${PARK_SORTS.join(', ')}`);
   }
   return pass(input);
 }

@@ -9,7 +9,7 @@ import type { TripsService } from '../../src/services/tripsService.js';
 type ApiClient = Pick<typeof axios, 'get'>;
 type ParkModel = Pick<
   typeof Park,
-  'find' | 'findOne' | 'countDocuments' | 'estimatedDocumentCount'
+  'find' | 'findOne' | 'countDocuments' | 'estimatedDocumentCount' | 'aggregate'
 >;
 
 /** Answers only the URLs in `responses`; any other URL rejects, so a real call fails the test. */
@@ -37,6 +37,7 @@ export const stubParkModel = (
   found: unknown = null,
 ) => {
   const find = jest.fn<() => Promise<unknown>>(async () => stored);
+  const aggregate = jest.fn<() => Promise<unknown>>(async () => stored);
   const findOne = jest.fn<() => Promise<unknown>>(async () => found);
   const countDocuments = jest.fn<() => Promise<number>>(
     async () => stored.length,
@@ -46,11 +47,13 @@ export const stubParkModel = (
   );
   return {
     find,
+    aggregate,
     findOne,
     countDocuments,
     estimatedDocumentCount,
     model: {
       find,
+      aggregate,
       findOne,
       countDocuments,
       estimatedDocumentCount,

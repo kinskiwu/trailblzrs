@@ -1,7 +1,8 @@
 import type axios from 'axios';
+import type { InferSchemaType } from 'mongoose';
 import type { Park } from '../models/parkSchema.js';
 import escapeStringRegexp from 'escape-string-regexp';
-import type { ParkAlert, ParkPin, ParksQuery } from '../types.js';
+import type { ParkAlert, ParkPin, ParkSort, ParksQuery } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import {
   NotFoundError,
@@ -12,6 +13,15 @@ import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
 const ALERTS_CACHE_TTL_MS = 15 * 60 * 1000;
 
+type LeanPark = InferSchemaType<typeof Park.schema>;
+
+const MOST_ACTIVITIES_FIRST = [
+  {
+    $addFields: { activityCount: { $size: { $ifNull: ['$activities', []] } } },
+  },
+  { $sort: { activityCount: -1, name: 1, _id: 1 } },
+] as const;
+
 interface NpsAlert extends ParkAlert {
   parkCode: string;
 }
@@ -21,7 +31,9 @@ const parkCodeOf = (park: {
   npsLink?: string | null;
 }) => park.parkCode || park.npsLink?.split('/').filter(Boolean).pop();
 
-const parkFilter = ({ state, q }: Omit<ParksQuery, 'page' | 'limit'>) => ({
+type ParkFilters = Pick<ParksQuery, 'state' | 'q'>;
+
+const parkFilter = ({ state, q }: ParkFilters) => ({
   ...(state && { states: state.toUpperCase() }),
   ...(q && { name: { $regex: escapeStringRegexp(q), $options: 'i' } }),
 });
@@ -37,7 +49,11 @@ export class ParksService {
     private apiKey: string,
     private parkModel: Pick<
       typeof Park,
-      'find' | 'findOne' | 'countDocuments' | 'estimatedDocumentCount'
+      | 'find'
+      | 'findOne'
+      | 'countDocuments'
+      | 'estimatedDocumentCount'
+      | 'aggregate'
     >,
     private now: () => number,
   ) {}
@@ -45,15 +61,10 @@ export class ParksService {
   /**
    * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
-  async getParks({ page, limit, ...filters }: ParksQuery) {
+  async getParks({ page, limit, sort, ...filters }: ParksQuery) {
     const filter = parkFilter(filters);
     const [parks, total] = await Promise.all([
-      this.parkModel.find(filter, null, {
-        sort: { name: 1 },
-        skip: (page - 1) * limit,
-        limit,
-        lean: true,
-      }),
+      this.findPage(filter, sort, (page - 1) * limit, limit),
       this.parkModel.countDocuments(filter),
     ]);
     if (total === 0) {
@@ -62,10 +73,33 @@ export class ParksService {
     return { parks, total };
   }
 
+  private findPage(
+    filter: ReturnType<typeof parkFilter>,
+    sort: ParkSort,
+    skip: number,
+    limit: number,
+  ) {
+    if (sort === 'name') {
+      return this.parkModel.find(filter, null, {
+        sort: { name: 1 },
+        skip,
+        limit,
+        lean: true,
+      });
+    }
+    return this.parkModel.aggregate<LeanPark>([
+      { $match: filter },
+      ...MOST_ACTIVITIES_FIRST,
+      { $skip: skip },
+      { $limit: limit },
+      { $project: { activityCount: 0 } },
+    ]);
+  }
+
   /**
    * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
-  async getPins(filters: Omit<ParksQuery, 'page' | 'limit'>) {
+  async getPins(filters: ParkFilters) {
     const parks = await this.parkModel.find(
       parkFilter(filters),
       { parkId: 1, name: 1, geolocation: 1 },
