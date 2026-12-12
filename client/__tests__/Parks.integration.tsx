@@ -274,8 +274,15 @@ describe('Parks Page Integration', () => {
       state: 'WI',
       states: ['WI'],
     };
+    const unsynced = {
+      ...mockParks[0],
+      parkId: 'p-unsynced',
+      name: 'Unsynced Park',
+      state: 'OH',
+      states: undefined,
+    };
     const getParks = jest.fn().mockResolvedValue({
-      parks: [trail, memorial, lakeshore],
+      parks: [trail, memorial, lakeshore, unsynced],
       pageCount: 1,
     });
 
@@ -290,6 +297,9 @@ describe('Parks Page Integration', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Apostle Islands WI details' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Unsynced Park OH details' }),
     ).toBeInTheDocument();
   });
 
