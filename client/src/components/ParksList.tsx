@@ -11,8 +11,15 @@ import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
 import styles from './ParksList.module.css';
 
-const locationOf = (park: Park) =>
-  [park.city, park.state].filter(Boolean).join(', ');
+const statesOf = (park: Park) => park.states?.join(', ') || park.state;
+
+// The address city belongs to the address state, which a multi-state trail's office may not share.
+const locationOf = (park: Park) => {
+  const states = statesOf(park);
+  return states === park.state
+    ? [park.city, states].filter(Boolean).join(', ')
+    : states;
+};
 
 const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
   const { page, setPage, state, saved, sortBy, searchText, isSearchSettled } =
@@ -111,7 +118,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                     <button
                       type='button'
                       className={styles.open}
-                      aria-label={[nameOf(park), park.state, 'details']
+                      aria-label={[nameOf(park), statesOf(park), 'details']
                         .filter(Boolean)
                         .join(' ')}
                       onClick={() => setDetailParkId(park.parkId)}
@@ -127,7 +134,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                         <span className={styles.photo} />
                       )}
                       <b className={styles.name}>{nameOf(park)}</b>{' '}
-                      <small className={styles.state}>{park.state}</small>
+                      <small className={styles.state}>{statesOf(park)}</small>
                     </button>
                     <span className={styles.heart}>
                       <HeartButton

@@ -71,6 +71,7 @@ export interface Park {
   name?: string;
   city?: string;
   state?: string;
+  states?: string[];
   description?: string;
   activities: string[];
   historicalRelevance: string[];

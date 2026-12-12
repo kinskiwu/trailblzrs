@@ -110,3 +110,20 @@ describe('ActionControls visit date', () => {
     expect(screen.queryByText(OUT_OF_RANGE_MESSAGE)).not.toBeInTheDocument();
   });
 });
+
+describe('ActionControls state filter', () => {
+  test('offers every state and territory code the park catalog uses', () => {
+    renderControls();
+
+    const codes = Array.from(
+      screen.getByRole<HTMLSelectElement>('combobox', { name: 'State' })
+        .options,
+      (option) => option.value,
+    ).filter(Boolean);
+
+    expect(codes).toHaveLength(56);
+    expect(codes).toEqual(
+      expect.arrayContaining(['DC', 'PR', 'VI', 'GU', 'AS', 'MP', 'CA']),
+    );
+  });
+});
