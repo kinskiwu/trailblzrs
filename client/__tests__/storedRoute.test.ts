@@ -2,6 +2,7 @@ import {
   fitRouteToSelections,
   isStoredRoute,
   MAX_PLAN_PARKS,
+  MAX_TRIP_DAYS,
   toStoredRoute,
 } from '../src/lib/storedRoute';
 import { visitOrder } from '../src/components/visitOrder';
@@ -70,8 +71,9 @@ describe('visitOrder', () => {
   });
 });
 
-test('a plan holds at most 25 parks', () => {
+test('a plan holds at most 25 parks over at most 14 days', () => {
   expect(MAX_PLAN_PARKS).toBe(25);
+  expect(MAX_TRIP_DAYS).toBe(14);
 });
 
 describe('fitRouteToSelections', () => {
@@ -120,6 +122,21 @@ describe('fitRouteToSelections', () => {
       [{ date: '2026-12-08', parkIds: ['seki', 'kica'] }],
     ],
     ['is null when no park is left', [], null],
+    [
+      'is null when none of the routed parks is left',
+      [pick('pinn', '2026-12-07')],
+      null,
+    ],
+    [
+      'is null past the trip day limit',
+      [
+        ...routed,
+        ...Array.from({ length: MAX_TRIP_DAYS - 1 }, (_, index) =>
+          pick(`extra-${index}`, `2026-11-${String(index + 10)}`),
+        ),
+      ],
+      null,
+    ],
     [
       'is null above the plan limit, which the route rebuild cannot hold',
       [

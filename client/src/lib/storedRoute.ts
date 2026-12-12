@@ -7,6 +7,7 @@ import type {
 } from '../types';
 
 export const MAX_PLAN_PARKS = 25;
+export const MAX_TRIP_DAYS = 14;
 
 export const toStoredRoute = (route: TripRoute): StoredRoute => ({
   startPlaceId: route.start.placeId,
@@ -50,7 +51,11 @@ export const fitRouteToSelections = (
     .reduce(addToDay, keptDays)
     .filter(({ parkIds }) => parkIds.length > 0);
 
+  const keptRoutedPark = keptDays.some(({ parkIds }) => parkIds.length > 0);
   const parkCount = days.reduce((sum, { parkIds }) => sum + parkIds.length, 0);
-  if (parkCount === 0 || parkCount > MAX_PLAN_PARKS) return null;
-  return { ...route, days };
+  const fits =
+    keptRoutedPark &&
+    parkCount <= MAX_PLAN_PARKS &&
+    days.length <= MAX_TRIP_DAYS;
+  return fits ? { ...route, days } : null;
 };
