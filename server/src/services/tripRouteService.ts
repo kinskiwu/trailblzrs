@@ -1,6 +1,6 @@
 import type { RouteWaypoint, StoredRoute, TripRoute } from '../types.js';
 import { NotFoundError } from '../utils/httpErrors.js';
-import { describeDays, describeLeg } from './dayPlanner.js';
+import { describeDays, describeLeg } from './planDays.js';
 import type { GeocodingService } from './geocodingService.js';
 import type { ParksService } from './parksService.js';
 import { parkWaypoint } from './parkWaypoints.js';

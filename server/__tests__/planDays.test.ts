@@ -3,7 +3,7 @@ import {
   describeDays,
   describeLeg,
   planDays,
-} from '../src/services/dayPlanner.js';
+} from '../src/services/planDays.js';
 import type { Leg } from '../src/types.js';
 
 const leg = (minutes: number, distanceM = 1000): Leg => ({
