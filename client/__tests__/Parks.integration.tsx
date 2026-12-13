@@ -5,11 +5,7 @@ import {
   fireEvent,
   waitFor,
 } from '@testing-library/react';
-import {
-  QueryClient,
-  QueryClientProvider,
-  onlineManager,
-} from '@tanstack/react-query';
+import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import {
   MemoryRouter,
   Route,
@@ -25,7 +21,7 @@ import {
 } from '../src/contexts/TripDraftContext';
 import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 import type { Park, ParkPin } from '../src/types';
 
 jest.mock('../src/components/ParksMap', () => {
@@ -139,7 +135,7 @@ const SeedPlan = () => {
 };
 
 const renderParksPage = ({
-  apis,
+  apis: { createTrip, ...parks },
   initialSelections = [],
   initialVisitDate = VISIT_DATE,
   path = '/',
@@ -155,31 +151,18 @@ const renderParksPage = ({
   path?: string;
 }) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={newQueryClient()}>
       <ApiProvider
-        apis={{
-          ...unusedApis,
+        apis={stubApis({
           parks: {
-            getParks:
-              apis.getParks ??
-              jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 3 }),
-            getParksByIds:
-              apis.getParksByIds ?? jest.fn().mockResolvedValue([]),
-            getPins: apis.getPins ?? jest.fn().mockResolvedValue(PINS),
-            getAlerts: jest.fn(),
+            getParks: jest
+              .fn()
+              .mockResolvedValue({ parks: mockParks, pageCount: 3 }),
+            getPins: jest.fn().mockResolvedValue(PINS),
+            ...parks,
           },
-          trips: {
-            getTrip: jest.fn(),
-            listTrips: jest.fn(),
-            createTrip: apis.createTrip ?? jest.fn(),
-            updateTrip: jest.fn(),
-            getTripRoute: jest.fn(),
-          },
-        }}
+          trips: createTrip ? { createTrip } : {},
+        })}
       >
         <TripDraftProvider
           initialSelections={initialSelections}

@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { ApiProvider } from '../src/api/ApiProvider';
-import type { ParksApi } from '../src/api/ParksApi';
 import { useParksByIds, useParksPage } from '../src/queries/parks';
 import type { Park } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import {
+  newQueryClient,
+  stubApis,
+  type ApiOverrides,
+} from './support/stubApis';
 
 const park = (parkId: string): Park => ({
   parkId,
@@ -13,39 +16,10 @@ const park = (parkId: string): Park => ({
   historicalRelevance: [],
 });
 
-type ParksApiStub = Pick<
-  ParksApi,
-  'getParks' | 'getParksByIds' | 'getPins' | 'getAlerts'
->;
-
-const wrapperFor = (parks: Partial<ParksApiStub>) => {
+const wrapperFor = (parks: ApiOverrides['parks']) => {
   const Wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <ApiProvider
-        apis={{
-          ...unusedApis,
-          parks: {
-            getParks: jest.fn(),
-            getParksByIds: jest.fn(),
-            getPins: jest.fn(),
-            getAlerts: jest.fn(),
-            ...parks,
-          },
-          trips: {
-            getTrip: jest.fn(),
-            listTrips: jest.fn(),
-            createTrip: jest.fn(),
-            updateTrip: jest.fn(),
-            getTripRoute: jest.fn(),
-          },
-        }}
-      >
-        {children}
-      </ApiProvider>
+    <QueryClientProvider client={newQueryClient()}>
+      <ApiProvider apis={stubApis({ parks })}>{children}</ApiProvider>
     </QueryClientProvider>
   );
   return Wrapper;

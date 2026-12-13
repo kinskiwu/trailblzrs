@@ -1,11 +1,11 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import { clusterPins } from '../src/lib/clusterPins';
 import ParksMap from '../src/components/ParksMap';
 import { ApiProvider } from '../src/api/ApiProvider';
 import type { Park, ParkAlert, ParkPin } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 
 const mockMap = {
   fitBounds: jest.fn(),
@@ -118,32 +118,18 @@ const renderMap = ({
   hasKey = true,
 }: RenderOptions = {}) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={newQueryClient()}>
       <ApiProvider
-        apis={{
-          ...unusedApis,
+        apis={stubApis({
           parks: {
-            getParks: jest.fn(),
             getParksByIds: jest.fn((parkIds: string[]) =>
               Promise.resolve(parkIds.flatMap((id) => details[id] ?? [])),
             ),
-            getPins: jest.fn(),
             getAlerts: jest.fn((parkId: string) =>
               Promise.resolve(alertsByPark[parkId] ?? []),
             ),
           },
-          trips: {
-            getTrip: jest.fn(),
-            listTrips: jest.fn(),
-            createTrip: jest.fn(),
-            updateTrip: jest.fn(),
-            getTripRoute: jest.fn(),
-          },
-        }}
+        })}
       >
         <GoogleMapsProvider
           apiKey={hasKey ? 'test-key' : undefined}

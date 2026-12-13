@@ -11,7 +11,7 @@ import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 import type { StoredRoute, TripRoute } from '../src/types';
 
 jest.mock('../src/components/TripMap', () => {
@@ -65,18 +65,14 @@ const trip = (tripDetails: Trip['tripDetails'] = []): Trip => ({
   updatedAt: '2025-03-01T00:00:00.000Z',
 });
 
-const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
+const dataLayerApis = (
+  overrides: Partial<Apis['parks'] & Apis['trips']> = {},
+) => {
   const getParks =
     overrides.getParks ??
     jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 3 });
-  const apis: Apis = {
-    ...unusedApis,
-    parks: {
-      getParks,
-      getParksByIds: jest.fn().mockResolvedValue([]),
-      getPins: jest.fn(),
-      getAlerts: jest.fn().mockResolvedValue([]),
-    },
+  const apis = stubApis({
+    parks: { getParks },
     trips: {
       getTrip: overrides.getTrip ?? jest.fn().mockResolvedValue(trip()),
       listTrips: overrides.listTrips ?? jest.fn().mockResolvedValue([]),
@@ -85,12 +81,9 @@ const stubApis = (overrides: Partial<Apis['parks'] & Apis['trips']> = {}) => {
       getTripRoute:
         overrides.getTripRoute ?? jest.fn().mockResolvedValue(LIVE_ROUTE),
     },
-  };
+  });
   return { apis, getParks: getParks as jest.Mock };
 };
-
-const newQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const renderAt = (route: string, apis: Apis, queryClient = newQueryClient()) =>
   render(
@@ -118,7 +111,7 @@ describe('client data layer', () => {
   afterEach(() => onlineManager.setOnline(true));
 
   test('changing page makes one parks request', async () => {
-    const { apis, getParks } = stubApis();
+    const { apis, getParks } = dataLayerApis();
     renderAt('/', apis);
     await screen.findByText('Page 1');
 
@@ -132,7 +125,7 @@ describe('client data layer', () => {
   });
 
   test('changing the state filter resets the page to 1', async () => {
-    const { apis, getParks } = stubApis();
+    const { apis, getParks } = dataLayerApis();
     renderAt('/?page=3', apis);
     await screen.findByText('Page 3');
 
@@ -152,7 +145,7 @@ describe('client data layer', () => {
 
   test('a failed trip load shows the error once and does not re-request', async () => {
     const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
-    const { apis } = stubApis({ getTrip });
+    const { apis } = dataLayerApis({ getTrip });
     renderAt('/trips/abc', apis);
 
     expect(await screen.findAllByText(/Couldn.t load this trip/)).toHaveLength(
@@ -167,7 +160,7 @@ describe('client data layer', () => {
 
   test('a saved trip with a stored route shows the trip map from the live route and one without does not', async () => {
     const day = { date: '2025-03-10', parkDetails: [], forecastDetails: [] };
-    const withRoute = stubApis({
+    const withRoute = dataLayerApis({
       getTrip: jest
         .fn()
         .mockResolvedValue({ tripDetails: [day], route: SAVED_ROUTE }),
@@ -177,7 +170,7 @@ describe('client data layer', () => {
     expect(withRoute.apis.trips.getTripRoute).toHaveBeenCalledWith('abc');
     first.unmount();
 
-    const withoutRoute = stubApis({
+    const withoutRoute = dataLayerApis({
       getTrip: jest.fn().mockResolvedValue({ tripDetails: [day] }),
     });
     renderAt('/trips/abc', withoutRoute.apis);
@@ -192,7 +185,7 @@ describe('client data layer', () => {
       .fn()
       .mockResolvedValueOnce(trip([day]))
       .mockRejectedValue(new Error('Network Error'));
-    const { apis } = stubApis({ getTrip });
+    const { apis } = dataLayerApis({ getTrip });
     const queryClient = newQueryClient();
     renderAt('/trips/abc', apis, queryClient);
     await screen.findByRole('heading', { name: 'Mar 10' });
@@ -211,7 +204,7 @@ describe('client data layer', () => {
 
   test('a failed trip load with the default query client does not retry', async () => {
     const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
-    const { apis } = stubApis({ getTrip });
+    const { apis } = dataLayerApis({ getTrip });
     renderAt('/trips/abc', apis, new QueryClient());
 
     expect(
@@ -225,7 +218,7 @@ describe('client data layer', () => {
       .fn()
       .mockResolvedValueOnce({ parks: mockParks, pageCount: 1 })
       .mockRejectedValue(new Error('Network Error'));
-    const { apis } = stubApis({ getParks });
+    const { apis } = dataLayerApis({ getParks });
     const queryClient = newQueryClient();
     renderAt('/', apis, queryClient);
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
@@ -245,7 +238,7 @@ describe('client data layer', () => {
   test('offline, the parks request still runs and shows its error', async () => {
     onlineManager.setOnline(false);
     const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
-    const { apis } = stubApis({ getParks });
+    const { apis } = dataLayerApis({ getParks });
     renderAt('/', apis, new QueryClient());
 
     expect(await screen.findByText(/Failed to load parks/)).toBeInTheDocument();

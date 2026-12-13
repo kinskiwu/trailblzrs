@@ -1,14 +1,10 @@
 import { render, screen, act, waitFor } from '@testing-library/react';
-import {
-  QueryClient,
-  QueryClientProvider,
-  onlineManager,
-} from '@tanstack/react-query';
+import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import TripRouteMap from '../src/components/TripRouteMap';
-import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { ApiProvider } from '../src/api/ApiProvider';
 import { toStoredRoute } from '../src/lib/storedRoute';
 import type { Park, TripRoute } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 
 jest.mock('../src/components/TripMap', () => {
   const { createElement } = jest.requireActual('react');
@@ -81,25 +77,8 @@ const renderMap = (route: TripRoute | null = ROUTE, activeDay?: string) => {
       park('nowhere', 'Hidden Park', null),
       park('yose', 'Yosemite National Park', 37.87),
     ]);
-  const apis: Apis = {
-    ...unusedApis,
-    parks: {
-      getParks: jest.fn(),
-      getParksByIds,
-      getPins: jest.fn(),
-      getAlerts: jest.fn().mockResolvedValue([]),
-    },
-    trips: {
-      getTrip: jest.fn(),
-      listTrips: jest.fn(),
-      createTrip: jest.fn(),
-      updateTrip: jest.fn(),
-      getTripRoute: jest.fn(),
-    },
-  };
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const apis = stubApis({ parks: { getParksByIds } });
+  const queryClient = newQueryClient();
   const tree = (shown: TripRoute | null, shownDay?: string) => (
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
