@@ -40,8 +40,9 @@ export class ForecastService {
   ): Promise<Forecast> {
     const park = await this.parkModel.findOne({ parkId });
 
-    if (!park || !park.geolocation?.latitude || !park.geolocation?.longitude) {
-      throw new NotFoundError('Park');
+    if (!park) throw new NotFoundError('Park');
+    if (!park.geolocation?.latitude || !park.geolocation?.longitude) {
+      throw new NotFoundError('Park location');
     }
 
     return this.getForecastFromNWSApi(
