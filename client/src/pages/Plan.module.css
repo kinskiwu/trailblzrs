@@ -129,6 +129,16 @@
   font-size: var(--text-caption-sm);
 }
 
+.lookUp {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
 .row {
   display: flex;
   align-items: center;
