@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createAuth } from './auth.js';
 import { buildRouters } from './buildRouters.js';
-import { connectDB } from './config/dbConfig.js';
+import { connectDB } from './connectDb.js';
 import { loadConfig } from './config/loadConfig.js';
 import { Favorite } from './models/favoriteModel.js';
 import { Park } from './models/parkModel.js';
