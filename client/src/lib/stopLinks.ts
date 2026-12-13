@@ -24,7 +24,7 @@ export interface LegEnds {
 
 const coordinates = ({ lat, lon }: LatLon) => `${lat},${lon}`;
 
-// Google's terms bar its geocoded places from non-Google maps, so only NpsPoint compiles here.
+// Google's terms bar its geocoded places from non-Google maps (https://cloud.google.com/maps-platform/terms/maps-service-terms), so only NpsPoint compiles.
 const appleDirectionsUrl = (from: NpsPoint, via: NpsPoint[], to: NpsPoint) =>
   `https://maps.apple.com/directions?${[
     `source=${coordinates(from)}`,
