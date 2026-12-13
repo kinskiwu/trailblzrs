@@ -74,6 +74,7 @@ const HAWAII_VOLCANOES = pin('havo', 'Hawaii Volcanoes', 19.4, -155.2);
 const WAR_IN_THE_PACIFIC = pin('wapa', 'War in the Pacific', 13.4, 144.7);
 const AMERICAN_SAMOA = pin('npsa', 'American Samoa', -14.3, -170.7);
 const OFU = pin('ofu', 'Ofu', -14.2, -169.6);
+const BUTTERFIELD = pin('buov', 'Butterfield Overland', 35.4, -94.4);
 
 const details: Record<string, Park> = {
   arches: {
@@ -81,6 +82,14 @@ const details: Record<string, Park> = {
     name: 'Arches',
     state: 'UT',
     image: 'https://example.test/arches.jpg',
+    activities: [],
+    historicalRelevance: [],
+  },
+  buov: {
+    parkId: 'buov',
+    name: 'Butterfield Overland',
+    state: 'NM',
+    states: ['MO', 'AR', 'OK', 'TX', 'NM', 'AZ', 'CA'],
     activities: [],
     historicalRelevance: [],
   },
@@ -424,5 +433,14 @@ describe('ParksMap peek card', () => {
     expect(
       screen.getByRole('region', { name: 'Arches' }).querySelector('img'),
     ).toHaveAttribute('src', 'https://example.test/arches.jpg');
+  });
+
+  test('names every state a multi-state park spans', async () => {
+    renderMap({ pins: [BUTTERFIELD] });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Butterfield Overland' }),
+    );
+
+    expect(await screen.findByText('MO, AR, OK, TX, NM, AZ, CA')).toBeVisible();
   });
 });

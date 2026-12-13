@@ -3,6 +3,7 @@ import { useMap } from '@vis.gl/react-google-maps';
 import { clusterPins, type MapItem } from '../lib/clusterPins';
 import { fitPaddingFor } from '../lib/fitPadding';
 import { extentOf } from '../lib/routeOutline';
+import { statesOf } from '../lib/statesOf';
 import { useParkAlerts, useParksByIds } from '../queries/parks';
 import type { ParkPin } from '../types';
 import AddButton from './AddButton';
@@ -117,6 +118,7 @@ const ParksMap = ({
     ]),
   );
   const openPark = openPin && storedParks.get(openPin.parkId);
+  const openParkStates = openPark && statesOf(openPark);
 
   const alertCount =
     useParkAlerts(openPin ? [openPin.parkId] : []).get(openPin?.parkId ?? '')
@@ -234,8 +236,8 @@ const ParksMap = ({
           )}
           <div className={styles.peekBody}>
             <h2 className={styles.peekTitle}>{openPin.name}</h2>
-            {openPark?.state && (
-              <p className={styles.peekState}>{openPark.state}</p>
+            {openParkStates && (
+              <p className={styles.peekState}>{openParkStates}</p>
             )}
             {alertCount > 0 && (
               <p className={styles.peekAlerts}>
