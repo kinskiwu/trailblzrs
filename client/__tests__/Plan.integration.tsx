@@ -171,7 +171,10 @@ const renderPlan = (
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
-        <TripDraftProvider initialSelections={selections}>
+        <TripDraftProvider
+          initialSelections={selections}
+          initialVisitDate={inDays(0)}
+        >
           <MemoryRouter
             initialEntries={entries}
             initialIndex={entries.length - 1}
@@ -946,36 +949,6 @@ describe('leaving the plan page', () => {
       ),
     );
   });
-
-  test('a kept Leave on date from an earlier day shows today', async () => {
-    const KeepYesterday = () => {
-      const { updatePlanForm } = useTripDraft();
-      return (
-        <button
-          type='button'
-          onClick={() => updatePlanForm({ startDate: inDays(-1) })}
-        >
-          Keep yesterday
-        </button>
-      );
-    };
-    render(
-      <QueryClientProvider client={newQueryClient()}>
-        <ApiProvider apis={planApis()}>
-          <TripDraftProvider initialSelections={SELECTIONS}>
-            <MemoryRouter initialEntries={['/plan']}>
-              <KeepYesterday />
-              <Plan />
-            </MemoryRouter>
-          </TripDraftProvider>
-        </ApiProvider>
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Keep yesterday' }));
-
-    expect(screen.getByLabelText('Leave on')).toHaveValue(inDays(0));
-  });
 });
 
 describe('trip name', () => {
@@ -1145,6 +1118,9 @@ describe('editing a saved trip', () => {
     expect(apis.plan.resolvePlace).toHaveBeenCalledWith(DENVER.placeId);
     expect(apis.plan.resolvePlace).toHaveBeenCalledWith(MOAB.placeId);
 
+    fireEvent.change(screen.getByLabelText('Leave on'), {
+      target: { value: inDays(0) },
+    });
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Plan my route' }),

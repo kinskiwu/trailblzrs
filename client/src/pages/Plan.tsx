@@ -11,7 +11,6 @@ import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
 import {
   IconBack,
-  IconCalendar,
   IconEdit,
   IconFuel,
   IconRoute,
@@ -19,6 +18,7 @@ import {
 } from '../components/icons';
 import RadioGroup from '../components/RadioGroup';
 import StartPointPicker from '../components/StartPointPicker';
+import VisitDateField from '../components/VisitDateField';
 import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { formatDriveTime } from '../lib/formatDriveTime';
@@ -31,13 +31,10 @@ import {
 } from '../lib/fuel';
 import { MAX_PLAN_PARKS, toStoredRoute } from '../lib/storedRoute';
 import { usePageHeading } from '../lib/usePageHeading';
+import { VISIT_WINDOW_DAYS, isInVisitWindow } from '../lib/visitDate';
 import { usePlanTrip, useSavedPlace } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
-import type {
-  LookedUpVehicle,
-  PlanRequest,
-  VehicleSettings,
-} from '../types';
+import type { LookedUpVehicle, PlanRequest, VehicleSettings } from '../types';
 import styles from './Plan.module.css';
 
 const TRIP_TYPES = [
@@ -47,7 +44,6 @@ const TRIP_TYPES = [
 
 const MAX_TRIP_DAYS = 14;
 const TRIP_NAME_MAX_LENGTH = 60;
-const MAX_START_DAYS_AHEAD = 7;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
 const DEFAULT_DRIVE_HOURS = 6;
@@ -84,12 +80,6 @@ const MANUAL_VEHICLE: VehicleSettings = {
 const isLookedUp = (vehicle: VehicleSettings): vehicle is LookedUpVehicle =>
   vehicle.vehicleId !== undefined && vehicle.fuelType !== undefined;
 
-const isoDate = (daysFromToday: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + daysFromToday);
-  return date.toLocaleDateString('en-CA');
-};
-
 const countOf = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? '' : 's'}`;
 
@@ -120,6 +110,7 @@ const Plan = () => {
     editingRouteSettings,
     planForm,
     updatePlanForm,
+    visitDate,
   } = useTripDraft();
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
@@ -153,11 +144,6 @@ const Plan = () => {
   const end =
     planForm.end === undefined ? (savedEnd.data ?? null) : planForm.end;
   const roundTrip = planForm.roundTrip ?? savedRoute?.roundTrip ?? true;
-  const today = isoDate(0);
-  const startDate =
-    planForm.startDate && planForm.startDate >= today
-      ? planForm.startDate
-      : today;
   const maxDriveHours =
     planForm.maxDriveHours ?? savedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS;
   const edited = planForm.vehicle ?? draftVehicle;
@@ -195,13 +181,13 @@ const Plan = () => {
 
   const parkIds = parkSelections.map((selection) => selection.parkId);
   const request: PlanRequest | null =
-    start && (roundTrip || end) && parkIds.length > 0
+    start && (roundTrip || end) && parkIds.length > 0 && visitDate
       ? {
           start,
           ...(roundTrip || !end ? {} : { end }),
           roundTrip,
           parkIds,
-          startDate,
+          startDate: visitDate,
           maxDriveHours,
         }
       : null;
@@ -212,8 +198,9 @@ const Plan = () => {
     [!start, 'Add a start point'],
     [!roundTrip && !end, 'Add an end point'],
     [
-      startDate > isoDate(MAX_START_DAYS_AHEAD),
-      `Pick a Leave on date within the next ${MAX_START_DAYS_AHEAD} days`,
+      // eslint-disable-next-line @eslint-react/purity -- the window follows the clock past midnight
+      !visitDate || !isInVisitWindow(visitDate, new Date()),
+      `Pick a Leave on date within the next ${VISIT_WINDOW_DAYS} days`,
     ],
   ]);
   const canPlan = request !== null && !planBlocker && !planTrip.isPending;
@@ -345,23 +332,7 @@ const Plan = () => {
                 onChange={(place) => updatePlanForm({ end: place })}
               />
             )}
-            <label className={styles.field}>
-              <span className={styles.lead}>
-                <IconCalendar />
-              </span>
-              <span className={styles.text}>
-                <small>Leave on</small>
-                <input
-                  type='date'
-                  value={startDate}
-                  min={today}
-                  max={isoDate(MAX_START_DAYS_AHEAD)}
-                  onChange={(event) =>
-                    updatePlanForm({ startDate: event.target.value })
-                  }
-                />
-              </span>
-            </label>
+            <VisitDateField label='Leave on' />
           </div>
 
           <RadioGroup
