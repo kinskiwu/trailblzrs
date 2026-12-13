@@ -1,9 +1,28 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Apis } from '../../src/api/ApiProvider';
+import type { FuelPrices, VehicleSpec } from '../../src/types';
 
 export type ApiOverrides = { [Name in keyof Apis]?: Partial<Apis[Name]> };
 
 const SIGNED_IN_USER = { userId: 'u1', name: 'Ana Wu' };
+
+const DEFAULT_VEHICLE: VehicleSpec = {
+  vehicleId: 1,
+  label: '2025 Test Sedan',
+  mpg: 30,
+  cityMpg: 30,
+  highwayMpg: 30,
+  fuelType: 'Regular Gasoline',
+  vehicleClass: 'Midsize Cars',
+  bodyType: 'sedan',
+};
+
+const DEFAULT_FUEL_PRICES: FuelPrices = {
+  regular: 3.5,
+  midgrade: 4,
+  premium: 4.5,
+  diesel: 4,
+};
 
 const defaultApis = (): Apis => ({
   auth: {
@@ -41,8 +60,8 @@ const defaultApis = (): Apis => ({
     getMakes: jest.fn(),
     getModels: jest.fn(),
     getOptions: jest.fn(),
-    getVehicle: jest.fn(),
-    getFuelPrices: jest.fn(),
+    getVehicle: jest.fn().mockResolvedValue(DEFAULT_VEHICLE),
+    getFuelPrices: jest.fn().mockResolvedValue(DEFAULT_FUEL_PRICES),
   },
 });
 
