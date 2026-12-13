@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Polyline, useMap } from '@vis.gl/react-google-maps';
+import { fitPaddingFor } from '../lib/fitPadding';
 import { extentOf } from '../lib/routeOutline';
 import type { TripRoute } from '../types';
 import {
@@ -31,19 +32,6 @@ interface TripMapProps {
   activeDay?: string;
 }
 
-const fitPaddingFor = (containerHeight: number) => {
-  const vertical = FIT_PADDING.top + FIT_PADDING.bottom;
-  const scale = Math.min(
-    1,
-    (containerHeight * MAX_VERTICAL_PADDING_SHARE) / vertical,
-  );
-  return {
-    ...FIT_PADDING,
-    top: FIT_PADDING.top * scale,
-    bottom: FIT_PADDING.bottom * scale,
-  };
-};
-
 const tokenColor = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -74,7 +62,11 @@ const RouteLayer = ({ route, parks, activeDay }: TripMapProps) => {
     if (!map) return;
     map.fitBounds(
       bounds,
-      fitPaddingFor(map.getDiv().clientHeight || MAP_HEIGHT),
+      fitPaddingFor(
+        FIT_PADDING,
+        MAX_VERTICAL_PADDING_SHARE,
+        map.getDiv().clientHeight || MAP_HEIGHT,
+      ),
     );
     // bounds is rebuilt every render; boundsKey is its value
     // eslint-disable-next-line @eslint-react/exhaustive-deps
@@ -144,7 +136,11 @@ const TripMap = (props: TripMapProps) => (
     <MapCanvas
       defaultBounds={{
         ...boundsOf(props.route, props.parks),
-        padding: fitPaddingFor(MAP_HEIGHT),
+        padding: fitPaddingFor(
+          FIT_PADDING,
+          MAX_VERTICAL_PADDING_SHARE,
+          MAP_HEIGHT,
+        ),
       }}
       gestureHandling='cooperative'
       // Raster maps default to whole zoom levels, which can halve how much of the map the route fills.

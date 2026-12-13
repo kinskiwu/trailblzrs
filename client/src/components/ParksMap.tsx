@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 import { clusterPins, type MapItem } from '../lib/clusterPins';
+import { fitPaddingFor } from '../lib/fitPadding';
 import { extentOf } from '../lib/routeOutline';
 import { useParkAlerts, useParksByIds } from '../queries/parks';
 import type { ParkPin } from '../types';
@@ -12,18 +13,6 @@ import styles from './ParksMap.module.css';
 const FIT_PADDING = { top: 160, right: 48, bottom: 220, left: 48 };
 const MAX_VERTICAL_PADDING_SHARE = 0.6;
 
-const fitPaddingFor = (containerHeight: number) => {
-  const vertical = FIT_PADDING.top + FIT_PADDING.bottom;
-  const scale = Math.min(
-    1,
-    (containerHeight * MAX_VERTICAL_PADDING_SHARE) / vertical,
-  );
-  return {
-    ...FIT_PADDING,
-    top: FIT_PADDING.top * scale,
-    bottom: FIT_PADDING.bottom * scale,
-  };
-};
 const MAX_FIT_ZOOM = 9;
 const UNITED_STATES_VIEW = { center: { lat: 39.8, lng: -98.5 }, zoom: 3 };
 const LOWER_48 = { north: 50, south: 24, east: -66, west: -125 };
@@ -57,7 +46,14 @@ const FitToBounds = ({ bounds, boundsKey }: FitToBoundsProps) => {
 
   useEffect(() => {
     if (!map || !boundsKey) return;
-    map.fitBounds(bounds, fitPaddingFor(map.getDiv().clientHeight));
+    map.fitBounds(
+      bounds,
+      fitPaddingFor(
+        FIT_PADDING,
+        MAX_VERTICAL_PADDING_SHARE,
+        map.getDiv().clientHeight,
+      ),
+    );
     if ((map.getZoom() ?? 0) > MAX_FIT_ZOOM) map.setZoom(MAX_FIT_ZOOM);
     // bounds is rebuilt every render; boundsKey is its value
     // eslint-disable-next-line @eslint-react/exhaustive-deps
@@ -149,7 +145,11 @@ const ParksMap = ({
           ? {
               defaultBounds: {
                 ...bounds,
-                padding: fitPaddingFor(window.innerHeight),
+                padding: fitPaddingFor(
+                  FIT_PADDING,
+                  MAX_VERTICAL_PADDING_SHARE,
+                  window.innerHeight,
+                ),
               },
             }
           : {
