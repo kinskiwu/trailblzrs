@@ -72,3 +72,15 @@ describe('ParksService.getParks', () => {
     ).rejects.toBeInstanceOf(UpstreamUnavailableError);
   });
 });
+
+describe('ParksService.getParksByIds', () => {
+  test('lets a model error through unchanged', async () => {
+    const failure = new UpstreamUnavailableError('mongo is down');
+    const parkModel = stubParkModel();
+    parkModel.find.mockRejectedValue(failure);
+
+    await expect(serviceWith(parkModel).getParksByIds(['a'])).rejects.toBe(
+      failure,
+    );
+  });
+});

@@ -8,6 +8,8 @@ import { Router } from 'express';
 import { createPlanRouter } from '../src/routes/planRouter.js';
 import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
+import { TripsService } from '../src/services/tripsService.js';
+import { UpstreamNotFoundError } from '../src/services/vehicleService.js';
 import type { GeocodingService } from '../src/services/geocodingService.js';
 import {
   ForbiddenError,
@@ -21,6 +23,7 @@ import {
   fakeParksService,
   fakeTripsService,
   silentLogger,
+  stubTripModel,
 } from './support/stubs.js';
 
 const selection = { parkId: 'park-1', visitDate: '2025-04-15' };
@@ -187,6 +190,45 @@ describe('error middleware mapping', () => {
     expect(response.status).toBe(500);
     expect(response.body.message).toBe('Something went wrong');
     expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  test('a typed error from a service keeps its status', async () => {
+    const tripModel = stubTripModel();
+    tripModel.query.lean.mockRejectedValue(new UpstreamUnavailableError('db'));
+    const service = new TripsService(tripModel.model);
+    const router = Router();
+    router.get('/boom', async () => {
+      await service.listTrips('u1', 10);
+    });
+
+    const response = await request(buildTestApp({ plan: router })).get(
+      '/api/boom',
+    );
+
+    expect(response.status).toBe(503);
+  });
+
+  test('an untyped service failure logs once', async () => {
+    const tripModel = stubTripModel();
+    tripModel.query.lean.mockRejectedValue(new Error('connection reset'));
+    const service = new TripsService(tripModel.model);
+    const router = Router();
+    router.get('/boom', async () => {
+      await service.listTrips('u1', 10);
+    });
+
+    const response = await request(buildTestApp({ plan: router })).get(
+      '/api/boom',
+    );
+
+    expect(response.status).toBe(500);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  test('a missing upstream record is not an upstream outage', () => {
+    expect(new UpstreamNotFoundError('x')).not.toBeInstanceOf(
+      UpstreamUnavailableError,
+    );
   });
 
   test('geocoding and routing outages are upstream outages', () => {
