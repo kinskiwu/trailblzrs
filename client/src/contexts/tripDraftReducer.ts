@@ -45,6 +45,7 @@ export type TripDraftEvent =
   | { type: 'editCancelled' }
   | { type: 'draftReset' }
   | { type: 'visitDateEdited'; changes: Partial<VisitDateEntry> }
+  | { type: 'visitDateFieldClosed' }
   | { type: 'vehicleChosen'; vehicle: VehicleSettings | null }
   | { type: 'nameTyped'; name: string }
   | { type: 'planFormEdited'; changes: PlanForm };
@@ -145,6 +146,15 @@ export const tripDraftReducer = (
       return EMPTY_DRAFT;
     case 'visitDateEdited':
       return { ...draft, visitDate: { ...draft.visitDate, ...event.changes } };
+    case 'visitDateFieldClosed':
+      return {
+        ...draft,
+        visitDate: {
+          date: draft.visitDate.date,
+          typed: draft.visitDate.date ?? '',
+          outOfRange: false,
+        },
+      };
     case 'vehicleChosen':
       return {
         ...draft,
