@@ -11,5 +11,3 @@ Element.prototype.scrollIntoView = jest.fn();
 
 // Clean up the DOM after each test to avoid side effects
 afterEach(() => cleanup());
-
-console.log('setup.ts loaded');
