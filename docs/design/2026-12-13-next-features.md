@@ -347,8 +347,8 @@ The deployment design is unapproved. These parts depend on its open items:
 - **Land PR #110.** No server code and no new call.
 - **Add one shared client test stub.** `stubApis(overrides)` and `newQueryClient()` replace the 12 hand-written `Apis` stubs, so a new API method needs one edit.
 - **Remove the catch, log and rethrow blocks** in `TripsService` and `ParksService`. Typed errors then reach `toApiError` unwrapped, and each failure logs once.
-- **Delete dead code:** `Home.tsx`, five unused icons, an unused server type, the `uuid` dependency and the `console.log` in `client/__tests__/setup.ts`. `ParksApi` narrows its HTTP `Pick` to `'get'`.
-- **Reshape the trip draft into one reducer.** State groups into `picks`, `visitDate`, `details`, `route`, `editing` and `planForm`. Events are named for what the user did: `parkAdded`, `parkRemoved`, `planApplied`, `editStarted`, `editCancelled` and `draftReset`. `draftReset` returns one `EMPTY_DRAFT`. `currentTripId` and `resetCount` go. `useTripDraft()` keeps its return shape.
+- **Delete dead code:** `Home.tsx`, five unused icons, an unused server type and the `console.log` in `client/__tests__/setup.ts`. `ParksApi` narrows its HTTP `Pick` to `'get'`.
+- **Reshape the trip draft into one reducer.** State groups into `picks`, `visitDate`, `details`, `route`, `editing` and `planForm`. Events are named for what the user did: `parkAdded`, `parkRemoved`, `picksCleared`, `planApplied`, `editStarted`, `editCancelled`, `draftReset`, `visitDateEdited`, `visitDateFieldClosed`, `vehicleChosen`, `nameTyped` and `planFormEdited`. `draftReset` returns one `EMPTY_DRAFT`. `currentTripId` and `resetCount` go. `useTripDraft()` exposes `visitDateField`, `updateVisitDate` and `closeVisitDateField` in place of `setVisitDate`.
 - **Name each file after its export, in its kind's folder:**
   - `models/*Schema.ts` become `*Model.ts`.
   - `tripPlanner.ts`, `dayPlanner.ts` and `tripBuilder.ts` become `planTrip.ts`, `planDays.ts` and `buildTripDetails.ts`.
