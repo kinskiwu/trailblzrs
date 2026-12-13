@@ -452,7 +452,7 @@ describe('Trips integration', () => {
     ).toEqual(['/trips/done']);
   });
 
-  test('a trip card shows the date range, days until it starts, the stored vehicle and a resized cover photo, with no parks request', async () => {
+  test('a trip card shows the date range, days until it starts, the stored vehicle and a resized NPS cover photo, with no parks request', async () => {
     const start = inDays(3);
     const trip: Trip = {
       ...savedTrip,
@@ -466,6 +466,9 @@ describe('Trips integration', () => {
       listTrips: jest.fn().mockResolvedValue([
         summary('soon', start, inDays(5), 2, {
           coverImage: 'https://www.nps.gov/common/uploads/a.jpg',
+        }),
+        summary('elsewhere', inDays(8), inDays(9), 1, {
+          coverImage: 'https://img.test/b.jpg',
         }),
       ]),
       getTrip: jest.fn().mockResolvedValue(trip),
@@ -483,6 +486,13 @@ describe('Trips integration', () => {
       'src',
       'https://www.nps.gov/common/uploads/a.jpg?width=1000',
     );
+    expect(
+      screen
+        .getByRole('link', {
+          name: new RegExp(formatDateRange(inDays(8), inDays(9))),
+        })
+        .querySelector('img'),
+    ).toHaveAttribute('src', 'https://img.test/b.jpg');
     expect(apis.parks.getParksByIds).not.toHaveBeenCalled();
   });
 
