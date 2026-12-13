@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import type { Park } from '../../src/models/parkSchema.js';
+import type { Park } from '../../src/models/parkModel.js';
 
 type StoredPark = Record<string, unknown> & { parkId: string };
 type Filter = {

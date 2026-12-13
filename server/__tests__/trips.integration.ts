@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import type { Express } from 'express';
 import type { SessionUser } from '../src/auth.js';
-import { Trip } from '../src/models/tripSchema.js';
+import { Trip } from '../src/models/tripModel.js';
 import { NotFoundError } from '../src/utils/httpErrors.js';
 import { signedInAuth } from './support/authStubs.js';
 import { TripsController } from '../src/controllers/tripsController.js';

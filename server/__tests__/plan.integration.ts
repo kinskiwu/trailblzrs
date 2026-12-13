@@ -3,7 +3,7 @@ import type { Express } from 'express';
 import { GeocodeController } from '../src/controllers/geocodeController.js';
 import { PlanController } from '../src/controllers/planController.js';
 import { TripsController } from '../src/controllers/tripsController.js';
-import { Trip } from '../src/models/tripSchema.js';
+import { Trip } from '../src/models/tripModel.js';
 import { createPlanRouter } from '../src/routes/planRouter.js';
 import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';

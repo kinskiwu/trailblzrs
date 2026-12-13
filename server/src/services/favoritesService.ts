@@ -1,4 +1,4 @@
-import type { Favorite } from '../models/favoriteSchema.js';
+import type { Favorite } from '../models/favoriteModel.js';
 
 export class FavoritesService {
   constructor(

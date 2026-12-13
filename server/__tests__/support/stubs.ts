@@ -1,9 +1,9 @@
 import { jest } from '@jest/globals';
 import type axios from 'axios';
-import type { Park } from '../../src/models/parkSchema.js';
+import type { Park } from '../../src/models/parkModel.js';
 import type { ForecastService } from '../../src/services/forecastService.js';
 import type { ParksService } from '../../src/services/parksService.js';
-import type { Trip } from '../../src/models/tripSchema.js';
+import type { Trip } from '../../src/models/tripModel.js';
 import type { TripsService } from '../../src/services/tripsService.js';
 
 type ApiClient = Pick<typeof axios, 'get'>;

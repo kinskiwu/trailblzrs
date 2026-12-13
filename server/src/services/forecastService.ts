@@ -1,6 +1,6 @@
 import type axios from 'axios';
 import type { LRUCache } from 'lru-cache';
-import type { Park } from '../models/parkSchema.js';
+import type { Park } from '../models/parkModel.js';
 import { errorMessage } from '../utils/errorResponses.js';
 import type { Forecast } from '../types.js';
 import {

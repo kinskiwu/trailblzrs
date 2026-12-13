@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import type { Express } from 'express';
 import { FavoritesController } from '../src/controllers/favoritesController.js';
-import { favoriteSchema } from '../src/models/favoriteSchema.js';
+import { favoriteSchema } from '../src/models/favoriteModel.js';
 import { createFavoritesRouter } from '../src/routes/favoritesRouter.js';
 import { FavoritesService } from '../src/services/favoritesService.js';
 import { signedInAsHeaderUser, signedOutAuth } from './support/authStubs.js';
