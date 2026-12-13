@@ -402,21 +402,19 @@ const Plan = () => {
                 />
               ) : (
                 <div className={styles.card}>
-                  {defaultVehicle.data ? (
-                    <>
-                      <small>Enter your car's miles per gallon.</small>
-                      <button
-                        type='button'
-                        className={styles.lookUp}
-                        onClick={lookUpCar}
-                      >
-                        Look up your car
-                      </button>
-                    </>
-                  ) : (
-                    <small>
-                      The car lookup is down. Enter your miles per gallon.
-                    </small>
+                  <small>
+                    {defaultVehicle.isError
+                      ? 'The car lookup is down. Enter your miles per gallon.'
+                      : "Enter your car's miles per gallon."}
+                  </small>
+                  {defaultVehicle.data && (
+                    <button
+                      type='button'
+                      className={styles.lookUp}
+                      onClick={lookUpCar}
+                    >
+                      Look up your car
+                    </button>
                   )}
                 </div>
               )}
