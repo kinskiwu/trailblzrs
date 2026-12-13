@@ -57,7 +57,7 @@ const renderWithApis = (ui: ReactNode, parks: Park[]) =>
     </QueryClientProvider>,
   );
 
-const views: Record<string, (image: string) => Promise<HTMLElement>> = {
+const views = {
   'parks list featured card': async (image) => {
     renderWithApis(<ParksList onNeedVisitDate={jest.fn()} />, [
       parkWith('featured', image),
@@ -111,10 +111,10 @@ const views: Record<string, (image: string) => Promise<HTMLElement>> = {
       'presentation',
     );
   },
-};
+} satisfies Record<string, (image: string) => Promise<HTMLElement>>;
 
 describe('park photos', () => {
-  test.each([
+  test.each<[keyof typeof views, string, string]>([
     ['parks list featured card', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
     ['parks list card', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
     ['park detail', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
@@ -124,7 +124,7 @@ describe('park photos', () => {
     ['park detail', OTHER_PHOTO, OTHER_PHOTO],
     ['itinerary thumbnail', OTHER_PHOTO, OTHER_PHOTO],
   ])('the %s with photo %s loads %s', async (view, image, expected) => {
-    const photo = await views[view]!(image);
+    const photo = await views[view](image);
 
     expect(photo).toHaveAttribute('src', expected);
   });
