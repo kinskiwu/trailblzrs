@@ -205,6 +205,28 @@ describe('validateTripBody', () => {
     expect(validateTripBody(body)).toEqual({ ok: true, value: body });
   });
 
+  const { vehicleId: _id, fuelType: _fuel, ...handEnteredCar } = vehicle;
+
+  test.each([
+    ['a looked-up car', vehicle, null],
+    ['a hand-entered car with no vehicleId or fuelType', handEnteredCar, null],
+    ['a vehicleId of 0', { ...vehicle, vehicleId: 0 }, 'vehicle.vehicleId'],
+    ['an empty fuelType', { ...vehicle, fuelType: '' }, 'vehicle.fuelType'],
+    [
+      'a hand-entered car with no mpg',
+      { ...handEnteredCar, mpg: undefined },
+      'vehicle.mpg',
+    ],
+  ])('vehicle: %s', (_label, input, message) => {
+    const result = validateTripBody({ ...body, vehicle: input });
+
+    expect(result).toEqual(
+      message === null
+        ? { ok: true, value: { ...body, vehicle: input } }
+        : { ok: false, message: expect.stringContaining(message) },
+    );
+  });
+
   test.each([
     ['trims a name', '  Fall trip ', 'Fall trip'],
     ['drops a blank name', '   ', undefined],
