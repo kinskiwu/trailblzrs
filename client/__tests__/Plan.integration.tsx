@@ -167,13 +167,14 @@ const renderPlan = (
   apis: Apis = planApis(),
   entries: string[] = ['/plan'],
   selections: ParkSelection[] = SELECTIONS,
+  visitDate: string | null = inDays(0),
 ) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
         <TripDraftProvider
           initialSelections={selections}
-          initialVisitDate={inDays(0)}
+          initialVisitDate={visitDate}
         >
           <MemoryRouter
             initialEntries={entries}
@@ -760,6 +761,7 @@ describe('Plan screen', () => {
     problem: string;
     selections?: ParkSelection[];
     apis?: () => Apis;
+    visitDate?: string | null;
     arrange: () => Promise<HTMLElement>;
     message: string;
   };
@@ -792,6 +794,15 @@ describe('Plan screen', () => {
       message: 'Add an end point',
     },
     {
+      problem: 'no Leave on date',
+      visitDate: null,
+      arrange: async () => {
+        await locateStart();
+        return planButton();
+      },
+      message: 'Pick a Leave on date within the next 7 days',
+    },
+    {
       problem: 'a Leave on date past the next 7 days',
       arrange: async () => {
         await locateStart();
@@ -818,8 +829,14 @@ describe('Plan screen', () => {
     ]),
   ])(
     '$problem is named next to the control it blocks',
-    async ({ selections = SELECTIONS, apis = planApis, arrange, message }) => {
-      renderPlan(apis(), ['/plan'], selections);
+    async ({
+      selections = SELECTIONS,
+      apis = planApis,
+      visitDate = inDays(0),
+      arrange,
+      message,
+    }) => {
+      renderPlan(apis(), ['/plan'], selections, visitDate);
       await screen.findByLabelText('Gas price per gallon');
 
       const control = await arrange();

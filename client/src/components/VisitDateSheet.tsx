@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { isInVisitWindow } from '../lib/visitDate';
 import Sheet from './Sheet';
@@ -10,15 +11,21 @@ interface VisitDateSheetProps {
 }
 
 const VisitDateSheet = ({ onDone, onCancel }: VisitDateSheetProps) => {
-  const { visitDate } = useTripDraft();
+  const { visitDate, updateVisitDate } = useTripDraft();
+  const [dateOnOpen] = useState(visitDate);
   // eslint-disable-next-line @eslint-react/purity -- the window follows the clock past midnight
   const isReady = visitDate !== null && isInVisitWindow(visitDate, new Date());
+
+  const cancel = () => {
+    updateVisitDate({ date: dateOnOpen, outOfRange: false });
+    onCancel();
+  };
 
   return (
     <Sheet
       title='When are you going?'
       closeLabel='Cancel'
-      onClose={onCancel}
+      onClose={cancel}
     >
       <VisitDateField label='Visit date' />
       <button
