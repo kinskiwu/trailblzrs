@@ -7,9 +7,9 @@ import { createAuth } from './auth.js';
 import { buildRouters } from './buildRouters.js';
 import { connectDB } from './config/dbConfig.js';
 import { loadConfig } from './config/loadConfig.js';
-import { Favorite } from './models/favoriteSchema.js';
-import { Park } from './models/parkSchema.js';
-import { Trip } from './models/tripSchema.js';
+import { Favorite } from './models/favoriteModel.js';
+import { Park } from './models/parkModel.js';
+import { Trip } from './models/tripModel.js';
 import { ParksCatalog } from './services/parksCatalog.js';
 import { errorMessage } from './utils/errorResponses.js';
 

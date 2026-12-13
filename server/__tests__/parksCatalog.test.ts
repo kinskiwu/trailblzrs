@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import type { Park } from '../src/models/parkSchema.js';
+import type { Park } from '../src/models/parkModel.js';
 import { ParksCatalog } from '../src/services/parksCatalog.js';
 import npsParks from './fixtures/npsParks.json' with { type: 'json' };
 import { stubAxios } from './support/stubs.js';

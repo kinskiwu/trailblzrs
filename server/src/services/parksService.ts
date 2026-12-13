@@ -1,6 +1,6 @@
 import type axios from 'axios';
 import type { InferSchemaType } from 'mongoose';
-import type { Park } from '../models/parkSchema.js';
+import type { Park } from '../models/parkModel.js';
 import escapeStringRegexp from 'escape-string-regexp';
 import type { ParkAlert, ParkPin, ParkSort, ParksQuery } from '../types.js';
 import { errorMessage } from '../utils/errorResponses.js';

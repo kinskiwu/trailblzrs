@@ -1,5 +1,5 @@
 import type axios from 'axios';
-import type { Park } from '../models/parkSchema.js';
+import type { Park } from '../models/parkModel.js';
 import { UpstreamUnavailableError } from '../utils/httpErrors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 

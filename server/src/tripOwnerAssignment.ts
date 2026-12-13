@@ -1,5 +1,5 @@
 import type { SessionUser } from './auth.js';
-import type { Trip } from './models/tripSchema.js';
+import type { Trip } from './models/tripModel.js';
 import type { ParksService } from './services/parksService.js';
 import { findCoverImages } from './services/tripCover.js';
 

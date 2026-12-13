@@ -1,5 +1,5 @@
 import type { SessionUser } from '../auth.js';
-import type { Trip, TripDetails } from '../models/tripSchema.js';
+import type { Trip, TripDetails } from '../models/tripModel.js';
 import type {
   Trip as StoredTrip,
   TripDay,

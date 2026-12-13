@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import type { Express } from 'express';
 import { ParksController } from '../src/controllers/parksController.js';
-import { Park } from '../src/models/parkSchema.js';
+import { Park } from '../src/models/parkModel.js';
 import { createParksRouter } from '../src/routes/parksRouter.js';
 import { ParksCatalog } from '../src/services/parksCatalog.js';
 import { ParksService } from '../src/services/parksService.js';
