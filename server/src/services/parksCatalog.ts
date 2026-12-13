@@ -1,6 +1,6 @@
 import type axios from 'axios';
 import type { Park } from '../models/parkModel.js';
-import { UpstreamUnavailableError } from '../utils/httpErrors.js';
+import { UpstreamUnavailableError } from '../errors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';

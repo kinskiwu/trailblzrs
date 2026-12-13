@@ -13,7 +13,7 @@ import {
   validateTripBody,
   validateTripListLimit,
 } from '../services/requestValidation.js';
-import { NotFoundError, ValidationError } from '../utils/httpErrors.js';
+import { NotFoundError, ValidationError } from '../errors.js';
 
 const signedInUser = (res: Response): SessionUser => res.locals.user;
 

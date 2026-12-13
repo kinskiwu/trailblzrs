@@ -5,7 +5,7 @@ import {
   GeocodingUnavailableError,
 } from '../src/services/geocodingService.js';
 import { UPSTREAM_TIMEOUT_MS } from '../src/services/upstream.js';
-import { NotFoundError } from '../src/utils/httpErrors.js';
+import { NotFoundError } from '../src/errors.js';
 import { loadFixture } from './fixtures/loadFixture.js';
 
 const autocomplete = loadFixture<{ suggestions: unknown[] }>(

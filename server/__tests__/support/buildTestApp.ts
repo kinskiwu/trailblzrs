@@ -17,7 +17,6 @@ export const buildTestApp = (
       favorites: Router(),
       vehicles: Router(),
       plan: Router(),
-      tripRoute: Router(),
       ...routers,
     },
     ...options,
