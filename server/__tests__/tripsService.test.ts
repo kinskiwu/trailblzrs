@@ -1,7 +1,11 @@
 import type { SessionUser } from '../src/auth.js';
 import { TripsService } from '../src/services/tripsService.js';
 import type { StoredRoute, TripDay, VehicleSettings } from '../src/types.js';
-import { ForbiddenError, NotFoundError } from '../src/utils/httpErrors.js';
+import {
+  ForbiddenError,
+  NotFoundError,
+  UpstreamUnavailableError,
+} from '../src/utils/httpErrors.js';
 import { stubTripModel } from './support/stubs.js';
 
 const owner: SessionUser = { userId: 'u1', name: 'Ana Wu' };
@@ -213,5 +217,52 @@ describe('TripsService.getTripById', () => {
     const { service } = buildService();
 
     expect(await service.getTripById('missing', 'u1')).toBeNull();
+  });
+});
+
+describe('TripsService failures', () => {
+  const failure = new UpstreamUnavailableError('mongo is down');
+
+  test.each([
+    [
+      'createTrip',
+      (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
+        m.findOneAndUpdate.mockRejectedValue(failure);
+        return s.createTrip(owner, [] as never);
+      },
+    ],
+    [
+      'updateTrip',
+      (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
+        m.findOneAndUpdate.mockRejectedValue(failure);
+        return s.updateTrip(owner, 'trip-1', tripDetails);
+      },
+    ],
+    [
+      'updateTrip lookup',
+      (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
+        m.findOneAndUpdate.mockResolvedValue(null);
+        m.findOne.mockRejectedValue(failure);
+        return s.updateTrip(owner, 'trip-1', tripDetails);
+      },
+    ],
+    [
+      'listTrips',
+      (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
+        m.query.lean.mockRejectedValue(failure);
+        return s.listTrips('u1', 10);
+      },
+    ],
+    [
+      'getTripById',
+      (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
+        m.findOne.mockRejectedValue(failure);
+        return s.getTripById('trip-1', 'u1');
+      },
+    ],
+  ])('%s lets the model error through unchanged', async (_, call) => {
+    const { tripModel, service } = buildService();
+
+    await expect(call(service, tripModel)).rejects.toBe(failure);
   });
 });
