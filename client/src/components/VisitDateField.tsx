@@ -1,10 +1,11 @@
 import { useEffect, useId, type ChangeEvent } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { VISIT_WINDOW_DAYS, visitDateWindow } from '../lib/visitDate';
+import {
+  VISIT_WINDOW_DAYS,
+  isInVisitWindow,
+  visitDateWindow,
+} from '../lib/visitDate';
 import styles from './VisitDateField.module.css';
-
-const isBookable = (value: string, first: string, last: string) =>
-  value >= first && value <= last;
 
 // Chrome reports each typed year digit as a full date (0002-, 0020-), see #13.
 const isCompleteDate = (value: string) =>
@@ -21,7 +22,8 @@ const VisitDateField = ({ label }: { label: string }) => {
   const messageId = useId();
 
   // eslint-disable-next-line @eslint-react/purity -- bounds follow the clock past midnight
-  const { first, last } = visitDateWindow(new Date());
+  const now = new Date();
+  const { first, last } = visitDateWindow(now);
 
   const rejectOutOfRange = () =>
     updateVisitDate({ date: null, outOfRange: true });
@@ -31,12 +33,12 @@ const VisitDateField = ({ label }: { label: string }) => {
     updateVisitDate({ typed: value, outOfRange: false });
 
     if (!value) updateVisitDate({ date: null });
-    else if (isBookable(value, first, last)) updateVisitDate({ date: value });
+    else if (isInVisitWindow(value, now)) updateVisitDate({ date: value });
     else if (isCompleteDate(value)) rejectOutOfRange();
   };
 
   const handleBlur = () => {
-    if (typed && !isBookable(typed, first, last)) rejectOutOfRange();
+    if (typed && !isInVisitWindow(typed, now)) rejectOutOfRange();
   };
 
   return (
