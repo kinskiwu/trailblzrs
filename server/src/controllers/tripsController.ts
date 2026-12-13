@@ -8,7 +8,7 @@ import { findCoverImages } from '../services/tripCover.js';
 import {
   MissingParksError,
   buildTripDetails,
-} from '../services/tripBuilder.js';
+} from '../services/buildTripDetails.js';
 import {
   validateTripBody,
   validateTripListLimit,

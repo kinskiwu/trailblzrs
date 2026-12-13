@@ -3,7 +3,7 @@ import {
   EMPTY_FORECAST,
   MissingParksError,
   buildTripDetails,
-} from '../src/services/tripBuilder.js';
+} from '../src/services/buildTripDetails.js';
 import type { Forecast, ParkSelection } from '../src/types.js';
 
 type Deps = Parameters<typeof buildTripDetails>[1];

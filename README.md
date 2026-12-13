@@ -43,7 +43,7 @@ Pick parks, set how far you'll drive each day, get a day-by-day route with weath
 - **One composition root.** [`server/src/index.ts`](server/src/index.ts) builds every real dependency. Services and controllers receive theirs through the constructor, so server tests pass plain stubs.
 - **Trips keep what you saw.** A saved trip embeds its park details and forecasts. It shows the trip as planned, at the cost of older forecasts.
 - **Google content is not stored.** A trip keeps Google place IDs and the visit order only. The server rebuilds the route when the trip opens, as Google's terms require.
-- **Planning runs on the server.** Google Routes picks the visit order. A pure function then splits the legs into days ([`dayPlanner.ts`](server/src/services/dayPlanner.ts)).
+- **Planning runs on the server.** Google Routes picks the visit order. A pure function then splits the legs into days ([`planDays.ts`](server/src/services/planDays.ts)).
 - **No browser storage.** The client keeps nothing in localStorage, sessionStorage or IndexedDB. Offline trips live in the service worker's cache, which clears on any change of account.
 - **Two scoped keys.** The Google server key never leaves the server. The browser key is limited by HTTP referrer and by API.
 
@@ -64,7 +64,7 @@ Read these five files first:
 
 1. [`server/src/index.ts`](server/src/index.ts) builds the real dependencies and starts the server.
 2. [`server/src/buildRouters.ts`](server/src/buildRouters.ts) wires services into controllers and controllers into routers.
-3. [`server/src/services/tripPlanner.ts`](server/src/services/tripPlanner.ts) turns parks and a start point into a routed, day-by-day plan.
+3. [`server/src/services/planTrip.ts`](server/src/services/planTrip.ts) turns parks and a start point into a routed, day-by-day plan.
 4. [`client/src/api/ApiProvider.tsx`](client/src/api/ApiProvider.tsx) is the seam between the UI and the network.
 5. [`client/src/pages/Plan.tsx`](client/src/pages/Plan.tsx) is the planner screen, built from the trip draft and query hooks.
 

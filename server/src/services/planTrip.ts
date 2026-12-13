@@ -1,5 +1,5 @@
 import type { PlanRequest, PlanResult, RouteWaypoint } from '../types.js';
-import { planDays } from './dayPlanner.js';
+import { planDays } from './planDays.js';
 import type { ParksService } from './parksService.js';
 import { parkWaypoint, type ParkPlaceFinder } from './parkWaypoints.js';
 import { RoutingUnavailableError } from './routingService.js';
