@@ -5,7 +5,7 @@ import {
   ForbiddenError,
   NotFoundError,
   UpstreamUnavailableError,
-} from '../src/utils/httpErrors.js';
+} from '../src/errors.js';
 import { stubTripModel } from './support/stubs.js';
 
 const owner: SessionUser = { userId: 'u1', name: 'Ana Wu' };

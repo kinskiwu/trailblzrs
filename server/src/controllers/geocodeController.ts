@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { validate, version } from 'uuid';
 import type { GeocodingService } from '../services/geocodingService.js';
-import { ValidationError } from '../utils/httpErrors.js';
+import { ValidationError } from '../errors.js';
 
 const MIN_QUERY_LENGTH = 3;
 const SESSION_TOKEN_MESSAGE = 'sessionToken must be a UUID v4';

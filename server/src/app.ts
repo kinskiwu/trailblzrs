@@ -6,7 +6,7 @@ import type { AuthPort } from './auth.js';
 import { createRateLimits } from './middleware/rateLimits.js';
 import { requireSession } from './middleware/requireSession.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { notFoundError } from './utils/errorResponses.js';
+import { notFoundError } from './errors.js';
 
 export interface AppRouters {
   parks: Router;
@@ -15,7 +15,6 @@ export interface AppRouters {
   favorites: Router;
   vehicles: Router;
   plan: Router;
-  tripRoute: Router;
 }
 
 export interface AppDeps {
@@ -47,9 +46,6 @@ export const createApp = ({
   const limits = createRateLimits();
   app.use('/api/geocode', limits.geocode);
   app.use('/api/plan', limits.plan);
-  app.get('/api/trips/:tripId/route', limits.tripRoute);
-  app.post('/api/trips', limits.tripWrites);
-  app.put('/api/trips/:tripId', limits.tripWrites);
   app.put('/api/me/favorites/:parkId', limits.favoriteWrites);
   app.delete('/api/me/favorites/:parkId', limits.favoriteWrites);
 
@@ -57,7 +53,6 @@ export const createApp = ({
   app.use('/api/forecast', routers.forecast);
   app.use('/api/trips', routers.trips);
   app.use('/api/me/favorites', routers.favorites);
-  app.use('/api/trips', routers.tripRoute);
   app.use('/api', routers.vehicles);
   app.use('/api', routers.plan);
 

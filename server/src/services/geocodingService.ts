@@ -1,9 +1,6 @@
 import axios from 'axios';
 import type { LatLon, Place, PlaceSuggestion } from '../types.js';
-import {
-  NotFoundError,
-  UpstreamUnavailableError,
-} from '../utils/httpErrors.js';
+import { NotFoundError, UpstreamUnavailableError } from '../errors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';

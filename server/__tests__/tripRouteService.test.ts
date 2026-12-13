@@ -8,7 +8,7 @@ import {
 import { TripRouteService } from '../src/services/tripRouteService.js';
 import type { TripsService } from '../src/services/tripsService.js';
 import type { Place, StoredRoute } from '../src/types.js';
-import { NotFoundError } from '../src/utils/httpErrors.js';
+import { NotFoundError } from '../src/errors.js';
 
 const VIEWER_ID = 'u2';
 

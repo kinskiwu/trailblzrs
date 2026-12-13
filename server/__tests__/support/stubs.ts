@@ -1,9 +1,14 @@
 import { jest } from '@jest/globals';
 import type axios from 'axios';
+import { TripRouteController } from '../../src/controllers/tripRouteController.js';
+import type { TripsController } from '../../src/controllers/tripsController.js';
+import { createRateLimits } from '../../src/middleware/rateLimits.js';
 import type { Park } from '../../src/models/parkModel.js';
 import type { ForecastService } from '../../src/services/forecastService.js';
 import type { ParksService } from '../../src/services/parksService.js';
 import type { Trip } from '../../src/models/tripModel.js';
+import { createTripsRouter } from '../../src/routes/tripsRouter.js';
+import type { TripRouteService } from '../../src/services/tripRouteService.js';
 import type { TripsService } from '../../src/services/tripsService.js';
 
 type ApiClient = Pick<typeof axios, 'get'>;
@@ -98,3 +103,11 @@ export const fakeTripsService = () => ({
   getTripById: jest.fn<TripsService['getTripById']>(),
   listTrips: jest.fn<TripsService['listTrips']>(),
 });
+
+export const tripsRouterFor = (
+  tripsController: TripsController,
+  tripRouteController = new TripRouteController({
+    getTripRoute: jest.fn<TripRouteService['getTripRoute']>(),
+  }),
+) =>
+  createTripsRouter(tripsController, tripRouteController, createRateLimits());

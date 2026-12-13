@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { validatePlanRequest } from '../services/requestValidation.js';
 import { planTrip, type TripPlannerDeps } from '../services/planTrip.js';
-import { ValidationError } from '../utils/httpErrors.js';
+import { ValidationError } from '../errors.js';
 
 export class PlanController {
   constructor(private deps: TripPlannerDeps) {

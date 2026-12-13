@@ -3,11 +3,11 @@ import type { InferSchemaType } from 'mongoose';
 import type { Park } from '../models/parkModel.js';
 import escapeStringRegexp from 'escape-string-regexp';
 import type { ParkAlert, ParkPin, ParkSort, ParksQuery } from '../types.js';
-import { errorMessage } from '../utils/errorResponses.js';
 import {
+  errorMessage,
   NotFoundError,
   UpstreamUnavailableError,
-} from '../utils/httpErrors.js';
+} from '../errors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';

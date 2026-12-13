@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import request from 'supertest';
+import { TripsController } from '../src/controllers/tripsController.js';
 import { TripRouteController } from '../src/controllers/tripRouteController.js';
-import { createTripRouteRouter } from '../src/routes/tripRouteRouter.js';
 import type { GeocodingService } from '../src/services/geocodingService.js';
 import type { ParksService } from '../src/services/parksService.js';
 import {
@@ -11,6 +11,13 @@ import {
 import { TripRouteService } from '../src/services/tripRouteService.js';
 import type { TripsService } from '../src/services/tripsService.js';
 import { buildTestApp } from './support/buildTestApp.js';
+import {
+  fakeForecastService,
+  fakeParksService,
+  fakeTripsService,
+  silentLogger,
+  tripsRouterFor,
+} from './support/stubs.js';
 
 const TEST_KEY = 'test-key';
 
@@ -63,7 +70,16 @@ const buildApp = ({
     },
   );
   return buildTestApp({
-    tripRoute: createTripRouteRouter(new TripRouteController(service)),
+    trips: tripsRouterFor(
+      new TripsController(
+        fakeTripsService(),
+        fakeParksService(),
+        fakeForecastService(),
+        4,
+        silentLogger,
+      ),
+      new TripRouteController(service),
+    ),
   });
 };
 

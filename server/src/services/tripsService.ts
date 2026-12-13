@@ -8,7 +8,7 @@ import type {
   TripSummary,
   TripView,
 } from '../types.js';
-import { ForbiddenError, NotFoundError } from '../utils/httpErrors.js';
+import { ForbiddenError, NotFoundError } from '../errors.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const EXTRA_KEYS = ['route', 'vehicle', 'name', 'coverImage'] as const;

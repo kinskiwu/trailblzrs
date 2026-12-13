@@ -131,6 +131,11 @@ export interface StoredRoute {
   days: StoredDay[];
 }
 
+// What a trip saved before the server stored place ids holds.
+export interface LegacyRoute {
+  days: StoredDay[];
+}
+
 // A vehicle with no vehicleId is a hand-entered car: docs/decisions/2026-12-12-hand-entered-car.md
 export interface VehicleSettings {
   vehicleId?: number;
@@ -153,7 +158,8 @@ export interface TripLabels {
 
 export type TripSaveExtras = TripExtras & TripLabels;
 
-export interface Trip extends TripExtras {
+export interface Trip extends Omit<TripExtras, 'route'> {
+  route?: StoredRoute | LegacyRoute;
   tripId: string;
   tripDetails: TripDay[];
   createdAt: string;

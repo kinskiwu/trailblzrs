@@ -143,7 +143,7 @@ Lists current NPS alerts for a stored park. The server caches them for 15 minute
 | `parkId`    | Required. A stored park's ID. |
 | `visitDate` | Required. `YYYY-MM-DD`.       |
 
-`200` with a `Forecast`. A missing query value gets `400` with `Both parkId and visitDate are required`. An unknown park, a park without coordinates, or an NWS failure gets `500`. NWS covers about the next 7 days; a date past that gives `null` fields.
+`200` with a `Forecast`. A missing query value gets `400` with `Both parkId and visitDate are required`. An unknown park or a park without coordinates gets `404`. An NWS failure gets `503`. NWS covers about the next 7 days; a date past that gives `null` fields.
 
 ```json
 {

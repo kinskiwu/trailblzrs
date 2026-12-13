@@ -1,6 +1,7 @@
 import type axios from 'axios';
 import { LRUCache, type Perf } from 'lru-cache';
 import type { AppRouters } from './app.js';
+import type { createRateLimits } from './middleware/rateLimits.js';
 import type { Config } from './config/loadConfig.js';
 import { FavoritesController } from './controllers/favoritesController.js';
 import { ForecastController } from './controllers/forecastController.js';
@@ -17,7 +18,6 @@ import { createFavoritesRouter } from './routes/favoritesRouter.js';
 import { createForecastRouter } from './routes/forecastRouter.js';
 import { createParksRouter } from './routes/parksRouter.js';
 import { createPlanRouter } from './routes/planRouter.js';
-import { createTripRouteRouter } from './routes/tripRouteRouter.js';
 import { createTripsRouter } from './routes/tripsRouter.js';
 import { createVehiclesRouter } from './routes/vehiclesRouter.js';
 import { FavoritesService } from './services/favoritesService.js';
@@ -51,6 +51,7 @@ export interface RouterDeps {
   now: () => number;
   clock: Perf;
   logger: Pick<Console, 'warn'>;
+  limits: Pick<ReturnType<typeof createRateLimits>, 'tripWrites' | 'tripRoute'>;
 }
 
 export const buildRouters = ({
@@ -60,6 +61,7 @@ export const buildRouters = ({
   now,
   clock,
   logger,
+  limits,
 }: RouterDeps): AppRouters => {
   const parksService = new ParksService(
     http,
@@ -93,6 +95,15 @@ export const buildRouters = ({
         FORECAST_CONCURRENCY,
         logger,
       ),
+      new TripRouteController(
+        new TripRouteService(
+          tripsService,
+          parksService,
+          routingService,
+          geocodingService,
+        ),
+      ),
+      limits,
     ),
     favorites: createFavoritesRouter(
       new FavoritesController(
@@ -102,16 +113,6 @@ export const buildRouters = ({
     ),
     vehicles: createVehiclesRouter(
       new VehiclesController(new VehicleService(http, clock)),
-    ),
-    tripRoute: createTripRouteRouter(
-      new TripRouteController(
-        new TripRouteService(
-          tripsService,
-          parksService,
-          routingService,
-          geocodingService,
-        ),
-      ),
     ),
     plan: createPlanRouter(
       new PlanController({ routingService, parksService, geocodingService }),
