@@ -416,6 +416,7 @@ describe('Plan screen', () => {
     gasPrice: string;
     estimate: string;
     alert: string | null;
+    typedPriceCost: string;
   };
 
   test.each<CarPick>([
@@ -428,6 +429,7 @@ describe('Plan screen', () => {
       gasPrice: '4.10',
       estimate: '16.7 gal',
       alert: null,
+      typedPriceCost: '$66.67',
     },
     {
       outcome: 'prices fail',
@@ -441,6 +443,7 @@ describe('Plan screen', () => {
       estimate:
         'Gas prices are unavailable. Enter a gas price to estimate fuel cost',
       alert: null,
+      typedPriceCost: '$66.67',
     },
     {
       outcome: 'spec fails',
@@ -457,10 +460,20 @@ describe('Plan screen', () => {
       gasPrice: '3.64',
       estimate: '8.3 gal',
       alert: 'Could not load car data. Try again later.',
+      typedPriceCost: '$33.33',
     },
   ])(
     'car picker: when $outcome, the car and fuel estimate follow',
-    async ({ vehicles, car, mpg, fuel, gasPrice, estimate, alert }) => {
+    async ({
+      vehicles,
+      car,
+      mpg,
+      fuel,
+      gasPrice,
+      estimate,
+      alert,
+      typedPriceCost,
+    }) => {
       renderPlan(stubApis({ vehicles }));
       await screen.findByText('36 mpg');
       await pickCar();
@@ -477,6 +490,14 @@ describe('Plan screen', () => {
       );
       expect(screen.queryByText(/NaN|\$0\.00/)).not.toBeInTheDocument();
       if (alert) expect(screen.getByRole('alert')).toHaveTextContent(alert);
+
+      fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+        target: { value: '4' },
+      });
+
+      expect(
+        screen.getByRole('region', { name: 'Fuel estimate' }),
+      ).toHaveTextContent(typedPriceCost);
     },
   );
 
@@ -915,6 +936,32 @@ describe('leaving the plan page', () => {
     expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.5);
     expect(screen.getByRole('status', { name: 'Travelers' })).toHaveTextContent(
       String(DEFAULT_PASSENGERS - 1),
+    );
+  });
+
+  test('gas prices that come back after an outage fill the default car', async () => {
+    renderPlan(
+      stubApis({
+        vehicles: {
+          getFuelPrices: jest
+            .fn()
+            .mockRejectedValueOnce(new Error('503'))
+            .mockResolvedValue(PRICES),
+        },
+      }),
+      ['/parks', '/plan'],
+    );
+    await screen.findByText('36 mpg');
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveDisplayValue(
+      '',
+    );
+
+    await leaveAndReturn();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Gas price per gallon')).toHaveDisplayValue(
+        '3.64',
+      ),
     );
   });
 

@@ -84,6 +84,8 @@ export const useDefaultVehicle = () => {
         DEFAULT_PASSENGERS,
       ),
     ...lookupOptions,
+    staleTime: ({ state }) =>
+      Number.isNaN(state.data?.pricePerGallon) ? 0 : VEHICLE_DATA_STALE_MS,
   });
 };
 
