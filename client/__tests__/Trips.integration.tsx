@@ -1303,16 +1303,37 @@ describe('Trips integration', () => {
       stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
-    expect(await screen.findByRole('img', { name: 'Park a' })).toHaveAttribute(
-      'src',
-      'https://img.test/a.jpg',
-    );
+    const cover = await screen.findByRole('img', { name: 'Park a' });
+    expect(cover).toHaveAttribute('src', 'https://img.test/a.jpg');
+    expect(cover).not.toHaveAttribute('srcset');
     expect(
       await screen.findByText('5 parks · from Denver, CO'),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Back to My trips' }),
     ).toHaveAttribute('href', '/trips');
+  });
+
+  test('an NPS cover photo asks nps.gov for widths that fit the cover, starting at the trip card width', async () => {
+    const photo = 'https://www.nps.gov/common/uploads/a.jpg';
+    const parks = [
+      { ...mockParks[0], parkId: 'a', name: 'Park a', image: photo },
+    ];
+    renderAt(
+      '/trips/trip-1',
+      stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
+    );
+
+    const cover = await screen.findByRole('img', { name: 'Park a' });
+    expect(cover).toHaveAttribute('src', `${photo}?width=1000`);
+    expect(cover).toHaveAttribute(
+      'srcset',
+      `${photo}?width=1000 1000w, ${photo}?width=1600 1600w, ${photo}?width=2400 2400w`,
+    );
+    expect(cover).toHaveAttribute(
+      'sizes',
+      '(min-width: 1200px) 1200px, 100vw',
+    );
   });
 
   test('the stats strip shows miles, driving time and fuel cost from the stored vehicle', async () => {

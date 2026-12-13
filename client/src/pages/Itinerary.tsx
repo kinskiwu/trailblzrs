@@ -15,6 +15,7 @@ import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { isNetworkError } from '../lib/isNetworkError';
+import { CARD_IMAGE_WIDTH, npsImageSrcSet, npsImageUrl } from '../lib/npsImage';
 import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
 import { shareTrip, type ShareResult } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
@@ -26,6 +27,10 @@ import { useParksByIds } from '../queries/parks';
 import { useTrip, useTripRoute } from '../queries/trips';
 import type { TripDay } from '../types';
 import styles from './Itinerary.module.css';
+
+// The cover is at most 1200 px wide (`.screen`); 1000 px matches trip cards, so 2x phones reuse their cached photo.
+const COVER_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
+const COVER_SIZES = '(min-width: 1200px) 1200px, 100vw';
 
 const uniqueParkIds = (tripDetails: TripDay[]) => [
   ...new Set(
@@ -182,7 +187,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         {coverPark?.image && (
           <img
             className={styles.coverImage}
-            src={coverPark.image}
+            src={npsImageUrl(coverPark.image, CARD_IMAGE_WIDTH)}
+            srcSet={npsImageSrcSet(coverPark.image, COVER_WIDTHS)}
+            sizes={COVER_SIZES}
             alt={coverPark.name ?? ''}
           />
         )}
