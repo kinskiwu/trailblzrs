@@ -48,7 +48,12 @@ export const bodyTypeFromClass = (vehicleClass: string): BodyType =>
   BODY_TYPE_RULES.find(([pattern]) => pattern.test(vehicleClass))?.[1] ??
   'sedan';
 
-export class UpstreamNotFoundError extends Error {}
+export class UpstreamNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UpstreamNotFoundError';
+  }
+}
 
 const toPositiveNumber = (value: string, field: string): number => {
   const number = Number(value);
