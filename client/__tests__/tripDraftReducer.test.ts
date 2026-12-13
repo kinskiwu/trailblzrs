@@ -215,6 +215,21 @@ describe('tripDraftReducer', () => {
     });
   });
 
+  test('visitDateFieldClosed shows the stored date and no error on the next open', () => {
+    const typed = tripDraftReducer(EMPTY_DRAFT, {
+      type: 'visitDateEdited',
+      changes: { date: '2026-12-09', typed: '2026-12-0', outOfRange: true },
+    });
+
+    const closed = tripDraftReducer(typed, { type: 'visitDateFieldClosed' });
+
+    expect(closed.visitDate).toEqual({
+      date: '2026-12-09',
+      typed: '2026-12-09',
+      outOfRange: false,
+    });
+  });
+
   test('vehicleChosen, nameTyped and planFormEdited set their group', () => {
     const events = [
       { type: 'vehicleChosen', vehicle },

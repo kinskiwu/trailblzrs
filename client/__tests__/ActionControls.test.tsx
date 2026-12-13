@@ -111,13 +111,10 @@ describe('ActionControls visit date', () => {
     expect(screen.queryByText(OUT_OF_RANGE_MESSAGE)).not.toBeInTheDocument();
   });
 
-  test.each([
-    ['a rejected date', [daysFromToday(8)], ''],
-    [
-      'a partial year beside a stored date',
-      [daysFromToday(1), '0002-01-01'],
-      daysFromToday(1),
-    ],
+  // Typed values and the stored date are day offsets, because the fake clock starts inside the test.
+  test.each<[string, (number | string)[], number | null]>([
+    ['a rejected date', [8], null],
+    ['a partial year beside a stored date', [1, '0002-01-01'], 1],
   ])(
     'starts clean after leaving and returning with %s',
     (_, typedValues, shown) => {
@@ -142,14 +139,18 @@ describe('ActionControls visit date', () => {
           </TripDraftProvider>
         </MemoryRouter>,
       );
-      typedValues.forEach(typeDate);
+      typedValues.forEach((value) =>
+        typeDate(typeof value === 'number' ? daysFromToday(value) : value),
+      );
       const toggle = () =>
         fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
 
       toggle();
       toggle();
 
-      expect(visitDateInput().value).toBe(shown);
+      expect(visitDateInput().value).toBe(
+        shown === null ? '' : daysFromToday(shown),
+      );
       expect(screen.queryByText(OUT_OF_RANGE_MESSAGE)).not.toBeInTheDocument();
     },
   );

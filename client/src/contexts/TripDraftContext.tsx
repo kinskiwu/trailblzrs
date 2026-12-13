@@ -1,4 +1,10 @@
-import { createContext, use, useReducer, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useReducer,
+  type ReactNode,
+} from 'react';
 import { fitRouteToSelections } from '../lib/storedRoute';
 import type {
   ParkSelection,
@@ -27,8 +33,9 @@ export interface TripDraftValue {
   vehicle: VehicleSettings | null;
   setVehicle: (vehicle: VehicleSettings | null) => void;
   visitDate: string | null;
-  visitDateEntry: VisitDateEntry;
+  visitDateField: Pick<VisitDateEntry, 'typed' | 'outOfRange'>;
   updateVisitDate: (changes: Partial<VisitDateEntry>) => void;
+  closeVisitDateField: () => void;
   name: string;
   setName: (name: string) => void;
   editingTripId: string | null;
@@ -70,6 +77,11 @@ export const TripDraftProvider = ({
     },
   });
   const savedRoute = savedRouteOf(draft.route);
+  // Stable, so the visit date field closes only on unmount.
+  const closeVisitDateField = useCallback(
+    () => dispatch({ type: 'visitDateFieldClosed' }),
+    [],
+  );
 
   return (
     <TripDraftContext
@@ -89,9 +101,13 @@ export const TripDraftProvider = ({
         vehicle: draft.details.vehicle,
         setVehicle: (vehicle) => dispatch({ type: 'vehicleChosen', vehicle }),
         visitDate: draft.visitDate.date,
-        visitDateEntry: draft.visitDate,
+        visitDateField: {
+          typed: draft.visitDate.typed,
+          outOfRange: draft.visitDate.outOfRange,
+        },
         updateVisitDate: (changes) =>
           dispatch({ type: 'visitDateEdited', changes }),
+        closeVisitDateField,
         name: draft.details.name,
         setName: (name) => dispatch({ type: 'nameTyped', name }),
         editingTripId: draft.editing?.tripId ?? null,

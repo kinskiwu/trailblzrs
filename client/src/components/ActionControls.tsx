@@ -1,4 +1,4 @@
-import { useId, type ChangeEvent } from 'react';
+import { useEffect, useId, type ChangeEvent } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParksFilters, type SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
@@ -31,9 +31,11 @@ const isCompleteDate = (value: string) =>
 const VisitDateField = () => {
   const {
     visitDate,
-    visitDateEntry: { typed, outOfRange },
+    visitDateField: { typed, outOfRange },
     updateVisitDate,
+    closeVisitDateField,
   } = useTripDraft();
+  useEffect(() => closeVisitDateField, [closeVisitDateField]);
   const inputId = useId();
   const messageId = useId();
 
