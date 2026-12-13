@@ -2,7 +2,7 @@
 
 Date: 2026-12-06. Decided by: repo owner.
 
-The approved sketch (`docs/design/ui-sketch.html`) shows six things the plan has no data for (issue #33). The owner's words on all six: "Approve all six" (the owner's comment on the archived issue 33).
+The approved sketch (`docs/design/ui-sketch.html`) shows six things the app had no data for (issue #33). The owner's words on all six: "Approve all six" (the owner's comment on the archived issue 33).
 
 1. "Sunny this week" chip: dropped from the sketch and Task 20. No task produces forecasts for a list of parks, so Explore shows no weather.
 2. Tray photos for picked parks: kept. The tray reads the picked parks through `useParksByIds` (Task 12), so a park picked on another page or filter still has its photo.
@@ -11,7 +11,7 @@ The approved sketch (`docs/design/ui-sketch.html`) shows six things the plan has
 5. Trip names and car pill: My trips shows each trip's date range instead of a name. The car pill uses the vehicle stored on the trip.
 6. "Where to, Alex?": becomes "Where to?". There are no accounts, so there is no name.
 
-The plan's Task 20 section, the design spec and the sketch carry the same changes.
+The sketch carries the same changes.
 
 Two follow-on calls by the builder, open to the owner's change: the itinerary title is also the date range, since it has no name either, and Explore's second shelf is titled "More parks" because "Near your route" would need the distance the owner dropped.
 
