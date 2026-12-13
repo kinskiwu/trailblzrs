@@ -205,7 +205,12 @@ describe('validateTripBody', () => {
     expect(validateTripBody(body)).toEqual({ ok: true, value: body });
   });
 
-  const { vehicleId: _id, fuelType: _fuel, ...handEnteredCar } = vehicle;
+  const handEnteredCar = {
+    label: 'Your car',
+    mpg: 31,
+    passengers: 3,
+    pricePerGallon: 3.25,
+  };
 
   test.each([
     ['a looked-up car', vehicle, null],
