@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import ActionControls from '../src/components/ActionControls';
 import {
@@ -109,6 +110,49 @@ describe('ActionControls visit date', () => {
     expect(visitDateInput()).not.toHaveAttribute('aria-invalid');
     expect(screen.queryByText(OUT_OF_RANGE_MESSAGE)).not.toBeInTheDocument();
   });
+
+  test.each([
+    ['a rejected date', [daysFromToday(8)], ''],
+    [
+      'a partial year beside a stored date',
+      [daysFromToday(1), '0002-01-01'],
+      daysFromToday(1),
+    ],
+  ])(
+    'starts clean after leaving and returning with %s',
+    (_, typedValues, shown) => {
+      const Toggle = () => {
+        const [open, setOpen] = useState(true);
+        return (
+          <>
+            <button
+              type='button'
+              onClick={() => setOpen((current) => !current)}
+            >
+              toggle
+            </button>
+            {open && <ActionControls />}
+          </>
+        );
+      };
+      render(
+        <MemoryRouter>
+          <TripDraftProvider>
+            <Toggle />
+          </TripDraftProvider>
+        </MemoryRouter>,
+      );
+      typedValues.forEach(typeDate);
+      const toggle = () =>
+        fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
+
+      toggle();
+      toggle();
+
+      expect(visitDateInput().value).toBe(shown);
+      expect(screen.queryByText(OUT_OF_RANGE_MESSAGE)).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('ActionControls state filter', () => {
