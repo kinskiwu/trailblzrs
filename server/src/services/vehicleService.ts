@@ -48,7 +48,7 @@ export const bodyTypeFromClass = (vehicleClass: string): BodyType =>
   BODY_TYPE_RULES.find(([pattern]) => pattern.test(vehicleClass))?.[1] ??
   'sedan';
 
-export class UpstreamNotFoundError extends UpstreamUnavailableError {}
+export class UpstreamNotFoundError extends Error {}
 
 const toPositiveNumber = (value: string, field: string): number => {
   const number = Number(value);
@@ -114,7 +114,7 @@ export class VehicleService {
 
   getFuelPrices(): Promise<FuelPrices> {
     return this.cached('fuelprices', FUEL_PRICES_TTL_MS, async () => {
-      const raw = await this.fetch<RawFuelPrices>('fuelprices');
+      const raw = await this.fetchRequired<RawFuelPrices>('fuelprices');
       return {
         regular: toPositiveNumber(raw.regular, 'regular'),
         midgrade: toPositiveNumber(raw.midgrade, 'midgrade'),
@@ -130,7 +130,7 @@ export class VehicleService {
   ): Promise<MenuItem[]> {
     const key = `menu/${menu}?${new URLSearchParams(params)}`;
     return this.cached(key, MENU_TTL_MS, async () => {
-      const raw = await this.fetch<RawMenu | null>(
+      const raw = await this.fetchRequired<RawMenu | null>(
         `vehicle/menu/${menu}`,
         params,
       );
@@ -150,6 +150,17 @@ export class VehicleService {
     const value = await load();
     this.cache.set(key, value, { ttl });
     return value;
+  }
+
+  private fetchRequired<T>(
+    path: string,
+    params?: Record<string, string>,
+  ): Promise<T> {
+    return this.fetch<T>(path, params).catch((error) => {
+      throw error instanceof UpstreamNotFoundError
+        ? new UpstreamUnavailableError(error.message, { cause: error })
+        : error;
+    });
   }
 
   private async fetch<T>(

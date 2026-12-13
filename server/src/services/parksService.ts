@@ -124,12 +124,7 @@ export class ParksService {
   }
 
   async getParksByIds(parkIds: string[]) {
-    try {
-      return await this.parkModel.find({ parkId: { $in: parkIds } });
-    } catch (error) {
-      console.error('Error fetching parks from database:', error);
-      throw new Error('Failed to fetch parks');
-    }
+    return this.parkModel.find({ parkId: { $in: parkIds } });
   }
 
   private async assertCatalogLoaded() {
