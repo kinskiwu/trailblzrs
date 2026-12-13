@@ -23,6 +23,20 @@
       "rules": {
         "color-no-hex": null
       }
+    },
+    {
+      "files": ["**/*.module.css"],
+      "rules": {
+        "function-disallowed-list": ["rgb", "rgba", "hsl"],
+        "declaration-property-value-allowed-list": {
+          "z-index": ["/^var\\(--/"],
+          "font-weight": ["/^var\\(--/"]
+        },
+        "declaration-property-value-disallowed-list": {
+          "/.+/": ["/var\\(--palette-/"]
+        },
+        "media-feature-name-disallowed-list": ["prefers-color-scheme"]
+      }
     }
   ]
 }
