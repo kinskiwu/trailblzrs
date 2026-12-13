@@ -141,6 +141,8 @@ const ParksMap = ({
     <div className={styles.map}>
       <MapCanvas
         onCameraChanged={({ detail }) => setZoom(Math.round(detail.zoom))}
+        // Raster maps default to whole zoom levels, which leaves a phone's lower 48 at 40% of the width.
+        isFractionalZoomEnabled
         {...(pins.length
           ? {
               defaultBounds: {
