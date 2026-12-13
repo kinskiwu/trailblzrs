@@ -24,3 +24,7 @@ Weather stays out of the peek card because Explore weather was dropped by the si
 ## Plan screen gas tile
 
 The sketch's third spec tile reads "Gas · US avg". The Plan screen's tile reads "Gas price", because the value is editable. The owner accepted this: "Accept Gas price".
+
+## Amendments
+
+- 2026-12-13: the owner accepted the next-features design's recommendations, in their words "Accept all five". The tab bar has three tabs instead of the sketch's four, because the map becomes a view of Explore. The map peek card adds park details and a heart, so item 4's dropped heart returns on that card.
