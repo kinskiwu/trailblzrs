@@ -23,7 +23,6 @@ export class TripRouteService {
     const trip = await this.tripsService.getTripById(tripId, viewerId);
     if (!trip) throw new NotFoundError('Trip');
 
-    // The schema marks every field optional; validateStoredRoute guarantees them on write.
     const stored = trip.route;
     if (!stored || !('startPlaceId' in stored) || !stored.startPlaceId) {
       throw new NotFoundError('Route');
