@@ -15,7 +15,6 @@ export interface PlanForm {
   start?: Place | null;
   end?: Place | null;
   roundTrip?: boolean;
-  startDate?: string;
   maxDriveHours?: number;
   vehicle?: VehicleSettings;
 }
@@ -132,6 +131,7 @@ export const tripDraftReducer = (
           vehicle: event.trip.vehicle ?? null,
           name: event.trip.name ?? '',
         },
+        visitDate: EMPTY_DRAFT.visitDate,
         planForm: EMPTY_DRAFT.planForm,
       };
     }

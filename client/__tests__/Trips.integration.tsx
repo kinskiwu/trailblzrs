@@ -210,6 +210,11 @@ const renderAt = (
 
 const TRIP_TITLE = 'Dec 10 – 11';
 
+// Editing starts with no visit date, and the field accepts only the next 7 days.
+const TODAY = new Date().toLocaleDateString('en-CA');
+const setVisitDate = (label: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value: TODAY } });
+
 const findItineraryTitle = () =>
   screen.findByRole('heading', { name: TRIP_TITLE });
 
@@ -357,6 +362,7 @@ describe('Trips integration', () => {
     fireEvent.change(await openPlanner(), { target: { value: '31' } });
     fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
     fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
+    setVisitDate('Leave on');
     fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
     fireEvent.click(
       await screen.findByRole('button', { name: 'Use this plan' }),
@@ -467,6 +473,8 @@ describe('Trips integration', () => {
     fireEvent.click(
       (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
     );
+    setVisitDate('Visit date');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByText('Save changes'));
 
     await waitFor(() =>
@@ -480,7 +488,7 @@ describe('Trips integration', () => {
       ...storedRoute,
       days: [
         ...storedRoute.days,
-        { date: '2026-12-12', parkIds: [mockParks[0].parkId] },
+        { date: TODAY, parkIds: [mockParks[0].parkId] },
       ],
     });
     expect(body.vehicle).toEqual(vehicle);

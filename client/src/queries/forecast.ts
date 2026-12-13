@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/ApiProvider';
-import { daysUntil } from '../lib/tripLabel';
+import { isInVisitWindow } from '../lib/visitDate';
 
 const FORECAST_STALE_MS = 3_600_000;
-const FORECAST_WINDOW_DAYS = 7;
 
 // NWS publishes about 7 days ahead; earlier days have no live forecast to fetch.
 export const useForecast = (
@@ -12,11 +11,11 @@ export const useForecast = (
   today: string,
 ) => {
   const { forecast } = useApi();
-  const daysAhead = daysUntil(visitDate, new Date(`${today}T00:00:00`));
+  const now = new Date(`${today}T00:00:00`);
   return useQuery({
     queryKey: ['forecast', parkId, visitDate],
     queryFn: () => forecast.getForecast(parkId, visitDate),
-    enabled: daysAhead >= 0 && daysAhead <= FORECAST_WINDOW_DAYS,
+    enabled: isInVisitWindow(visitDate, now),
     staleTime: FORECAST_STALE_MS,
     networkMode: 'offlineFirst',
     retry: false,
