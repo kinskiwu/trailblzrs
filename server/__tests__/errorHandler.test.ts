@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { format } from 'node:util';
+import { AxiosError } from 'axios';
 import { jest } from '@jest/globals';
 import request from 'supertest';
 import type { Express } from 'express';
@@ -209,6 +211,20 @@ describe('error middleware mapping', () => {
     );
 
     expect(response.status).toBe(503);
+  });
+
+  test('a 500 log leaves out the keys on an axios error', async () => {
+    const axiosError = new AxiosError('boom', 'ERR_BAD_RESPONSE', {
+      headers: { 'X-Api-Key': 'test-key-not-real' } as never,
+      params: { key: 'test-key-not-real-2' },
+    });
+
+    await request(appThrowing(axiosError)).get('/api/boom');
+
+    const logged = format(...consoleError.mock.calls[0]);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(logged).toContain('boom');
+    expect(logged).not.toContain('test-key-not-real');
   });
 
   test('a typed error from the parks service keeps its status', async () => {
