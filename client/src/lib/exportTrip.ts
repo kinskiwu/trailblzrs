@@ -153,7 +153,7 @@ const MAX_WAYPOINTS = 3;
 const coordinates = ({ lat, lon }: LatLon) => `${lat},${lon}`;
 
 // URLSearchParams would escape the commas, which Google's own links leave bare.
-const directionsUrl = (
+export const directionsUrl = (
   origin: LatLon,
   waypoints: LatLon[],
   destination: LatLon,

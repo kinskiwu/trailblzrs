@@ -2,6 +2,7 @@ import { DAY_RATING_LABELS, feelsLikeF, rateDay } from '../lib/dayRating';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { npsImageUrl } from '../lib/npsImage';
 import { dayAnchor, formatDay } from '../lib/tripLabel';
+import { routeLegEnds, type LegEnds } from '../lib/stopLinks';
 import { suggestWeatherSwaps } from '../lib/weatherSwaps';
 import { useForecast } from '../queries/forecast';
 import { useParkAlerts } from '../queries/parks';
@@ -16,6 +17,7 @@ import type {
   TripRoute,
 } from '../types';
 import { IconAlert, IconCar, IconSwap } from './icons';
+import LegStopLinks from './LegStopLinks';
 import styles from './ItineraryTimeline.module.css';
 
 // A 72 px square crops a 3:2 photo to 108 px wide; 216 px covers it at 2x.
@@ -147,17 +149,35 @@ const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
 
 const keepTogether = (text: string) => text.replaceAll(' ', '\u00a0');
 
-const Leg = ({ label, drive }: { label?: string; drive: RouteLeg }) => (
-  <p className={styles.leg}>
-    <IconCar />
-    {[
-      label,
-      keepTogether(formatDriveTime(drive.driveMinutes)),
-      keepTogether(`${Math.round(drive.distanceMiles)} mi`),
-    ]
-      .filter(Boolean)
-      .join(' · ')}
-  </p>
+const Leg = ({
+  label,
+  drive,
+  ends,
+  longDrive,
+}: {
+  label?: string;
+  drive: RouteLeg;
+  ends?: LegEnds;
+  longDrive?: boolean;
+}) => (
+  <>
+    <p className={styles.leg}>
+      <IconCar />
+      {[
+        label,
+        keepTogether(formatDriveTime(drive.driveMinutes)),
+        keepTogether(`${Math.round(drive.distanceMiles)} mi`),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    </p>
+    <LegStopLinks ends={ends} />
+    {longDrive && (
+      <p className={`${styles.note} ${styles.tip} ${styles.legNote}`}>
+        Long drive: plan a fuel and food stop
+      </p>
+    )}
+  </>
 );
 
 const withoutLeg = (day: PlannedDay, leg: RouteLeg): RouteLeg => ({
@@ -209,6 +229,7 @@ const ItineraryTimeline = ({
     if (!drive) return undefined;
     return drive === finalDay && finalLeg ? withoutLeg(drive, finalLeg) : drive;
   };
+  const legEnds = route && routeLegEnds(route, parks);
   const lastIndex = tripDetails.length - 1;
   const finalLegOwnDay =
     finalDay && finalDay.date > tripDetails[lastIndex]!.date
@@ -230,6 +251,10 @@ const ItineraryTimeline = ({
             {drive && (
               <Leg
                 drive={drive}
+                ends={legEnds?.arrivals.get(day.date)}
+                longDrive={
+                  driveDays.find((d) => d.date === day.date)?.longDrive
+                }
                 label={
                   route && driveDays[0]?.date === day.date
                     ? `Leave ${route.start.label} on ${formatDay(day.date)}`
@@ -294,6 +319,7 @@ const ItineraryTimeline = ({
             {endsTrip && route && finalLeg && (
               <Leg
                 drive={finalLeg}
+                ends={legEnds?.final}
                 label={finalLegLabel(route)}
               />
             )}
@@ -308,6 +334,8 @@ const ItineraryTimeline = ({
         >
           <Leg
             drive={finalLeg}
+            ends={legEnds?.final}
+            longDrive={finalDay?.longDrive}
             label={`${finalLegLabel(route)} on ${formatDay(finalLegOwnDay)}`}
           />
         </section>

@@ -170,3 +170,7 @@
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
 }
+
+.leg-note {
+  margin-left: 21px;
+}
