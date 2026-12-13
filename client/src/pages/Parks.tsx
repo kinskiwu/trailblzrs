@@ -77,7 +77,6 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   const {
     parkSelections,
     clearParkSelections,
-    setCurrentTripId,
     routeForSave,
     vehicle,
     editingTripId,
@@ -103,7 +102,6 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       const saveNotice: SaveNotice = editingTripId
         ? 'Changes saved'
         : 'Trip saved';
-      setCurrentTripId(tripId);
       stopEditing();
       clearParkSelections();
       navigate(`/trips/${tripId}`, { state: { saveNotice } });

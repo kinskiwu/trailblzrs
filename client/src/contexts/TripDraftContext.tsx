@@ -1,31 +1,20 @@
-import { createContext, use, useState, type ReactNode } from 'react';
-import {
-  fitRouteToSelections,
-  isStoredRoute,
-  toStoredRoute,
-} from '../lib/storedRoute';
+import { createContext, use, useReducer, type ReactNode } from 'react';
+import { fitRouteToSelections } from '../lib/storedRoute';
 import type {
   ParkSelection,
-  Place,
   StoredRoute,
   Trip,
   TripRoute,
   VehicleSettings,
 } from '../types';
-
-export type RouteSettings = Omit<StoredRoute, 'days'>;
-
-/** The Plan page's inputs; an unset field falls back to the saved route or the default. */
-export interface PlanForm {
-  start?: Place | null;
-  end?: Place | null;
-  roundTrip?: boolean;
-  startDate?: string;
-  maxDriveHours?: number;
-  vehicle?: VehicleSettings;
-}
-
-const EMPTY_PLAN_FORM: PlanForm = {};
+import {
+  EMPTY_DRAFT,
+  savedRouteOf,
+  tripDraftReducer,
+  type PlanForm,
+  type RouteSettings,
+  type VisitDateEntry,
+} from './tripDraftReducer';
 
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
@@ -38,37 +27,18 @@ export interface TripDraftValue {
   vehicle: VehicleSettings | null;
   setVehicle: (vehicle: VehicleSettings | null) => void;
   visitDate: string | null;
-  setVisitDate: (visitDate: string | null) => void;
+  visitDateEntry: VisitDateEntry;
+  updateVisitDate: (changes: Partial<VisitDateEntry>) => void;
   name: string;
   setName: (name: string) => void;
-  currentTripId: string | null;
-  setCurrentTripId: (tripId: string | null) => void;
   editingTripId: string | null;
   editingRouteSettings: RouteSettings | null;
   planForm: PlanForm;
   updatePlanForm: (changes: PlanForm) => void;
-  resetCount: number;
   startEditing: (trip: Trip, liveRoute?: TripRoute) => void;
   stopEditing: () => void;
   resetDraft: () => void;
 }
-
-const selectionsOf = (trip: Trip): ParkSelection[] =>
-  trip.tripDetails.flatMap((day) =>
-    day.parkDetails.map(({ parkId }) => ({ parkId, visitDate: day.date })),
-  );
-
-const settingsOf = ({
-  startPlaceId,
-  endPlaceId,
-  roundTrip,
-  maxDriveHours,
-}: StoredRoute): RouteSettings => ({
-  startPlaceId,
-  endPlaceId,
-  roundTrip,
-  maxDriveHours,
-});
 
 const TripDraftContext = createContext<TripDraftValue | null>(null);
 
@@ -90,123 +60,49 @@ export const TripDraftProvider = ({
   initialSelections = [],
   initialVisitDate = null,
 }: TripDraftProviderProps) => {
-  const [parkSelections, setParkSelections] =
-    useState<ParkSelection[]>(initialSelections);
-  const [visitDate, setVisitDate] = useState<string | null>(initialVisitDate);
-  const [currentTripId, setCurrentTripId] = useState<string | null>(null);
-  const [plannedRoute, setPlannedRoute] = useState<TripRoute | null>(null);
-  const [editingRoute, setEditingRoute] = useState<StoredRoute | null>(null);
-  const [vehicle, setVehicle] = useState<VehicleSettings | null>(null);
-  const [name, setName] = useState('');
-  const [editingTripId, setEditingTripId] = useState<string | null>(null);
-  const [editingRouteSettings, setEditingRouteSettings] =
-    useState<RouteSettings | null>(null);
-  const [planForm, setPlanForm] = useState<PlanForm>(EMPTY_PLAN_FORM);
-  const [resetCount, setResetCount] = useState(0);
-
-  const updatePlanForm = (changes: PlanForm) =>
-    setPlanForm((previous) => ({ ...previous, ...changes }));
-
-  const discardRoute = () => {
-    setPlannedRoute(null);
-    setEditingRoute(null);
-  };
-
-  const savedRoute = plannedRoute ? toStoredRoute(plannedRoute) : editingRoute;
-
-  // The live route no longer matches the parks, but its stored form still saves without re-planning.
-  const keepStoredRoute = () => {
-    setPlannedRoute(null);
-    setEditingRoute(savedRoute);
-  };
-
-  const startEditing = (trip: Trip, liveRoute?: TripRoute) => {
-    setParkSelections(selectionsOf(trip));
-    const storedRoute = isStoredRoute(trip.route) ? trip.route : null;
-    setPlannedRoute(liveRoute ?? null);
-    setEditingRoute(storedRoute);
-    setEditingRouteSettings(storedRoute && settingsOf(storedRoute));
-    setVehicle(trip.vehicle ?? null);
-    setName(trip.name ?? '');
-    setEditingTripId(trip.tripId);
-    setPlanForm(EMPTY_PLAN_FORM);
-  };
-
-  const stopEditing = () => {
-    setEditingTripId(null);
-    setEditingRouteSettings(null);
-    setName('');
-    setPlanForm(EMPTY_PLAN_FORM);
-  };
-
-  const resetDraft = () => {
-    discardRoute();
-    setParkSelections([]);
-    setVisitDate(null);
-    setCurrentTripId(null);
-    setVehicle(null);
-    setName('');
-    setEditingTripId(null);
-    setEditingRouteSettings(null);
-    setPlanForm(EMPTY_PLAN_FORM);
-    setResetCount((count) => count + 1);
-  };
-
-  const applyPlan = (selections: ParkSelection[], route: TripRoute) => {
-    setParkSelections(selections);
-    setPlannedRoute(route);
-    setEditingRoute(null);
-  };
-
-  const addParkSelection = (parkId: string, date: string) => {
-    keepStoredRoute();
-    setParkSelections((previous) =>
-      previous.some((p) => p.parkId === parkId)
-        ? previous
-        : [...previous, { parkId, visitDate: date }],
-    );
-  };
-
-  const removeParkSelection = (parkId: string) => {
-    keepStoredRoute();
-    setParkSelections((previous) =>
-      previous.filter((p) => p.parkId !== parkId),
-    );
-  };
-
-  const clearParkSelections = () => {
-    discardRoute();
-    setParkSelections([]);
-  };
+  const [draft, dispatch] = useReducer(tripDraftReducer, {
+    ...EMPTY_DRAFT,
+    picks: initialSelections,
+    visitDate: {
+      ...EMPTY_DRAFT.visitDate,
+      date: initialVisitDate,
+      typed: initialVisitDate ?? '',
+    },
+  });
+  const savedRoute = savedRouteOf(draft.route);
 
   return (
     <TripDraftContext
       value={{
-        parkSelections,
-        addParkSelection,
-        removeParkSelection,
-        clearParkSelections,
-        plannedRoute,
+        parkSelections: draft.picks,
+        addParkSelection: (parkId, visitDate) =>
+          dispatch({ type: 'parkAdded', parkId, visitDate }),
+        removeParkSelection: (parkId) =>
+          dispatch({ type: 'parkRemoved', parkId }),
+        clearParkSelections: () => dispatch({ type: 'picksCleared' }),
+        plannedRoute: draft.route.planned,
         routeForSave: savedRoute
-          ? fitRouteToSelections(savedRoute, parkSelections)
+          ? fitRouteToSelections(savedRoute, draft.picks)
           : null,
-        applyPlan,
-        vehicle,
-        setVehicle,
-        visitDate,
-        setVisitDate,
-        name,
-        setName,
-        currentTripId,
-        setCurrentTripId,
-        editingTripId,
-        editingRouteSettings,
-        planForm,
-        updatePlanForm,
-        resetCount,
-        startEditing,
-        stopEditing,
-        resetDraft,
+        applyPlan: (selections, route) =>
+          dispatch({ type: 'planApplied', selections, route }),
+        vehicle: draft.details.vehicle,
+        setVehicle: (vehicle) => dispatch({ type: 'vehicleChosen', vehicle }),
+        visitDate: draft.visitDate.date,
+        visitDateEntry: draft.visitDate,
+        updateVisitDate: (changes) =>
+          dispatch({ type: 'visitDateEdited', changes }),
+        name: draft.details.name,
+        setName: (name) => dispatch({ type: 'nameTyped', name }),
+        editingTripId: draft.editing?.tripId ?? null,
+        editingRouteSettings: draft.editing?.routeSettings ?? null,
+        planForm: draft.planForm,
+        updatePlanForm: (changes) =>
+          dispatch({ type: 'planFormEdited', changes }),
+        startEditing: (trip, liveRoute) =>
+          dispatch({ type: 'editStarted', trip, liveRoute }),
+        stopEditing: () => dispatch({ type: 'editCancelled' }),
+        resetDraft: () => dispatch({ type: 'draftReset' }),
       }}
     >
       {children}
