@@ -2,7 +2,7 @@
 
 ## Requirements
 
-You need Node.js 20, a MongoDB Atlas account, an NPS API key and a Google Cloud billing account. The Google account needs a server key, a browser key and a Map ID.
+You need Node.js 22, a MongoDB Atlas account, an NPS API key and a Google Cloud billing account. The Google account needs a server key, a browser key and a Map ID.
 
 ## Install
 
