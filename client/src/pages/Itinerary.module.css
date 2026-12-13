@@ -198,7 +198,7 @@
 
 .day-pill[aria-pressed='true'] {
   background: var(--selected-bg);
-  color: color-mix(in srgb, var(--selected-ink) 65%, transparent);
+  color: var(--selected-ink-muted);
 }
 
 .day-pill[aria-pressed='true'] b {

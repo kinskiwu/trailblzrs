@@ -21,6 +21,7 @@
   --on-dark-muted: rgb(255 255 255 / 65%);
   --selected-bg: #111412;
   --selected-ink: #fff;
+  --selected-ink-muted: rgb(255 255 255 / 65%);
   --scrim-clear: rgb(0 0 0 / 0%);
   --scrim-light: rgb(0 0 0 / 35%);
   --scrim: rgb(0 0 0 / 40%);
@@ -101,5 +102,6 @@
     --dark: #232725;
     --selected-bg: #f2f3f1;
     --selected-ink: #111412;
+    --selected-ink-muted: rgb(17 20 18 / 65%);
   }
 }
