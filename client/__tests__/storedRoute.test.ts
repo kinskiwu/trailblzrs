@@ -5,7 +5,7 @@ import {
   MAX_TRIP_DAYS,
   toStoredRoute,
 } from '../src/lib/storedRoute';
-import { visitOrder } from '../src/components/visitOrder';
+import { visitOrder } from '../src/lib/visitOrder';
 import type {
   LegacyRoute,
   ParkSelection,
