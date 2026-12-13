@@ -8,7 +8,6 @@ import type {
   TripSummary,
   TripView,
 } from '../types.js';
-import { errorMessage } from '../utils/errorResponses.js';
 import { ForbiddenError, NotFoundError } from '../utils/httpErrors.js';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -74,23 +73,18 @@ export class TripsService {
     extras: TripSaveExtras = {},
     tripId = uuidv4(),
   ) {
-    try {
-      const trip = await this.tripModel.findOneAndUpdate(
-        { tripId },
-        {
-          tripId,
-          tripDetails,
-          ownerId: owner.userId,
-          ownerName: owner.name,
-          ...extras,
-        },
-        { new: true, upsert: true },
-      );
-      return { tripId: trip.tripId };
-    } catch (err) {
-      console.error('Failed to create trip:', err);
-      throw new Error(`Failed to create trip: ${errorMessage(err)}`);
-    }
+    const trip = await this.tripModel.findOneAndUpdate(
+      { tripId },
+      {
+        tripId,
+        tripDetails,
+        ownerId: owner.userId,
+        ownerName: owner.name,
+        ...extras,
+      },
+      { new: true, upsert: true },
+    );
+    return { tripId: trip.tripId };
   }
 
   /**
@@ -120,69 +114,49 @@ export class TripsService {
     tripDetails: TripDay[],
     extras: TripSaveExtras,
   ) {
-    try {
-      const trip = await this.tripModel.findOneAndUpdate(
-        { tripId, ownerId: owner.userId },
-        {
-          $set: { tripDetails, ownerName: owner.name, ...extras },
-          ...unsetOmittedExtras(extras),
-        },
-        { new: true },
-      );
-      return trip ? { tripId: trip.tripId } : null;
-    } catch (err) {
-      console.error('Failed to update trip:', err);
-      throw new Error(`Failed to update trip: ${errorMessage(err)}`);
-    }
+    const trip = await this.tripModel.findOneAndUpdate(
+      { tripId, ownerId: owner.userId },
+      {
+        $set: { tripDetails, ownerName: owner.name, ...extras },
+        ...unsetOmittedExtras(extras),
+      },
+      { new: true },
+    );
+    return trip ? { tripId: trip.tripId } : null;
   }
 
   private async whyUpdateRefused(tripId: string) {
-    try {
-      const existing = await this.tripModel.findOne({ tripId }, 'ownerId');
-      return existing ? new ForbiddenError() : new NotFoundError('Trip');
-    } catch (err) {
-      console.error('Failed to update trip:', err);
-      throw new Error(`Failed to update trip: ${errorMessage(err)}`);
-    }
+    const existing = await this.tripModel.findOne({ tripId }, 'ownerId');
+    return existing ? new ForbiddenError() : new NotFoundError('Trip');
   }
 
   async listTrips(ownerId: string, limit: number): Promise<TripSummary[]> {
-    try {
-      const rows = await this.tripModel
-        .find({ ownerId }, SUMMARY_FIELDS)
-        .sort({ updatedAt: -1 })
-        .limit(limit)
-        .lean();
-      return (rows as unknown as TripSummaryRow[]).map(summarizeTrip);
-    } catch (err) {
-      console.error('Failed to list trips:', err);
-      throw new Error(`Failed to list trips: ${errorMessage(err)}`);
-    }
+    const rows = await this.tripModel
+      .find({ ownerId }, SUMMARY_FIELDS)
+      .sort({ updatedAt: -1 })
+      .limit(limit)
+      .lean();
+    return (rows as unknown as TripSummaryRow[]).map(summarizeTrip);
   }
 
   async getTripById(
     tripId: string,
     viewerId: string,
   ): Promise<TripView | null> {
-    try {
-      const found = await this.tripModel.findOne({ tripId }, VIEW_FIELDS);
-      if (!found) return null;
-      const trip = found as unknown as TripRow;
-      return {
-        tripId: trip.tripId,
-        tripDetails: trip.tripDetails,
-        route: trip.route,
-        vehicle: trip.vehicle,
-        name: trip.name,
-        coverImage: trip.coverImage,
-        ownerName: trip.ownerName,
-        isOwner: trip.ownerId === viewerId,
-        createdAt: trip.createdAt,
-        updatedAt: trip.updatedAt,
-      };
-    } catch (err) {
-      console.error('Failed to fetch trip:', err);
-      throw new Error('Failed to fetch trip');
-    }
+    const found = await this.tripModel.findOne({ tripId }, VIEW_FIELDS);
+    if (!found) return null;
+    const trip = found as unknown as TripRow;
+    return {
+      tripId: trip.tripId,
+      tripDetails: trip.tripDetails,
+      route: trip.route,
+      vehicle: trip.vehicle,
+      name: trip.name,
+      coverImage: trip.coverImage,
+      ownerName: trip.ownerName,
+      isOwner: trip.ownerId === viewerId,
+      createdAt: trip.createdAt,
+      updatedAt: trip.updatedAt,
+    };
   }
 }
