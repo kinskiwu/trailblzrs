@@ -59,7 +59,6 @@ const ROUTE: TripRoute = {
     routeDay('2026-06-01', ['a', 'no-coordinates', 'b']),
     routeDay('2026-06-02', ['c'], true),
   ],
-  finalLeg: { driveMinutes: 540, distanceMiles: 480 },
   geometry: [],
 };
 
@@ -74,7 +73,7 @@ const NO_FORECAST: Forecast = {
 };
 const getForecast = jest.fn().mockResolvedValue(NO_FORECAST);
 
-const renderTimeline = () =>
+const renderTimeline = (finalLegMinutes: number) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={stubApis({ forecast: { getForecast } })}>
@@ -83,7 +82,10 @@ const renderTimeline = () =>
             day('2026-06-01', 'a', 'no-coordinates', 'b'),
             day('2026-06-02', 'c'),
           ]}
-          route={ROUTE}
+          route={{
+            ...ROUTE,
+            finalLeg: { driveMinutes: finalLegMinutes, distanceMiles: 480 },
+          }}
           parks={PARKS}
           today='2026-06-01'
         />
@@ -92,36 +94,44 @@ const renderTimeline = () =>
   );
 
 describe('ItineraryTimeline drive links', () => {
-  test('links each drive, the final one included, and flags the long drive', () => {
-    renderTimeline();
-    const dayOne = within(screen.getByRole('region', { name: 'Day 1' }));
-    const dayTwo = within(screen.getByRole('region', { name: 'Day 2' }));
+  test.each([
+    { finalLegMinutes: 60, noteFollowsFinalDrive: false },
+    { finalLegMinutes: 540, noteFollowsFinalDrive: true },
+  ])(
+    'links each drive, the final one included, and flags the long drive (final leg $finalLegMinutes min)',
+    ({ finalLegMinutes, noteFollowsFinalDrive }) => {
+      renderTimeline(finalLegMinutes);
+      const dayOne = within(screen.getByRole('region', { name: 'Day 1' }));
+      const dayTwo = within(screen.getByRole('region', { name: 'Day 2' }));
 
-    expect(dayOne.queryByText('Open this drive')).not.toBeInTheDocument();
-    expect(dayTwo.getAllByText('Open this drive')).toHaveLength(2);
-    expect(
-      dayTwo.getByRole('link', { name: 'Apple Maps: drive to Park c' }),
-    ).toHaveAttribute(
-      'href',
-      'https://maps.apple.com/directions?source=37.3,-113&destination=38.6,-109.6&mode=driving',
-    );
-    expect(
-      dayTwo.getByRole('link', { name: 'Google Maps: drive to Park c' }),
-    ).toBeInTheDocument();
-    const finalLink = dayTwo.getByRole('link', {
-      name: 'Open in Google Maps: drive to Las Vegas',
-    });
-    expect(finalLink).toHaveAttribute(
-      'href',
-      expect.stringContaining('origin=38.6,-109.6&destination=36.17,-115.14'),
-    );
-    expect(finalLink).toHaveAttribute('target', '_blank');
-    expect(finalLink).toHaveAttribute('rel', 'noopener noreferrer');
-    const note = screen.getByText('Long drive: plan a fuel and food stop');
-    const finalDrive = dayTwo.getByText(/Drive to Las Vegas/);
-    expect(
-      finalDrive.compareDocumentPosition(note) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
+      expect(dayOne.queryByText('Open this drive')).not.toBeInTheDocument();
+      expect(dayTwo.getAllByText('Open this drive')).toHaveLength(2);
+      expect(
+        dayTwo.getByRole('link', { name: 'Apple Maps: drive to Park c' }),
+      ).toHaveAttribute(
+        'href',
+        'https://maps.apple.com/directions?source=37.3,-113&destination=38.6,-109.6&mode=driving',
+      );
+      expect(
+        dayTwo.getByRole('link', { name: 'Google Maps: drive to Park c' }),
+      ).toBeInTheDocument();
+      const finalLink = dayTwo.getByRole('link', {
+        name: 'Open in Google Maps: drive to Las Vegas',
+      });
+      expect(finalLink).toHaveAttribute(
+        'href',
+        expect.stringContaining('origin=38.6,-109.6&destination=36.17,-115.14'),
+      );
+      expect(finalLink).toHaveAttribute('target', '_blank');
+      expect(finalLink).toHaveAttribute('rel', 'noopener noreferrer');
+      const note = screen.getByText('Long drive: plan a fuel and food stop');
+      const finalDrive = dayTwo.getByText(/Drive to Las Vegas/);
+      expect(
+        Boolean(
+          finalDrive.compareDocumentPosition(note) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(noteFollowsFinalDrive);
+    },
+  );
 });
