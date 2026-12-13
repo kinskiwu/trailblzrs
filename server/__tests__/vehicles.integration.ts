@@ -263,6 +263,15 @@ describe('vehicle lookup', () => {
     expect(response.status).toBe(503);
   });
 
+  test('a 404 from the fuel prices is an upstream failure', async () => {
+    const { app, get } = buildApp();
+    get.mockRejectedValue(notFoundAxiosError());
+
+    const response = await request(app).get('/api/fuel-prices');
+
+    expect(response.status).toBe(503);
+  });
+
   test.each([
     ['a blank mpg', { comb08: '' }],
     ['a zero mpg', { comb08: '0' }],

@@ -8,6 +8,7 @@ import { Router } from 'express';
 import { createPlanRouter } from '../src/routes/planRouter.js';
 import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
+import { ParksService } from '../src/services/parksService.js';
 import { TripsService } from '../src/services/tripsService.js';
 import { UpstreamNotFoundError } from '../src/services/vehicleService.js';
 import type { GeocodingService } from '../src/services/geocodingService.js';
@@ -23,6 +24,8 @@ import {
   fakeParksService,
   fakeTripsService,
   silentLogger,
+  stubAxios,
+  stubParkModel,
   stubTripModel,
 } from './support/stubs.js';
 
@@ -199,6 +202,27 @@ describe('error middleware mapping', () => {
     const router = Router();
     router.get('/boom', async () => {
       await service.listTrips('u1', 10);
+    });
+
+    const response = await request(buildTestApp({ plan: router })).get(
+      '/api/boom',
+    );
+
+    expect(response.status).toBe(503);
+  });
+
+  test('a typed error from the parks service keeps its status', async () => {
+    const parkModel = stubParkModel();
+    parkModel.find.mockRejectedValue(new UpstreamUnavailableError('db'));
+    const service = new ParksService(
+      stubAxios().client,
+      'test-key',
+      parkModel.model,
+      () => 0,
+    );
+    const router = Router();
+    router.get('/boom', async () => {
+      await service.getParksByIds(['a']);
     });
 
     const response = await request(buildTestApp({ plan: router })).get(
