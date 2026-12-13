@@ -1,5 +1,5 @@
 import type { RouteWaypoint, StoredRoute, TripRoute } from '../types.js';
-import { NotFoundError } from '../utils/httpErrors.js';
+import { NotFoundError } from '../errors.js';
 import { describeDays, describeLeg } from './planDays.js';
 import type { GeocodingService } from './geocodingService.js';
 import type { ParksService } from './parksService.js';
@@ -24,8 +24,10 @@ export class TripRouteService {
     if (!trip) throw new NotFoundError('Trip');
 
     // The schema marks every field optional; validateStoredRoute guarantees them on write.
-    const stored = trip.route as StoredRoute | undefined;
-    if (!stored?.startPlaceId) throw new NotFoundError('Route');
+    const stored = trip.route;
+    if (!stored || !('startPlaceId' in stored) || !stored.startPlaceId) {
+      throw new NotFoundError('Route');
+    }
 
     const parkIds = stored.days.flatMap((day) => day.parkIds);
     const parkWaypoints = await this.loadParkWaypoints(parkIds);

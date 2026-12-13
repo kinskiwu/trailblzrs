@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { ParksService } from '../services/parksService.js';
 import { validateParkSort } from '../services/requestValidation.js';
-import { ValidationError } from '../utils/httpErrors.js';
+import { ValidationError } from '../errors.js';
 
 const DEFAULT_PAGE_SIZE = 6;
 const MAX_PAGE_SIZE = 24;

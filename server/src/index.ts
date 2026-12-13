@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createAuth } from './auth.js';
+import { createRateLimits } from './middleware/rateLimits.js';
 import { buildRouters } from './buildRouters.js';
 import { connectDB } from './connectDb.js';
 import { loadConfig } from './config/loadConfig.js';
@@ -11,7 +12,7 @@ import { Favorite } from './models/favoriteModel.js';
 import { Park } from './models/parkModel.js';
 import { Trip } from './models/tripModel.js';
 import { ParksCatalog } from './services/parksCatalog.js';
-import { errorMessage } from './utils/errorResponses.js';
+import { errorMessage } from './errors.js';
 
 const ONE_DAY_MS = 86_400_000;
 
@@ -52,6 +53,7 @@ const startServer = async () => {
         now: Date.now,
         clock: performance,
         logger: console,
+        limits: createRateLimits(),
       }),
       clientDist,
       corsOrigin: config.isProduction ? undefined : config.clientOrigin,

@@ -1,7 +1,7 @@
 import type axios from 'axios';
 import type { LRUCache } from 'lru-cache';
 import type { Park } from '../models/parkModel.js';
-import { errorMessage } from '../utils/errorResponses.js';
+import { NotFoundError, UpstreamUnavailableError } from '../errors.js';
 import type { Forecast } from '../types.js';
 import {
   averageHumidity,
@@ -41,7 +41,7 @@ export class ForecastService {
     const park = await this.parkModel.findOne({ parkId });
 
     if (!park || !park.geolocation?.latitude || !park.geolocation?.longitude) {
-      throw new Error('Park not found or missing geolocation data');
+      throw new NotFoundError('Park');
     }
 
     return this.getForecastFromNWSApi(
@@ -76,8 +76,9 @@ export class ForecastService {
         humidity: averageHumidity(readings, visitDate, offsetMinutes),
       };
     } catch (err) {
-      console.error('Failed to fetch forecast:', errorMessage(err));
-      throw new Error('Failed to fetch forecast data');
+      throw new UpstreamUnavailableError('Failed to fetch forecast data', {
+        cause: err,
+      });
     }
   }
 

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { jest } from '@jest/globals';
 import type { AppRouters } from '../src/app.js';
+import { createRateLimits } from '../src/middleware/rateLimits.js';
 import { buildRouters, type RouterDeps } from '../src/buildRouters.js';
 
 const ROUTER_KEYS = Object.keys({
@@ -10,7 +11,6 @@ const ROUTER_KEYS = Object.keys({
   favorites: true,
   vehicles: true,
   plan: true,
-  tripRoute: true,
 } satisfies Record<keyof AppRouters, true>);
 
 const stubDeps = (): RouterDeps => ({
@@ -24,6 +24,7 @@ const stubDeps = (): RouterDeps => ({
   now: () => 0,
   clock: { now: () => 0 },
   logger: { warn: jest.fn() },
+  limits: createRateLimits(),
 });
 
 describe('buildRouters', () => {

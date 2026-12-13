@@ -4,10 +4,9 @@ import request from 'supertest';
 import type { Express } from 'express';
 import type { SessionUser } from '../src/auth.js';
 import { Trip } from '../src/models/tripModel.js';
-import { NotFoundError } from '../src/utils/httpErrors.js';
+import { NotFoundError } from '../src/errors.js';
 import { signedInAuth } from './support/authStubs.js';
 import { TripsController } from '../src/controllers/tripsController.js';
-import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { TripsService } from '../src/services/tripsService.js';
 import { buildTestApp } from './support/buildTestApp.js';
 import {
@@ -16,6 +15,7 @@ import {
   fakeTripsService,
   stubTripModel,
   silentLogger,
+  tripsRouterFor,
 } from './support/stubs.js';
 
 let app: Express;
@@ -31,7 +31,7 @@ beforeEach(() => {
   trips = fakeTripsService();
   tripModel = stubTripModel();
   modelApp = buildTestApp({
-    trips: createTripsRouter(
+    trips: tripsRouterFor(
       new TripsController(
         new TripsService(tripModel.model),
         parks,
@@ -42,7 +42,7 @@ beforeEach(() => {
     ),
   });
   app = buildTestApp({
-    trips: createTripsRouter(
+    trips: tripsRouterFor(
       new TripsController(trips, parks, forecast, 4, silentLogger),
     ),
   });
@@ -424,7 +424,7 @@ describe('Trips API ownership against MongoDB', () => {
     );
     const appFor = (user: SessionUser) =>
       buildTestApp(
-        { trips: createTripsRouter(controller) },
+        { trips: tripsRouterFor(controller) },
         { auth: signedInAuth(user) },
       );
     asAna = appFor(ana);

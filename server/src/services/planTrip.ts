@@ -4,7 +4,7 @@ import type { ParksService } from './parksService.js';
 import { parkWaypoint, type ParkPlaceFinder } from './parkWaypoints.js';
 import { RoutingUnavailableError } from './routingService.js';
 import type { RoutingService } from './routingService.js';
-import { ValidationError } from '../utils/httpErrors.js';
+import { ValidationError } from '../errors.js';
 
 const VISIT_MINUTES = 180;
 const DAY_MINUTES = 720;

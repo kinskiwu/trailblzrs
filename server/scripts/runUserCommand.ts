@@ -4,7 +4,7 @@ import password from '@inquirer/password';
 import { createAuth } from '../src/auth.js';
 import { loadConfig, type Config } from '../src/config/loadConfig.js';
 import type { UserAdminContext } from '../src/commands/userCommands.js';
-import { errorMessage } from '../src/utils/errorResponses.js';
+import { errorMessage } from '../src/errors.js';
 
 export const promptNewPassword = async (): Promise<string> => {
   const first = await password({ message: 'Password', mask: false });

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { Leg, OptimizedRoute, RouteWaypoint } from '../types.js';
-import { UpstreamUnavailableError } from '../utils/httpErrors.js';
+import { UpstreamUnavailableError } from '../errors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
