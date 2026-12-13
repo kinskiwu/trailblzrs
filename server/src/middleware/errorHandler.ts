@@ -2,7 +2,6 @@ import type { ErrorRequestHandler } from 'express';
 import {
   type ApiError,
   badRequestError,
-  errorMessage,
   serviceUnavailableError,
 } from '../utils/errorResponses.js';
 import {
@@ -63,8 +62,7 @@ const toApiError = (error: unknown): ApiError => {
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
   const apiError = toApiError(error);
-  if (apiError.status === 500)
-    console.error(`Unhandled error: ${errorMessage(error)}`);
+  if (apiError.status === 500) console.error('Unhandled error:', error);
   res.status(apiError.status).json({
     success: false,
     message: apiError.message,
