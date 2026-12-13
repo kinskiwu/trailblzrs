@@ -153,11 +153,13 @@ const Leg = ({
   label,
   drive,
   ends,
+  destination,
   longDrive,
 }: {
   label?: string;
   drive: RouteLeg;
   ends?: LegEnds;
+  destination: string;
   longDrive?: boolean;
 }) => (
   <>
@@ -171,7 +173,10 @@ const Leg = ({
         .filter(Boolean)
         .join(' · ')}
     </p>
-    <LegStopLinks ends={ends} />
+    <LegStopLinks
+      ends={ends}
+      destination={destination}
+    />
     {longDrive && (
       <p className={`${styles.note} ${styles.tip} ${styles.legNote}`}>
         Long drive: plan a fuel and food stop
@@ -184,6 +189,9 @@ const withoutLeg = (day: PlannedDay, leg: RouteLeg): RouteLeg => ({
   driveMinutes: day.driveMinutes - leg.driveMinutes,
   distanceMiles: day.distanceMiles - leg.distanceMiles,
 });
+
+const finalDestination = (route: TripRoute) =>
+  route.roundTrip ? 'home' : route.end.label;
 
 const finalLegLabel = (route: TripRoute) =>
   route.roundTrip ? 'Drive home' : `Drive to ${route.end.label}`;
@@ -230,6 +238,8 @@ const ItineraryTimeline = ({
     return drive === finalDay && finalLeg ? withoutLeg(drive, finalLeg) : drive;
   };
   const legEnds = route && routeLegEnds(route, parks);
+  const finalLegIsLong =
+    !!route && !!finalLeg && finalLeg.driveMinutes > route.maxDriveHours * 60;
   const lastIndex = tripDetails.length - 1;
   const finalLegOwnDay =
     finalDay && finalDay.date > tripDetails[lastIndex]!.date
@@ -241,6 +251,7 @@ const ItineraryTimeline = ({
       {tripDetails.map((day, index) => {
         const drive = arrivalDrive(day.date);
         const endsTrip = index === lastIndex && !finalLegOwnDay;
+        const dayIsLong = driveDays.find((d) => d.date === day.date)?.longDrive;
         return (
           <section
             key={day.date}
@@ -252,9 +263,8 @@ const ItineraryTimeline = ({
               <Leg
                 drive={drive}
                 ends={legEnds?.arrivals.get(day.date)}
-                longDrive={
-                  driveDays.find((d) => d.date === day.date)?.longDrive
-                }
+                destination={day.parkDetails.at(-1)?.parkName ?? ''}
+                longDrive={dayIsLong && !(endsTrip && finalLegIsLong)}
                 label={
                   route && driveDays[0]?.date === day.date
                     ? `Leave ${route.start.label} on ${formatDay(day.date)}`
@@ -320,6 +330,8 @@ const ItineraryTimeline = ({
               <Leg
                 drive={finalLeg}
                 ends={legEnds?.final}
+                destination={finalDestination(route)}
+                longDrive={finalLegIsLong}
                 label={finalLegLabel(route)}
               />
             )}
@@ -335,6 +347,7 @@ const ItineraryTimeline = ({
           <Leg
             drive={finalLeg}
             ends={legEnds?.final}
+            destination={finalDestination(route)}
             longDrive={finalDay?.longDrive}
             label={`${finalLegLabel(route)} on ${formatDay(finalLegOwnDay)}`}
           />

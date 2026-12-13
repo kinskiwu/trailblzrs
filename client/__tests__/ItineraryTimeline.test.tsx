@@ -59,7 +59,7 @@ const ROUTE: TripRoute = {
     routeDay('2026-06-01', ['a', 'no-coordinates', 'b']),
     routeDay('2026-06-02', ['c'], true),
   ],
-  finalLeg: { driveMinutes: 60, distanceMiles: 50 },
+  finalLeg: { driveMinutes: 540, distanceMiles: 480 },
   geometry: [],
 };
 
@@ -99,23 +99,29 @@ describe('ItineraryTimeline drive links', () => {
 
     expect(dayOne.queryByText('Open this drive')).not.toBeInTheDocument();
     expect(dayTwo.getAllByText('Open this drive')).toHaveLength(2);
-    expect(dayTwo.getByRole('link', { name: 'Apple Maps' })).toHaveAttribute(
+    expect(
+      dayTwo.getByRole('link', { name: 'Apple Maps: drive to Park c' }),
+    ).toHaveAttribute(
       'href',
       'https://maps.apple.com/directions?source=37.3,-113&destination=38.6,-109.6&mode=driving',
     );
-    const googleLinks = dayTwo.getAllByRole('link', { name: /Google Maps/ });
-    expect(googleLinks.map((link) => link.textContent)).toEqual([
-      'Google Maps',
-      'Open in Google Maps',
-    ]);
-    expect(googleLinks[1]).toHaveAttribute(
+    expect(
+      dayTwo.getByRole('link', { name: 'Google Maps: drive to Park c' }),
+    ).toBeInTheDocument();
+    const finalLink = dayTwo.getByRole('link', {
+      name: 'Open in Google Maps: drive to Las Vegas',
+    });
+    expect(finalLink).toHaveAttribute(
       'href',
       expect.stringContaining('origin=38.6,-109.6&destination=36.17,-115.14'),
     );
-    expect(googleLinks[1]).toHaveAttribute('target', '_blank');
-    expect(googleLinks[1]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(finalLink).toHaveAttribute('target', '_blank');
+    expect(finalLink).toHaveAttribute('rel', 'noopener noreferrer');
+    const note = screen.getByText('Long drive: plan a fuel and food stop');
+    const finalDrive = dayTwo.getByText(/Drive to Las Vegas/);
     expect(
-      screen.getAllByText('Long drive: plan a fuel and food stop'),
-    ).toHaveLength(1);
+      finalDrive.compareDocumentPosition(note) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
