@@ -66,7 +66,7 @@ const trip = (tripDetails: Trip['tripDetails'] = []): Trip => ({
 });
 
 const dataLayerApis = (
-  overrides: Partial<Apis['parks'] & Apis['trips']> = {},
+  overrides: Partial<Pick<Apis['parks'], 'getParks'> & Apis['trips']> = {},
 ) => {
   const getParks =
     overrides.getParks ??
