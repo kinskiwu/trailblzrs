@@ -1,5 +1,6 @@
 import { DAY_RATING_LABELS, feelsLikeF, rateDay } from '../lib/dayRating';
 import { formatDriveTime } from '../lib/formatDriveTime';
+import { npsImageUrl } from '../lib/npsImage';
 import { dayAnchor, formatDay } from '../lib/tripLabel';
 import { suggestWeatherSwaps } from '../lib/weatherSwaps';
 import { useForecast } from '../queries/forecast';
@@ -16,6 +17,9 @@ import type {
 } from '../types';
 import { IconAlert, IconCar, IconSwap } from './icons';
 import styles from './ItineraryTimeline.module.css';
+
+// A 72 px square crops a 3:2 photo to 108 px wide; 216 px covers it at 2x.
+const THUMB_IMAGE_WIDTH = 216;
 
 const hasForecast = (forecast?: Forecast): forecast is Forecast =>
   !!forecast &&
@@ -247,9 +251,10 @@ const ItineraryTimeline = ({
                     {image ? (
                       <img
                         className={styles.thumb}
-                        src={image}
+                        src={npsImageUrl(image, THUMB_IMAGE_WIDTH)}
                         alt=''
                         loading='lazy'
+                        decoding='async'
                       />
                     ) : (
                       <span className={styles.thumb} />
