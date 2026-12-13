@@ -4,7 +4,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { createAuth } from '../src/auth.js';
-import { addUser, resetPassword, seedDevUser } from '../src/userCommands.js';
+import { addUser, resetPassword, seedDevUser } from '../src/commands/userCommands.js';
 import { buildTestApp } from './support/buildTestApp.js';
 import { listenOnLoopback } from './support/loopback.js';
 
