@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParkToggle } from '../hooks/useParkToggle';
 import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { useSavedParks } from '../queries/favorites';
@@ -21,7 +21,11 @@ const locationOf = (park: Park) => {
     : states;
 };
 
-const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
+const ParksList = ({
+  onNeedVisitDate,
+}: {
+  onNeedVisitDate: (parkId: string) => void;
+}) => {
   const { page, setPage, state, saved, sortBy, searchText, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
@@ -39,8 +43,7 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
     catalog.isSuccess &&
     !catalog.isPlaceholderData &&
     page > lastPage;
-  const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
-    useTripDraft();
+  const { isSelected, toggle } = useParkToggle({ onNeedVisitDate });
   const [detailParkId, setDetailParkId] = useState<string>();
 
   useEffect(() => {
@@ -58,14 +61,6 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
     );
   if (isPending || !data)
     return <div className={styles.message}>Loading...</div>;
-
-  const isSelected = (park: Park) =>
-    parkSelections.some(({ parkId }) => parkId === park.parkId);
-  const toggle = (park: Park) => {
-    if (isSelected(park)) removeParkSelection(park.parkId);
-    else if (visitDate) addParkSelection(park.parkId, visitDate);
-    else onNeedVisitDate();
-  };
 
   const parks = saved ? sortParks(data, sortBy) : data;
   const [featured, ...more] = parks;
@@ -101,8 +96,8 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
             action={
               <AddButton
                 name={nameOf(featured)}
-                selected={isSelected(featured)}
-                onClick={() => toggle(featured)}
+                selected={isSelected(featured.parkId)}
+                onClick={() => toggle(featured.parkId)}
               />
             }
             height={360}
@@ -149,8 +144,8 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                       <AddButton
                         size='sm'
                         name={nameOf(park)}
-                        selected={isSelected(park)}
-                        onClick={() => toggle(park)}
+                        selected={isSelected(park.parkId)}
+                        onClick={() => toggle(park.parkId)}
                       />
                     </span>
                   </article>
@@ -174,9 +169,9 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
       {detailPark && (
         <ParkDetail
           park={detailPark}
-          selected={isSelected(detailPark)}
+          selected={isSelected(detailPark.parkId)}
           onToggle={() => {
-            toggle(detailPark);
+            toggle(detailPark.parkId);
             setDetailParkId(undefined);
           }}
           onClose={() => setDetailParkId(undefined)}
