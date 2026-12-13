@@ -13,7 +13,7 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 
 ## Project rules
 
-- The plan is `docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`, its design is `docs/superpowers/specs/2026-12-06-finish-trailblzrs-design.md`, and decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
+- Decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
 - Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says, never for the cases it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
 - Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed.
