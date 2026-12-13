@@ -29,8 +29,8 @@
       "rules": {
         "function-disallowed-list": ["rgb", "rgba", "hsl"],
         "declaration-property-value-allowed-list": {
-          "z-index": ["/^var\\(--/"],
-          "font-weight": ["/^var\\(--/"]
+          "z-index": ["/^var\\(--layer-/"],
+          "font-weight": ["/^var\\(--weight-/"]
         },
         "declaration-property-value-disallowed-list": {
           "/.+/": ["/var\\(--palette-/"]
