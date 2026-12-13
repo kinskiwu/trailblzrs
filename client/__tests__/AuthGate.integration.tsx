@@ -114,16 +114,12 @@ const DraftProbe = () => {
   const save = useSaveTrip();
   return (
     <div>
-      <p data-testid='draft'>
-        {draft.parkSelections.length} parks, trip{' '}
-        {draft.currentTripId ?? 'none'}
-      </p>
+      <p data-testid='draft'>{draft.parkSelections.length} parks</p>
       <button
         type='button'
         onClick={() => {
           draft.addParkSelection('a', '2026-12-10');
           draft.addParkSelection('b', '2026-12-10');
-          draft.setCurrentTripId('a1');
         }}
       >
         fill draft
@@ -335,7 +331,7 @@ describe('AuthGate', () => {
     signInAs('ana@example.com');
 
     await screen.findByRole('heading', { name: 'My trips' });
-    expect(draftText()).toBe('2 parks, trip a1');
+    expect(draftText()).toBe('2 parks');
   });
 
   test('a different user signing in after a 401 starts with an empty draft', async () => {
@@ -352,7 +348,7 @@ describe('AuthGate', () => {
     signInAs('ben@example.com');
 
     await screen.findByRole('heading', { name: 'My trips' });
-    await waitFor(() => expect(draftText()).toBe('0 parks, trip none'));
+    await waitFor(() => expect(draftText()).toBe('0 parks'));
   });
 
   test('a 401 on any query leaves only the session query in the cache', async () => {
@@ -377,7 +373,7 @@ describe('AuthGate', () => {
     renderAt('/trips', apis);
     await screen.findByRole('heading', { name: 'My trips' });
     fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
-    expect(draftText()).toBe('2 parks, trip a1');
+    expect(draftText()).toBe('2 parks');
 
     await signOut();
 
@@ -388,7 +384,7 @@ describe('AuthGate', () => {
     expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
       ['nps-images', 'trips'],
     );
-    expect(draftText()).toBe('0 parks, trip none');
+    expect(draftText()).toBe('0 parks');
   });
 
   test('a failed sign-out says so and clears nothing', async () => {
@@ -404,7 +400,7 @@ describe('AuthGate', () => {
 
     expect(await screen.findByText(SIGN_OUT_FAILED)).toBeInTheDocument();
     expect(cacheStorage.delete).not.toHaveBeenCalled();
-    expect(draftText()).toBe('2 parks, trip a1');
+    expect(draftText()).toBe('2 parks');
     expect(
       within(screen.getByRole('dialog')).getByText('Ana Wu'),
     ).toBeInTheDocument();
@@ -600,7 +596,7 @@ describe('AuthGate', () => {
         cacheStorage.delete.mock.calls.map(([name]) => name).sort(),
       ).toEqual(['nps-images', 'trips']),
     );
-    expect(draftText()).toBe('2 parks, trip a1');
+    expect(draftText()).toBe('2 parks');
   });
 
   test('a cold sign-in, with no known last user, clears the offline caches before showing data', async () => {

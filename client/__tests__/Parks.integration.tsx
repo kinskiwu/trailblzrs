@@ -12,6 +12,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useParams,
 } from 'react-router';
 import Parks from '../src/pages/Parks';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
@@ -71,10 +72,11 @@ const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
 }));
 
 const TripPage = () => {
-  const { currentTripId, parkSelections } = useTripDraft();
+  const { tripId } = useParams();
+  const { parkSelections } = useTripDraft();
   return (
     <div>
-      trip {currentTripId} with {parkSelections.length} selections
+      trip {tripId} with {parkSelections.length} selections
     </div>
   );
 };

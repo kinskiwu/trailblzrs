@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParksFilters, type SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
@@ -29,9 +29,11 @@ const isCompleteDate = (value: string) =>
   value.length === 'yyyy-mm-dd'.length && !value.startsWith('0');
 
 const VisitDateField = () => {
-  const { visitDate, setVisitDate } = useTripDraft();
-  const [typed, setTyped] = useState(visitDate ?? '');
-  const [outOfRange, setOutOfRange] = useState(false);
+  const {
+    visitDate,
+    visitDateEntry: { typed, outOfRange },
+    updateVisitDate,
+  } = useTripDraft();
   const inputId = useId();
   const messageId = useId();
 
@@ -43,18 +45,16 @@ const VisitDateField = () => {
   const firstValue = toDateInputValue(today);
   const lastValue = toDateInputValue(lastDay);
 
-  const rejectOutOfRange = () => {
-    setVisitDate(null);
-    setOutOfRange(true);
-  };
+  const rejectOutOfRange = () =>
+    updateVisitDate({ date: null, outOfRange: true });
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { value } = e.target;
-    setTyped(value);
-    setOutOfRange(false);
+    updateVisitDate({ typed: value, outOfRange: false });
 
-    if (!value) setVisitDate(null);
-    else if (isBookable(value, firstValue, lastValue)) setVisitDate(value);
+    if (!value) updateVisitDate({ date: null });
+    else if (isBookable(value, firstValue, lastValue))
+      updateVisitDate({ date: value });
     else if (isCompleteDate(value)) rejectOutOfRange();
   };
 
@@ -100,7 +100,6 @@ const VisitDateField = () => {
 
 const ActionControls = () => {
   const { state, setState, sortBy, setSortBy } = useParksFilters();
-  const { resetCount } = useTripDraft();
 
   return (
     <div className={styles.controls}>
@@ -124,7 +123,7 @@ const ActionControls = () => {
         </select>
       </label>
 
-      <VisitDateField key={resetCount} />
+      <VisitDateField />
 
       <label className={styles.field}>
         <span className={styles.label}>Sort by</span>

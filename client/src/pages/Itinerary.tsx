@@ -104,14 +104,10 @@ const LoadNotice = ({
 
 const Itinerary = ({ tripId }: { tripId: string }) => {
   const navigate = useNavigate();
-  const { setCurrentTripId, startEditing } = useTripDraft();
+  const { startEditing } = useTripDraft();
   const online = useIsOnline();
   const [activeDay, setActiveDay] = useState<string>();
   const [shareResult, setShareResult] = useState<ShareResult>();
-
-  useEffect(() => {
-    setCurrentTripId(tripId);
-  }, [tripId, setCurrentTripId]);
 
   const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
   const loaded = data !== undefined;
