@@ -14,6 +14,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
+import { freezeClockAt } from './support/freezeClockAt';
 import type {
   Forecast,
   ParkAlert,
@@ -198,7 +199,9 @@ const renderAt = (
   render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
-        <TripDraftProvider initialVisitDate='2026-12-12'>
+        <TripDraftProvider
+          initialVisitDate={new Date().toLocaleDateString('en-CA')}
+        >
           <MemoryRouter initialEntries={[path]}>
             <App />
             <LocationStateProbe />
@@ -211,7 +214,8 @@ const renderAt = (
 const TRIP_TITLE = 'Dec 10 – 11';
 
 // Editing starts with no visit date, and the field accepts only the next 7 days.
-const TODAY = new Date().toLocaleDateString('en-CA');
+const TODAY = '2026-12-13';
+const freezeClockAtToday = () => freezeClockAt(new Date(2026, 11, 13, 12));
 const setVisitDate = (label: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value: TODAY } });
 
@@ -263,6 +267,7 @@ describe('Trips integration', () => {
 
   afterEach(() => {
     onlineManager.setOnline(true);
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -322,6 +327,7 @@ describe('Trips integration', () => {
   });
 
   test('a hand-entered car saves with the trip and comes back in hand-entry mode on edit', async () => {
+    freezeClockAtToday();
     let stored: Trip = { ...savedTrip, vehicle: undefined };
     const apis = tripsApis(
       {
@@ -458,6 +464,7 @@ describe('Trips integration', () => {
   });
 
   test('changing the parks of a routed trip saves the stored route fitted to them, keeps the totals, and says the changes were saved', async () => {
+    freezeClockAtToday();
     let saved = savedTrip;
     const apis = tripsApis({
       getTrip: jest.fn(async () => saved),
