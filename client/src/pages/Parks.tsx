@@ -6,6 +6,7 @@ import ParksMapView from '../components/ParksMapView';
 import ParksSearch from '../components/ParksSearch';
 import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
+import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
@@ -76,6 +77,8 @@ const Greeting = ({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) => {
 const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   const {
     parkSelections,
+    addParkSelection,
+    visitDate,
     clearParkSelections,
     routeForSave,
     vehicle,
@@ -88,6 +91,8 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   );
   const [tripError, setTripError] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [dateSheetOpen, setDateSheetOpen] = useState(false);
+  const [pendingParkId, setPendingParkId] = useState<string | null>(null);
   const navigate = useNavigate();
   const headingRef = usePageHeading(PAGE_TITLES[view]);
 
@@ -109,6 +114,19 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       setTripError(editingTripId ? EDIT_ERROR : CREATE_ERROR);
       console.error('Error saving trip:', (err as Error).message);
     }
+  };
+
+  const askForVisitDate = (parkId: string | null) => {
+    setPendingParkId(parkId);
+    setDateSheetOpen(true);
+  };
+  const closeDateSheet = () => {
+    setPendingParkId(null);
+    setDateSheetOpen(false);
+  };
+  const addPendingPark = () => {
+    if (pendingParkId && visitDate) addParkSelection(pendingParkId, visitDate);
+    closeDateSheet();
   };
 
   const search = (
@@ -197,9 +215,11 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
           </button>
         </div>
       )}
-      <ParksList onNeedVisitDate={() => setFiltersOpen(true)} />
+      <ParksList onNeedVisitDate={askForVisitDate} />
       <TripTray
         selected={parkSelections}
+        visitDate={visitDate}
+        onChangeDate={() => askForVisitDate(null)}
         parks={pickedParks}
         onPlan={() => navigate('/plan')}
         onSave={handleSaveTrip}
@@ -212,6 +232,12 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
         }
         isSaving={isSavingTrip}
       />
+      {dateSheetOpen && (
+        <VisitDateSheet
+          onDone={addPendingPark}
+          onCancel={closeDateSheet}
+        />
+      )}
     </div>
   );
 };

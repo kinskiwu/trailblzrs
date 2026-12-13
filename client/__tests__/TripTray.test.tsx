@@ -29,6 +29,8 @@ const TrayFromDraft = () => {
       <TripTray
         selected={parkSelections}
         parks={PARKS}
+        visitDate={VISIT_DATE}
+        onChangeDate={jest.fn()}
         onPlan={jest.fn()}
         onSave={jest.fn()}
         saveLabel='Create trip'
