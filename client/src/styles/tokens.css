@@ -1,27 +1,43 @@
 :root {
   color-scheme: light dark;
 
-  --ink: #111412;
-  --ink-2: #3b403d;
-  --muted: #636965;
+  --primary-text: #111412;
+  --secondary-text: #3b403d;
+  --muted-text: #636965;
   --line: #ecece8;
   --bg: #f6f6f3;
   --surface: #fff;
-  --accent: #ff6b2c;
-  --accent-ink: #b8460f;
-  --accent-text: #b8460f;
-  --accent-soft: #fff0e8;
+  --track: #ebebe7;
+  --action: #ff6b2c;
+  --action-strong: #b8460f;
+  --action-text: #b8460f;
+  --action-soft: #fff0e8;
+  --on-action-soft: #a84313;
   --alert: #be3752;
   --alert-soft: #fdecef;
-  --alert-ink: #a72b44;
-  --accent-soft-ink: #a84313;
-  --track: #ebebe7;
-  --dark: #111412;
-  --on-dark: #fff;
-  --on-dark-muted: rgb(255 255 255 / 65%);
+  --alert-text: #a72b44;
+  --inverse-bg: #111412;
+  --on-inverse: #fff;
+  --on-inverse-muted: rgb(255 255 255 / 65%);
   --selected-bg: #111412;
-  --selected-ink: #fff;
-  --selected-ink-muted: rgb(255 255 255 / 65%);
+  --on-selected: #fff;
+  --on-selected-muted: rgb(255 255 255 / 65%);
+
+  /* Old look names, kept until every module reads the role names. */
+  --ink: var(--primary-text);
+  --ink-2: var(--secondary-text);
+  --muted: var(--muted-text);
+  --accent: var(--action);
+  --accent-ink: var(--action-strong);
+  --accent-text: var(--action-text);
+  --accent-soft: var(--action-soft);
+  --accent-soft-ink: var(--on-action-soft);
+  --alert-ink: var(--alert-text);
+  --dark: var(--inverse-bg);
+  --on-dark: var(--on-inverse);
+  --on-dark-muted: var(--on-inverse-muted);
+  --selected-ink: var(--on-selected);
+  --selected-ink-muted: var(--on-selected-muted);
   --scrim-clear: rgb(0 0 0 / 0%);
   --scrim-light: rgb(0 0 0 / 35%);
   --scrim: rgb(0 0 0 / 40%);
@@ -76,6 +92,8 @@
   --weight-semibold: 600;
   --weight-bold: 700;
   --weight-heavy: 800;
+  --motion-fast: 120ms;
+  --motion-slow: 240ms;
   --layer-raised: 1;
   --layer-overlay: 2;
   --layer-dock: 10;
@@ -85,23 +103,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #f2f3f1;
-    --ink-2: #c5c9c6;
-    --muted: #9aa09c;
+    --primary-text: #f2f3f1;
+    --secondary-text: #c5c9c6;
+    --muted-text: #9aa09c;
     --line: #2a2e2b;
     --bg: #0e100f;
     --surface: #1a1d1b;
-    --accent-ink: #c94f12;
-    --accent-text: #ff9a6b;
-    --accent-soft: #3a2418;
+    --track: #2a2e2b;
+    --action-strong: #c94f12;
+    --action-text: #ff9a6b;
+    --action-soft: #3a2418;
+    --on-action-soft: #ffb38f;
     --alert: #ff8fa3;
     --alert-soft: #3a1e25;
-    --alert-ink: #ff8fa3;
-    --accent-soft-ink: #ffb38f;
-    --track: #2a2e2b;
-    --dark: #232725;
+    --alert-text: #ff8fa3;
+    --inverse-bg: #232725;
     --selected-bg: #f2f3f1;
-    --selected-ink: #111412;
-    --selected-ink-muted: rgb(17 20 18 / 65%);
+    --on-selected: #111412;
+    --on-selected-muted: rgb(17 20 18 / 65%);
   }
 }
