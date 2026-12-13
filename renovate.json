@@ -1,3 +1,15 @@
 {
-  "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.13.0"]
+  "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.13.0"],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "@babel/core",
+        "@babel/preset-env",
+        "@babel/preset-react",
+        "@babel/preset-typescript"
+      ],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
 }
