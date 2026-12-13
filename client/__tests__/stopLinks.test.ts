@@ -20,37 +20,33 @@ const APPLE = 'https://maps.apple.com/directions';
 const GOOGLE = 'https://www.google.com/maps/dir/?api=1';
 
 describe('legLinks', () => {
-  test('a park-to-park leg offers Google and Apple links', () => {
-    const links = legLinks(nps(36.1, -112.1), [], nps(37.3, -113));
-
-    expect(links).toEqual({
+  test.each([
+    {
+      name: 'a park-to-park leg offers Google and Apple links',
+      from: nps(36.1, -112.1),
+      via: [],
+      to: nps(37.3, -113),
       google: `${GOOGLE}&origin=36.1,-112.1&destination=37.3,-113&travelmode=driving`,
       apple: `${APPLE}?source=36.1,-112.1&destination=37.3,-113&mode=driving`,
-    });
-  });
-
-  test.each([
+    },
     {
       name: 'negative and decimal coordinates stay bare lat,lon',
       from: nps(-33.8688, 151.2093),
       via: [],
       to: nps(36.05, -112.14),
-      googleHas: 'origin=-33.8688,151.2093&destination=36.05,-112.14',
-      appleHas: 'source=-33.8688,151.2093&destination=36.05,-112.14',
+      google: `${GOOGLE}&origin=-33.8688,151.2093&destination=36.05,-112.14&travelmode=driving`,
+      apple: `${APPLE}?source=-33.8688,151.2093&destination=36.05,-112.14&mode=driving`,
     },
     {
       name: 'Google joins waypoints with %7C and Apple repeats waypoint=',
       from: nps(1, 2),
       via: [nps(3, 4), nps(5, 6)],
       to: nps(7, 8),
-      googleHas: 'waypoints=3,4%7C5,6',
-      appleHas: 'waypoint=3,4&waypoint=5,6&mode=driving',
+      google: `${GOOGLE}&origin=1,2&destination=7,8&waypoints=3,4%7C5,6&travelmode=driving`,
+      apple: `${APPLE}?source=1,2&destination=7,8&waypoint=3,4&waypoint=5,6&mode=driving`,
     },
-  ])('$name', ({ from, via, to, googleHas, appleHas }) => {
-    const links = legLinks(from, via, to);
-
-    expect(links.google).toContain(googleHas);
-    expect(links.apple).toContain(appleHas);
+  ])('$name', ({ from, via, to, google, apple }) => {
+    expect(legLinks(from, via, to)).toEqual({ google, apple });
   });
 
   const START = google(40.7, -74);
