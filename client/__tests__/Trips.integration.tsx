@@ -452,7 +452,7 @@ describe('Trips integration', () => {
     ).toEqual(['/trips/done']);
   });
 
-  test('a trip card shows the date range, days until it starts, the stored vehicle and its cover photo, with no parks request', async () => {
+  test('a trip card shows the date range, days until it starts, the stored vehicle and a resized cover photo, with no parks request', async () => {
     const start = inDays(3);
     const trip: Trip = {
       ...savedTrip,
@@ -465,7 +465,7 @@ describe('Trips integration', () => {
     const apis = stubApis({
       listTrips: jest.fn().mockResolvedValue([
         summary('soon', start, inDays(5), 2, {
-          coverImage: 'https://img.test/a.jpg',
+          coverImage: 'https://www.nps.gov/common/uploads/a.jpg',
         }),
       ]),
       getTrip: jest.fn().mockResolvedValue(trip),
@@ -481,12 +481,12 @@ describe('Trips integration', () => {
     expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
-      'https://img.test/a.jpg',
+      'https://www.nps.gov/common/uploads/a.jpg?width=1000',
     );
     expect(apis.parks.getParksByIds).not.toHaveBeenCalled();
   });
 
-  test('a trip card is titled with the trip name, else the date range', async () => {
+  test('a trip card is titled with the trip name, else the date range, and shows the dates either way', async () => {
     const start = inDays(3);
     renderAt(
       '/trips',
@@ -500,7 +500,10 @@ describe('Trips integration', () => {
       }),
     );
     const named = await screen.findByRole('link', { name: /Utah loop/ });
-    expect(named).not.toHaveTextContent(formatDateRange(start, inDays(5)));
+    expect(within(named).getByRole('heading')).toHaveTextContent('Utah loop');
+    expect(named).toHaveTextContent(
+      `${formatDateRange(start, inDays(5))} · 2 parks`,
+    );
     expect(
       screen.getByRole('link', {
         name: new RegExp(formatDateRange(inDays(8), inDays(9))),
@@ -508,7 +511,7 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
   });
 
-  test('a trip card link is named by its title, relative day or dates, park count and vehicle', async () => {
+  test('a trip card link is named by its title, relative day, dates, park count and vehicle', async () => {
     renderAt(
       '/trips',
       stubApis({
@@ -524,7 +527,7 @@ describe('Trips integration', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: `Utah loop, in 3 days, 4 parks, ${vehicle.label}`,
+        name: `Utah loop, in 3 days, ${formatDateRange(inDays(3), inDays(5))}, 4 parks, ${vehicle.label}`,
       }),
     ).toBeInTheDocument();
 

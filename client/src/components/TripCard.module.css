@@ -3,3 +3,12 @@
   min-height: 0;
   border-radius: var(--r-lg);
 }
+
+.badges {
+  display: contents;
+}
+
+/* A 55% black backdrop keeps white pill text at 4.5:1 even over a white photo. */
+.badges > span {
+  background: rgb(0 0 0 / 55%);
+}
