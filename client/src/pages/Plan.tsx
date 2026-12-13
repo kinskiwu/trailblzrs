@@ -332,7 +332,9 @@ const Plan = () => {
                 onChange={(place) => updatePlanForm({ end: place })}
               />
             )}
-            <VisitDateField label='Leave on' />
+            <div className={styles.date}>
+              <VisitDateField label='Leave on' />
+            </div>
           </div>
 
           <RadioGroup
