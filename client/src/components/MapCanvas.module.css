@@ -8,6 +8,12 @@
   font-size: var(--text-caption);
 }
 
+.cover {
+  position: absolute;
+  z-index: var(--layer-raised);
+  inset: 0;
+}
+
 /* base.css gives every a and button a 44px minimum, which inflates Google's logo and terms box */
 :global(.gm-style) :is(a, button) {
   min-width: 0;
