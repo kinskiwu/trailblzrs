@@ -28,5 +28,5 @@
 
 .page {
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

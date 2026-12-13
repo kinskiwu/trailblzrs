@@ -29,7 +29,7 @@
   background: var(--accent-ink);
   color: white;
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .photo {
@@ -45,7 +45,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -58,5 +58,5 @@
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

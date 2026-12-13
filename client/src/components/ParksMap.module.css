@@ -115,7 +115,7 @@
 
 .peek-title {
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .peek-state {

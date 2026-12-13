@@ -17,7 +17,7 @@
   border: 0;
   background: transparent;
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .label {
@@ -28,11 +28,11 @@
 .hint {
   color: var(--accent-text);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .error {
   color: var(--alert-ink);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }

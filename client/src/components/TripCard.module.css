@@ -10,5 +10,5 @@
 
 /* A 55% black backdrop keeps white pill text at 4.5:1 even over a white photo. */
 .badges > span {
-  background: rgb(0 0 0 / 55%);
+  background: var(--scrim-medium);
 }
