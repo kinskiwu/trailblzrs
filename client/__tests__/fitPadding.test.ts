@@ -8,12 +8,18 @@ describe('fitPaddingFor', () => {
   });
 
   test.each([
-    { height: 100, top: 20, bottom: 30 },
-    { height: 0, top: 0, bottom: 0 },
+    { padding: PADDING, height: 100, top: 20, bottom: 30 },
+    { padding: PADDING, height: 0, top: 0, bottom: 0 },
+    {
+      padding: { ...PADDING, top: 0, bottom: 0 },
+      height: 0,
+      top: 0,
+      bottom: 0,
+    },
   ])(
-    'shrinks top and bottom to the share of a $height px map',
-    ({ height, top, bottom }) => {
-      expect(fitPaddingFor(PADDING, 0.5, height)).toEqual({
+    'fits top $padding.top and bottom $padding.bottom to a $height px map',
+    ({ padding, height, top, bottom }) => {
+      expect(fitPaddingFor(padding, 0.5, height)).toEqual({
         top,
         right: 20,
         bottom,
