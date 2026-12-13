@@ -7,7 +7,7 @@ import PhotoCard, { GlassPill } from './PhotoCard';
 import styles from './TripCard.module.css';
 
 const NPS_ORIGIN = 'https://www.nps.gov/';
-// nps.gov resizes on `?width=`; 1000 px covers the widest card, about 700 CSS px.
+// nps.gov resizes on `?width=`; 1000 px fills phone and desktop cards at 2x, and one-column tablet cards upscale slightly.
 const THUMBNAIL_WIDTH = '1000';
 
 const thumbnailUrl = (image: string) => {
