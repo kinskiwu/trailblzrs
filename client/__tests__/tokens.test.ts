@@ -34,6 +34,7 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--muted-text', '--surface', BODY_TEXT],
   ['--action-text', '--bg', BODY_TEXT],
   ['--action-text', '--surface', BODY_TEXT],
+  ['--on-action-strong', '--action-strong', BODY_TEXT],
   ['--on-action-soft', '--action-soft', BODY_TEXT],
   ['--alert-text', '--surface', BODY_TEXT],
   ['--alert-text', '--alert-soft', BODY_TEXT],
