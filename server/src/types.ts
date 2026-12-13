@@ -36,10 +36,6 @@ export interface ParkAlert {
   lastIndexedDate: string;
 }
 
-export type ApiResponse<T> =
-  | { success: true; data: T }
-  | { success: false; message: string; details?: string };
-
 export interface LatLon {
   lat: number;
   lon: number;
