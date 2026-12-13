@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import MapCanvas from '../src/components/MapCanvas';
 
@@ -13,7 +13,7 @@ jest.mock('@vis.gl/react-google-maps', () => {
       mockApiProvider(props);
       return createElement('div', null, props.children);
     },
-    APILoadingStatus: { FAILED: 'FAILED', AUTH_FAILURE: 'AUTH_FAILURE' },
+    APILoadingStatus: { FAILED: 'FAILED' },
     useApiLoadingStatus: () => mockLoadingStatus,
     Map: ({ children, mapId }: { children: unknown; mapId?: string }) =>
       createElement(
@@ -86,25 +86,42 @@ describe('MapCanvas', () => {
     );
   });
 
-  test.each(['FAILED', 'AUTH_FAILURE'])(
-    'says "Map unavailable" instead of the Google map when the Maps API status is %s',
-    (status) => {
-      mockLoadingStatus = status;
+  test('says "Map unavailable" instead of the Google map when the Maps API fails to load', () => {
+    mockLoadingStatus = 'FAILED';
 
-      render(
-        <GoogleMapsProvider
-          apiKey='test-key'
-          mapId='map-1'
-        >
-          <MapCanvas>
-            <p>child</p>
-          </MapCanvas>
-        </GoogleMapsProvider>,
-      );
+    render(
+      <GoogleMapsProvider
+        apiKey='test-key'
+        mapId='map-1'
+      >
+        <MapCanvas>
+          <p>child</p>
+        </MapCanvas>
+      </GoogleMapsProvider>,
+    );
 
-      expect(screen.getByText('Map unavailable')).toBeInTheDocument();
-      expect(screen.queryByTestId('map')).not.toBeInTheDocument();
-      expect(screen.queryByText('child')).not.toBeInTheDocument();
-    },
-  );
+    expect(screen.getByText('Map unavailable')).toBeInTheDocument();
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    expect(screen.queryByText('child')).not.toBeInTheDocument();
+  });
+
+  // Runs last: a rejected key stays rejected for the rest of the page's life.
+  test('says "Map unavailable" over the Google map once Google rejects the key', () => {
+    render(
+      <GoogleMapsProvider
+        apiKey='test-key'
+        mapId='map-1'
+      >
+        <MapCanvas>
+          <p>child</p>
+        </MapCanvas>
+      </GoogleMapsProvider>,
+    );
+
+    act(() => window.gm_authFailure?.());
+
+    expect(screen.getByTestId('map')).toContainElement(
+      screen.getByText('Map unavailable'),
+    );
+  });
 });

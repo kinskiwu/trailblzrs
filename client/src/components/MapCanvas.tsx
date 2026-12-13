@@ -1,4 +1,4 @@
-import { use, type ComponentProps } from 'react';
+import { use, useSyncExternalStore, type ComponentProps } from 'react';
 import {
   APILoadingStatus,
   Map,
@@ -9,13 +9,32 @@ import styles from './MapCanvas.module.css';
 
 type MapCanvasProps = Omit<ComponentProps<typeof Map>, 'mapId'>;
 
-const FAILED_STATUSES: string[] = [
-  APILoadingStatus.FAILED,
-  APILoadingStatus.AUTH_FAILURE,
-];
+declare global {
+  interface Window {
+    gm_authFailure?: () => void;
+  }
+}
 
-const MapUnavailable = () => (
-  <p className={styles.unavailable}>Map unavailable</p>
+let isKeyRejected = false;
+const keyRejectedListeners = new Set<() => void>();
+
+// @vis.gl/react-google-maps 1.10 never sets AUTH_FAILURE; Google calls this global instead.
+// https://developers.google.com/maps/documentation/javascript/events#auth-errors
+window.gm_authFailure = () => {
+  isKeyRejected = true;
+  keyRejectedListeners.forEach((notify) => notify());
+};
+
+const subscribeToKeyRejected = (notify: () => void) => {
+  keyRejectedListeners.add(notify);
+  return () => keyRejectedListeners.delete(notify);
+};
+
+const useIsKeyRejected = () =>
+  useSyncExternalStore(subscribeToKeyRejected, () => isKeyRejected);
+
+const MapUnavailable = ({ className = '' }: { className?: string }) => (
+  <p className={`${styles.unavailable} ${className}`}>Map unavailable</p>
 );
 
 const LoadedMap = ({
@@ -24,9 +43,9 @@ const LoadedMap = ({
   ...mapProps
 }: MapCanvasProps & { mapId: string }) => {
   const status = useApiLoadingStatus();
+  const isKeyRejectedByGoogle = useIsKeyRejected();
 
-  // Map draws Google's own error card on AUTH_FAILURE, which clashes with the app.
-  if (FAILED_STATUSES.includes(status)) return <MapUnavailable />;
+  if (status === APILoadingStatus.FAILED) return <MapUnavailable />;
 
   return (
     <Map
@@ -36,6 +55,8 @@ const LoadedMap = ({
       {...mapProps}
     >
       {children}
+      {/* Covers Google's own error card; unmounting the map instead crashes its markers. */}
+      {isKeyRejectedByGoogle && <MapUnavailable className={styles.cover} />}
     </Map>
   );
 };
