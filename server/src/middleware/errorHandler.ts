@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import {
   type ApiError,
   badRequestError,
+  errorMessage,
   serviceUnavailableError,
 } from '../utils/errorResponses.js';
 import {
@@ -59,10 +60,14 @@ const toApiError = (error: unknown): ApiError => {
   return { status: 500, message: 'Something went wrong', details: null };
 };
 
+// An axios error's config holds API keys, so log the stack, never the object.
+const describeFailure = (error: unknown): string =>
+  `Unhandled error: ${error instanceof Error ? error.stack : errorMessage(error)}`;
+
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
   const apiError = toApiError(error);
-  if (apiError.status === 500) console.error('Unhandled error:', error);
+  if (apiError.status === 500) console.error(describeFailure(error));
   res.status(apiError.status).json({
     success: false,
     message: apiError.message,
