@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   align-items: center;
-  margin-left: 21px;
+  margin: 0 0 0 21px;
   padding: 0 0 var(--space-3) var(--space-4);
   border-left: 2px dashed var(--muted);
   color: var(--muted);
