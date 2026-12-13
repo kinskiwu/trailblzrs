@@ -1336,6 +1336,23 @@ describe('Trips integration', () => {
     );
   });
 
+  test('an NPS cover photo that fails to load falls back to the trip card width, which offline readers may have cached', async () => {
+    const photo = 'https://www.nps.gov/common/uploads/a.jpg';
+    const parks = [
+      { ...mockParks[0], parkId: 'a', name: 'Park a', image: photo },
+    ];
+    renderAt(
+      '/trips/trip-1',
+      stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
+    );
+
+    const cover = await screen.findByRole('img', { name: 'Park a' });
+    fireEvent.error(cover);
+
+    expect(cover).not.toHaveAttribute('srcset');
+    expect(cover).toHaveAttribute('src', `${photo}?width=1000`);
+  });
+
   test('the stats strip shows miles, driving time and fuel cost from the stored vehicle', async () => {
     renderTrip(savedTrip);
 

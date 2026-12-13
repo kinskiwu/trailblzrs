@@ -38,6 +38,21 @@ const uniqueParkIds = (tripDetails: TripDay[]) => [
   ),
 ];
 
+// Offline, a width this viewport never fetched misses the cache; the card width may be cached, and `src` serves only once `srcset` is gone.
+const CoverPhoto = ({ image, name }: { image: string; name?: string }) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <img
+      className={styles.coverImage}
+      src={npsImageUrl(image, CARD_IMAGE_WIDTH)}
+      srcSet={failed ? undefined : npsImageSrcSet(image, COVER_WIDTHS)}
+      sizes={COVER_SIZES}
+      alt={name ?? ''}
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
 // Matched by shape, like isUnauthorized, so this page needs no axios import.
 const isNotFound = (error: unknown): boolean =>
   error instanceof Error &&
@@ -185,12 +200,10 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     <div className={styles.screen}>
       <header className={styles.cover}>
         {coverPark?.image && (
-          <img
-            className={styles.coverImage}
-            src={npsImageUrl(coverPark.image, CARD_IMAGE_WIDTH)}
-            srcSet={npsImageSrcSet(coverPark.image, COVER_WIDTHS)}
-            sizes={COVER_SIZES}
-            alt={coverPark.name ?? ''}
+          <CoverPhoto
+            key={coverPark.image}
+            image={coverPark.image}
+            name={coverPark.name}
           />
         )}
         <div className={styles.bar}>
