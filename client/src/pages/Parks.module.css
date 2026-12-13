@@ -54,13 +54,13 @@
   background: var(--surface);
   color: var(--ink-2);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--dark);
-  background: var(--dark);
-  color: var(--on-dark);
+  border-color: var(--selected-bg);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
 }
 
 .banner {
@@ -74,13 +74,13 @@
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .banner button {
   background: none;
   color: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-decoration: underline;
 }
 
@@ -97,7 +97,7 @@
 .overlay {
   position: absolute;
   inset: calc(var(--space-2) + env(safe-area-inset-top)) var(--gutter) auto;
-  z-index: 2;
+  z-index: var(--layer-overlay);
   display: grid;
   gap: var(--space-2);
   max-width: 560px;

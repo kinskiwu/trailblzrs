@@ -27,7 +27,7 @@
 
 .name strong {
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .name small {
@@ -40,7 +40,7 @@
   background: none;
   color: var(--accent-text);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .sheet {
@@ -58,7 +58,7 @@
   gap: var(--space-1);
   color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .field select {

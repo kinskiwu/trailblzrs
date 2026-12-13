@@ -62,13 +62,13 @@
   background: var(--surface);
   color: var(--ink-2);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .chips label:has(:checked) {
-  border-color: var(--dark);
-  background: var(--dark);
-  color: var(--on-dark);
+  border-color: var(--selected-bg);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
 }
 
 .empty {

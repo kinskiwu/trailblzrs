@@ -39,13 +39,13 @@
   border: 0;
   background: none;
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-overflow: ellipsis;
 }
 
 .text input::placeholder {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .text input:focus-visible {
@@ -57,7 +57,7 @@
   background: none;
   color: var(--accent-text);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .notice {

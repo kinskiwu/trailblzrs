@@ -16,7 +16,7 @@
   background: var(--accent-ink);
   color: var(--on-dark);
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .items {
@@ -33,7 +33,7 @@
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: left;
 }
 
@@ -57,7 +57,7 @@
   margin: var(--space-3) 0;
   color: var(--ink);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .manual input {
@@ -73,5 +73,5 @@
 
 .manual small {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }

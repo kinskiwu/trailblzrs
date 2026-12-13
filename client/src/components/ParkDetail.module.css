@@ -28,12 +28,12 @@
 .facts dt {
   color: var(--muted);
   font-size: var(--text-caption-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .facts dd {
   margin: 0 0 var(--space-2);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .link {
@@ -53,5 +53,5 @@
   background: var(--accent-ink);
   color: white;
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

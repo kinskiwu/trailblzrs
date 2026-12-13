@@ -1,7 +1,7 @@
 .bar {
   position: fixed;
   inset: auto var(--gutter) var(--bar-inset-bottom);
-  z-index: 10;
+  z-index: var(--layer-dock);
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -9,7 +9,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--r-pill);
   background: var(--dark);
-  box-shadow: 0 16px 40px rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-float);
 }
 
 .tab {
@@ -25,7 +25,7 @@
 
 .caption {
   font-size: var(--text-caption-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tab[aria-current='page'] {

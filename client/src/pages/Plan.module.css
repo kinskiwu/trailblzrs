@@ -49,7 +49,7 @@
   margin: var(--space-4) 0 0;
   color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0;
 }
 
@@ -105,7 +105,7 @@
   border: 0;
   background: none;
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .text input {
@@ -136,7 +136,7 @@
   background: none;
   color: var(--accent-text);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .row {
@@ -153,7 +153,7 @@
 
 .row output {
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .segmented {
@@ -170,7 +170,7 @@
   background: none;
   color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .segmented label:has(:checked) {
@@ -266,7 +266,7 @@
   border: 0;
   background: none;
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.4;
 }
 
@@ -275,7 +275,7 @@
   align-items: center;
   min-width: 0;
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.4;
 }
 
@@ -291,7 +291,7 @@
   background: var(--bg);
   color: var(--ink);
   font-size: var(--text-section);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .stepper button:disabled {
@@ -302,7 +302,7 @@
 .dock {
   position: fixed;
   inset: auto var(--gutter) var(--bar-inset-bottom);
-  z-index: 10;
+  z-index: var(--layer-dock);
 }
 
 .cta,
@@ -317,7 +317,7 @@
   background: var(--accent-ink);
   color: var(--on-dark);
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .accept {
@@ -350,7 +350,7 @@
 
 .total {
   font-size: var(--text-input);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .days {
@@ -409,7 +409,7 @@
   background: var(--alert-soft);
   color: var(--alert-ink);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 @media (width >= 1024px) {
