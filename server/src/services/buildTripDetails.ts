@@ -1,6 +1,6 @@
 import pLimit from 'p-limit';
 import type { Forecast, ParkSelection, TripDay } from '../types.js';
-import { errorMessage } from '../utils/errorResponses.js';
+import { errorMessage } from '../errors.js';
 import type { ForecastService } from './forecastService.js';
 import type { ParksService } from './parksService.js';
 

@@ -1,5 +1,5 @@
 import { ParksService } from '../src/services/parksService.js';
-import { UpstreamUnavailableError } from '../src/utils/httpErrors.js';
+import { UpstreamUnavailableError } from '../src/errors.js';
 import { stubAxios, stubParkModel } from './support/stubs.js';
 
 const serviceWith = (parkModel: ReturnType<typeof stubParkModel>) =>

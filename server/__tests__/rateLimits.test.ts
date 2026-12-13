@@ -1,6 +1,8 @@
 import { Agent, type Server } from 'node:http';
 import { Router } from 'express';
 import request from 'supertest';
+import { createRateLimits } from '../src/middleware/rateLimits.js';
+import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { buildTestApp } from './support/buildTestApp.js';
 import { signedInAsHeaderUser } from './support/authStubs.js';
 import { listenOnLoopback } from './support/loopback.js';
@@ -17,21 +19,22 @@ const buildApp = async () => {
   plan.get('/geocode', ok);
   plan.get('/geocode/place', ok);
   plan.post('/plan', ok);
-  const trips = Router();
-  trips.get('/', ok);
-  trips.post('/', ok);
-  trips.put('/:tripId', ok);
-  const tripRoute = Router();
-  tripRoute.get('/:tripId/route', ok);
+  const trips = createTripsRouter(
+    {
+      listTrips: ok,
+      createTrip: ok,
+      updateTrip: ok,
+      getTripById: ok,
+    } as never,
+    { getTripRoute: ok } as never,
+    createRateLimits(),
+  );
   const favorites = Router();
   favorites.get('/', ok);
   favorites.put('/:parkId', ok);
   favorites.delete('/:parkId', ok);
   const server = await listenOnLoopback(
-    buildTestApp(
-      { plan, trips, tripRoute, favorites },
-      { auth: signedInAsHeaderUser() },
-    ),
+    buildTestApp({ plan, trips, favorites }, { auth: signedInAsHeaderUser() }),
   );
   servers.push(server);
   return server;

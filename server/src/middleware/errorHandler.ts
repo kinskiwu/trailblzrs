@@ -3,14 +3,14 @@ import {
   type ApiError,
   badRequestError,
   errorMessage,
-  serviceUnavailableError,
-} from '../utils/errorResponses.js';
-import {
   ForbiddenError,
+  GoneError,
   NotFoundError,
+  PreconditionFailedError,
+  serviceUnavailableError,
   UpstreamUnavailableError,
   ValidationError,
-} from '../utils/httpErrors.js';
+} from '../errors.js';
 
 const bodyParserType = (error: unknown): unknown =>
   typeof error === 'object' && error !== null && 'type' in error
@@ -53,6 +53,12 @@ const toApiError = (error: unknown): ApiError => {
   }
   if (error instanceof NotFoundError) {
     return { status: 404, message: error.message, details: null };
+  }
+  if (error instanceof GoneError) {
+    return { status: 410, message: error.message, details: error.details };
+  }
+  if (error instanceof PreconditionFailedError) {
+    return { status: 412, message: error.message, details: null };
   }
   if (error instanceof UpstreamUnavailableError) {
     return serviceUnavailableError(error.message);

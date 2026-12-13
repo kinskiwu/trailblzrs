@@ -8,7 +8,6 @@ import { GeocodeController } from '../src/controllers/geocodeController.js';
 import { TripsController } from '../src/controllers/tripsController.js';
 import { Router } from 'express';
 import { createPlanRouter } from '../src/routes/planRouter.js';
-import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
 import { ParksService } from '../src/services/parksService.js';
 import { TripsService } from '../src/services/tripsService.js';
@@ -16,16 +15,19 @@ import { UpstreamNotFoundError } from '../src/services/vehicleService.js';
 import type { GeocodingService } from '../src/services/geocodingService.js';
 import {
   ForbiddenError,
+  GoneError,
   NotFoundError,
+  PreconditionFailedError,
   UpstreamUnavailableError,
   ValidationError,
-} from '../src/utils/httpErrors.js';
+} from '../src/errors.js';
 import { buildTestApp } from './support/buildTestApp.js';
 import {
   fakeForecastService,
   fakeParksService,
   fakeTripsService,
   silentLogger,
+  tripsRouterFor,
   stubAxios,
   stubParkModel,
   stubTripModel,
@@ -43,7 +45,7 @@ describe('error middleware', () => {
     parks = fakeParksService();
     parks.getParksByIds.mockResolvedValue([{ parkId: 'park-1' }] as never);
     app = buildTestApp({
-      trips: createTripsRouter(
+      trips: tripsRouterFor(
         new TripsController(
           trips,
           parks,
@@ -143,6 +145,14 @@ describe('error middleware mapping', () => {
     [new ValidationError('Bad input'), 400, 'Bad input', null],
     [new ForbiddenError(), 403, 'Not allowed', null],
     [new NotFoundError('Trip'), 404, 'Trip not found', null],
+    [
+      new GoneError('Trip is gone', 'restorable'),
+      410,
+      'Trip is gone',
+      'restorable',
+    ],
+    [new GoneError('Trip is gone'), 410, 'Trip is gone', null],
+    [new PreconditionFailedError('Trip changed'), 412, 'Trip changed', null],
     [
       new UpstreamUnavailableError('NWS is down'),
       503,

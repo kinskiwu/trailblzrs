@@ -5,10 +5,9 @@ import { PlanController } from '../src/controllers/planController.js';
 import { TripsController } from '../src/controllers/tripsController.js';
 import { Trip } from '../src/models/tripModel.js';
 import { createPlanRouter } from '../src/routes/planRouter.js';
-import { createTripsRouter } from '../src/routes/tripsRouter.js';
 import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
 import type { GeocodingService } from '../src/services/geocodingService.js';
-import { NotFoundError } from '../src/utils/httpErrors.js';
+import { NotFoundError } from '../src/errors.js';
 import { RoutingUnavailableError } from '../src/services/routingService.js';
 import type { RoutingService } from '../src/services/routingService.js';
 import { jest } from '@jest/globals';
@@ -18,6 +17,7 @@ import {
   fakeParksService,
   fakeTripsService,
   silentLogger,
+  tripsRouterFor,
 } from './support/stubs.js';
 
 let app: Express;
@@ -52,7 +52,7 @@ beforeEach(() => {
       }),
       new GeocodeController(geocoding),
     ),
-    trips: createTripsRouter(
+    trips: tripsRouterFor(
       new TripsController(trips, parks, forecast, 4, silentLogger),
     ),
   });

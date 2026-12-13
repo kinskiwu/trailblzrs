@@ -3,7 +3,7 @@ import type { SessionUser } from '../auth.js';
 import type { FavoritesService } from '../services/favoritesService.js';
 import type { ParksService } from '../services/parksService.js';
 import { validateParkId } from '../services/requestValidation.js';
-import { NotFoundError, ValidationError } from '../utils/httpErrors.js';
+import { NotFoundError, ValidationError } from '../errors.js';
 
 const parkIdFrom = (req: Request<{ parkId: string }>): string => {
   const parkId = validateParkId(req.params.parkId);

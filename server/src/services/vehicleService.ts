@@ -2,10 +2,7 @@ import axios from 'axios';
 import { LRUCache } from 'lru-cache';
 import type { Perf } from 'lru-cache';
 import type { BodyType, FuelPrices, MenuItem, VehicleSpec } from '../types.js';
-import {
-  NotFoundError,
-  UpstreamUnavailableError,
-} from '../utils/httpErrors.js';
+import { NotFoundError, UpstreamUnavailableError } from '../errors.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const BASE_URL = 'https://www.fueleconomy.gov/ws/rest';

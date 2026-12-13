@@ -5,6 +5,7 @@ import {
   NWS_USER_AGENT,
   type NwsPoints,
 } from '../src/services/forecastService.js';
+import { NotFoundError, UpstreamUnavailableError } from '../src/errors.js';
 import { loadFixture } from './fixtures/loadFixture.js';
 
 const POINTS_URL_PATTERN = /\/points\/37\.8651,-119\.5383$/;
@@ -91,7 +92,7 @@ describe('ForecastService', () => {
       case: 'the park has no geolocation',
       park: null,
       get: async () => ({ data: {} }),
-      message: 'Park not found or missing geolocation data',
+      error: NotFoundError,
     },
     {
       case: 'NWS fails',
@@ -99,10 +100,10 @@ describe('ForecastService', () => {
       get: async (): Promise<{ data: unknown }> => {
         throw new Error('NWS down');
       },
-      message: 'Failed to fetch forecast data',
+      error: UpstreamUnavailableError,
     },
-  ])('fails with its own message when $case', async (failure) => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+  ])('throws the matching typed error when $case', async (failure) => {
+    const consoleError = jest.spyOn(console, 'error');
     const { client } = stubApiClient(failure.get);
     const service = new ForecastService(
       client,
@@ -112,7 +113,24 @@ describe('ForecastService', () => {
 
     await expect(
       service.getForecastByParkId('missing', '2026-12-06'),
-    ).rejects.toThrow(failure.message);
+    ).rejects.toBeInstanceOf(failure.error);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  test('an NWS failure keeps its cause', async () => {
+    const cause = new Error('NWS down');
+    const { client } = stubApiClient(async () => {
+      throw cause;
+    });
+    const service = new ForecastService(
+      client,
+      stubParkModel(yosemite),
+      newPointsCache(),
+    );
+
+    await expect(
+      service.getForecastByParkId('yose', '2026-12-06'),
+    ).rejects.toMatchObject({ cause });
   });
 
   test('sends the 8 s timeout and the Trailblzrs user agent on every NWS call', async () => {

@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import type { ForecastService } from '../services/forecastService.js';
-import { ValidationError } from '../utils/httpErrors.js';
+import { ValidationError } from '../errors.js';
 
 export class ForecastController {
   constructor(

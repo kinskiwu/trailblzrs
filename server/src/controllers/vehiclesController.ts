@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { MenuItem } from '../types.js';
 import type { VehicleService } from '../services/vehicleService.js';
-import { ValidationError } from '../utils/httpErrors.js';
+import { ValidationError } from '../errors.js';
 
 const queryParams = <K extends string>(req: Request, names: K[]) => {
   const values = names.map((name) => req.query[name]);

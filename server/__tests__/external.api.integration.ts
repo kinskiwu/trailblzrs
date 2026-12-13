@@ -48,10 +48,10 @@ describe('External API Resilience', () => {
         '/api/forecast?parkId=test-park&visitDate=2025-05-01',
       );
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(503);
       expect(response.body.success).toBe(false);
-      expect(response.body.message).toBe('Something went wrong');
-      expect(response.body.details).toBeNull();
+      expect(response.body.message).toBe('Service unavailable');
+      expect(response.body.details).toBe('Failed to fetch forecast data');
     });
 
     test('handles missing park error', async () => {
@@ -59,7 +59,7 @@ describe('External API Resilience', () => {
         '/api/forecast?parkId=nonexistent&visitDate=2025-05-01',
       );
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(404);
       expect(response.body.success).toBe(false);
     });
   });
