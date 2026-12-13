@@ -2,8 +2,6 @@ import { ParksApi } from '../src/api/ParksApi';
 
 const httpReturning = (data: unknown) => ({
   get: jest.fn().mockResolvedValue({ data }),
-  post: jest.fn(),
-  put: jest.fn(),
 });
 
 describe('ParksApi', () => {

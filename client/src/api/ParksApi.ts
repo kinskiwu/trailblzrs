@@ -24,7 +24,7 @@ export const PARKS_PAGE_SIZE = 6;
 
 export class ParksApi {
   constructor(
-    private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios,
+    private http: Pick<typeof axios, 'get'> = axios,
   ) {}
 
   async getParks({ page, state, q, sort }: ParksPageQuery): Promise<ParksPage> {
