@@ -20,6 +20,7 @@ let mockMapProps: {
     padding: Record<string, number>;
   };
   onCameraChanged: (event: { detail: { zoom: number } }) => void;
+  isFractionalZoomEnabled?: boolean;
 };
 
 jest.mock('@vis.gl/react-google-maps', () => {
@@ -206,6 +207,12 @@ describe('ParksMap fit padding', () => {
 
 describe('ParksMap first view', () => {
   beforeEach(() => mockMap.fitBounds.mockClear());
+
+  test('zooms in fractional steps so the lower 48 fills a phone', () => {
+    renderMap();
+
+    expect(mockMapProps.isFractionalZoomEnabled).toBe(true);
+  });
 
   test('fits the lower 48 and still draws the pins outside it', () => {
     renderMap({
