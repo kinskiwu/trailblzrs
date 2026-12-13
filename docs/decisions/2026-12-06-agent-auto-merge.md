@@ -2,22 +2,22 @@
 
 Date: 2026-12-06. Decided by: repo owner.
 
-Agent PRs, including task PRs built from `docs/superpowers/plans/2026-12-06-finish-trailblzrs.md`, merge without the owner's per-PR approval when every condition below holds. This is step 4 (auto-merge) of agent-safeguards' promotion ladder, recorded as that step requires.
+Agent PRs merge without the owner's per-PR approval when every condition below holds. This is step 4 (auto-merge) of agent-safeguards' promotion ladder, recorded as that step requires.
 
 ## Checks that must pass
 
 All of these, on the PR's latest commit:
 
 1. Every required check is green: the agent-safeguards `agentic` `check` job and the integration test workflow (client and server tests plus `tsc --noEmit`).
-2. Two fresh reviewer agents, started after the PR opened and given only the PR, its issue, and for a task PR the plan task and the spec, each report no blocking finding:
+2. Two fresh reviewer agents, started after the PR opened and given only the PR and its issue, each report no blocking finding:
    - a correctness review (`/code-review high <PR> --comment`);
-   - a conformance review. For a task PR: does the diff do what the task's Interfaces block and test list say, stay inside its files, and keep the Global Constraints? For any other PR: does the diff meet its issue's acceptance criteria and stay inside the scope the issue and PR state?
+   - a conformance review: does the diff meet its issue's acceptance criteria and stay inside the scope the issue and PR state?
 3. Every blocking finding from either reviewer is fixed, verified, and re-reviewed by a new reviewer agent.
 4. The branch is rebased on the current `main`.
 
 ## Other agent PRs
 
-Gate-only PRs (protected paths: `.github/workflows/**`, `.agent-safeguards.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `renovate.json`, `AGENTS.md`, `CLAUDE.md`) and docs PRs outside the plan merge under the same checks. agent-safeguards' `gate-change` still keeps protected paths in gate-only PRs.
+Gate-only PRs (protected paths: `.github/workflows/**`, `.agent-safeguards.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `renovate.json`, `AGENTS.md`, `CLAUDE.md`) and docs PRs merge under the same checks. agent-safeguards' `gate-change` still keeps protected paths in gate-only PRs.
 
 ## Never auto-merged
 
