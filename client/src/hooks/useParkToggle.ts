@@ -1,14 +1,17 @@
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { isInVisitWindow } from '../lib/visitDate';
 
 export const decideToggle = ({
   isSelected,
   visitDate,
+  now,
 }: {
   isSelected: boolean;
   visitDate: string | null;
+  now: Date;
 }): 'add' | 'remove' | 'needDate' => {
   if (isSelected) return 'remove';
-  return visitDate ? 'add' : 'needDate';
+  return visitDate && isInVisitWindow(visitDate, now) ? 'add' : 'needDate';
 };
 
 export const useParkToggle = ({
@@ -25,6 +28,8 @@ export const useParkToggle = ({
     const decision = decideToggle({
       isSelected: isSelected(parkId),
       visitDate,
+      // eslint-disable-next-line @eslint-react/purity -- an event handler reads the clock when tapped
+      now: new Date(),
     });
     if (decision === 'remove') removeParkSelection(parkId);
     else if (decision === 'add' && visitDate)
