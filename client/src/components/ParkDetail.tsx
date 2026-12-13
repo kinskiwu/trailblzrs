@@ -1,3 +1,4 @@
+import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import type { Park } from '../types';
 import HeartButton from './HeartButton';
 import Sheet from './Sheet';
@@ -20,8 +21,9 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
     {park.image && (
       <figure className={styles.figure}>
         <img
-          src={park.image}
+          src={npsImageUrl(park.image, CARD_IMAGE_WIDTH)}
           alt={park.imageAlt ?? ''}
+          decoding='async'
           className={styles.photo}
         />
         {park.imageCredit && (

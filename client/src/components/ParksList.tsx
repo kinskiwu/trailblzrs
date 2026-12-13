@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { useSavedParks } from '../queries/favorites';
 import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
@@ -77,7 +78,9 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
         <>
           <h2 className={styles.section}>Featured</h2>
           <PhotoCard
-            image={featured.image}
+            image={
+              featured.image && npsImageUrl(featured.image, CARD_IMAGE_WIDTH)
+            }
             imageAlt={featured.imageAlt}
             credit={featured.imageCredit}
             title={nameOf(featured)}
@@ -124,9 +127,10 @@ const ParksList = ({ onNeedVisitDate }: { onNeedVisitDate: () => void }) => {
                     >
                       {park.image ? (
                         <img
-                          src={park.image}
+                          src={npsImageUrl(park.image, CARD_IMAGE_WIDTH)}
                           alt={park.imageAlt ?? ''}
                           loading='lazy'
+                          decoding='async'
                           className={styles.photo}
                         />
                       ) : (
