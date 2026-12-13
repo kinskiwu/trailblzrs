@@ -486,7 +486,7 @@ Only replace and rename check `revision`. A new trip has no revision to be stale
 
 A retried DELETE is safe. A write to a deleted trip answers 410, so a stale offline edit cannot resurrect it.
 
-An old PWA bundle still creates trips, because POST needs no `revision`. Its PUT carries none and gets 400, and `UpdatePrompt` offers the new version. Open question 17 asks whether to accept that PUT for one release.
+An old PWA bundle still creates trips, because POST needs no `revision`. Its PUT carries none and gets 400, and `UpdatePrompt` offers the new version. Decision 17 keeps that 400.
 
 **Authorization.** Ownership sits in the write filter: `{ tripId, ownerId, deletedAt: null, ...revisionFilter(rev) }`. Check and write are atomic. `whyUpdateRefused` explains a refusal as 403, 404, 410 or 412. A deleted trip answers 410 to every family member.
 
@@ -789,17 +789,17 @@ If search along route ships, its cap lives in MongoDB, because rate limits are p
 10. Role-token aliases land before new Explore UI.
 11. The layered architecture stays, fixed in place, as `docs/decisions/2026-12-13-keep-the-layered-architecture.md` records. New files follow its two naming rules.
 
-Existing records still bind, among them `2026-12-06-google-content-not-stored.md` and `2026-12-06-family-accounts.md`. Open questions 3 and 7 would revise `2026-12-06-sketch-gaps.md`.
+Existing records still bind, among them `2026-12-06-google-content-not-stored.md` and `2026-12-06-family-accounts.md`. Decisions 2 and 3 amend `2026-12-06-sketch-gaps.md`. Open question 7 would revise it too.
 
 ## Open questions
 
-Owner decisions, each with a recommendation:
+Owner decisions, each with a recommendation. Items marked Decided are settled; the owner accepted their recommendations on 2026-12-13.
 
 1. **Background jobs.** Approve the `catalog-sync` job and Cloud Scheduler, or keep boot sync only. Recommend approving with the deployment; ship on boot sync until then.
-2. **Tab bar.** Three tabs, or four with a shared Explore tab. Recommend three; it revises the approved sketch.
-3. **Map peek card.** Add details and a heart. Recommend yes.
-4. **National Parks chip default.** Recommend off, so a bare URL still means everything.
-5. **Activity filter.** Un-park it from the finish design. Recommend yes.
+2. **Tab bar.** Decided: three tabs. The map is a view of Explore.
+3. **Map peek card.** Decided: the card adds details and a heart.
+4. **National Parks chip default.** Decided: off, so a bare URL still means everything.
+5. **Activity filter.** Decided: it returns.
 6. **Visual direction.** Flash Roll, Riso Passport, Night Poster, or contrast only. Recommend Flash Roll, recorded in `docs/decisions/`.
 7. **Weather on Explore.** Keep none, or add a free NWS line and badge. Recommend keep none until after the signature step.
 8. **Per-park drive time.** Recommend leave out; the mock line is sample data.
@@ -811,7 +811,7 @@ Owner decisions, each with a recommendation:
 14. **Calendar feed with a secret-token URL.** Recommend not now.
 15. **Condensed display width,** about 57 KB more. Recommend normal width first.
 16. **Fuel cost travellers default.** Recommend 2 instead of 7.
-17. **Old app versions.** A PUT with no `revision` gets 400, or the server accepts it for one release. Recommend 400. About five people use the app, and `UpdatePrompt` offers the new bundle. An unchecked PUT replaces the whole trip and can drop parks.
+17. **Old app versions.** Decided: a PUT with no `revision` gets 400. About five people use the app, and `UpdatePrompt` offers the new bundle. An unchecked PUT replaces the whole trip and can drop parks.
 
 Also open: which build showed the owner no map card. Pins became clickable on 2026-12-12, and an older PWA bundle may have been running.
 
