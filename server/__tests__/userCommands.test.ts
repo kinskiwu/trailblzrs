@@ -5,7 +5,7 @@ import {
   seedDevUser,
   DEV_USER_EMAIL,
   type UserAdminContext,
-} from '../src/userCommands.js';
+} from '../src/commands/userCommands.js';
 
 const buildContext = (existingUserId: string | null = null) => {
   const internalAdapter = {

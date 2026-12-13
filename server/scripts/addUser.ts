@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { addUser } from '../src/userCommands.js';
+import { addUser } from '../src/commands/userCommands.js';
 import { promptNewPassword, runUserCommand } from './runUserCommand.js';
 
 const { values } = parseArgs({

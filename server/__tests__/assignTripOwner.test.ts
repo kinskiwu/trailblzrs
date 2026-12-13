@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import type { SessionUser } from '../src/auth.js';
 import type { Trip } from '../src/models/tripModel.js';
 import type { ParksService } from '../src/services/parksService.js';
-import { assignTripOwner } from '../src/tripOwnerAssignment.js';
+import { assignTripOwner } from '../src/commands/tripOwnerAssignment.js';
 
 const owner: SessionUser = { userId: 'u1', name: 'Ana Wu' };
 

@@ -1,4 +1,4 @@
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './auth.js';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../auth.js';
 
 export const DEV_USER_EMAIL = 'dev@trailblzrs.test';
 const DEV_USER_NAME = 'Dev User';

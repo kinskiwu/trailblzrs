@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { Park } from '../src/models/parkModel.js';
 import { Trip } from '../src/models/tripModel.js';
 import { ParksService } from '../src/services/parksService.js';
-import { assignTripOwner } from '../src/tripOwnerAssignment.js';
+import { assignTripOwner } from '../src/commands/tripOwnerAssignment.js';
 import { runUserCommand } from './runUserCommand.js';
 
 const { values } = parseArgs({ options: { email: { type: 'string' } } });
