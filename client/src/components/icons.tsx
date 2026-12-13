@@ -82,36 +82,6 @@ export const IconCalendar = createIcon(
   </>,
 );
 
-export const IconSun = createIcon(
-  'IconSun',
-  <>
-    <circle
-      cx='12'
-      cy='12'
-      r='4'
-    />
-    <path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' />
-  </>,
-);
-
-export const IconDrop = createIcon(
-  'IconDrop',
-  <path d='M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z' />,
-);
-
-export const IconWind = createIcon(
-  'IconWind',
-  <path d='M3 8h11a3 3 0 1 0-3-3M3 16h15a3 3 0 1 1-3 3M3 12h8' />,
-);
-
-export const IconRain = createIcon(
-  'IconRain',
-  <>
-    <path d='M7 15a5 5 0 1 1 9.6-2.4A3.5 3.5 0 1 1 17 19H8' />
-    <path d='M9 21l1-2M13 21l1-2' />
-  </>,
-);
-
 export const IconAlert = createIcon(
   'IconAlert',
   <>
@@ -131,11 +101,6 @@ export const IconShare = createIcon(
 export const IconEdit = createIcon(
   'IconEdit',
   <path d='M4 20h4L19 9l-4-4L4 16v4z' />,
-);
-
-export const IconNavigate = createIcon(
-  'IconNavigate',
-  <path d='M3 11 21 3l-8 18-2-8z' />,
 );
 
 export const IconHome = createIcon(
