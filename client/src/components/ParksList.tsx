@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { statesOf } from '../lib/statesOf';
 import { useSavedParks } from '../queries/favorites';
 import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
@@ -10,8 +11,6 @@ import PhotoCard from './PhotoCard';
 import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
 import styles from './ParksList.module.css';
-
-const statesOf = (park: Park) => park.states?.join(', ') || park.state;
 
 // The address city belongs to the address state, which a multi-state trail's office may not share.
 const locationOf = (park: Park) => {
