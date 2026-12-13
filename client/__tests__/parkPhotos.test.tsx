@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { ApiProvider } from '../src/api/ApiProvider';
 import ItineraryTimeline from '../src/components/ItineraryTimeline';
@@ -8,7 +8,7 @@ import ParkDetail from '../src/components/ParkDetail';
 import ParksList from '../src/components/ParksList';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 
 const NPS_PHOTO = 'https://www.nps.gov/common/uploads/a.jpg';
 const OTHER_PHOTO = 'https://example.org/b.jpg';
@@ -24,28 +24,13 @@ const parkWith = (parkId: string, image: string): Park => ({
 
 const renderWithApis = (ui: ReactNode, parks: Park[]) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={newQueryClient()}>
       <ApiProvider
-        apis={{
-          ...unusedApis,
+        apis={stubApis({
           parks: {
             getParks: jest.fn().mockResolvedValue({ parks, pageCount: 1 }),
-            getParksByIds: jest.fn(),
-            getPins: jest.fn(),
-            getAlerts: jest.fn().mockResolvedValue([]),
           },
-          trips: {
-            getTrip: jest.fn(),
-            listTrips: jest.fn(),
-            createTrip: jest.fn(),
-            updateTrip: jest.fn(),
-            getTripRoute: jest.fn(),
-          },
-        }}
+        })}
       >
         <TripDraftProvider
           initialSelections={[]}

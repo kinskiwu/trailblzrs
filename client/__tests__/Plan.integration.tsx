@@ -7,7 +7,7 @@ import {
   act,
   within,
 } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import Plan from '../src/pages/Plan';
@@ -15,7 +15,7 @@ import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { PlanApi } from '../src/api/PlanApi';
 import { DEFAULT_PASSENGERS } from '../src/lib/fuel';
 import { useSaveTrip } from '../src/queries/trips';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 import {
   TripDraftProvider,
   useTripDraft,
@@ -108,52 +108,34 @@ const inDays = (days: number) => {
 const menu = (...values: string[]) =>
   values.map((value) => ({ text: value, value }));
 
-const stubApis = (
+const planApis = (
   overrides: {
     plan?: Partial<Apis['plan']>;
     vehicles?: Partial<Apis['vehicles']>;
   } = {},
-): Apis => ({
-  auth: unusedApis.auth,
-  favorites: unusedApis.favorites,
-  parks: {
-    getParks: jest.fn(),
-    getParksByIds: jest.fn().mockResolvedValue([]),
-    getPins: jest.fn(),
-    getAlerts: jest.fn().mockResolvedValue([]),
-  },
-  trips: {
-    getTrip: jest.fn(),
-    listTrips: jest.fn(),
-    createTrip: jest.fn(),
-    updateTrip: jest.fn(),
-    getTripRoute: jest.fn(),
-  },
-  plan: {
-    plan: jest.fn().mockResolvedValue(planResult(2)),
-    searchPlaces: jest.fn().mockResolvedValue([DENVER_SUGGESTION]),
-    resolvePlace: jest.fn().mockResolvedValue(DENVER),
-    reversePlace: jest.fn().mockResolvedValue(DENVER),
-    ...overrides.plan,
-  },
-  vehicles: {
-    getYears: jest.fn().mockResolvedValue(menu('2023', '2025')),
-    getMakes: jest.fn().mockResolvedValue(menu('Ram')),
-    getModels: jest.fn().mockResolvedValue(menu('2500')),
-    getOptions: jest
-      .fn()
-      .mockResolvedValue([{ text: 'Auto 6-spd, diesel', value: '4321' }]),
-    getVehicle: jest.fn((id: number) =>
-      Promise.resolve(id === SIENNA.vehicleId ? SIENNA : RAM),
-    ),
-    getFuelPrices: jest.fn().mockResolvedValue(PRICES),
-    ...overrides.vehicles,
-  },
-  forecast: { getForecast: jest.fn() },
-});
-
-const newQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+): Apis =>
+  stubApis({
+    plan: {
+      plan: jest.fn().mockResolvedValue(planResult(2)),
+      searchPlaces: jest.fn().mockResolvedValue([DENVER_SUGGESTION]),
+      resolvePlace: jest.fn().mockResolvedValue(DENVER),
+      reversePlace: jest.fn().mockResolvedValue(DENVER),
+      ...overrides.plan,
+    },
+    vehicles: {
+      getYears: jest.fn().mockResolvedValue(menu('2023', '2025')),
+      getMakes: jest.fn().mockResolvedValue(menu('Ram')),
+      getModels: jest.fn().mockResolvedValue(menu('2500')),
+      getOptions: jest
+        .fn()
+        .mockResolvedValue([{ text: 'Auto 6-spd, diesel', value: '4321' }]),
+      getVehicle: jest.fn((id: number) =>
+        Promise.resolve(id === SIENNA.vehicleId ? SIENNA : RAM),
+      ),
+      getFuelPrices: jest.fn().mockResolvedValue(PRICES),
+      ...overrides.vehicles,
+    },
+  });
 
 const SaveButton = () => {
   const { parkSelections } = useTripDraft();
@@ -182,7 +164,7 @@ const DraftProbe = () => {
 };
 
 const renderPlan = (
-  apis: Apis = stubApis(),
+  apis: Apis = planApis(),
   entries: string[] = ['/plan'],
   selections: ParkSelection[] = SELECTIONS,
 ) =>
@@ -286,7 +268,7 @@ describe('Plan screen', () => {
   });
 
   test('has a Road trip title and a back button that returns to the previous page', async () => {
-    renderPlan(stubApis(), ['/parks', '/plan']);
+    renderPlan(planApis(), ['/parks', '/plan']);
 
     expect(
       screen.getByRole('heading', { name: 'Road trip' }),
@@ -297,7 +279,7 @@ describe('Plan screen', () => {
   });
 
   test('opening the plan from another page titles it and focuses the Road trip heading', async () => {
-    renderPlan(stubApis(), ['/parks']);
+    renderPlan(planApis(), ['/parks']);
 
     fireEvent.click(screen.getByRole('link', { name: 'Open plan' }));
 
@@ -327,7 +309,7 @@ describe('Plan screen', () => {
   });
 
   test('Round trip is selected by default and One-way asks for an end point', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     renderPlan(apis);
     await screen.findByText('36 mpg');
     expect(screen.getByRole('radio', { name: 'Round trip' })).toBeChecked();
@@ -359,7 +341,7 @@ describe('Plan screen', () => {
   });
 
   test('the daily drive slider runs from 1 to 12 hours, starts at 6 and is sent with the plan', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     renderPlan(apis);
     await screen.findByText('36 mpg');
     const slider = screen.getByRole('slider', { name: 'Max driving per day' });
@@ -474,7 +456,7 @@ describe('Plan screen', () => {
       alert,
       typedPriceCost,
     }) => {
-      renderPlan(stubApis({ vehicles }));
+      renderPlan(planApis({ vehicles }));
       await screen.findByText('36 mpg');
       await pickCar();
       await planRoute();
@@ -535,7 +517,7 @@ describe('Plan screen', () => {
   });
 
   test('the Current button fills the start via reverse geocode', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     renderPlan(apis);
     expect(await screen.findByText('Current')).toBeInTheDocument();
 
@@ -545,7 +527,7 @@ describe('Plan screen', () => {
   });
 
   test('denied location shows the place search', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     renderPlan(apis);
     stubGeolocation('denied');
 
@@ -572,7 +554,7 @@ describe('Plan screen', () => {
   });
 
   test('Plan shows total miles, per-day drive time and miles, and the fuel estimate for the chosen car', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     renderPlan(apis);
     await screen.findByText('36 mpg');
 
@@ -603,7 +585,7 @@ describe('Plan screen', () => {
   });
 
   test('26 parks disable Plan my route, show the limit and send no request', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     const parks = Array.from({ length: 26 }, (_, index) => ({
       parkId: `park${index}`,
       visitDate: '2026-12-06',
@@ -622,7 +604,7 @@ describe('Plan screen', () => {
   });
 
   test('25 parks can be planned and show no limit message', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     const parks = Array.from({ length: 25 }, (_, index) => ({
       parkId: `park${index}`,
       visitDate: '2026-12-06',
@@ -638,7 +620,7 @@ describe('Plan screen', () => {
   });
 
   test('Plan shows the trip map for the planned route', async () => {
-    const apis = stubApis();
+    const apis = planApis();
     renderPlan(apis);
     await screen.findByText('36 mpg');
     expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
@@ -651,7 +633,7 @@ describe('Plan screen', () => {
 
   test('daysNeeded 16 shows the limit message and disables "Use this plan"', async () => {
     renderPlan(
-      stubApis({ plan: { plan: jest.fn().mockResolvedValue(planResult(16)) } }),
+      planApis({ plan: { plan: jest.fn().mockResolvedValue(planResult(16)) } }),
     );
 
     await planRoute();
@@ -673,7 +655,7 @@ describe('Plan screen', () => {
       }),
       post: jest.fn().mockRejectedValue({ response: { status: 503 } }),
     };
-    renderPlan({ ...stubApis(), plan: new PlanApi(http) });
+    renderPlan({ ...planApis(), plan: new PlanApi(http) });
 
     await planRoute();
 
@@ -689,7 +671,7 @@ describe('Plan screen', () => {
 
   test('a failed plan request shows the generic error and no result', async () => {
     renderPlan(
-      stubApis({
+      planApis({
         plan: { plan: jest.fn().mockRejectedValue(new Error('boom')) },
       }),
     );
@@ -708,7 +690,7 @@ describe('Plan screen', () => {
 
   test('vehicle lookup failure falls back to a manual mpg field', async () => {
     renderPlan(
-      stubApis({
+      planApis({
         vehicles: {
           getVehicle: jest.fn().mockRejectedValue(new Error('down')),
         },
@@ -763,7 +745,7 @@ describe('Plan screen', () => {
   const planButton = () =>
     screen.getByRole('button', { name: 'Plan my route' });
   const failVehicleLookup = () =>
-    stubApis({
+    planApis({
       vehicles: { getVehicle: jest.fn().mockRejectedValue(new Error('down')) },
     });
   const manyParks = Array.from({ length: 26 }, (_, index) => ({
@@ -833,7 +815,7 @@ describe('Plan screen', () => {
     ]),
   ])(
     '$problem is named next to the control it blocks',
-    async ({ selections = SELECTIONS, apis = stubApis, arrange, message }) => {
+    async ({ selections = SELECTIONS, apis = planApis, arrange, message }) => {
       renderPlan(apis(), ['/plan'], selections);
       await screen.findByLabelText('Gas price per gallon');
 
@@ -846,7 +828,7 @@ describe('Plan screen', () => {
 
   test('an electric car shows no fuel estimate', async () => {
     renderPlan(
-      stubApis({
+      planApis({
         vehicles: {
           getVehicle: jest
             .fn()
@@ -891,7 +873,7 @@ describe('leaving the plan page', () => {
 
   test('keeps the start, end, Leave on, route settings, mpg, gas price and travelers', async () => {
     renderPlan(
-      stubApis({
+      planApis({
         vehicles: {
           getVehicle: jest.fn().mockRejectedValue(new Error('down')),
         },
@@ -941,7 +923,7 @@ describe('leaving the plan page', () => {
 
   test('gas prices that come back after an outage fill the default car', async () => {
     renderPlan(
-      stubApis({
+      planApis({
         vehicles: {
           getFuelPrices: jest
             .fn()
@@ -979,7 +961,7 @@ describe('leaving the plan page', () => {
     };
     render(
       <QueryClientProvider client={newQueryClient()}>
-        <ApiProvider apis={stubApis()}>
+        <ApiProvider apis={planApis()}>
           <TripDraftProvider initialSelections={SELECTIONS}>
             <MemoryRouter initialEntries={['/plan']}>
               <KeepYesterday />
@@ -998,7 +980,7 @@ describe('leaving the plan page', () => {
 
 describe('trip name', () => {
   const renderPlanAs = async (name: string) => {
-    const apis = stubApis();
+    const apis = planApis();
     apis.trips.createTrip = jest.fn().mockResolvedValue('trip-9');
     renderPlan(apis);
     await screen.findByText('36 mpg');
@@ -1140,7 +1122,7 @@ describe('editing a saved trip', () => {
   };
 
   const lookUpPlacesById = () =>
-    stubApis({
+    planApis({
       plan: {
         resolvePlace: jest.fn((placeId: string) =>
           Promise.resolve(placesById[placeId]),
@@ -1217,7 +1199,7 @@ describe('editing a saved trip', () => {
 
   test('a failed place lookup leaves the start empty and says to pick it again', async () => {
     editSavedTrip(
-      stubApis({
+      planApis({
         plan: { resolvePlace: jest.fn().mockRejectedValue(new Error('503')) },
       }),
     );

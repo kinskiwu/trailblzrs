@@ -26,7 +26,11 @@ import type {
 } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { formatDateRange } from '../src/lib/tripLabel';
-import { unusedApis } from './support/unusedApis';
+import {
+  newQueryClient,
+  stubApis,
+  type ApiOverrides,
+} from './support/stubApis';
 import type { TripBody } from '../src/api/TripsApi';
 
 jest.mock('../src/lib/sessionToken', () => ({
@@ -163,41 +167,33 @@ const parkWithCoordinates = (parkId: string) => ({
   geolocation: { latitude: 37.5, longitude: -119.5 },
 });
 
-const stubApis = (
+const tripsApis = (
   trips: Partial<Apis['trips']> = {},
   parks: Partial<Apis['parks']> = {},
-): Apis => ({
-  ...unusedApis,
-  parks: {
-    getParks: jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 1 }),
-    getParksByIds: jest.fn().mockResolvedValue([]),
-    getPins: jest.fn(),
-    getAlerts: jest.fn().mockResolvedValue([]),
-    ...parks,
-  },
-  trips: {
-    getTrip: jest.fn().mockResolvedValue(savedTrip),
-    listTrips: jest.fn().mockResolvedValue([]),
-    createTrip: jest.fn(),
-    updateTrip: jest.fn().mockResolvedValue('trip-1'),
-    getTripRoute: jest.fn().mockResolvedValue(liveRoute),
-    ...trips,
-  },
-});
-
-const freshQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  others: Omit<ApiOverrides, 'trips' | 'parks'> = {},
+): Apis =>
+  stubApis({
+    ...others,
+    parks: {
+      getParks: jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 1 }),
+      ...parks,
+    },
+    trips: {
+      getTrip: jest.fn().mockResolvedValue(savedTrip),
+      updateTrip: jest.fn().mockResolvedValue('trip-1'),
+      getTripRoute: jest.fn().mockResolvedValue(liveRoute),
+      ...trips,
+    },
+  });
 
 const LocationStateProbe = () => (
-  <pre data-testid='location-state'>
-    {JSON.stringify(useLocation().state)}
-  </pre>
+  <pre data-testid='location-state'>{JSON.stringify(useLocation().state)}</pre>
 );
 
 const renderAt = (
   path: string,
   apis: Apis,
-  queryClient: QueryClient = freshQueryClient(),
+  queryClient: QueryClient = newQueryClient(),
 ) =>
   render(
     <QueryClientProvider client={queryClient}>
@@ -269,7 +265,7 @@ describe('Trips integration', () => {
     const getTripRoute = jest
       .fn()
       .mockResolvedValue({ ...liveRoute, maxDriveHours: 7 });
-    const apis = stubApis({ getTripRoute });
+    const apis = tripsApis({ getTripRoute });
     renderAt('/trips/trip-1', apis);
     await screen.findByRole('group', { name: 'Trip totals' });
 
@@ -290,7 +286,7 @@ describe('Trips integration', () => {
     const getTripRoute = jest
       .fn()
       .mockRejectedValue(axiosFailure('Unavailable', { status: 503 }));
-    const apis = stubApis({ getTripRoute });
+    const apis = tripsApis({ getTripRoute });
     renderAt('/trips/trip-1', apis);
     await screen.findByText('Map and drive times need a connection');
 
@@ -306,7 +302,9 @@ describe('Trips integration', () => {
   });
 
   test('edit trip: a trip saved before the migration is saved without a route', async () => {
-    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(legacyTrip) });
+    const apis = tripsApis({
+      getTrip: jest.fn().mockResolvedValue(legacyTrip),
+    });
     renderAt('/trips/trip-1', apis);
 
     await startEditing();
@@ -320,31 +318,34 @@ describe('Trips integration', () => {
 
   test('a hand-entered car saves with the trip and comes back in hand-entry mode on edit', async () => {
     let stored: Trip = { ...savedTrip, vehicle: undefined };
-    const apis: Apis = {
-      ...stubApis({
+    const apis = tripsApis(
+      {
         getTrip: jest.fn(() => Promise.resolve(stored)),
         updateTrip: jest.fn((_tripId: string, body: TripBody) => {
           stored = { ...stored, vehicle: body.vehicle };
           return Promise.resolve('trip-1');
         }),
-      }),
-      plan: {
-        ...unusedApis.plan,
-        plan: jest
-          .fn()
-          .mockResolvedValue({ route: liveRoute, parkSelections, daysNeeded: 2 }),
       },
-      vehicles: {
-        ...unusedApis.vehicles,
-        getVehicle: jest.fn().mockRejectedValue(new Error('down')),
-        getFuelPrices: jest.fn().mockResolvedValue({
-          regular: 3.64,
-          midgrade: 4.2,
-          premium: 4.8,
-          diesel: 4.1,
-        }),
+      {},
+      {
+        plan: {
+          plan: jest.fn().mockResolvedValue({
+            route: liveRoute,
+            parkSelections,
+            daysNeeded: 2,
+          }),
+        },
+        vehicles: {
+          getVehicle: jest.fn().mockRejectedValue(new Error('down')),
+          getFuelPrices: jest.fn().mockResolvedValue({
+            regular: 3.64,
+            midgrade: 4.2,
+            premium: 4.8,
+            diesel: 4.1,
+          }),
+        },
       },
-    };
+    );
     const openPlanner = async () => {
       await startEditing();
       fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
@@ -391,29 +392,31 @@ describe('Trips integration', () => {
       passengers: 5,
       pricePerGallon: 3.64,
     };
-    const apis: Apis = {
-      ...stubApis({
+    const apis = tripsApis(
+      {
         getTrip: jest
           .fn()
           .mockResolvedValue({ ...savedTrip, vehicle: handEnteredCar }),
-      }),
-      vehicles: {
-        ...unusedApis.vehicles,
-        getVehicle: jest.fn().mockResolvedValue({
-          ...vehicle,
-          cityMpg: 36,
-          highwayMpg: 36,
-          vehicleClass: 'Minivan - 2WD',
-          bodyType: 'minivan',
-        }),
-        getFuelPrices: jest.fn().mockResolvedValue({
-          regular: 3.64,
-          midgrade: 4.2,
-          premium: 4.8,
-          diesel: 4.1,
-        }),
       },
-    };
+      {},
+      {
+        vehicles: {
+          getVehicle: jest.fn().mockResolvedValue({
+            ...vehicle,
+            cityMpg: 36,
+            highwayMpg: 36,
+            vehicleClass: 'Minivan - 2WD',
+            bodyType: 'minivan',
+          }),
+          getFuelPrices: jest.fn().mockResolvedValue({
+            regular: 3.64,
+            midgrade: 4.2,
+            premium: 4.8,
+            diesel: 4.1,
+          }),
+        },
+      },
+    );
     renderAt('/trips/trip-1', apis);
     await startEditing();
     fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
@@ -432,7 +435,7 @@ describe('Trips integration', () => {
       .fn()
       .mockRejectedValueOnce(new Error('Request failed with status code 500'))
       .mockResolvedValue('trip-1');
-    renderAt('/trips/trip-1', stubApis({ updateTrip }));
+    renderAt('/trips/trip-1', tripsApis({ updateTrip }));
 
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));
@@ -450,7 +453,7 @@ describe('Trips integration', () => {
 
   test('changing the parks of a routed trip saves the stored route fitted to them, keeps the totals, and says the changes were saved', async () => {
     let saved = savedTrip;
-    const apis = stubApis({
+    const apis = tripsApis({
       getTrip: jest.fn(async () => saved),
       updateTrip: jest.fn(async (_tripId: string, body: TripBody) => {
         saved = { ...savedTrip, route: body.route };
@@ -489,7 +492,7 @@ describe('Trips integration', () => {
 
   test('Create trip lands on the trip, which says it was saved and clears the notice from history', async () => {
     const createTrip = jest.fn().mockResolvedValue('trip-1');
-    renderAt('/parks', stubApis({ createTrip }));
+    renderAt('/parks', tripsApis({ createTrip }));
 
     fireEvent.click(
       (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
@@ -506,7 +509,7 @@ describe('Trips integration', () => {
   });
 
   test('Cancel editing returns the Parks page to creating a new trip', async () => {
-    const apis = stubApis();
+    const apis = tripsApis();
     renderAt('/trips/trip-1', apis);
 
     await startEditing();
@@ -521,7 +524,7 @@ describe('Trips integration', () => {
 
   test('Cancel editing clears a save error', async () => {
     const updateTrip = jest.fn().mockRejectedValue(new Error('500'));
-    renderAt('/trips/trip-1', stubApis({ updateTrip }));
+    renderAt('/trips/trip-1', tripsApis({ updateTrip }));
 
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));
@@ -542,7 +545,7 @@ describe('Trips integration', () => {
     ];
     renderAt(
       '/trips',
-      stubApis({ listTrips: jest.fn().mockResolvedValue(summaries) }),
+      tripsApis({ listTrips: jest.fn().mockResolvedValue(summaries) }),
     );
 
     const links = await within(await screen.findByRole('list')).findAllByRole(
@@ -575,7 +578,7 @@ describe('Trips integration', () => {
         date: start,
       })),
     };
-    const apis = stubApis({
+    const apis = tripsApis({
       listTrips: jest.fn().mockResolvedValue([
         summary('soon', start, inDays(5), 2, {
           coverImage: 'https://www.nps.gov/common/uploads/a.jpg',
@@ -613,7 +616,7 @@ describe('Trips integration', () => {
     const start = inDays(3);
     renderAt(
       '/trips',
-      stubApis({
+      tripsApis({
         listTrips: jest
           .fn()
           .mockResolvedValue([
@@ -637,7 +640,7 @@ describe('Trips integration', () => {
   test('a trip card link is named by its title, relative day, dates, park count and vehicle', async () => {
     renderAt(
       '/trips',
-      stubApis({
+      tripsApis({
         listTrips: jest
           .fn()
           .mockResolvedValue([
@@ -671,7 +674,7 @@ describe('Trips integration', () => {
   test('the count above the list follows the selected tab', async () => {
     renderAt(
       '/trips',
-      stubApis({
+      tripsApis({
         listTrips: jest
           .fn()
           .mockResolvedValue([
@@ -689,7 +692,7 @@ describe('Trips integration', () => {
 
   test('a trip card with a stored route shows no miles and never asks for the live route', async () => {
     const start = inDays(3);
-    const apis = stubApis({
+    const apis = tripsApis({
       listTrips: jest
         .fn()
         .mockResolvedValue([summary('trip-1', start, inDays(5), 5)]),
@@ -707,7 +710,7 @@ describe('Trips integration', () => {
   });
 
   test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {
-    renderAt('/trips', stubApis());
+    renderAt('/trips', tripsApis());
 
     expect(await screen.findByText('No trips yet')).toBeInTheDocument();
     expect(
@@ -716,7 +719,7 @@ describe('Trips integration', () => {
   });
 
   test('a park with null forecast shows "No forecast yet. NWS forecasts cover about the next 7 days."', async () => {
-    renderAt('/trips/trip-1', stubApis());
+    renderAt('/trips/trip-1', tripsApis());
 
     expect(
       (
@@ -751,7 +754,7 @@ describe('Trips integration', () => {
     };
     renderAt(
       '/trips/trip-1',
-      stubApis({ getTrip: jest.fn().mockResolvedValue(trip) }),
+      tripsApis({ getTrip: jest.fn().mockResolvedValue(trip) }),
     );
 
     expect((await screen.findAllByText('20% rain')).length).toBe(2);
@@ -769,7 +772,7 @@ describe('Trips integration', () => {
   test('the itinerary title is the trip name, else the date range', async () => {
     renderAt(
       '/trips/trip-1',
-      stubApis({
+      tripsApis({
         getTrip: jest
           .fn()
           .mockResolvedValue({ ...savedTrip, name: 'Utah loop' }),
@@ -783,7 +786,7 @@ describe('Trips integration', () => {
   test('Edit shows only to the owner of the trip', async () => {
     renderAt(
       '/trips/trip-1',
-      stubApis({
+      tripsApis({
         getTrip: jest.fn().mockResolvedValue({
           ...savedTrip,
           isOwner: false,
@@ -797,7 +800,7 @@ describe('Trips integration', () => {
   });
 
   test('edit trip: a named trip keeps its name when saved', async () => {
-    const apis = stubApis({
+    const apis = tripsApis({
       getTrip: jest.fn().mockResolvedValue({ ...savedTrip, name: 'Utah loop' }),
     });
     renderAt('/trips/trip-1', apis);
@@ -816,7 +819,7 @@ describe('Trips integration', () => {
   test('the itinerary dock holds Edit and Share trip, and the exports sit in the Share sheet', async () => {
     renderAt(
       '/trips/trip-1',
-      stubApis(
+      tripsApis(
         {},
         {
           getParksByIds: jest
@@ -852,7 +855,7 @@ describe('Trips integration', () => {
       }),
     );
     const getTripRoute = jest.fn().mockRejectedValue(new Error('offline'));
-    const apis = stubApis({ getTripRoute });
+    const apis = tripsApis({ getTripRoute });
     apis.parks.getParksByIds = getParksByIds;
     renderAt('/trips/trip-1', apis);
 
@@ -877,7 +880,7 @@ describe('Trips integration', () => {
     jest
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {});
-    const apis = stubApis(
+    const apis = tripsApis(
       {},
       {
         getParksByIds: jest
@@ -904,7 +907,7 @@ describe('Trips integration', () => {
   });
 
   test('Download GPX is hidden when the route parks fail to load, so no file lacks its waypoints', async () => {
-    const apis = stubApis();
+    const apis = tripsApis();
     apis.parks.getParksByIds = jest
       .fn()
       .mockRejectedValue(new Error('Network Error'));
@@ -921,7 +924,7 @@ describe('Trips integration', () => {
 
   test('a trip that loads offline says it is the last copy loaded on this device', async () => {
     onlineManager.setOnline(false);
-    renderAt('/trips/trip-1', stubApis());
+    renderAt('/trips/trip-1', tripsApis());
 
     expect(
       await screen.findByText(
@@ -934,7 +937,7 @@ describe('Trips integration', () => {
   });
 
   test('a trip that loads online shows no offline note', async () => {
-    renderAt('/trips/trip-1', stubApis());
+    renderAt('/trips/trip-1', tripsApis());
 
     await findItineraryTitle();
     expect(screen.queryByText(/^Offline:/)).not.toBeInTheDocument();
@@ -943,7 +946,7 @@ describe('Trips integration', () => {
   test('a trip never opened on this device says so offline, not an error or a spinner', async () => {
     onlineManager.setOnline(false);
     const getTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
-    renderAt('/trips/trip-1', stubApis({ getTrip }));
+    renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(
       await screen.findByText(
@@ -959,7 +962,7 @@ describe('Trips integration', () => {
 
   test('a trip whose request got no response says it was never opened here, even while the browser reports online', async () => {
     const getTrip = jest.fn().mockRejectedValue(axiosFailure('Network Error'));
-    renderAt('/trips/trip-1', stubApis({ getTrip }));
+    renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(
       await screen.findByText(
@@ -971,7 +974,7 @@ describe('Trips integration', () => {
 
   test('a trip still loading offers a way back to Trips', async () => {
     const getTrip = jest.fn(() => new Promise<Trip>(() => {}));
-    renderAt('/trips/trip-1', stubApis({ getTrip }));
+    renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(await screen.findByText('Loading...')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Trips' })).toHaveAttribute(
@@ -986,7 +989,7 @@ describe('Trips integration', () => {
       .mockRejectedValue(
         axiosFailure('Request failed with status code 404', { status: 404 }),
       );
-    renderAt('/trips/missing', stubApis({ getTrip }));
+    renderAt('/trips/missing', tripsApis({ getTrip }));
 
     expect(
       await screen.findByText(
@@ -1012,7 +1015,7 @@ describe('Trips integration', () => {
       .mockRejectedValueOnce(serverError)
       .mockRejectedValueOnce(serverError)
       .mockResolvedValue(savedTrip);
-    renderAt('/trips/trip-1', stubApis({ getTrip }));
+    renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(
       await screen.findByText("Couldn't load this trip."),
@@ -1052,7 +1055,7 @@ describe('Trips integration', () => {
       );
       const settle = (tripId: string) => pending.get(tripId)!();
       const listTrips = jest.fn().mockResolvedValue(summaries(12));
-      renderAt('/trips', stubApis({ getTrip, listTrips }));
+      renderAt('/trips', tripsApis({ getTrip, listTrips }));
       const prefetched = () =>
         getTrip.mock.calls.filter(([tripId]) => Number(tripId.slice(5)) <= 10);
 
@@ -1077,7 +1080,7 @@ describe('Trips integration', () => {
       listed[10] = summary('trip-11', inDays(20), inDays(21), 2);
       renderAt(
         '/trips',
-        stubApis({ listTrips: jest.fn().mockResolvedValue(listed) }),
+        tripsApis({ listTrips: jest.fn().mockResolvedValue(listed) }),
       );
 
       const cards = await screen.findAllByRole('link', {
@@ -1093,7 +1096,7 @@ describe('Trips integration', () => {
     test('a card beyond the prefetched ten does not refetch its trip when the filter chips remount it', async () => {
       const getTrip = jest.fn().mockResolvedValue(savedTrip);
       const listTrips = jest.fn().mockResolvedValue(summaries(11));
-      renderAt('/trips', stubApis({ getTrip, listTrips }));
+      renderAt('/trips', tripsApis({ getTrip, listTrips }));
       const fetchesOfEleventh = () =>
         getTrip.mock.calls.filter(([tripId]) => tripId === 'trip-11').length;
       await waitFor(() => expect(fetchesOfEleventh()).toBe(1));
@@ -1108,8 +1111,8 @@ describe('Trips integration', () => {
     test('does not fetch a listed trip again when the list is shown again', async () => {
       const getTrip = jest.fn().mockResolvedValue(savedTrip);
       const listTrips = jest.fn().mockResolvedValue(summaries(2));
-      const apis = stubApis({ getTrip, listTrips });
-      const queryClient = freshQueryClient();
+      const apis = tripsApis({ getTrip, listTrips });
+      const queryClient = newQueryClient();
 
       const first = renderAt('/trips', apis, queryClient);
       await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
@@ -1132,7 +1135,7 @@ describe('Trips integration', () => {
       try {
         const getTrip = jest.fn().mockResolvedValue(savedTrip);
         const listTrips = jest.fn().mockResolvedValue(summaries(1));
-        renderAt('/trips', stubApis({ getTrip, listTrips }));
+        renderAt('/trips', tripsApis({ getTrip, listTrips }));
 
         await screen.findAllByText(/2 parks/);
         expect(getTrip).not.toHaveBeenCalled();
@@ -1150,7 +1153,7 @@ describe('Trips integration', () => {
       onlineManager.setOnline(false);
       const getTrip = jest.fn().mockResolvedValue(savedTrip);
       const listTrips = jest.fn().mockResolvedValue(summaries(2));
-      renderAt('/trips', stubApis({ getTrip, listTrips }));
+      renderAt('/trips', tripsApis({ getTrip, listTrips }));
 
       await screen.findAllByText(/2 parks/);
       expect(getTrip).not.toHaveBeenCalled();
@@ -1175,7 +1178,7 @@ describe('Trips integration', () => {
   const renderTrip = (trip: Trip, parks: Partial<Apis['parks']> = {}) =>
     renderAt(
       '/trips/trip-1',
-      stubApis({ getTrip: jest.fn().mockResolvedValue(trip) }, parks),
+      tripsApis({ getTrip: jest.fn().mockResolvedValue(trip) }, parks),
     );
 
   const stepText = (step: HTMLElement) =>
@@ -1214,29 +1217,29 @@ describe('Trips integration', () => {
     { url: '', link: false },
     { url: '   ', link: false },
     { url: 'https://www.nps.gov/alerts/1', link: true },
-  ])('an alert with url "$url" shows its title as a link: $link', async ({
-    url,
-    link,
-  }) => {
-    renderTrip(savedTrip, {
-      getAlerts: jest.fn(async (parkId: string) =>
-        parkId === 'a' ? [{ ...alert('1', 'Tioga Road closed'), url }] : [],
-      ),
-    });
+  ])(
+    'an alert with url "$url" shows its title as a link: $link',
+    async ({ url, link }) => {
+      renderTrip(savedTrip, {
+        getAlerts: jest.fn(async (parkId: string) =>
+          parkId === 'a' ? [{ ...alert('1', 'Tioga Road closed'), url }] : [],
+        ),
+      });
 
-    fireEvent.click(await screen.findByText('Alerts (1)'));
+      fireEvent.click(await screen.findByText('Alerts (1)'));
 
-    const title = screen.getByText('Tioga Road closed');
-    expect(title).toBeVisible();
-    const anchor = title.closest('a');
-    if (!link) {
-      expect(anchor).not.toBeInTheDocument();
-      return;
-    }
-    expect(anchor).toHaveAttribute('href', url);
-    expect(anchor).toHaveAttribute('target', '_blank');
-    expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
-  });
+      const title = screen.getByText('Tioga Road closed');
+      expect(title).toBeVisible();
+      const anchor = title.closest('a');
+      if (!link) {
+        expect(anchor).not.toBeInTheDocument();
+        return;
+      }
+      expect(anchor).toHaveAttribute('href', url);
+      expect(anchor).toHaveAttribute('target', '_blank');
+      expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+    },
+  );
 
   test('itinerary renders when the alerts call fails', async () => {
     renderTrip(savedTrip, {
@@ -1308,7 +1311,7 @@ describe('Trips integration', () => {
         liveRoute.days[1],
       ],
     });
-    const apis = stubApis({ getTripRoute });
+    const apis = tripsApis({ getTripRoute });
     renderAt('/trips/trip-1', apis);
 
     expect(
@@ -1328,7 +1331,7 @@ describe('Trips integration', () => {
       ...liveRoute,
       finalLeg: { driveMinutes: 30, distanceMiles: 20 },
     });
-    renderAt('/trips/trip-1', stubApis({ getTripRoute }));
+    renderAt('/trips/trip-1', tripsApis({ getTripRoute }));
 
     const lastDay = await screen.findByRole('region', { name: 'Day 2' });
     const steps = await within(lastDay).findAllByText(/ mi$/);
@@ -1392,7 +1395,7 @@ describe('Trips integration', () => {
   ])('$name', async ({ route, steps }) => {
     renderAt(
       '/trips/trip-1',
-      stubApis({ getTripRoute: jest.fn().mockResolvedValue(route) }),
+      tripsApis({ getTripRoute: jest.fn().mockResolvedValue(route) }),
     );
 
     for (const [day, expected] of Object.entries(steps)) {
@@ -1413,7 +1416,7 @@ describe('Trips integration', () => {
     ];
     renderAt(
       '/trips/trip-1',
-      stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
+      tripsApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
     const cover = await screen.findByRole('img', { name: 'Park a' });
@@ -1434,7 +1437,7 @@ describe('Trips integration', () => {
     ];
     renderAt(
       '/trips/trip-1',
-      stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
+      tripsApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
     const cover = await screen.findByRole('img', { name: 'Park a' });
@@ -1443,10 +1446,7 @@ describe('Trips integration', () => {
       'srcset',
       `${photo}?width=1000 1000w, ${photo}?width=1600 1600w, ${photo}?width=2400 2400w`,
     );
-    expect(cover).toHaveAttribute(
-      'sizes',
-      '(min-width: 1200px) 1200px, 100vw',
-    );
+    expect(cover).toHaveAttribute('sizes', '(min-width: 1200px) 1200px, 100vw');
   });
 
   test('an NPS cover photo that fails to load falls back to the trip card width, which offline readers may have cached', async () => {
@@ -1456,7 +1456,7 @@ describe('Trips integration', () => {
     ];
     renderAt(
       '/trips/trip-1',
-      stubApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
+      tripsApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
     const cover = await screen.findByRole('img', { name: 'Park a' });
@@ -1482,7 +1482,7 @@ describe('Trips integration', () => {
     const getTripRoute = jest
       .fn()
       .mockRejectedValue(axiosFailure('Service Unavailable', { status: 503 }));
-    renderAt('/trips/trip-1', stubApis({ getTripRoute }));
+    renderAt('/trips/trip-1', tripsApis({ getTripRoute }));
 
     expect(
       await screen.findByText('Map and drive times need a connection'),
@@ -1496,7 +1496,7 @@ describe('Trips integration', () => {
 
   test('offline: the live route is not requested, and the outline shows stop dots, no route line and the note', async () => {
     onlineManager.setOnline(false);
-    const apis = stubApis(
+    const apis = tripsApis(
       {},
       {
         getParksByIds: jest
@@ -1520,7 +1520,9 @@ describe('Trips integration', () => {
   });
 
   test('a trip saved before the migration lists its parks with no map section and asks for no live route', async () => {
-    const apis = stubApis({ getTrip: jest.fn().mockResolvedValue(legacyTrip) });
+    const apis = tripsApis({
+      getTrip: jest.fn().mockResolvedValue(legacyTrip),
+    });
     renderAt('/trips/trip-1', apis);
 
     expect(
@@ -1581,7 +1583,7 @@ describe('Trips integration', () => {
 
   test('client code never touches localStorage', async () => {
     const spy = jest.spyOn(Storage.prototype, 'setItem');
-    renderAt('/trips/trip-1', stubApis());
+    renderAt('/trips/trip-1', tripsApis());
 
     await startEditing();
     fireEvent.click(screen.getByText('Save changes'));

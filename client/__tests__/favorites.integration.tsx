@@ -1,12 +1,12 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { act } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Parks from '../src/pages/Parks';
 import { ApiProvider } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 
 const arches: Park = {
   parkId: 'arches',
@@ -56,15 +56,10 @@ const renderExplore = ({
     allParks.filter(({ parkId }) => ids.includes(parkId)),
   );
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={newQueryClient()}>
       <ApiProvider
-        apis={{
-          ...unusedApis,
-          auth: { ...unusedApis.auth, getSession },
+        apis={stubApis({
+          auth: { getSession },
           favorites: { list, add, remove },
           parks: {
             getParks: jest
@@ -72,16 +67,8 @@ const renderExplore = ({
               .mockResolvedValue({ parks: allParks, pageCount: 1 }),
             getParksByIds,
             getPins: jest.fn().mockResolvedValue([]),
-            getAlerts: jest.fn(),
           },
-          trips: {
-            getTrip: jest.fn(),
-            listTrips: jest.fn(),
-            createTrip: jest.fn(),
-            updateTrip: jest.fn(),
-            getTripRoute: jest.fn(),
-          },
-        }}
+        })}
       >
         <TripDraftProvider initialVisitDate='2025-03-10'>
           <MemoryRouter initialEntries={[path]}>

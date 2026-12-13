@@ -32,7 +32,7 @@ const defaultApis = (): Apis => ({
   trips: {
     getTrip: jest.fn(),
     getTripRoute: jest.fn(),
-    listTrips: jest.fn(),
+    listTrips: jest.fn().mockResolvedValue([]),
     createTrip: jest.fn(),
     updateTrip: jest.fn(),
   },

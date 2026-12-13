@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { ApiProvider } from '../src/api/ApiProvider';
 import StartPointPicker from '../src/components/StartPointPicker';
 import { newSessionToken } from '../src/lib/sessionToken';
 import type { Place } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 
 jest.mock('../src/lib/sessionToken', () => ({ newSessionToken: jest.fn() }));
 
@@ -24,23 +24,7 @@ const setup = (searchResult = [{ placeId: 'p1', label: zion.label }]) => {
     .mockReturnValue('later');
   const searchPlaces = jest.fn().mockResolvedValue(searchResult);
   const resolvePlace = jest.fn().mockResolvedValue(zion);
-  const apis: Apis = {
-    ...unusedApis,
-    plan: { ...unusedApis.plan, searchPlaces, resolvePlace },
-    parks: {
-      getParks: jest.fn(),
-      getParksByIds: jest.fn(),
-      getPins: jest.fn(),
-      getAlerts: jest.fn(),
-    },
-    trips: {
-      getTrip: jest.fn(),
-      listTrips: jest.fn(),
-      createTrip: jest.fn(),
-      updateTrip: jest.fn(),
-      getTripRoute: jest.fn(),
-    },
-  };
+  const apis = stubApis({ plan: { searchPlaces, resolvePlace } });
   const onChange = jest.fn();
   const Harness = () => {
     const [value, setValue] = useState<Place | null>(null);
@@ -56,11 +40,7 @@ const setup = (searchResult = [{ placeId: 'p1', label: zion.label }]) => {
     );
   };
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
         <Harness />
       </ApiProvider>

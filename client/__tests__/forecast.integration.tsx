@@ -1,11 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
-import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { ApiProvider } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Forecast, Trip } from '../src/types';
-import { unusedApis } from './support/unusedApis';
+import { newQueryClient, stubApis } from './support/stubApis';
 
 const NULL_FORECAST: Forecast = {
   high: null,
@@ -52,29 +52,18 @@ const tripOn = (date: string, forecast: Forecast): Trip => ({
 });
 
 const renderItinerary = (trip: Trip, getForecast: jest.Mock) => {
-  const apis = {
-    ...unusedApis,
+  const apis = stubApis({
     parks: {
       getParks: jest.fn().mockResolvedValue({ parks: [], pageCount: 0 }),
-      getParksByIds: jest.fn().mockResolvedValue([]),
-      getPins: jest.fn(),
-      getAlerts: jest.fn().mockResolvedValue([]),
     },
     trips: {
       getTrip: jest.fn().mockResolvedValue(trip),
       listTrips: jest.fn().mockResolvedValue([]),
-      createTrip: jest.fn(),
-      updateTrip: jest.fn(),
-      getTripRoute: jest.fn(),
     },
     forecast: { getForecast },
-  } as Apis;
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
         <TripDraftProvider initialVisitDate={inDays(1)}>
           <MemoryRouter initialEntries={['/trips/trip-1']}>

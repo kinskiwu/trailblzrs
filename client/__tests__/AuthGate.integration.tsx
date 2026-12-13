@@ -22,7 +22,7 @@ import { useSession } from '../src/queries/auth';
 import { useSaveTrip } from '../src/queries/trips';
 import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
-import { unusedApis } from './support/unusedApis';
+import { stubApis } from './support/stubApis';
 
 jest.mock('../src/lib/sessionToken', () => ({
   newSessionToken: () => 'session-token',
@@ -87,33 +87,27 @@ const sharedTrip: Trip = {
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
 
-const stubApis = (
+const authApis = (
   auth: Partial<Apis['auth']>,
   trips: Partial<Apis['trips']> = {},
-): Apis => ({
-  ...unusedApis,
-  forecast: { getForecast: jest.fn().mockResolvedValue(NO_FORECAST) },
-  auth: {
-    getSession: jest.fn().mockResolvedValue(ana),
-    signIn: jest.fn().mockResolvedValue(ana),
-    signOut: jest.fn().mockResolvedValue(undefined),
-    ...auth,
-  },
-  parks: {
-    getParks: jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 1 }),
-    getParksByIds: jest.fn().mockResolvedValue([]),
-    getPins: jest.fn(),
-    getAlerts: jest.fn().mockResolvedValue([]),
-  },
-  trips: {
-    getTrip: jest.fn().mockResolvedValue(sharedTrip),
-    listTrips: jest.fn().mockResolvedValue([]),
-    createTrip: jest.fn(),
-    updateTrip: jest.fn(),
-    getTripRoute: jest.fn().mockRejectedValue(new Error('no live route')),
-    ...trips,
-  },
-});
+): Apis =>
+  stubApis({
+    forecast: { getForecast: jest.fn().mockResolvedValue(NO_FORECAST) },
+    auth: {
+      getSession: jest.fn().mockResolvedValue(ana),
+      signIn: jest.fn().mockResolvedValue(ana),
+      signOut: jest.fn().mockResolvedValue(undefined),
+      ...auth,
+    },
+    parks: {
+      getParks: jest.fn().mockResolvedValue({ parks: mockParks, pageCount: 1 }),
+    },
+    trips: {
+      getTrip: jest.fn().mockResolvedValue(sharedTrip),
+      getTripRoute: jest.fn().mockRejectedValue(new Error('no live route')),
+      ...trips,
+    },
+  });
 
 const DraftProbe = () => {
   const draft = useTripDraft();
@@ -203,7 +197,7 @@ describe('AuthGate', () => {
   test('signed out shows the sign-in page with the admin copy and no sign-up link', async () => {
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
     );
 
     expect(
@@ -216,7 +210,7 @@ describe('AuthGate', () => {
   test('a network error renders the trips page with the offline note', async () => {
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
+      authApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
     );
 
     expect(
@@ -232,7 +226,7 @@ describe('AuthGate', () => {
     });
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockRejectedValue(timeout) }),
+      authApis({ getSession: jest.fn().mockRejectedValue(timeout) }),
     );
 
     expect(
@@ -267,7 +261,7 @@ describe('AuthGate', () => {
     async ({ error, message }) => {
       renderAt(
         '/trips',
-        stubApis({
+        authApis({
           getSession: jest.fn().mockResolvedValue(null),
           signIn: jest.fn().mockRejectedValue(error()),
         }),
@@ -282,7 +276,7 @@ describe('AuthGate', () => {
   );
 
   test('an unknown page links back to the Home tab', async () => {
-    renderAt('/no-such-page', stubApis({}));
+    renderAt('/no-such-page', authApis({}));
     const backLink = await screen.findByRole('link', { name: 'Back to Home' });
 
     expect(backLink).toHaveAttribute('href', '/');
@@ -298,7 +292,7 @@ describe('AuthGate', () => {
     const scrollTo = jest
       .spyOn(window, 'scrollTo')
       .mockImplementation(() => {});
-    const apis = stubApis({ getSession: jest.fn().mockResolvedValue(null) });
+    const apis = authApis({ getSession: jest.fn().mockResolvedValue(null) });
     renderAt('/trips', apis);
     await screen.findByRole('button', { name: 'Sign in' });
 
@@ -316,7 +310,7 @@ describe('AuthGate', () => {
   });
 
   test('signing in on a shared trip link opens that trip, with the URL unchanged', async () => {
-    const apis = stubApis({ getSession: jest.fn().mockResolvedValue(null) });
+    const apis = authApis({ getSession: jest.fn().mockResolvedValue(null) });
     renderAt('/trips/abc', apis);
     await screen.findByRole('button', { name: 'Sign in' });
     expect(apis.trips.getTrip).not.toHaveBeenCalled();
@@ -328,7 +322,7 @@ describe('AuthGate', () => {
   });
 
   test('a 401 on save shows sign-in, and the draft survives signing in again', async () => {
-    const apis = stubApis(
+    const apis = authApis(
       { signIn: jest.fn().mockResolvedValue(ana) },
       { createTrip: jest.fn().mockRejectedValue(unauthorized()) },
     );
@@ -345,7 +339,7 @@ describe('AuthGate', () => {
   });
 
   test('a different user signing in after a 401 starts with an empty draft', async () => {
-    const apis = stubApis(
+    const apis = authApis(
       { signIn: jest.fn().mockResolvedValue(ben) },
       { createTrip: jest.fn().mockRejectedValue(unauthorized()) },
     );
@@ -364,7 +358,7 @@ describe('AuthGate', () => {
   test('a 401 on any query leaves only the session query in the cache', async () => {
     const queryClient = renderAt(
       '/trips',
-      stubApis({}, { listTrips: jest.fn().mockRejectedValue(unauthorized()) }),
+      authApis({}, { listTrips: jest.fn().mockRejectedValue(unauthorized()) }),
     );
 
     await screen.findByRole('button', { name: 'Sign in' });
@@ -379,7 +373,7 @@ describe('AuthGate', () => {
 
   test('signing out deletes the offline caches, empties the draft and shows sign-in', async () => {
     const cacheStorage = stubCacheStorage();
-    const apis = stubApis({});
+    const apis = authApis({});
     renderAt('/trips', apis);
     await screen.findByRole('heading', { name: 'My trips' });
     fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
@@ -401,7 +395,7 @@ describe('AuthGate', () => {
     const cacheStorage = stubCacheStorage();
     renderAt(
       '/trips',
-      stubApis({ signOut: jest.fn().mockRejectedValue(networkError()) }),
+      authApis({ signOut: jest.fn().mockRejectedValue(networkError()) }),
     );
     await screen.findByRole('heading', { name: 'My trips' });
     fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
@@ -425,7 +419,7 @@ describe('AuthGate', () => {
             setTimeout(() => reject(networkError()), 30),
           ),
       );
-    renderAt('/trips', stubApis({ getSession }));
+    renderAt('/trips', authApis({ getSession }));
     await screen.findByRole('heading', { name: 'My trips' });
 
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -437,7 +431,7 @@ describe('AuthGate', () => {
   });
 
   test('signing out while offline shows the failure instead of waiting', async () => {
-    const apis = stubApis({
+    const apis = authApis({
       signOut: jest.fn().mockRejectedValue(networkError()),
     });
     renderAt('/trips', apis);
@@ -451,7 +445,7 @@ describe('AuthGate', () => {
   });
 
   test('signing in while offline shows the failure instead of waiting', async () => {
-    const apis = stubApis({
+    const apis = authApis({
       getSession: jest.fn().mockResolvedValue(null),
       signIn: jest.fn().mockRejectedValue(networkError()),
     });
@@ -470,7 +464,7 @@ describe('AuthGate', () => {
     const renders: string[] = [];
     renderAt(
       '/trips',
-      stubApis(
+      authApis(
         { signIn: jest.fn().mockResolvedValue(ben) },
         { createTrip: jest.fn().mockRejectedValue(unauthorized()) },
       ),
@@ -490,7 +484,7 @@ describe('AuthGate', () => {
   test('sign-in keeps no password in the mutation cache', async () => {
     const queryClient = renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
     );
     await screen.findByRole('button', { name: 'Sign in' });
 
@@ -505,7 +499,7 @@ describe('AuthGate', () => {
   test('a 5xx from the session check shows the server note, not sign-in', async () => {
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockRejectedValue(serverError()) }),
+      authApis({ getSession: jest.fn().mockRejectedValue(serverError()) }),
     );
 
     expect(
@@ -521,7 +515,7 @@ describe('AuthGate', () => {
       onlineManager.setOnline(false);
       renderAt(
         path,
-        stubApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
+        authApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
       );
 
       expect(await screen.findByText(OFFLINE_NOTE)).toBeInTheDocument();
@@ -533,7 +527,7 @@ describe('AuthGate', () => {
     onlineManager.setOnline(false);
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
+      authApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
     );
 
     await screen.findByRole('heading', { name: 'My trips' });
@@ -545,7 +539,7 @@ describe('AuthGate', () => {
     const cacheStorage = stubCacheStorage();
     renderAt(
       '/trips',
-      stubApis({
+      authApis({
         getSession: jest.fn().mockResolvedValue(null),
         signIn: jest.fn().mockResolvedValueOnce(ana).mockResolvedValueOnce(ben),
       }),
@@ -570,7 +564,7 @@ describe('AuthGate', () => {
       .fn()
       .mockRejectedValueOnce(networkError())
       .mockResolvedValue(ben);
-    const queryClient = renderAt('/trips', stubApis({ getSession }));
+    const queryClient = renderAt('/trips', authApis({ getSession }));
     await screen.findByText(OFFLINE_NOTE);
     queryClient.setQueryData(['trips-of-the-last-user'], ['t1']);
     expect(cacheStorage.delete).not.toHaveBeenCalled();
@@ -593,7 +587,7 @@ describe('AuthGate', () => {
     const cacheStorage = stubCacheStorage();
     renderAt(
       '/trips',
-      stubApis({}, { createTrip: jest.fn().mockRejectedValue(unauthorized()) }),
+      authApis({}, { createTrip: jest.fn().mockRejectedValue(unauthorized()) }),
     );
     await screen.findByRole('heading', { name: 'My trips' });
     fireEvent.click(screen.getByRole('button', { name: 'fill draft' }));
@@ -613,7 +607,7 @@ describe('AuthGate', () => {
     const cacheStorage = stubCacheStorage();
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
     );
     await screen.findByRole('button', { name: 'Sign in' });
 
@@ -629,7 +623,7 @@ describe('AuthGate', () => {
     stubCacheStorage();
     const queryClient = renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
     );
     await screen.findByRole('button', { name: 'Sign in' });
     queryClient.setQueryData(['trips-of-the-last-user'], ['t1']);
@@ -647,7 +641,7 @@ describe('AuthGate', () => {
     cacheStorage.delete.mockRejectedValue(new Error('quota'));
     renderAt(
       '/trips',
-      stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
     );
     await screen.findByRole('button', { name: 'Sign in' });
 
@@ -665,7 +659,7 @@ describe('AuthGate', () => {
     try {
       renderAt(
         '/trips',
-        stubApis({ getSession: jest.fn().mockResolvedValue(null) }),
+        authApis({ getSession: jest.fn().mockResolvedValue(null) }),
       );
       await screen.findByRole('button', { name: 'Sign in' });
 
