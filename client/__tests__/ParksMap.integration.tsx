@@ -373,6 +373,18 @@ describe('ParksMap clusters', () => {
     ).toBeVisible();
   });
 
+  test('keeps the pins grouped until the map reaches their whole zoom level', () => {
+    renderMap({ pins: closePins });
+    const [cluster] = clusterPins(closePins, 3);
+    if (cluster.kind !== 'cluster') throw new Error('expected a cluster');
+
+    zoomTo(cluster.expansionZoom - 0.4);
+
+    expect(
+      screen.getByRole('button', { name: '2 parks, zoom in' }),
+    ).toBeVisible();
+  });
+
   test('never hides a picked pin inside a cluster', () => {
     renderMap({ pins: closePins, selectedIds: ['arches'] });
 
