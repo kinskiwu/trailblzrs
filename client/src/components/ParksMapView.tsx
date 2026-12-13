@@ -1,8 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParkToggle } from '../hooks/useParkToggle';
 import { useParkPins, useParksFilters } from '../queries/parks';
 import MapLoadBoundary from './MapLoadBoundary';
 import styles from './ParksMapView.module.css';
+
+// The map offers no add button without a date, so there is nobody to ask.
+const ignore = () => {};
 
 const ParksMap = lazy(() => import('./ParksMap'));
 
@@ -12,8 +16,8 @@ const ParksMapView = () => {
     state: state ?? undefined,
     q: searchText,
   });
-  const { parkSelections, addParkSelection, removeParkSelection, visitDate } =
-    useTripDraft();
+  const { parkSelections, visitDate } = useTripDraft();
+  const { toggle } = useParkToggle({ onNeedVisitDate: ignore });
 
   if (isError && !data)
     return (
@@ -27,10 +31,6 @@ const ParksMapView = () => {
   if (isPending) return <div className={styles.placeholder}>Loading...</div>;
 
   const selectedIds = parkSelections.map(({ parkId }) => parkId);
-  const toggle = (parkId: string) => {
-    if (selectedIds.includes(parkId)) removeParkSelection(parkId);
-    else if (visitDate) addParkSelection(parkId, visitDate);
-  };
 
   return (
     <>

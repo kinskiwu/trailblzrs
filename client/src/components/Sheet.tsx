@@ -4,11 +4,17 @@ import styles from './Sheet.module.css';
 
 interface SheetProps {
   title: string;
+  closeLabel?: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-const Sheet = ({ title, onClose, children }: SheetProps) => {
+const Sheet = ({
+  title,
+  closeLabel = 'Done',
+  onClose,
+  children,
+}: SheetProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -61,7 +67,7 @@ const Sheet = ({ title, onClose, children }: SheetProps) => {
             className={styles.close}
             onClick={onClose}
           >
-            Done
+            {closeLabel}
           </button>
         </div>
         {children}

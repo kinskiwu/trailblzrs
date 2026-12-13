@@ -4,6 +4,7 @@ import {
   screen,
   fireEvent,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import {
@@ -15,6 +16,7 @@ import {
   useParams,
 } from 'react-router';
 import Parks from '../src/pages/Parks';
+import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import {
   TripDraftProvider,
@@ -24,6 +26,15 @@ import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
 import { newQueryClient, stubApis } from './support/stubApis';
 import type { Park, ParkPin } from '../src/types';
+
+jest.mock('../src/lib/sessionToken', () => ({
+  newSessionToken: jest.fn(() => 't1'),
+}));
+
+jest.mock('../src/components/TripMap', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 jest.mock('../src/components/ParksMap', () => {
   const { createElement } = jest.requireActual('react');
@@ -66,6 +77,26 @@ const PINS: ParkPin[] = [
 ];
 
 const VISIT_DATE = '2025-03-10';
+
+// Only the clock moves; timers stay real so queries and findBy still settle.
+const freezeClockAt = (now: Date) =>
+  jest.useFakeTimers({
+    now,
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'queueMicrotask',
+      'nextTick',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+    ],
+  });
+
 const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
   parkId: `park-${i}`,
   visitDate: VISIT_DATE,
@@ -182,7 +213,7 @@ const renderParksPage = ({
               />
               <Route
                 path='/plan'
-                element={<div>plan page</div>}
+                element={<Plan />}
               />
               <Route
                 path='/trips/:tripId'
@@ -212,6 +243,8 @@ describe('Parks Page Integration', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
+
+  afterEach(() => jest.useRealTimers());
 
   afterEach(() => onlineManager.setOnline(true));
 
@@ -341,7 +374,9 @@ describe('Parks Page Integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
 
-    expect(await screen.findByText('plan page')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Road trip' }),
+    ).toBeInTheDocument();
   });
 
   test('creating a planned trip sends the route and vehicle', async () => {
@@ -468,16 +503,51 @@ describe('Parks Page Integration', () => {
     );
   });
 
-  test('adding a park with no visit date opens the filters, which ask for one', async () => {
-    renderParksPage({ apis: {}, initialVisitDate: null });
+  test('one visit date, set from the date sheet, the tray and Plan', async () => {
+    freezeClockAt(new Date(2026, 5, 13, 12));
+    const getParks = jest.fn().mockResolvedValue({
+      parks: [mockParks[0], { ...mockParks[0], parkId: 'zion', name: 'Zion' }],
+      pageCount: 1,
+    });
+    renderParksPage({ apis: { getParks }, initialVisitDate: null });
+    const addButtons = () =>
+      screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    const typeDate = (value: string) =>
+      fireEvent.change(screen.getByLabelText('Visit date'), {
+        target: { value },
+      });
+    const sheet = () =>
+      screen.getByRole('dialog', { name: 'When are you going?' });
 
-    fireEvent.click(
-      (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
-    );
-
-    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
-    expect(screen.getByText('Pick a visit date to add parks')).toBeVisible();
+    fireEvent.click((await addButtons())[0]);
+    expect(sheet()).toBeInTheDocument();
+    expect(
+      within(sheet()).getByRole('button', { name: 'Done' }),
+    ).toBeDisabled();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
+
+    fireEvent.click((await addButtons())[0]);
+    typeDate('2026-06-14');
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    expect(screen.getByText('1 park picked')).toBeInTheDocument();
+    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    typeDate('2026-06-15');
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    expect(screen.getByText('1 park picked')).toBeInTheDocument();
+    fireEvent.click((await addButtons())[0]);
+    expect(screen.getByText('2 parks picked')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
+    const leaveOn = await screen.findByLabelText('Leave on');
+    expect(leaveOn).toHaveValue('2026-06-15');
+    fireEvent.change(leaveOn, { target: { value: '2026-06-16' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByText(/Adding for Tue 16 Jun/),
+    ).toBeInTheDocument();
   });
 
   test('the tray shows the photos of picked parks, fetched by id', async () => {
