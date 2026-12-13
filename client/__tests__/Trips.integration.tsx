@@ -29,6 +29,10 @@ import { formatDateRange } from '../src/lib/tripLabel';
 import { unusedApis } from './support/unusedApis';
 import type { TripBody } from '../src/api/TripsApi';
 
+jest.mock('../src/lib/sessionToken', () => ({
+  newSessionToken: jest.fn(() => 't1'),
+}));
+
 jest.mock('../src/components/TripMap', () => {
   const { createElement } = jest.requireActual('react');
   return {
@@ -312,6 +316,115 @@ describe('Trips integration', () => {
     const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
     expect(body).not.toHaveProperty('route');
     expect(body.parkSelections).toEqual(parkSelections);
+  });
+
+  test('a hand-entered car saves with the trip and comes back in hand-entry mode on edit', async () => {
+    let stored: Trip = { ...savedTrip, vehicle: undefined };
+    const apis: Apis = {
+      ...stubApis({
+        getTrip: jest.fn(() => Promise.resolve(stored)),
+        updateTrip: jest.fn((_tripId: string, body: TripBody) => {
+          stored = { ...stored, vehicle: body.vehicle };
+          return Promise.resolve('trip-1');
+        }),
+      }),
+      plan: {
+        ...unusedApis.plan,
+        plan: jest
+          .fn()
+          .mockResolvedValue({ route: liveRoute, parkSelections, daysNeeded: 2 }),
+      },
+      vehicles: {
+        ...unusedApis.vehicles,
+        getVehicle: jest.fn().mockRejectedValue(new Error('down')),
+        getFuelPrices: jest.fn().mockResolvedValue({
+          regular: 3.64,
+          midgrade: 4.2,
+          premium: 4.8,
+          diesel: 4.1,
+        }),
+      },
+    };
+    const openPlanner = async () => {
+      await startEditing();
+      fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
+      return screen.findByLabelText('Combined miles per gallon');
+    };
+    renderAt('/trips/trip-1', apis);
+    await screen.findByRole('group', { name: 'Trip totals' });
+
+    fireEvent.change(await openPlanner(), { target: { value: '31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use this plan' }),
+    );
+    fireEvent.click(await screen.findByText('Save changes'));
+
+    const handEnteredCar = {
+      label: 'Your car',
+      mpg: 31,
+      passengers: 5,
+      pricePerGallon: 3.64,
+    };
+    await findItineraryTitle();
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({ vehicle: handEnteredCar }),
+    );
+    const stats = await screen.findByRole('group', { name: 'Trip totals' });
+    expect(await within(stats).findByText('$12')).toBeInTheDocument();
+
+    expect(await openPlanner()).toHaveValue(31);
+    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(3.64);
+    expect(screen.getByLabelText('Travelers')).toHaveTextContent('5');
+    expect(
+      screen.queryByRole('button', { name: 'Change' }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('editing a trip with a hand-entered car can switch to a looked-up car', async () => {
+    const handEnteredCar = {
+      label: 'Your car',
+      mpg: 31,
+      passengers: 5,
+      pricePerGallon: 3.64,
+    };
+    const apis: Apis = {
+      ...stubApis({
+        getTrip: jest
+          .fn()
+          .mockResolvedValue({ ...savedTrip, vehicle: handEnteredCar }),
+      }),
+      vehicles: {
+        ...unusedApis.vehicles,
+        getVehicle: jest.fn().mockResolvedValue({
+          ...vehicle,
+          cityMpg: 36,
+          highwayMpg: 36,
+          vehicleClass: 'Minivan - 2WD',
+          bodyType: 'minivan',
+        }),
+        getFuelPrices: jest.fn().mockResolvedValue({
+          regular: 3.64,
+          midgrade: 4.2,
+          premium: 4.8,
+          diesel: 4.1,
+        }),
+      },
+    };
+    renderAt('/trips/trip-1', apis);
+    await startEditing();
+    fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Look up your car' }),
+    );
+
+    expect(await screen.findByText(vehicle.label)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Travelers')).toHaveTextContent('5');
   });
 
   test('save failure keeps the selections and shows an error with Retry', async () => {

@@ -33,7 +33,11 @@ import { MAX_PLAN_PARKS, toStoredRoute } from '../lib/storedRoute';
 import { usePageHeading } from '../lib/usePageHeading';
 import { usePlanTrip, useSavedPlace } from '../queries/plan';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
-import type { PlanRequest, VehicleSettings } from '../types';
+import type {
+  LookedUpVehicle,
+  PlanRequest,
+  VehicleSettings,
+} from '../types';
 import styles from './Plan.module.css';
 
 const TRIP_TYPES = [
@@ -47,7 +51,6 @@ const MAX_START_DAYS_AHEAD = 7;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
 const DEFAULT_DRIVE_HOURS = 6;
-const MANUAL_VEHICLE_ID = 0;
 const MIN_TRAVELERS = 1;
 const MAX_TRAVELERS = 15;
 const FIRST_ENTRY_KEY = 'default';
@@ -72,13 +75,14 @@ const FUEL_FIELD_ERRORS: Record<FuelField, string> = {
 };
 
 const MANUAL_VEHICLE: VehicleSettings = {
-  vehicleId: MANUAL_VEHICLE_ID,
   label: 'Your car',
   mpg: 0,
-  fuelType: '',
   passengers: DEFAULT_PASSENGERS,
   pricePerGallon: Number.NaN,
 };
+
+const isLookedUp = (vehicle: VehicleSettings): vehicle is LookedUpVehicle =>
+  vehicle.vehicleId !== undefined && vehicle.fuelType !== undefined;
 
 const isoDate = (daysFromToday: number) => {
   const date = new Date();
@@ -168,7 +172,11 @@ const Plan = () => {
     edited ??
     defaultVehicle.data ??
     (defaultVehicle.isError ? manualVehicle : null);
-  const isManualVehicle = vehicle?.vehicleId === MANUAL_VEHICLE_ID;
+  const isManualVehicle = vehicle !== null && !isLookedUp(vehicle);
+  const lookUpCar = () =>
+    vehicle &&
+    defaultVehicle.data &&
+    setEdited({ ...defaultVehicle.data, passengers: vehicle.passengers });
   const editVehicle = (changes: Partial<VehicleSettings>) =>
     vehicle && setEdited({ ...vehicle, ...changes });
   const typeFuelField =
@@ -222,7 +230,8 @@ const Plan = () => {
     isUsableVehicle(vehicle) &&
     isPositive(vehicle.pricePerGallon);
   const fuelIsEstimable =
-    vehicle !== null && (isManualVehicle || hasGallonPrice(vehicle.fuelType));
+    vehicle !== null &&
+    (!isLookedUp(vehicle) || hasGallonPrice(vehicle.fuelType));
   const fuelPrompt = firstReason([
     [!isPositive(vehicle?.mpg ?? 0), MPG_PROMPT],
     [
@@ -251,7 +260,7 @@ const Plan = () => {
   const acceptPlan = () => {
     if (!result) return;
     applyPlan(result.parkSelections, result.route);
-    setVehicle(isManualVehicle ? null : vehicle);
+    setVehicle(vehicleIsUsable ? vehicle : null);
     navigate('/parks');
   };
 
@@ -386,17 +395,30 @@ const Plan = () => {
           {vehicle && (
             <>
               <h2 className={styles.label}>Your car</h2>
-              {isManualVehicle ? (
-                <div className={styles.card}>
-                  <small>
-                    The car lookup is down. Enter your miles per gallon.
-                  </small>
-                </div>
-              ) : (
+              {isLookedUp(vehicle) ? (
                 <CarPicker
                   value={vehicle}
                   onChange={setEdited}
                 />
+              ) : (
+                <div className={styles.card}>
+                  {defaultVehicle.data ? (
+                    <>
+                      <small>Enter your car's miles per gallon.</small>
+                      <button
+                        type='button'
+                        className={styles.lookUp}
+                        onClick={lookUpCar}
+                      >
+                        Look up your car
+                      </button>
+                    </>
+                  ) : (
+                    <small>
+                      The car lookup is down. Enter your miles per gallon.
+                    </small>
+                  )}
+                </div>
               )}
               <div className={styles.specs}>
                 <div className={styles.spec}>

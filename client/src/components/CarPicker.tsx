@@ -7,12 +7,12 @@ import {
   useVehicleOptions,
   useVehicleYears,
 } from '../queries/vehicles';
-import type { MenuItem, VehicleSettings } from '../types';
+import type { LookedUpVehicle, MenuItem, VehicleSettings } from '../types';
 import CarImage from './CarImage';
 import styles from './CarPicker.module.css';
 
 interface CarPickerProps {
-  value: VehicleSettings;
+  value: LookedUpVehicle;
   onChange: (vehicle: VehicleSettings) => void;
 }
 
