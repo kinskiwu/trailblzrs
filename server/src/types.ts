@@ -135,11 +135,12 @@ export interface StoredRoute {
   days: StoredDay[];
 }
 
+// A vehicle with no vehicleId is a hand-entered car: docs/decisions/2026-12-12-hand-entered-car.md
 export interface VehicleSettings {
-  vehicleId: number;
+  vehicleId?: number;
   label: string;
   mpg: number;
-  fuelType: string;
+  fuelType?: string;
   passengers: number;
   pricePerGallon: number;
 }

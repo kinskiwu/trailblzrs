@@ -186,21 +186,33 @@ function validateVehicle(input: unknown): Validation<VehicleSettings> {
   if (!isRecord(input)) return fail('vehicle must be an object');
   const { vehicleId, label, mpg, fuelType, passengers, pricePerGallon } = input;
 
-  if (!isIntegerInRange(vehicleId, 1, Number.MAX_SAFE_INTEGER)) {
+  if (
+    vehicleId !== undefined &&
+    !isIntegerInRange(vehicleId, 1, Number.MAX_SAFE_INTEGER)
+  ) {
     return fail('vehicle.vehicleId must be a positive integer');
   }
   if (!isNonEmptyString(label)) return fail('vehicle.label is required');
   if (!isNumberInRange(mpg, 5, 150)) {
     return fail('vehicle.mpg must be a number from 5 to 150');
   }
-  if (!isNonEmptyString(fuelType)) return fail('vehicle.fuelType is required');
+  if (fuelType !== undefined && !isNonEmptyString(fuelType)) {
+    return fail('vehicle.fuelType must not be empty');
+  }
   if (!isIntegerInRange(passengers, 1, 15)) {
     return fail('vehicle.passengers must be a whole number from 1 to 15');
   }
   if (!isNumberInRange(pricePerGallon, 0, 20)) {
     return fail('vehicle.pricePerGallon must be a number from 0 to 20');
   }
-  return pass({ vehicleId, label, mpg, fuelType, passengers, pricePerGallon });
+  return pass({
+    ...(vehicleId !== undefined && { vehicleId }),
+    label,
+    mpg,
+    ...(fuelType !== undefined && { fuelType }),
+    passengers,
+    pricePerGallon,
+  });
 }
 
 function validateParkSelection(
