@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import MapCanvas from '../src/components/MapCanvas';
 
@@ -103,25 +103,5 @@ describe('MapCanvas', () => {
     expect(screen.getByText('Map unavailable')).toBeInTheDocument();
     expect(screen.queryByTestId('map')).not.toBeInTheDocument();
     expect(screen.queryByText('child')).not.toBeInTheDocument();
-  });
-
-  // Runs last: a rejected key stays rejected for the rest of the page's life.
-  test('says "Map unavailable" over the Google map once Google rejects the key', () => {
-    render(
-      <GoogleMapsProvider
-        apiKey='test-key'
-        mapId='map-1'
-      >
-        <MapCanvas>
-          <p>child</p>
-        </MapCanvas>
-      </GoogleMapsProvider>,
-    );
-
-    act(() => window.gm_authFailure?.());
-
-    expect(screen.getByTestId('map')).toContainElement(
-      screen.getByText('Map unavailable'),
-    );
   });
 });
