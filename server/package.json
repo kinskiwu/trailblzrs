@@ -33,7 +33,7 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "lru-cache": "^11.5.4",
-    "mongoose": "^8.24.13",
+    "mongoose": "^9.0.0",
     "p-limit": "^7.3.3",
     "uuid": "^11.1.1"
   },
