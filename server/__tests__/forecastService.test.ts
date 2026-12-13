@@ -89,10 +89,18 @@ describe('ForecastService', () => {
 
   test.each([
     {
-      case: 'the park has no geolocation',
+      case: 'the park is unknown',
       park: null,
       get: async () => ({ data: {} }),
       error: NotFoundError,
+      message: 'Park not found',
+    },
+    {
+      case: 'the park has no coordinates',
+      park: { geolocation: {} },
+      get: async () => ({ data: {} }),
+      error: NotFoundError,
+      message: 'Park location not found',
     },
     {
       case: 'NWS fails',
@@ -101,6 +109,7 @@ describe('ForecastService', () => {
         throw new Error('NWS down');
       },
       error: UpstreamUnavailableError,
+      message: 'Failed to fetch forecast data',
     },
   ])('throws the matching typed error when $case', async (failure) => {
     const consoleError = jest.spyOn(console, 'error');
@@ -111,9 +120,12 @@ describe('ForecastService', () => {
       newPointsCache(),
     );
 
-    await expect(
-      service.getForecastByParkId('missing', '2026-12-06'),
-    ).rejects.toBeInstanceOf(failure.error);
+    const error = await service
+      .getForecastByParkId('missing', '2026-12-06')
+      .catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(failure.error);
+    expect(error).toHaveProperty('message', failure.message);
     expect(consoleError).not.toHaveBeenCalled();
   });
 
