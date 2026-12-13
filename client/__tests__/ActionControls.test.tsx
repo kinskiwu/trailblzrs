@@ -13,7 +13,7 @@ const renderControls = () =>
   );
 
 describe('ActionControls state filter', () => {
-  test('offers every state and territory code the park catalog uses', () => {
+  test('offers every state and territory code the park catalog uses, and no visit date', () => {
     renderControls();
 
     const codes = Array.from(
@@ -22,6 +22,7 @@ describe('ActionControls state filter', () => {
       (option) => option.value,
     ).filter(Boolean);
 
+    expect(screen.queryByLabelText('Visit date')).not.toBeInTheDocument();
     expect(codes).toHaveLength(56);
     expect(codes).toEqual(
       expect.arrayContaining(['DC', 'PR', 'VI', 'GU', 'AS', 'MP', 'CA']),
