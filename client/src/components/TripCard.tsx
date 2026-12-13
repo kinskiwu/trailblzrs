@@ -6,6 +6,17 @@ import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
 import styles from './TripCard.module.css';
 
+const NPS_ORIGIN = 'https://www.nps.gov/';
+// nps.gov resizes on `?width=`; 1000 px covers the widest card, about 700 CSS px.
+const THUMBNAIL_WIDTH = '1000';
+
+const thumbnailUrl = (image: string) => {
+  if (!image.startsWith(NPS_ORIGIN)) return image;
+  const url = new URL(image);
+  url.searchParams.set('width', THUMBNAIL_WIDTH);
+  return url.toString();
+};
+
 interface TripCardProps {
   summary: TripSummary;
   height: number;
@@ -18,12 +29,17 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
   const title = tripTitle(summary);
-  const when =
-    startsIn?.toLowerCase() ??
-    (summary.name
-      ? formatDateRange(summary.startDate, summary.endDate)
-      : undefined);
-  const accessibleName = [title, when, parkCount, trip?.vehicle?.label]
+  const dates = summary.name
+    ? formatDateRange(summary.startDate, summary.endDate)
+    : undefined;
+  const subtitle = dates ? `${dates} · ${parkCount}` : parkCount;
+  const accessibleName = [
+    title,
+    startsIn?.toLowerCase(),
+    dates,
+    parkCount,
+    trip?.vehicle?.label,
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -34,11 +50,11 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
       aria-label={accessibleName}
     >
       <PhotoCard
-        image={summary.coverImage}
+        image={summary.coverImage && thumbnailUrl(summary.coverImage)}
         title={title}
-        subtitle={parkCount}
+        subtitle={subtitle}
         badge={
-          <>
+          <span className={styles.badges}>
             {startsIn && (
               <GlassPill>
                 <IconClock />
@@ -51,7 +67,7 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
                 {trip.vehicle.label}
               </GlassPill>
             )}
-          </>
+          </span>
         }
         height={height}
       />
