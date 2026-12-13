@@ -4,7 +4,7 @@ import { projectToBox } from '../lib/routeOutline';
 import { useParksByIds } from '../queries/parks';
 import type { StoredRoute, TripRoute } from '../types';
 import MapLoadBoundary from './MapLoadBoundary';
-import { visitOrder } from './visitOrder';
+import { visitOrder } from '../lib/visitOrder';
 import styles from './TripRouteMap.module.css';
 
 const TripMap = lazy(() => import('./TripMap'));

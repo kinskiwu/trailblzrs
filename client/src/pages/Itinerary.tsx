@@ -10,7 +10,7 @@ import {
   IconEdit,
   IconShare,
 } from '../components/icons';
-import { visitOrder } from '../components/visitOrder';
+import { visitOrder } from '../lib/visitOrder';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
