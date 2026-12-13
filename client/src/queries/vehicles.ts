@@ -14,6 +14,7 @@ import {
 import type { VehicleSettings } from '../types';
 
 const VEHICLE_DATA_STALE_MS = 24 * 60 * 60 * 1000;
+const UNKNOWN_PRICE = Number.NaN;
 
 const lookupOptions = {
   staleTime: VEHICLE_DATA_STALE_MS,
@@ -43,7 +44,7 @@ const loadVehicleSettings = async (
 ): Promise<VehicleSettings> => {
   const [spec, prices] = await Promise.all([
     queryClient.fetchQuery(vehicleSpecOptions(vehicles, vehicleId)),
-    queryClient.fetchQuery(fuelPricesOptions(vehicles)),
+    queryClient.fetchQuery(fuelPricesOptions(vehicles)).catch(() => null),
   ]);
   return {
     vehicleId: spec.vehicleId,
@@ -51,7 +52,9 @@ const loadVehicleSettings = async (
     mpg: spec.mpg,
     fuelType: spec.fuelType,
     passengers,
-    pricePerGallon: pricePerGallonFor(spec.fuelType, prices),
+    pricePerGallon: prices
+      ? pricePerGallonFor(spec.fuelType, prices)
+      : UNKNOWN_PRICE,
   };
 };
 

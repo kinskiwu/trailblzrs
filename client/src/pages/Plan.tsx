@@ -61,6 +61,7 @@ const ROUTING_UNAVAILABLE =
   'Route planning is unavailable right now. You can still pick dates by hand.';
 
 const GAS_PRICE_PROMPT = 'Enter a gas price to estimate fuel cost';
+const GAS_PRICE_UNAVAILABLE = `Gas prices are unavailable. ${GAS_PRICE_PROMPT}`;
 const MPG_PROMPT = 'Enter miles per gallon to estimate fuel cost';
 
 type FuelField = 'mpg' | 'pricePerGallon';
@@ -224,7 +225,10 @@ const Plan = () => {
     vehicle !== null && (isManualVehicle || hasGallonPrice(vehicle.fuelType));
   const fuelPrompt = firstReason([
     [!isPositive(vehicle?.mpg ?? 0), MPG_PROMPT],
-    [!isPositive(vehicle?.pricePerGallon ?? 0), GAS_PRICE_PROMPT],
+    [
+      !isPositive(vehicle?.pricePerGallon ?? 0),
+      fuelPrices.isError ? GAS_PRICE_UNAVAILABLE : GAS_PRICE_PROMPT,
+    ],
   ]);
   const fuel =
     result && vehicle && vehicleIsUsable && fuelIsEstimable && !fuelPrompt

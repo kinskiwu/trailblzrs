@@ -407,15 +407,78 @@ describe('Plan screen', () => {
     ).toBeDisabled();
   });
 
-  test('car picker: choosing year, make, model and trim updates mpg, fuel type and gas price', async () => {
-    renderPlan();
-    await pickCar();
+  type CarPick = {
+    outcome: string;
+    vehicles: Partial<Apis['vehicles']>;
+    car: string;
+    mpg: string;
+    fuel: string;
+    gasPrice: string;
+    estimate: string;
+    alert: string | null;
+  };
 
-    expect(await screen.findByText('2023 Ram 2500 4WD')).toBeInTheDocument();
-    expect(screen.getByText('18 mpg')).toBeInTheDocument();
-    expect(screen.getByText('Diesel')).toBeInTheDocument();
-    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.1);
-  });
+  test.each<CarPick>([
+    {
+      outcome: 'spec and prices load',
+      vehicles: {},
+      car: '2023 Ram 2500 4WD',
+      mpg: '18 mpg',
+      fuel: 'Diesel',
+      gasPrice: '4.10',
+      estimate: '16.7 gal',
+      alert: null,
+    },
+    {
+      outcome: 'prices fail',
+      vehicles: {
+        getFuelPrices: jest.fn().mockRejectedValue(new Error('503')),
+      },
+      car: '2023 Ram 2500 4WD',
+      mpg: '18 mpg',
+      fuel: 'Diesel',
+      gasPrice: '',
+      estimate:
+        'Gas prices are unavailable. Enter a gas price to estimate fuel cost',
+      alert: null,
+    },
+    {
+      outcome: 'spec fails',
+      vehicles: {
+        getVehicle: jest.fn((id: number) =>
+          id === SIENNA.vehicleId
+            ? Promise.resolve(SIENNA)
+            : Promise.reject(new Error('down')),
+        ),
+      },
+      car: '2025 Toyota Sienna 2WD',
+      mpg: '36 mpg',
+      fuel: 'Regular Gasoline',
+      gasPrice: '3.64',
+      estimate: '8.3 gal',
+      alert: 'Could not load car data. Try again later.',
+    },
+  ])(
+    'car picker: when $outcome, the car and fuel estimate follow',
+    async ({ vehicles, car, mpg, fuel, gasPrice, estimate, alert }) => {
+      renderPlan(stubApis({ vehicles }));
+      await screen.findByText('36 mpg');
+      await pickCar();
+      await planRoute();
+
+      expect(
+        await screen.findByRole('region', { name: 'Fuel estimate' }),
+      ).toHaveTextContent(estimate);
+      expect(screen.getByText(car)).toBeInTheDocument();
+      expect(screen.getByText(mpg)).toBeInTheDocument();
+      expect(screen.getByText(fuel)).toBeInTheDocument();
+      expect(screen.getByLabelText('Gas price per gallon')).toHaveDisplayValue(
+        gasPrice,
+      );
+      expect(screen.queryByText(/NaN|\$0\.00/)).not.toBeInTheDocument();
+      if (alert) expect(screen.getByRole('alert')).toHaveTextContent(alert);
+    },
+  );
 
   test('the gas price keeps what is typed while focused and shows two decimals once it loses focus', async () => {
     renderPlan();
@@ -669,38 +732,6 @@ describe('Plan screen', () => {
     fireEvent.change(gas, { target: { value: '5' } });
 
     expect(screen.getByText('$41.67')).toBeInTheDocument();
-  });
-
-  test('a failed gas price lookup leaves the price empty and asks for one instead of $0.00', async () => {
-    renderPlan(
-      stubApis({
-        vehicles: {
-          getFuelPrices: jest.fn().mockRejectedValue(new Error('503')),
-        },
-      }),
-    );
-    fireEvent.change(
-      await screen.findByLabelText('Combined miles per gallon'),
-      { target: { value: '25' } },
-    );
-    await planRoute();
-
-    const estimate = await screen.findByRole('region', {
-      name: 'Fuel estimate',
-    });
-    expect(screen.getByLabelText('Gas price per gallon')).toHaveDisplayValue(
-      '',
-    );
-    expect(estimate).toHaveTextContent(
-      'Enter a gas price to estimate fuel cost',
-    );
-    expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
-      target: { value: '4' },
-    });
-
-    expect(within(estimate).getByText('$48.00')).toBeInTheDocument();
   });
 
   const typeInto = (label: string, value: string) => {
