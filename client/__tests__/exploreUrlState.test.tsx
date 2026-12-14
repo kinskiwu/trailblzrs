@@ -1,22 +1,57 @@
-import { act, renderHook } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
+import ParksViewToggle from '../src/components/ParksViewToggle';
 import { activeTab } from '../src/lib/activeTab';
 import { mergeSearchParams } from '../src/lib/mergeSearchParams';
 import { useParksFilters } from '../src/hooks/useParksFilters';
 
 type Filters = ReturnType<typeof useParksFilters>;
 
-const searchAfter = (url: string, change: (filters: Filters) => void) => {
+const afterChange = (url: string, change: (filters: Filters) => void) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
   );
   const { result } = renderHook(
-    () => ({ filters: useParksFilters(), location: useLocation() }),
+    () => ({
+      filters: useParksFilters(),
+      location: useLocation(),
+      navigationType: useNavigationType(),
+    }),
     { wrapper },
   );
   act(() => change(result.current.filters));
-  return result.current.location.search;
+  return result.current;
+};
+
+const searchAfter = (url: string, change: (filters: Filters) => void) =>
+  afterChange(url, change).location.search;
+
+const historyAfter = (url: string, change: (filters: Filters) => void) => {
+  const { navigationType, location } = afterChange(url, change);
+  return `${navigationType} ${location.search}`;
+};
+
+const LocationProbe = () => {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+};
+
+const afterToggleToMap = (url: string) => {
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <ParksViewToggle view='list' />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('link', { name: 'Map' }));
+  return screen.getByRole('status').textContent;
 };
 
 const merged = (previous: string, changes: Record<string, string | null>) =>
@@ -25,9 +60,9 @@ const merged = (previous: string, changes: Record<string, string | null>) =>
 describe('Explore URL state', () => {
   test.each<[string, () => string, string]>([
     [
-      'the list and map toggle keeps every filter',
-      () => merged('state=UT&q=x&page=2', { view: 'map' }),
-      'state=UT&q=x&page=2&view=map',
+      'the list and map toggle keeps every filter and Saved',
+      () => afterToggleToMap('/?state=UT&q=x&page=2&saved=1'),
+      '/map?state=UT&q=x&page=2&saved=1',
     ],
     [
       'an empty value removes its param',
@@ -54,9 +89,20 @@ describe('Explore URL state', () => {
       '?sort=activities&state=UT',
     ],
     [
-      'a search leaves Saved',
-      () => searchAfter('/?saved=1', (f) => f.setQuery('yose')),
-      '?q=yose',
+      'leaving Saved by a filter drops the hidden filters',
+      () =>
+        searchAfter('/?saved=1&state=UT&q=x&page=2', (f) => f.setState(null)),
+      '',
+    ],
+    [
+      'leaving Saved by a search drops the hidden filters and pushes history',
+      () => historyAfter('/?saved=1&state=UT', (f) => f.setQuery('yose')),
+      'PUSH ?q=yose',
+    ],
+    [
+      'a search outside Saved replaces history',
+      () => historyAfter('/?state=UT', (f) => f.setQuery('yose')),
+      'REPLACE ?state=UT&q=yose',
     ],
     ['the Explore tab is current on /', () => activeTab('/'), '/'],
     ['the Explore tab is current on /map', () => activeTab('/map'), '/'],

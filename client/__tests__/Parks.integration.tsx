@@ -899,66 +899,68 @@ describe('Parks Page Integration', () => {
     expect(getPins).not.toHaveBeenCalled();
   });
 
-  test.each([
-    ['list', '/'],
-    ['map', '/map'],
-  ])(
-    'Saved on the %s ignores stale filters and fails closed',
-    async (_view, path) => {
-      const getParks = jest.fn();
-      const getPins = jest.fn();
-      const getParksByIds = jest.fn().mockResolvedValue([ZION, GRAND_CANYON]);
-      renderParksPage({
-        apis: {
-          getParks,
-          getPins,
-          getParksByIds,
-          listFavorites: jest.fn().mockResolvedValue(['zion', 'grca']),
-        },
-        path: `${path}?saved=1&state=UT&q=x`,
-      });
+  const ignoresStaleFilters = async (path: string) => {
+    const getParks = jest.fn();
+    const getPins = jest.fn();
+    const getParksByIds = jest.fn().mockResolvedValue([ZION, GRAND_CANYON]);
+    renderParksPage({
+      apis: {
+        getParks,
+        getPins,
+        getParksByIds,
+        listFavorites: jest.fn().mockResolvedValue(['zion', 'grca']),
+      },
+      path: `${path}?saved=1&state=UT&q=x`,
+    });
 
-      if (path === '/map')
-        expect(await screen.findByTestId('parks-map')).toHaveAttribute(
-          'data-pins',
-          'zion,grca',
-        );
-      else {
-        expect(
-          await screen.findByRole('button', { name: /Zion.* details$/ }),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByRole('button', { name: /Grand Canyon.* details$/ }),
-        ).toBeInTheDocument();
-      }
-      expect(getParks).not.toHaveBeenCalled();
-      expect(getPins).not.toHaveBeenCalled();
-      expect(getParksByIds).toHaveBeenCalledWith(['zion', 'grca']);
-    },
-  );
-
-  test.each([
-    ['list', '/'],
-    ['map', '/map'],
-  ])(
-    'Saved on the %s says why it is empty and can retry',
-    async (_view, path) => {
-      const listFavorites = jest
-        .fn()
-        .mockRejectedValueOnce(new Error('offline'))
-        .mockResolvedValue([]);
-      renderParksPage({ apis: { listFavorites }, path: `${path}?saved=1` });
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Failed to load saved parks',
+    if (path === '/map')
+      expect(await screen.findByTestId('parks-map')).toHaveAttribute(
+        'data-pins',
+        'zion,grca',
       );
-
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-      expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
+    else {
       expect(
-        screen.getByRole('link', { name: 'Explore parks' }),
-      ).toHaveAttribute('href', '/');
-    },
-  );
+        await screen.findByRole('button', { name: /Zion.* details$/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /Grand Canyon.* details$/ }),
+      ).toBeInTheDocument();
+    }
+    expect(getParks).not.toHaveBeenCalled();
+    expect(getPins).not.toHaveBeenCalled();
+    expect(getParksByIds).toHaveBeenCalledWith(['zion', 'grca']);
+  };
+
+  const explainsFailureThenEmpty = async (path: string) => {
+    const listFavorites = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue([]);
+    renderParksPage({ apis: { listFavorites }, path: `${path}?saved=1` });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to load saved parks',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+  };
+
+  test.each([
+    ['list ignores stale filters', '/', ignoresStaleFilters],
+    ['map ignores stale filters', '/map', ignoresStaleFilters],
+    ['list fails with Retry, then reads empty', '/', explainsFailureThenEmpty],
+    [
+      'map fails with Retry, then reads empty',
+      '/map',
+      explainsFailureThenEmpty,
+    ],
+  ])('Saved fails closed: the %s', async (_name, path, scenario) => {
+    await scenario(path);
+  });
 });
