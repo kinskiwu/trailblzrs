@@ -158,7 +158,7 @@ const SeedPlan = () => {
   );
 };
 
-const renderParksPage = ({
+const renderExplorePage = ({
   apis: { createTrip, listFavorites, ...parks },
   initialSelections = [],
   initialVisitDate = new Date().toLocaleDateString('en-CA'),
@@ -217,7 +217,7 @@ const renderParksPage = ({
     </QueryClientProvider>,
   );
 
-describe('Parks Page Integration', () => {
+describe('Explore Page Integration', () => {
   let originalConsoleError: typeof console.error;
 
   beforeAll(() => {
@@ -238,7 +238,7 @@ describe('Parks Page Integration', () => {
   afterEach(() => onlineManager.setOnline(true));
 
   test('renders parks and handles selection successfully', async () => {
-    renderParksPage({ apis: {} });
+    renderExplorePage({ apis: {} });
 
     await screen.findByRole('heading', { name: 'Where to, Ana?' });
     expect(
@@ -293,7 +293,7 @@ describe('Parks Page Integration', () => {
       pageCount: 1,
     });
 
-    renderParksPage({ apis: { getParks }, path: '/?state=CA' });
+    renderExplorePage({ apis: { getParks }, path: '/?state=CA' });
 
     expect(
       await screen.findByText('MO, AR, OK, TX, NM, AZ, CA'),
@@ -322,7 +322,7 @@ describe('Parks Page Integration', () => {
         pageCount: 1,
       });
 
-      renderParksPage({ apis: { getParks } });
+      renderExplorePage({ apis: { getParks } });
 
       expect(await screen.findByText(subtitle)).toBeInTheDocument();
     },
@@ -330,7 +330,7 @@ describe('Parks Page Integration', () => {
 
   test('displays error when park data fails to load', async () => {
     const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
-    renderParksPage({ apis: { getParks } });
+    renderExplorePage({ apis: { getParks } });
 
     expect(await screen.findByText(/Failed to load parks/)).toBeInTheDocument();
     expect(
@@ -340,7 +340,7 @@ describe('Parks Page Integration', () => {
 
   test('creates trip, clears the draft and navigates when "Create Trip" is clicked', async () => {
     const createTrip = jest.fn().mockResolvedValue('new-trip-123');
-    renderParksPage({
+    renderExplorePage({
       apis: { createTrip },
       initialSelections: fiveSelections,
     });
@@ -356,7 +356,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('"Plan trip" is enabled at one selected park and opens the planner', async () => {
-    renderParksPage({
+    renderExplorePage({
       apis: {},
       initialSelections: fiveSelections.slice(0, 1),
     });
@@ -370,7 +370,7 @@ describe('Parks Page Integration', () => {
 
   test('creating a planned trip sends the route and vehicle', async () => {
     const createTrip = jest.fn().mockResolvedValue('new-trip-123');
-    renderParksPage({ apis: { createTrip } });
+    renderExplorePage({ apis: { createTrip } });
 
     fireEvent.click(screen.getByText('seed plan'));
     fireEvent.click(await screen.findByRole('button', { name: 'Create trip' }));
@@ -398,7 +398,7 @@ describe('Parks Page Integration', () => {
     const createTrip = jest
       .fn()
       .mockRejectedValue(new Error('Failed to create trip'));
-    renderParksPage({
+    renderExplorePage({
       apis: { createTrip },
       initialSelections: fiveSelections,
     });
@@ -417,7 +417,7 @@ describe('Parks Page Integration', () => {
 
   test('disables "Create Trip" button while the trip is saving', async () => {
     const createTrip = jest.fn().mockReturnValue(new Promise(() => {}));
-    renderParksPage({
+    renderExplorePage({
       apis: { createTrip },
       initialSelections: fiveSelections,
     });
@@ -433,7 +433,7 @@ describe('Parks Page Integration', () => {
   test('shows the save error when the device is offline', async () => {
     onlineManager.setOnline(false);
     const createTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
-    renderParksPage({
+    renderExplorePage({
       apis: { createTrip },
       initialSelections: fiveSelections,
     });
@@ -446,7 +446,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the map view renders ParksMap with the matching pins and selected ids, and List returns to /', async () => {
-    renderParksPage({
+    renderExplorePage({
       apis: {},
       path: '/?view=map&state=OH',
       initialSelections: [
@@ -471,7 +471,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the map adds and removes parks through the trip draft', async () => {
-    renderParksPage({ apis: {}, path: '/?view=map' });
+    renderExplorePage({ apis: {}, path: '/?view=map' });
     const toggle = await screen.findByText(`toggle ${PINS[0].name}`);
 
     const map = screen.getByTestId('parks-map');
@@ -485,7 +485,7 @@ describe('Parks Page Integration', () => {
 
   test('the map asks for a visit date before it adds, and the tray shows there', async () => {
     freezeClockAt(new Date(2026, 5, 13, 12));
-    renderParksPage({ apis: {}, path: '/?view=map', initialVisitDate: null });
+    renderExplorePage({ apis: {}, path: '/?view=map', initialVisitDate: null });
 
     fireEvent.click(await screen.findByText(`toggle ${PINS[0].name}`));
     fireEvent.change(screen.getByLabelText('Visit date'), {
@@ -507,7 +507,7 @@ describe('Parks Page Integration', () => {
       pageCount: 1,
     });
     const createTrip = jest.fn().mockResolvedValue('new-trip-1');
-    renderParksPage({
+    renderExplorePage({
       apis: { getParks, createTrip },
       initialSelections: [{ parkId: 'arches', visitDate: '2026-06-12' }],
       initialVisitDate: null,
@@ -591,7 +591,7 @@ describe('Parks Page Integration', () => {
 
   test('the tray shows the photos of picked parks, fetched by id', async () => {
     const getParksByIds = jest.fn().mockResolvedValue(mockParks);
-    renderParksPage({
+    renderExplorePage({
       apis: { getParksByIds },
       initialSelections: [
         { parkId: mockParks[0].parkId, visitDate: VISIT_DATE },
@@ -610,7 +610,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the search box says it searches national parks', async () => {
-    renderParksPage({ apis: {} });
+    renderExplorePage({ apis: {} });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
     expect(screen.getByPlaceholderText('Search national parks')).toBeVisible();
@@ -620,7 +620,7 @@ describe('Parks Page Integration', () => {
     const getParks = jest.fn(({ q }: { q?: string }) =>
       Promise.resolve({ parks: q === 'zzz' ? [] : mockParks, pageCount: 1 }),
     );
-    renderParksPage({ apis: { getParks } });
+    renderExplorePage({ apis: { getParks } });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
     fireEvent.change(screen.getByRole('searchbox'), {
@@ -646,7 +646,7 @@ describe('Parks Page Integration', () => {
       const getParks = jest
         .fn()
         .mockResolvedValue({ parks: mockParks, pageCount: 3 });
-      renderParksPage({ apis: { getParks }, path: '/?state=OH&page=3' });
+      renderExplorePage({ apis: { getParks }, path: '/?state=OH&page=3' });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
 
@@ -671,7 +671,7 @@ describe('Parks Page Integration', () => {
       const getParks = jest
         .fn()
         .mockResolvedValue({ parks: mockParks, pageCount: 1 });
-      renderParksPage({ apis: { getParks } });
+      renderExplorePage({ apis: { getParks } });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
 
@@ -699,7 +699,7 @@ describe('Parks Page Integration', () => {
         ? new Promise<never>(() => {})
         : Promise.resolve({ parks: [], pageCount: 0 }),
     );
-    renderParksPage({ apis: { getParks } });
+    renderExplorePage({ apis: { getParks } });
     fireEvent.change(await screen.findByRole('searchbox'), {
       target: { value: 'zzz' },
     });
@@ -722,7 +722,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('a new search goes back to the first page', async () => {
-    renderParksPage({ apis: {}, path: '/?state=OH&page=3' });
+    renderExplorePage({ apis: {}, path: '/?state=OH&page=3' });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'a' } });
@@ -732,7 +732,10 @@ describe('Parks Page Integration', () => {
 
   test('the map draws a pin for every park matching the state and search', async () => {
     const getPins = jest.fn().mockResolvedValue(PINS);
-    renderParksPage({ apis: { getPins }, path: '/?view=map&state=UT&q=zion' });
+    renderExplorePage({
+      apis: { getPins },
+      path: '/?view=map&state=UT&q=zion',
+    });
 
     expect(await screen.findByTestId('parks-map')).toHaveAttribute(
       'data-pins',
@@ -746,7 +749,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the map has no page control', async () => {
-    renderParksPage({ apis: {}, path: '/?view=map' });
+    renderExplorePage({ apis: {}, path: '/?view=map' });
     await screen.findByTestId('parks-map');
 
     expect(screen.queryByText(/^Page \d/)).not.toBeInTheDocument();
@@ -757,7 +760,7 @@ describe('Parks Page Integration', () => {
     const getPins = jest.fn(({ q }: { q?: string }) =>
       Promise.resolve(q ? PINS.slice(0, 1) : PINS),
     );
-    renderParksPage({ apis: { getPins }, path: '/?view=map' });
+    renderExplorePage({ apis: { getPins }, path: '/?view=map' });
     await screen.findByTestId('parks-map');
 
     fireEvent.change(screen.getByRole('searchbox'), {
@@ -777,7 +780,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the map says so when the pins fail to load', async () => {
-    renderParksPage({
+    renderExplorePage({
       apis: { getPins: jest.fn().mockRejectedValue(new Error('down')) },
       path: '/?view=map',
     });
@@ -786,7 +789,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the filters sheet is drawn straight under the body, above the tab bar', async () => {
-    renderParksPage({ apis: {}, path: '/?view=map' });
+    renderExplorePage({ apis: {}, path: '/?view=map' });
     await screen.findByTestId('parks-map');
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const dialog = screen.getByRole('dialog', { name: 'Filters' });
@@ -794,7 +797,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('typing in search replaces the history entry instead of adding one per key', async () => {
-    renderParksPage({ apis: {}, path: '/?state=OH' });
+    renderExplorePage({ apis: {}, path: '/?state=OH' });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
     const box = screen.getByRole('searchbox');
     fireEvent.change(box, { target: { value: 'd' } });
@@ -811,7 +814,7 @@ describe('Parks Page Integration', () => {
         pageCount: 1,
       }),
     );
-    renderParksPage({ apis: { getParks }, path: '/?q=yellow&page=5' });
+    renderExplorePage({ apis: { getParks }, path: '/?q=yellow&page=5' });
 
     await waitFor(() =>
       expect(screen.getByTestId('search')).toHaveTextContent('?q=yellow'),
@@ -825,7 +828,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('an empty page without a search says no parks were found', async () => {
-    renderParksPage({
+    renderExplorePage({
       apis: {
         getParks: jest.fn().mockResolvedValue({ parks: [], pageCount: 0 }),
       },
@@ -850,7 +853,7 @@ describe('Parks Page Integration', () => {
           : [withActivities('Arches', 2), withActivities('Bryce', 1)],
       pageCount: 3,
     }));
-    renderParksPage({ apis: { getParks }, path: '/?page=2' });
+    renderExplorePage({ apis: { getParks }, path: '/?page=2' });
     const order = () =>
       screen
         .getAllByRole('button', { name: / details$/ })
@@ -883,7 +886,7 @@ describe('Parks Page Integration', () => {
   });
   test('Saved keeps its place across List and Map and draws the saved parks as pins with no pins request', async () => {
     const getPins = jest.fn().mockResolvedValue(PINS);
-    renderParksPage({
+    renderExplorePage({
       apis: {
         getPins,
         listFavorites: jest.fn().mockResolvedValue(['zion', 'office']),
@@ -909,7 +912,7 @@ describe('Parks Page Integration', () => {
     const getParks = jest.fn();
     const getPins = jest.fn();
     const getParksByIds = jest.fn().mockResolvedValue([ZION, GRAND_CANYON]);
-    renderParksPage({
+    renderExplorePage({
       apis: {
         getParks,
         getPins,
@@ -942,7 +945,7 @@ describe('Parks Page Integration', () => {
       .fn()
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue([]);
-    renderParksPage({
+    renderExplorePage({
       apis: { listFavorites },
       path: `${path}${path.includes('?') ? '&' : '?'}saved=1`,
     });

@@ -83,7 +83,9 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
 
   const serverDown = isServerError(error);
   const pageShowsOwnNote =
-    !serverDown && !online && pathname.startsWith(ROUTES_WITH_OWN_OFFLINE_NOTE);
+    !serverDown &&
+    !online &&
+    pathname.startsWith(ROUTES_WITH_OWN_OFFLINE_NOTE);
 
   return (
     <>
