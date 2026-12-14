@@ -22,7 +22,13 @@ Pick parks, set a daily driving limit, and get a day-by-day route with weather a
 
 ## Built with
 
-Trailblzrs uses React, TypeScript and Vite on the client, with Express, TypeScript and MongoDB on the server. It combines data from the National Park Service, National Weather Service, fueleconomy.gov and Google Maps Platform.
+| Layer    | Tools                                                                                  |
+| -------- | -------------------------------------------------------------------------------------- |
+| Client   | TypeScript, React 19, Vite 6, React Router 7, TanStack Query, CSS Modules              |
+| Server   | TypeScript, Node.js, Express 5, Better Auth                                            |
+| Database | MongoDB with Mongoose 8                                                                |
+| Data     | National Park Service, National Weather Service, fueleconomy.gov, Google Maps Platform |
+| Tests    | Jest, Testing Library, supertest                                                       |
 
 ## Run locally
 
