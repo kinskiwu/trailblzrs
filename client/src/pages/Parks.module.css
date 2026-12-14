@@ -90,8 +90,23 @@
 }
 
 .map-screen {
+  --tray-date-line: 40px;
+  --above-tray: calc(
+    var(--bar-inset-bottom) + var(--tray-date-line) + var(--space-3)
+  );
+
   position: fixed;
   inset: 0;
+}
+
+.with-tray {
+  --map-card-bottom: calc(var(--above-tray) + var(--dock-height));
+}
+
+@media (width >= 1024px) {
+  .with-date {
+    --map-card-bottom: var(--above-tray);
+  }
 }
 
 .overlay {
