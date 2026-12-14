@@ -36,6 +36,24 @@ export interface ParkAlert {
   lastIndexedDate: string;
 }
 
+export interface FacilityPlace {
+  id: string;
+  name: string;
+  url?: string | null;
+}
+
+export interface VisitorCenter extends FacilityPlace {
+  lat?: number | null;
+  lon?: number | null;
+}
+
+export interface ParkFacilities {
+  restrooms: FacilityPlace[];
+  visitorCenters: VisitorCenter[];
+  checkedAt: Date;
+  stale: boolean;
+}
+
 export interface LatLon {
   lat: number;
   lon: number;
