@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type FormEvent } from 'react';
+import { httpStatusOf } from '../lib/httpStatusOf';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSignIn } from '../queries/auth';
 import styles from './SignIn.module.css';
@@ -12,9 +13,6 @@ const FAILURE_BY_STATUS: Partial<Record<number, string>> = {
   429: 'Too many tries. Wait a few seconds, then try again.',
 };
 const UNAVAILABLE = "Couldn't sign in. Try again in a moment.";
-
-const httpStatusOf = (error: unknown): number | undefined =>
-  (error as { response?: { status?: number } } | null)?.response?.status;
 
 const failureMessage = (error: unknown) =>
   FAILURE_BY_STATUS[httpStatusOf(error) ?? 0] ?? UNAVAILABLE;
