@@ -8,6 +8,7 @@ import {
 } from '../src/errors.js';
 import { stubTripModel } from './support/stubs.js';
 
+const NOW = Date.parse('2026-12-13T00:00:00Z');
 const owner: SessionUser = { userId: 'u1', name: 'Ana Wu' };
 const tripDetails: TripDay[] = [
   { date: '2026-12-10', parkDetails: [], forecastDetails: [] },
@@ -31,7 +32,7 @@ const vehicle: VehicleSettings = {
 function buildService() {
   const tripModel = stubTripModel();
   tripModel.findOneAndUpdate.mockResolvedValue({ tripId: 'trip-1' });
-  return { tripModel, service: new TripsService(tripModel.model) };
+  return { tripModel, service: new TripsService(tripModel.model, () => NOW) };
 }
 
 describe('TripsService.createTrip', () => {
@@ -68,7 +69,7 @@ describe('TripsService.updateTrip', () => {
     await service.updateTrip(owner, 'trip-1', tripDetails);
 
     expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1', ownerId: 'u1' },
+      { tripId: 'trip-1', ownerId: 'u1', deletedAt: null },
       {
         $set: { tripDetails, ownerName: 'Ana Wu' },
         $unset: { route: '', vehicle: '', name: '', coverImage: '' },
@@ -89,7 +90,7 @@ describe('TripsService.updateTrip', () => {
     await service.updateTrip(owner, 'trip-1', tripDetails, extras);
 
     expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1', ownerId: 'u1' },
+      { tripId: 'trip-1', ownerId: 'u1', deletedAt: null },
       { $set: { tripDetails, ownerName: 'Ana Wu', ...extras } },
       { new: true },
     );
@@ -101,7 +102,7 @@ describe('TripsService.updateTrip', () => {
     await service.updateTrip(owner, 'trip-1', tripDetails, { route });
 
     expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1', ownerId: 'u1' },
+      { tripId: 'trip-1', ownerId: 'u1', deletedAt: null },
       {
         $set: { tripDetails, ownerName: 'Ana Wu', route },
         $unset: { vehicle: '', name: '', coverImage: '' },
@@ -150,7 +151,7 @@ describe('TripsService.listTrips', () => {
     const trips = await service.listTrips('u1', 20);
 
     expect(tripModel.find).toHaveBeenCalledWith(
-      { ownerId: 'u1' },
+      { ownerId: 'u1', deletedAt: null },
       'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage',
     );
     expect(trips).toEqual([
