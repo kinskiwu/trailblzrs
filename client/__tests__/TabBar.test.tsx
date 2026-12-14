@@ -20,7 +20,7 @@ const mainNav = () => screen.getByRole('navigation', { name: 'Main' });
 describe('TabBar', () => {
   test.each([
     ['/', '/'],
-    ['/map?state=UT&saved=1', '/?state=UT&saved=1'],
+    ['/?view=map&state=UT&saved=1', '/?view=map&state=UT&saved=1'],
     ['/trips', '/trips'],
   ])('shows on %s with the tab linking to %s current', (path, href) => {
     renderAt(path);
@@ -38,7 +38,7 @@ describe('TabBar', () => {
     { path: '/parks', picks: [], hidden: false },
     { path: '/plan', picks: [], hidden: true },
     { path: '/trips/abc123', picks: [], hidden: true },
-    { path: '/map', picks: ONE_PICK, hidden: true },
+    { path: '/?view=map', picks: ONE_PICK, hidden: true },
   ])(
     'on phones, $path with $picks.length picked hides the bar: $hidden',
     ({ path, picks, hidden }) => {
@@ -49,7 +49,7 @@ describe('TabBar', () => {
   );
 
   test('every tab shows its name as visible text', () => {
-    renderAt('/map');
+    renderAt('/?view=map');
 
     ['Explore', 'Plan', 'Trips'].forEach((name) => {
       expect(screen.getByText(name)).toHaveClass('caption');

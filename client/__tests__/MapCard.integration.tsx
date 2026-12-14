@@ -121,10 +121,10 @@ const renderMap = ({
           mapId='map-1'
         >
           <TripDraftProvider initialVisitDate={initialVisitDate}>
-            <MemoryRouter initialEntries={['/map?q=yose']}>
+            <MemoryRouter initialEntries={['/?view=map&q=yose']}>
               <Routes>
                 <Route
-                  path='/map'
+                  path='/'
                   element={<Parks view='map' />}
                 />
                 <Route

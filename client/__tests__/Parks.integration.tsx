@@ -15,6 +15,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router';
+import { useExploreView } from '../src/hooks/useExploreView';
 import Parks from '../src/pages/Parks';
 import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
@@ -158,6 +159,8 @@ const SeedPlan = () => {
   );
 };
 
+const ExploreRoute = () => <Parks view={useExploreView().view} />;
+
 const renderParksPage = ({
   apis: { createTrip, listFavorites, ...parks },
   initialSelections = [],
@@ -198,11 +201,7 @@ const renderParksPage = ({
             <Routes>
               <Route
                 path='/'
-                element={<Parks />}
-              />
-              <Route
-                path='/map'
-                element={<Parks view='map' />}
+                element={<ExploreRoute />}
               />
               <Route
                 path='/plan'
@@ -449,10 +448,10 @@ describe('Parks Page Integration', () => {
     ).toBeInTheDocument();
   });
 
-  test('/map renders ParksMap with the matching pins and selected ids, and List returns to /', async () => {
+  test('the map view renders ParksMap with the matching pins and selected ids, and List returns to /', async () => {
     renderParksPage({
       apis: {},
-      path: '/map?state=OH',
+      path: '/?view=map&state=OH',
       initialSelections: [
         { parkId: 'second', visitDate: VISIT_DATE },
         { parkId: 'first', visitDate: VISIT_DATE },
@@ -466,7 +465,7 @@ describe('Parks Page Integration', () => {
       screen.queryByRole('button', { name: /to trip$/ }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'List' }));
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
 
     expect(
       await screen.findByRole('button', { name: /^Add .* to trip$/ }),
@@ -475,7 +474,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the map adds and removes parks through the trip draft', async () => {
-    renderParksPage({ apis: {}, path: '/map' });
+    renderParksPage({ apis: {}, path: '/?view=map' });
     const toggle = await screen.findByText(`toggle ${PINS[0].name}`);
 
     const map = screen.getByTestId('parks-map');
@@ -489,7 +488,7 @@ describe('Parks Page Integration', () => {
 
   test('the map asks for a visit date before it adds, and the tray shows there', async () => {
     freezeClockAt(new Date(2026, 5, 13, 12));
-    renderParksPage({ apis: {}, path: '/map', initialVisitDate: null });
+    renderParksPage({ apis: {}, path: '/?view=map', initialVisitDate: null });
 
     fireEvent.click(await screen.findByText(`toggle ${PINS[0].name}`));
     fireEvent.change(screen.getByLabelText('Visit date'), {
@@ -736,7 +735,7 @@ describe('Parks Page Integration', () => {
 
   test('the map draws a pin for every park matching the state and search', async () => {
     const getPins = jest.fn().mockResolvedValue(PINS);
-    renderParksPage({ apis: { getPins }, path: '/map?state=UT&q=zion' });
+    renderParksPage({ apis: { getPins }, path: '/?view=map&state=UT&q=zion' });
 
     expect(await screen.findByTestId('parks-map')).toHaveAttribute(
       'data-pins',
@@ -750,7 +749,7 @@ describe('Parks Page Integration', () => {
   });
 
   test('the map has no page control', async () => {
-    renderParksPage({ apis: {}, path: '/map' });
+    renderParksPage({ apis: {}, path: '/?view=map' });
     await screen.findByTestId('parks-map');
 
     expect(screen.queryByText(/^Page \d/)).not.toBeInTheDocument();
@@ -761,7 +760,7 @@ describe('Parks Page Integration', () => {
     const getPins = jest.fn(({ q }: { q?: string }) =>
       Promise.resolve(q ? PINS.slice(0, 1) : PINS),
     );
-    renderParksPage({ apis: { getPins }, path: '/map' });
+    renderParksPage({ apis: { getPins }, path: '/?view=map' });
     await screen.findByTestId('parks-map');
 
     fireEvent.change(screen.getByRole('searchbox'), {
@@ -783,14 +782,14 @@ describe('Parks Page Integration', () => {
   test('the map says so when the pins fail to load', async () => {
     renderParksPage({
       apis: { getPins: jest.fn().mockRejectedValue(new Error('down')) },
-      path: '/map',
+      path: '/?view=map',
     });
 
     expect(await screen.findByText(/Failed to load parks/)).toBeVisible();
   });
 
   test('the filters sheet is drawn straight under the body, above the tab bar', async () => {
-    renderParksPage({ apis: {}, path: '/map' });
+    renderParksPage({ apis: {}, path: '/?view=map' });
     await screen.findByTestId('parks-map');
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const dialog = screen.getByRole('dialog', { name: 'Filters' });
@@ -897,7 +896,7 @@ describe('Parks Page Integration', () => {
     });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Saved' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
 
     expect(await screen.findByTestId('parks-map')).toHaveAttribute(
       'data-pins',
@@ -920,10 +919,10 @@ describe('Parks Page Integration', () => {
         getParksByIds,
         listFavorites: jest.fn().mockResolvedValue(['zion', 'grca']),
       },
-      path: `${path}?saved=1&state=UT&q=x`,
+      path: `${path}${path.includes('?') ? '&' : '?'}saved=1&state=UT&q=x`,
     });
 
-    if (path === '/map')
+    if (path === '/?view=map')
       expect(await screen.findByTestId('parks-map')).toHaveAttribute(
         'data-pins',
         'zion,grca',
@@ -946,7 +945,10 @@ describe('Parks Page Integration', () => {
       .fn()
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue([]);
-    renderParksPage({ apis: { listFavorites }, path: `${path}?saved=1` });
+    renderParksPage({
+      apis: { listFavorites },
+      path: `${path}${path.includes('?') ? '&' : '?'}saved=1`,
+    });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Failed to load saved parks',
@@ -963,11 +965,11 @@ describe('Parks Page Integration', () => {
 
   test.each([
     ['list ignores stale filters', '/', ignoresStaleFilters],
-    ['map ignores stale filters', '/map', ignoresStaleFilters],
+    ['map ignores stale filters', '/?view=map', ignoresStaleFilters],
     ['list fails with Retry, then reads empty', '/', explainsFailureThenEmpty],
     [
       'map fails with Retry, then reads empty',
-      '/map',
+      '/?view=map',
       explainsFailureThenEmpty,
     ],
   ])('Saved fails closed: the %s', async (_name, path, scenario) => {

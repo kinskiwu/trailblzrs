@@ -11,6 +11,9 @@
   flex: 1;
   place-items: center;
   min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
   border-radius: var(--r-sm);
   color: var(--muted);
   font-size: var(--text-body);
