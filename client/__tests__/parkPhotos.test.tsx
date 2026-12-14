@@ -19,7 +19,7 @@ const parkWith = (parkId: string, image: string): Park => ({
   image,
   imageAlt: `${parkId} photo`,
   activities: [],
-  historicalRelevance: [],
+  topics: [],
 });
 
 const renderWithApis = (ui: ReactNode, parks: Park[]) =>

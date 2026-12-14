@@ -1,4 +1,5 @@
 import { ParksApi } from '../src/api/ParksApi';
+import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
 
 const httpReturning = (data: unknown) => ({
   get: jest.fn().mockResolvedValue({ data }),
@@ -10,14 +11,27 @@ describe('ParksApi', () => {
     const http = httpReturning({ success: true, data: { parks, total: 13 } });
 
     const result = await new ParksApi(http).getParks({
+      ...NO_PARK_FILTERS,
       page: 2,
-      state: 'UT',
+      state: ['AZ', 'UT'],
+      type: ['national-park'],
+      free: true,
       q: 'yose',
       sort: 'activities',
     });
 
     expect(http.get).toHaveBeenCalledWith('/api/parks', {
-      params: { page: 2, limit: 6, state: 'UT', q: 'yose', sort: 'activities' },
+      params: {
+        page: 2,
+        limit: 6,
+        sort: 'activities',
+        q: 'yose',
+        state: 'AZ,UT',
+        type: 'national-park',
+        act: undefined,
+        scene: undefined,
+        free: 1,
+      },
     });
     expect(result).toEqual({ parks, pageCount: 3 });
   });
@@ -26,17 +40,41 @@ describe('ParksApi', () => {
     const pins = [{ parkId: 'zion', name: 'Zion', lat: 37.3, lon: -113 }];
     const http = httpReturning({ success: true, data: { pins } });
 
-    const result = await new ParksApi(http).getPins({ state: 'UT', q: 'zi' });
+    const result = await new ParksApi(http).getPins({
+      ...NO_PARK_FILTERS,
+      state: ['UT'],
+      q: 'zi',
+    });
 
     expect(http.get).toHaveBeenCalledWith('/api/parks/pins', {
-      params: { state: 'UT', q: 'zi' },
+      params: expect.objectContaining({ state: 'UT', q: 'zi' }),
     });
     expect(result).toEqual(pins);
+  });
+
+  test('getFilterOptions sends the same filters and returns the counts', async () => {
+    const counts = {
+      total: 2,
+      options: { type: [], state: [], act: [], scene: [], free: [] },
+    };
+    const http = httpReturning({ success: true, data: counts });
+
+    const result = await new ParksApi(http).getFilterOptions({
+      ...NO_PARK_FILTERS,
+      act: ['Hiking', 'Stargazing'],
+    });
+
+    expect(http.get).toHaveBeenCalledWith('/api/parks/filters', {
+      params: expect.objectContaining({ act: 'Hiking,Stargazing' }),
+    });
+    expect(result).toEqual(counts);
   });
 
   test('getPins throws the server message on a failure envelope', async () => {
     const http = httpReturning({ success: false, message: 'NPS is down' });
 
-    await expect(new ParksApi(http).getPins({})).rejects.toThrow('NPS is down');
+    await expect(new ParksApi(http).getPins(NO_PARK_FILTERS)).rejects.toThrow(
+      'NPS is down',
+    );
   });
 });

@@ -23,6 +23,7 @@ import {
   useTripDraft,
 } from '../src/contexts/TripDraftContext';
 import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
+import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
 import { mockParks } from '../__mocks__/mockParks';
 import { freezeClockAt } from './support/freezeClockAt';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -661,8 +662,9 @@ describe('Parks Page Integration', () => {
       await act(() => jest.advanceTimersByTimeAsync(1));
       expect(getParks).toHaveBeenCalledTimes(1);
       expect(getParks).toHaveBeenCalledWith({
+        ...NO_PARK_FILTERS,
         page: 1,
-        state: 'OH',
+        state: ['OH'],
         q: 'zion',
         sort: 'name',
       });
@@ -686,8 +688,8 @@ describe('Parks Page Integration', () => {
       await act(() => jest.advanceTimersByTimeAsync(150));
       expect(getParks).toHaveBeenCalledTimes(1);
       expect(getParks).toHaveBeenCalledWith({
+        ...NO_PARK_FILTERS,
         page: 1,
-        state: null,
         q: 'yose',
         sort: 'name',
       });
@@ -739,7 +741,11 @@ describe('Parks Page Integration', () => {
       'data-pins',
       'arches,zion,bryce',
     );
-    expect(getPins).toHaveBeenCalledWith({ state: 'UT', q: 'zion' });
+    expect(getPins).toHaveBeenCalledWith({
+      ...NO_PARK_FILTERS,
+      state: ['UT'],
+      q: 'zion',
+    });
   });
 
   test('the map has no page control', async () => {
@@ -767,7 +773,10 @@ describe('Parks Page Integration', () => {
         'arches',
       ),
     );
-    expect(getPins).toHaveBeenLastCalledWith({ q: 'arch' });
+    expect(getPins).toHaveBeenLastCalledWith({
+      ...NO_PARK_FILTERS,
+      q: 'arch',
+    });
   });
 
   test('the map says so when the pins fail to load', async () => {
