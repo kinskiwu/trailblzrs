@@ -103,7 +103,7 @@ describe('syncCatalog', () => {
     await database.campgroundModel.create({
       npsId: 'dropped-by-nps',
       parkId: 'p-yose',
-      syncedAt: new Date(NOW - 86_400_000),
+      syncedAt: new Date(NOW),
     });
     const { sync, nps, logger } = run();
 
