@@ -6,13 +6,11 @@ import type {
   PlanRequest,
   PlanResult,
 } from '../types';
+import { httpStatusOf } from '../lib/httpStatusOf';
 
 export class RoutePlanningUnavailableError extends Error {}
 
 const SERVICE_UNAVAILABLE = 503;
-
-const httpStatusOf = (error: unknown): number | undefined =>
-  (error as { response?: { status?: number } } | null)?.response?.status;
 
 export class PlanApi {
   constructor(private http: Pick<typeof axios, 'get' | 'post'> = axios) {}
