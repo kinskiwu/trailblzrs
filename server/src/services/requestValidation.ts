@@ -249,7 +249,7 @@ function validateParkSelections(input: unknown): Validation<ParkSelection[]> {
   return pass(selections);
 }
 
-function validateTripName(input: unknown): Validation<string | undefined> {
+export function validateTripName(input: unknown): Validation<string | undefined> {
   if (typeof input !== 'string') return fail('name must be text');
   const name = input.trim();
   if (name.length > MAX_TRIP_NAME_LENGTH) {

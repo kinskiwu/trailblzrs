@@ -122,7 +122,7 @@ describe('Trips API', () => {
   test('POST /api/trips validates input', async () => {
     const response = await request(app)
       .post('/api/trips')
-      .send({ parkSelections: [] });
+      .send({ parkSelections: [], revision: 0 });
 
     expect(response.status).toBe(400);
     expect(response.body.success).toBe(false);
@@ -196,20 +196,24 @@ describe('Trips API', () => {
       precipitationChance: 10,
       icon: 'https://mock.com/icon.png',
     });
-    const updateTrip = trips.updateTrip.mockResolvedValue({ tripId: 'trip-1' });
+    const updateTrip = trips.updateTrip.mockResolvedValue({
+      tripId: 'trip-1',
+      revision: 1,
+    });
 
     const response = await request(app)
       .put('/api/trips/trip-1')
       .send({
         parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
+        revision: 0,
       });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       success: true,
-      data: { tripId: 'trip-1' },
+      data: { tripId: 'trip-1', revision: 1 },
     });
-    expect(updateTrip.mock.calls[0]?.[1]).toBe('trip-1');
+    expect(updateTrip.mock.calls[0]?.slice(1, 3)).toEqual(['trip-1', 0]);
   });
 
   test('PUT /api/trips/:tripId returns 404 for a missing trip', async () => {
@@ -221,6 +225,7 @@ describe('Trips API', () => {
       .put('/api/trips/missing')
       .send({
         parkSelections: [{ parkId: 'park-1', visitDate: '2025-04-15' }],
+        revision: 0,
       });
 
     expect(response.status).toBe(404);
@@ -249,16 +254,20 @@ describe('Trips API', () => {
     forecast.getForecastByParkId.mockRejectedValue(
       new Error('date in the past'),
     );
-    const updateTrip = trips.updateTrip.mockResolvedValue({ tripId: 'trip-1' });
+    const updateTrip = trips.updateTrip.mockResolvedValue({
+      tripId: 'trip-1',
+      revision: 1,
+    });
 
     const response = await request(app)
       .put('/api/trips/trip-1')
       .send({
         parkSelections: [{ parkId: 'park-1', visitDate: '2020-01-01' }],
+        revision: 0,
       });
 
     expect(response.status).toBe(200);
-    expect(updateTrip.mock.calls[0]?.[2][0]?.forecastDetails[0]).toEqual({
+    expect(updateTrip.mock.calls[0]?.[3][0]?.forecastDetails[0]).toEqual({
       parkId: 'park-1',
       high: null,
       low: null,
@@ -361,7 +370,7 @@ describe('Trips API', () => {
 
     expect(tripModel.findOne).toHaveBeenCalledWith(
       { tripId: 'trip-1' },
-      'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt',
+      'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt revision',
     );
   });
 
@@ -476,7 +485,7 @@ describe('Trips API ownership against MongoDB', () => {
     const put = (app: Express, body: object = {}) =>
       request(app)
         .put(`/api/trips/${tripId}`)
-        .send({ parkSelections: selections, ...body });
+        .send({ parkSelections: selections, revision: 0, ...body });
 
     const refused = await put(asBen);
     const accepted = await put(asAna, { ownerId: 'u2' });
@@ -489,7 +498,7 @@ describe('Trips API ownership against MongoDB', () => {
   test('PUT of an unknown trip is 404', async () => {
     const response = await request(asAna)
       .put('/api/trips/missing')
-      .send({ parkSelections: selections });
+      .send({ parkSelections: selections, revision: 0 });
 
     expect(response.status).toBe(404);
   });
@@ -537,9 +546,105 @@ describe('Trips API ownership against MongoDB', () => {
     expect(await listedIds()).toEqual([tripId]);
   });
 
+  test('revisions count writes: POST starts at 0, PUT and PATCH add 1, and a rename keeps the parks, and a trip saved before revisions counts as 0', async () => {
+    const { tripId } = (await save(asAna, { revision: 9 })).body.data;
+    const revisionOf = async () =>
+      (await request(asAna).get(`/api/trips/${tripId}`)).body.data.revision;
+    expect(await revisionOf()).toBe(0);
+
+    const replaced = await request(asAna)
+      .put(`/api/trips/${tripId}`)
+      .send({ parkSelections: selections, revision: 0 });
+    const renamed = await request(asAna)
+      .patch(`/api/trips/${tripId}`)
+      .send({ name: ' Fall trip ', revision: 1 });
+    const cleared = await request(asAna)
+      .patch(`/api/trips/${tripId}`)
+      .send({ name: '  ', revision: 2 });
+
+    expect(replaced.body.data).toEqual({ tripId, revision: 1 });
+    expect(renamed.body).toEqual({
+      success: true,
+      data: { tripId, revision: 2 },
+    });
+    expect(cleared.body.data.revision).toBe(3);
+    expect(await revisionOf()).toBe(3);
+    const stored = await Trip.findOne({ tripId });
+    expect(stored?.name).toBeUndefined();
+    expect(stored?.tripDetails).toHaveLength(2);
+    expect(forecast.getForecastByParkId).toHaveBeenCalledTimes(4);
+
+    const legacy = (await save(asAna)).body.data.tripId;
+    await Trip.collection.updateOne(
+      { tripId: legacy },
+      { $unset: { revision: '' } },
+    );
+    const patchLegacy = () =>
+      request(asAna)
+        .patch(`/api/trips/${legacy}`)
+        .send({ name: 'Old trip', revision: 0 });
+    expect((await patchLegacy()).body.data.revision).toBe(1);
+    expect((await patchLegacy()).status).toBe(412);
+  });
+
+  const withCallers = { ana: () => asAna, ben: () => asBen };
+
+  type WriteCase = [
+    string,
+    'put' | 'patch',
+    'ana' | 'ben',
+    object | undefined,
+    number,
+  ];
+  const BODY = { parkSelections: selections };
+
+  test.each<WriteCase>([
+    ['stale PATCH', 'patch', 'ana', { name: 'x', revision: 4 }, 412],
+    ['stale PUT', 'put', 'ana', { ...BODY, revision: 4 }, 412],
+    ['PATCH without revision', 'patch', 'ana', { name: 'x' }, 400],
+    ['PUT without revision', 'put', 'ana', BODY, 400],
+    ['string revision', 'patch', 'ana', { name: 'x', revision: '0' }, 400],
+    ['negative revision', 'patch', 'ana', { name: 'x', revision: -1 }, 400],
+    ['fractional revision', 'put', 'ana', { ...BODY, revision: 0.5 }, 400],
+    ['object revision', 'put', 'ana', { ...BODY, revision: {} }, 400],
+    ['PATCH without a name', 'patch', 'ana', { revision: 0 }, 400],
+    ['PATCH by another user', 'patch', 'ben', { name: 'x', revision: 0 }, 403],
+    [
+      'PATCH at the current revision',
+      'patch',
+      'ana',
+      { name: 'x', revision: 0 },
+      200,
+    ],
+  ])('%s', async (_label, method, caller, body, status) => {
+    const { tripId } = (await save(asAna)).body.data;
+
+    const response = await request(withCallers[caller]())
+      [method](`/api/trips/${tripId}`)
+      .send(body);
+
+    expect(response.status).toBe(status);
+  });
+
+  test('two PATCH requests on one revision: exactly one wins', async () => {
+    const { tripId } = (await save(asAna)).body.data;
+
+    const responses = await Promise.all(
+      ['First name', 'Second name'].map((name) =>
+        request(asAna)
+          .patch(`/api/trips/${tripId}`)
+          .send({ name, revision: 0 }),
+      ),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200, 412,
+    ]);
+    expect((await Trip.findOne({ tripId }))?.revision).toBe(1);
+  });
+
   type TripState = 'live' | 'deleted' | 'purged';
   const MISSING = 'missing';
-  const withCallers = { ana: () => asAna, ben: () => asBen };
 
   test.each<
     [
@@ -606,7 +711,11 @@ describe('Trips API ownership against MongoDB', () => {
 
     const response = await request(withCallers[caller]())
       [method as 'get'](`/api/trips/${id}${suffix}`)
-      .send(method === 'put' ? { parkSelections: selections } : undefined);
+      .send(
+        method === 'put'
+          ? { parkSelections: selections, revision: 0 }
+          : undefined,
+      );
 
     expect(response.status).toBe(status);
     if (status === 410) expect(response.body.details).toBe(details);
@@ -654,7 +763,7 @@ describe('Trips API ownership against MongoDB', () => {
 
     await request(asAna)
       .put(`/api/trips/${tripId}`)
-      .send({ parkSelections: selections });
+      .send({ parkSelections: selections, revision: 0 });
 
     expect((await Trip.findOne({ tripId }))?.name).toBeUndefined();
   });

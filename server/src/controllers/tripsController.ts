@@ -12,7 +12,12 @@ import {
 import {
   validateTripBody,
   validateTripListLimit,
+  type TripBody,
 } from '../services/requestValidation.js';
+import {
+  validateTripRename,
+  validateTripReplace,
+} from '../validation/trips.js';
 import { NotFoundError, ValidationError } from '../errors.js';
 
 const signedInUser = (res: Response): SessionUser => res.locals.user;
@@ -23,6 +28,7 @@ export class TripsController {
       TripsService,
       | 'createTrip'
       | 'updateTrip'
+      | 'renameTrip'
       | 'deleteTrip'
       | 'restoreTrip'
       | 'getTripById'
@@ -35,6 +41,7 @@ export class TripsController {
   ) {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);
+    this.renameTrip = this.renameTrip.bind(this);
     this.deleteTrip = this.deleteTrip.bind(this);
     this.restoreTrip = this.restoreTrip.bind(this);
     this.getTripById = this.getTripById.bind(this);
@@ -42,7 +49,9 @@ export class TripsController {
   }
 
   async createTrip(req: Request, res: Response) {
-    const { tripDetails, extras } = await this.tripDetailsFromBody(req);
+    const body = validateTripBody(req.body);
+    if (!body.ok) throw new ValidationError(body.message);
+    const { tripDetails, extras } = await this.tripDetailsFrom(body.value);
     const { tripId } = await this.tripsService.createTrip(
       signedInUser(res),
       tripDetails,
@@ -52,17 +61,32 @@ export class TripsController {
   }
 
   /**
-   * Replaces a trip its owner saved; a route, vehicle or name the body omits is cleared
+   * Replaces a trip its owner saved at the revision it carries; a route, vehicle or name the body omits is cleared
    */
   async updateTrip(req: Request<{ tripId: string }>, res: Response) {
-    const { tripDetails, extras } = await this.tripDetailsFromBody(req);
-    const { tripId } = await this.tripsService.updateTrip(
+    const body = validateTripReplace(req.body);
+    if (!body.ok) throw new ValidationError(body.message);
+    const { tripDetails, extras } = await this.tripDetailsFrom(body.value.trip);
+    const saved = await this.tripsService.updateTrip(
       signedInUser(res),
       req.params.tripId,
+      body.value.revision,
       tripDetails,
       extras,
     );
-    res.status(200).json({ success: true, data: { tripId } });
+    res.status(200).json({ success: true, data: saved });
+  }
+
+  async renameTrip(req: Request<{ tripId: string }>, res: Response) {
+    const body = validateTripRename(req.body);
+    if (!body.ok) throw new ValidationError(body.message);
+    const renamed = await this.tripsService.renameTrip(
+      signedInUser(res),
+      req.params.tripId,
+      body.value.revision,
+      body.value.name,
+    );
+    res.status(200).json({ success: true, data: renamed });
   }
 
   async deleteTrip(req: Request<{ tripId: string }>, res: Response) {
@@ -76,12 +100,10 @@ export class TripsController {
     res.status(200).json({ success: true, data: { tripId } });
   }
 
-  private async tripDetailsFromBody(
-    req: Request,
+  private async tripDetailsFrom(
+    body: TripBody,
   ): Promise<{ tripDetails: TripDay[]; extras: TripSaveExtras }> {
-    const body = validateTripBody(req.body);
-    if (!body.ok) throw new ValidationError(body.message);
-    const { parkSelections, ...bodyExtras } = body.value;
+    const { parkSelections, ...bodyExtras } = body;
     try {
       const tripDetails = await buildTripDetails(parkSelections, {
         parksService: this.parksService,

@@ -345,14 +345,17 @@ describe('trips with route and vehicle', () => {
 
   test('PUT /api/trips/:tripId stores route and vehicle', async () => {
     stubTripBuild();
-    const updateTrip = trips.updateTrip.mockResolvedValue({ tripId: 'trip-1' });
+    const updateTrip = trips.updateTrip.mockResolvedValue({
+      tripId: 'trip-1',
+      revision: 1,
+    });
 
     const response = await request(app)
       .put('/api/trips/trip-1')
-      .send({ parkSelections, route, vehicle });
+      .send({ parkSelections, route, vehicle, revision: 0 });
 
     expect(response.status).toBe(200);
-    expect(updateTrip.mock.calls[0]?.[3]).toEqual({ route, vehicle });
+    expect(updateTrip.mock.calls[0]?.[4]).toEqual({ route, vehicle });
   });
 
   test('POST /api/trips stores only the five route fields and drops geometry and labels', async () => {
