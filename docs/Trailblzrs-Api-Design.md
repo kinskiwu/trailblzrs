@@ -180,7 +180,7 @@ Lists a park's visitor centres and restrooms from NPS. MongoDB keeps each park's
 - Restrooms are the places under NPS's restroom and toilet amenities, deduplicated by `id` and sorted by `name`.
 - Visitor centres are sorted nearest first from the park's coordinates. A centre without coordinates has `lat` and `lon` of `null` and comes last.
 - `url` appears only when it is `https` on `www.nps.gov` or `www.recreation.gov`.
-- `404` with `Park not found` when the park is not in the catalog.
+- `404` with `Park not found` when the park is not in the catalog and no fresh copy is stored.
 - `503` with details `Park facilities are unavailable` when NPS fails and nothing is stored.
 
 ### Forecast
