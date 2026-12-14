@@ -30,28 +30,35 @@ const failure = (status: number) =>
 
 type Stored = 'fresh' | 'stale' | 'none';
 type Nps = 'up' | 'down' | '429';
+type Expected =
+  { npsCalls: number; stale: boolean } | 'unavailable' | 'notFound';
 
 describe('ParkFacilitiesService.getFacilities', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  test.each<
-    [Stored, Nps, { npsCalls: number; stale: boolean } | 'unavailable']
-  >([
-    ['fresh', 'up', { npsCalls: 0, stale: false }],
-    ['fresh', 'down', { npsCalls: 0, stale: false }],
-    ['stale', 'up', { npsCalls: 2, stale: false }],
-    ['none', 'up', { npsCalls: 2, stale: false }],
-    ['stale', 'down', { npsCalls: 2, stale: true }],
-    ['stale', '429', { npsCalls: 2, stale: true }],
-    ['none', 'down', 'unavailable'],
-    ['none', '429', 'unavailable'],
-  ])('%s copy with NPS %s', async (stored, nps, expected) => {
+  test.each<[Stored, Nps, { parkKnown?: false; writeFails?: true }, Expected]>([
+    ['fresh', 'up', {}, { npsCalls: 0, stale: false }],
+    ['fresh', 'down', {}, { npsCalls: 0, stale: false }],
+    ['stale', 'up', {}, { npsCalls: 2, stale: false }],
+    ['none', 'up', {}, { npsCalls: 2, stale: false }],
+    ['none', 'up', { writeFails: true }, { npsCalls: 2, stale: false }],
+    ['stale', 'down', {}, { npsCalls: 2, stale: true }],
+    ['stale', '429', {}, { npsCalls: 2, stale: true }],
+    ['none', 'down', {}, 'unavailable'],
+    ['none', '429', {}, 'unavailable'],
+    ['none', 'up', { parkKnown: false }, 'notFound'],
+  ])('%s copy with NPS %s %o', async (stored, nps, options, expected) => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const model = stubParkFacilitiesModel(
-      { fresh: storedAt(DAY_MS), stale: storedAt(7 * DAY_MS), none: null }[
-        stored
-      ],
+      {
+        fresh: storedAt(DAY_MS),
+        stale: storedAt(7 * DAY_MS),
+        none: null,
+      }[stored],
     );
+    if (options.writeFails) {
+      model.updateOne.mockRejectedValue(new Error('write failed'));
+    }
     const api =
       nps === 'up'
         ? stubAxios({
@@ -63,15 +70,19 @@ describe('ParkFacilitiesService.getFacilities', () => {
       api.client,
       apiKey,
       model.model,
-      stubParkModel([], zion).model,
+      stubParkModel([], options.parkKnown === false ? null : zion).model,
       () => NOW,
     );
 
     const result = service.getFacilities('p1');
 
-    if (expected === 'unavailable') {
+    if (expected === 'notFound') {
+      await expect(result).rejects.toThrow(NotFoundError);
+      expect(api.get).not.toHaveBeenCalled();
+    } else if (expected === 'unavailable') {
       await expect(result).rejects.toThrow(UpstreamUnavailableError);
       await expect(result).rejects.toThrow('Park facilities are unavailable');
+      expect(warn).not.toHaveBeenCalled();
     } else {
       expect((await result).stale).toBe(expected.stale);
       expect(api.get).toHaveBeenCalledTimes(expected.npsCalls);
@@ -80,21 +91,5 @@ describe('ParkFacilitiesService.getFacilities', () => {
       );
     }
     expect(JSON.stringify(warn.mock.calls)).not.toContain(apiKey);
-  });
-
-  test('an unknown park is not found and NPS is not called', async () => {
-    const api = stubAxios();
-    const service = new ParkFacilitiesService(
-      api.client,
-      apiKey,
-      stubParkFacilitiesModel().model,
-      stubParkModel().model,
-      () => NOW,
-    );
-
-    await expect(service.getFacilities('missing')).rejects.toThrow(
-      NotFoundError,
-    );
-    expect(api.get).not.toHaveBeenCalled();
   });
 });
