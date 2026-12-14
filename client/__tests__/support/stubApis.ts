@@ -42,7 +42,12 @@ const defaultApis = (): Apis => ({
     getPins: jest.fn(),
     getFilterOptions: jest.fn(),
     getAlerts: jest.fn().mockResolvedValue([]),
-    getFacilities: jest.fn(),
+    getFacilities: jest.fn().mockResolvedValue({
+      restrooms: [],
+      visitorCenters: [],
+      checkedAt: '',
+      stale: false,
+    }),
   },
   plan: {
     plan: jest.fn(),
