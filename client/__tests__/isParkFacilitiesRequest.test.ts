@@ -4,38 +4,30 @@ const requestFor = (path: string) => ({
   url: new URL(path, 'https://trailblzrs.test'),
 });
 
-const CACHED_PATHS = ['/api/parks/yose/facilities'];
-
-const UNCACHED_PATHS = [
-  '/api/parks',
-  '/api/parks/x/alerts',
-  '/api/parks/x/facilities/y',
-  '/api/parks/x/facilities/',
-  '/api/parks//facilities',
-  '/api/parks/x/y/facilities',
+const PATHS: [string, boolean][] = [
+  ['/api/parks/yose/facilities', true],
+  ['/api/parks', false],
+  ['/api/parks/x/alerts', false],
+  ['/api/parks/x/facilities/y', false],
+  ['/api/parks/x/facilities/', false],
+  ['/api/parks//facilities', false],
+  ['/api/parks/x/y/facilities', false],
 ];
 
 describe('isParkFacilitiesRequest', () => {
-  it.each(CACHED_PATHS)('caches %s', (path) => {
-    expect(isParkFacilitiesRequest(requestFor(path))).toBe(true);
+  it.each(PATHS)('matches %s: %s', (path, expected) => {
+    expect(isParkFacilitiesRequest(requestFor(path))).toBe(expected);
   });
 
-  it.each(UNCACHED_PATHS)('leaves %s out of the cache', (path) => {
-    expect(isParkFacilitiesRequest(requestFor(path))).toBe(false);
-  });
+  // generateSW serialises the function with toString(); an import or module-level value would throw a ReferenceError here.
+  const serialised: typeof isParkFacilitiesRequest = new Function(
+    `return ${isParkFacilitiesRequest.toString()}`,
+  )();
 
-  describe('rebuilt from its source, as generateSW serialises it', () => {
-    // An import or module-level value would throw a ReferenceError here.
-    const serialised: typeof isParkFacilitiesRequest = new Function(
-      `return ${isParkFacilitiesRequest.toString()}`,
-    )();
-
-    it.each(CACHED_PATHS)('caches %s', (path) => {
-      expect(serialised(requestFor(path))).toBe(true);
-    });
-
-    it.each(UNCACHED_PATHS)('leaves %s out of the cache', (path) => {
-      expect(serialised(requestFor(path))).toBe(false);
-    });
-  });
+  it.each(PATHS)(
+    'matches %s when rebuilt from source: %s',
+    (path, expected) => {
+      expect(serialised(requestFor(path))).toBe(expected);
+    },
+  );
 });
