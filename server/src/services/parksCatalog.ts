@@ -1,8 +1,8 @@
 import type axios from 'axios';
 import type { Park } from '../models/parkModel.js';
 import { UpstreamUnavailableError } from '../errors.js';
-import { DESIGNATION_GROUPS } from './parkVocabulary.js';
-import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
+import { fetchNpsPages } from './npsPages.js';
+import { designationGroupOf, entranceFeeMinOf } from './parkEnrichment.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 const NPS_PARKS_LIMIT = 1000;
@@ -36,21 +36,11 @@ interface NpsPark {
   entranceFees?: { title: string; cost: string }[];
 }
 
-const designationGroupOf = (designation = '') =>
-  DESIGNATION_GROUPS.find(({ pattern }) => pattern.test(designation))!.value;
-
 const toStoredFees = (park: NpsPark) =>
   (park.entranceFees ?? []).map(({ title, cost }) => ({
     title,
     cost: Number(cost) || 0,
   }));
-
-// NPS lists zero-cost group and education entries beside real fees, so the
-// minimum ignores zeros: a park is free only when nothing it lists costs money.
-const entranceFeeMinOf = (fees: { cost: number }[]) => {
-  const charged = fees.map(({ cost }) => cost).filter((cost) => cost > 0);
-  return charged.length > 0 ? Math.min(...charged) : 0;
-};
 
 const toStoredPark = (park: NpsPark) => {
   const entranceFees = toStoredFees(park);
@@ -92,49 +82,56 @@ export class ParksCatalog {
       'bulkWrite' | 'findOne' | 'countDocuments'
     >,
     private now: () => number,
+    private logger: Pick<Console, 'info' | 'warn'>,
   ) {}
 
   /**
-   * @returns the number of parks written
+   * Upserts every NPS park and logs each designation that falls to "Other" once.
+   * @returns the park id of every `parkCode`, which the enrichment maps by
+   * @throws UpstreamUnavailableError when NPS fails or lists no parks
    */
-  async sync(): Promise<number> {
-    const { data } = await this.apiClient.get<{ data?: NpsPark[] }>(
+  async sync(): Promise<Map<string, string>> {
+    const parkIdByCode = new Map<string, string>();
+    const unmapped = new Set<string>();
+    await fetchNpsPages<NpsPark>(
+      this.apiClient,
+      this.apiKey,
       NPS_PARKS_URL,
-      {
-        params: { limit: NPS_PARKS_LIMIT },
-        headers: { 'X-Api-Key': this.apiKey },
-        timeout: UPSTREAM_TIMEOUT_MS,
+      { limit: NPS_PARKS_LIMIT },
+      async (parks) => {
+        for (const { id, parkCode, designation } of parks) {
+          parkIdByCode.set(parkCode, id);
+          if (designation && designationGroupOf(designation) === 'other') {
+            unmapped.add(designation);
+          }
+        }
+        await this.parkModel.bulkWrite(
+          parks.map((park) => ({
+            updateOne: {
+              filter: { parkId: park.id },
+              update: { $set: toStoredPark(park) },
+              upsert: true,
+            },
+          })),
+        );
       },
     );
-    if (!data?.data?.length) {
+    if (parkIdByCode.size === 0) {
       throw new UpstreamUnavailableError('NPS');
     }
-
-    await this.parkModel.bulkWrite(
-      data.data.map((park) => ({
-        updateOne: {
-          filter: { parkId: park.id },
-          update: { $set: toStoredPark(park) },
-          upsert: true,
-        },
-      })),
-    );
-    return data.data.length;
+    for (const designation of unmapped) {
+      this.logger.info(`NPS designation "${designation}" maps to Other`);
+    }
+    return parkIdByCode;
   }
 
   /**
-   * Syncs when the collection is empty, the newest row is over a day old, or
+   * A catalog is stale when it is empty, its newest row is over a day old, or
    * a row lacks `states`, coordinates, `designationGroup`, `entranceFeeMin` or
    * `topics` (as rows from an older version do).
    * `sync()` rewrites every row, so the newest `updatedAt` is the last full sync.
    */
-  async syncIfStale(): Promise<void> {
-    if (await this.isStale()) {
-      await this.sync();
-    }
-  }
-
-  private async isStale(): Promise<boolean> {
+  async isStale(): Promise<boolean> {
     const newest = await this.parkModel.findOne(
       {},
       { updatedAt: 1 },

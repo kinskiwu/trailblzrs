@@ -1,0 +1,147 @@
+{
+  "total": "5",
+  "limit": "50",
+  "start": "0",
+  "data": [
+    {
+      "id": "camp-1",
+      "parkCode": "yose",
+      "name": "Upper Pines Campground",
+      "latitude": "37.7381",
+      "longitude": "-119.5668",
+      "reservationUrl": "https://www.recreation.gov/camping/campgrounds/232447",
+      "amenities": {
+        "toilets": ["Flush Toilets - seasonal"],
+        "showers": ["None"],
+        "potableWater": ["Yes - seasonal"],
+        "cellPhoneReception": "No"
+      },
+      "campsites": {
+        "totalSites": "238",
+        "group": "0",
+        "horse": "0",
+        "tentOnly": "0",
+        "electricalHookups": "0",
+        "rvOnly": "0",
+        "walkBoatTo": "0",
+        "other": "0"
+      },
+      "accessibility": {
+        "rvAllowed": "1",
+        "rvMaxLength": "35"
+      }
+    },
+    {
+      "id": "camp-2",
+      "parkCode": "yose",
+      "name": "Hodgdon Meadow Campground",
+      "latitude": "37.8",
+      "longitude": "-119.8667",
+      "reservationUrl": "",
+      "amenities": {
+        "toilets": ["Flush Toilets - seasonal"],
+        "showers": ["None"],
+        "potableWater": ["Yes - seasonal"],
+        "cellPhoneReception": "No"
+      },
+      "campsites": {
+        "totalSites": "105",
+        "group": "0",
+        "horse": "0",
+        "tentOnly": "0",
+        "electricalHookups": "0",
+        "rvOnly": "0",
+        "walkBoatTo": "0",
+        "other": "0"
+      },
+      "accessibility": {
+        "rvAllowed": "0",
+        "rvMaxLength": "35"
+      }
+    },
+    {
+      "id": "camp-3",
+      "parkCode": "zion",
+      "name": "South Campground",
+      "latitude": "37.2000",
+      "longitude": "-112.9871",
+      "reservationUrl": "https://www.recreation.gov/camping/campgrounds/272266",
+      "amenities": {
+        "toilets": ["Flush Toilets - seasonal"],
+        "showers": ["None"],
+        "potableWater": ["Yes - seasonal"],
+        "cellPhoneReception": "No"
+      },
+      "campsites": {
+        "totalSites": "117",
+        "group": "0",
+        "horse": "0",
+        "tentOnly": "0",
+        "electricalHookups": "0",
+        "rvOnly": "0",
+        "walkBoatTo": "0",
+        "other": "0"
+      },
+      "accessibility": {
+        "rvAllowed": "1",
+        "rvMaxLength": "35"
+      }
+    },
+    {
+      "id": "camp-4",
+      "parkCode": "arch",
+      "name": "Devils Garden Campground",
+      "latitude": "38.7826",
+      "longitude": "-109.5964",
+      "reservationUrl": "",
+      "amenities": {
+        "toilets": ["Flush Toilets - seasonal"],
+        "showers": ["None"],
+        "potableWater": ["Yes - seasonal"],
+        "cellPhoneReception": "No"
+      },
+      "campsites": {
+        "totalSites": "51",
+        "group": "0",
+        "horse": "0",
+        "tentOnly": "0",
+        "electricalHookups": "0",
+        "rvOnly": "2",
+        "walkBoatTo": "0",
+        "other": "0"
+      },
+      "accessibility": {
+        "rvAllowed": "0",
+        "rvMaxLength": "35"
+      }
+    },
+    {
+      "id": "camp-5",
+      "parkCode": "zzzz",
+      "name": "Unlisted Park Campground",
+      "latitude": "40.0",
+      "longitude": "-100.0",
+      "reservationUrl": "",
+      "amenities": {
+        "toilets": ["Flush Toilets - seasonal"],
+        "showers": ["None"],
+        "potableWater": ["Yes - seasonal"],
+        "cellPhoneReception": "No"
+      },
+      "campsites": {
+        "totalSites": "10",
+        "group": "0",
+        "horse": "0",
+        "tentOnly": "0",
+        "electricalHookups": "0",
+        "rvOnly": "0",
+        "walkBoatTo": "0",
+        "other": "0"
+      },
+      "accessibility": {
+        "rvAllowed": "1",
+        "rvMaxLength": "35"
+      }
+    }
+  ]
+}
