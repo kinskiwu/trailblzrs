@@ -1,4 +1,5 @@
 import { useParksFilters } from '../hooks/useParksFilters';
+import { useParkFilterOptions } from '../queries/parks';
 import ActionControls from './ActionControls';
 import { IconSearch, IconSliders } from './icons';
 import Sheet from './Sheet';
@@ -13,7 +14,16 @@ const ParksSearch = ({
   filtersOpen,
   onFiltersOpenChange,
 }: ParksSearchProps) => {
-  const { query, setQuery } = useParksFilters();
+  const { query, setQuery, filters, saved } = useParksFilters();
+  const { data: filterOptions } = useParkFilterOptions(filters, {
+    enabled: filtersOpen,
+  });
+
+  if (saved) return null;
+  const closeLabel =
+    filterOptions?.total === undefined
+      ? 'Show parks'
+      : `Show ${filterOptions.total} ${filterOptions.total === 1 ? 'park' : 'parks'}`;
 
   return (
     <>
@@ -40,9 +50,10 @@ const ParksSearch = ({
       {filtersOpen && (
         <Sheet
           title='Filters'
+          closeLabel={closeLabel}
           onClose={() => onFiltersOpenChange(false)}
         >
-          <ActionControls />
+          <ActionControls options={filterOptions?.options} />
         </Sheet>
       )}
     </>

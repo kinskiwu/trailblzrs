@@ -121,9 +121,7 @@ describe('client data layer', () => {
     await screen.findByText('Page 3');
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.change(screen.getByLabelText('State'), {
-      target: { value: 'CA' },
-    });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'CA' }));
     await screen.findByText('Page 1');
 
     expect(getParks).toHaveBeenLastCalledWith({
