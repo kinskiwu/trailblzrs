@@ -1,14 +1,8 @@
-<div align="center">
-
 # Trailblzrs
 
-A road trip planner for US National Parks.
-
-Pick parks, set a daily driving limit, and get a day-by-day route with weather and fuel cost.
+A road trip planner for US National Parks. Pick parks, set a daily driving limit, and get a day-by-day route with weather and fuel cost.
 
 <img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
-
-</div>
 
 > **Project status: active development.** Trailblzrs is being actively developed and has not yet been deployed. Features and documentation may change.
 
