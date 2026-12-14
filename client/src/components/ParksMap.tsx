@@ -98,7 +98,7 @@ const ClusterMarker = ({
 
 const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
   const [openParkId, setOpenParkId] = useState<string>();
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsParkId, setDetailsParkId] = useState<string>();
   const [zoom, setZoom] = useState(UNITED_STATES_VIEW.zoom);
 
   const openPin = pins.find(({ parkId }) => parkId === openParkId);
@@ -243,9 +243,10 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
               <button
                 type='button'
                 className={styles.details}
+                disabled={!openPark && !storedParksQuery.isError}
                 onClick={() =>
                   openPark
-                    ? setDetailsOpen(true)
+                    ? setDetailsParkId(openPark.parkId)
                     : void storedParksQuery.refetch()
                 }
               >
@@ -273,15 +274,15 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
           </button>
         </section>
       )}
-      {detailsOpen && openPark && (
+      {openPark && detailsParkId === openPark.parkId && (
         <ParkDetail
           park={openPark}
           selected={isOpenParkSelected}
           onToggle={() => {
             onToggle(openPark.parkId);
-            setDetailsOpen(false);
+            setDetailsParkId(undefined);
           }}
-          onClose={() => setDetailsOpen(false)}
+          onClose={() => setDetailsParkId(undefined)}
         />
       )}
     </div>
