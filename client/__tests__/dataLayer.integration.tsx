@@ -60,6 +60,7 @@ const LIVE_ROUTE: TripRoute = {
 const trip = (tripDetails: Trip['tripDetails'] = []): Trip => ({
   tripId: 'abc',
   isOwner: true,
+  revision: 0,
   tripDetails,
   createdAt: '2025-03-01T00:00:00.000Z',
   updatedAt: '2025-03-01T00:00:00.000Z',

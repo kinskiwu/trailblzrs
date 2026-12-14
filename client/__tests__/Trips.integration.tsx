@@ -145,6 +145,7 @@ const savedTrip: Trip = {
   vehicle,
   isOwner: true,
   ownerName: 'Ana Wu',
+  revision: 0,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
@@ -314,11 +315,15 @@ describe('Trips integration', () => {
 
     expect(await findItineraryTitle()).toHaveFocus();
     expect(document.title).toBe(`${TRIP_TITLE} · Trailblzrs`);
-    expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
-      parkSelections,
-      route: { ...storedRoute, maxDriveHours: 7 },
-      vehicle,
-    });
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      {
+        parkSelections,
+        route: { ...storedRoute, maxDriveHours: 7 },
+        vehicle,
+      },
+      0,
+    );
     expect(apis.trips.createTrip).not.toHaveBeenCalled();
   });
 
@@ -326,7 +331,10 @@ describe('Trips integration', () => {
     const getTripRoute = jest
       .fn()
       .mockRejectedValue(axiosFailure('Unavailable', { status: 503 }));
-    const apis = tripsApis({ getTripRoute });
+    const apis = tripsApis({
+      getTripRoute,
+      getTrip: jest.fn().mockResolvedValue({ ...savedTrip, revision: 7 }),
+    });
     renderAt('/trips/trip-1', apis);
     await screen.findByText('Map and drive times need a connection');
 
@@ -334,11 +342,11 @@ describe('Trips integration', () => {
     fireEvent.click(screen.getByText('Save changes'));
 
     expect(await findItineraryTitle()).toBeInTheDocument();
-    expect(apis.trips.updateTrip).toHaveBeenCalledWith('trip-1', {
-      parkSelections,
-      route: storedRoute,
-      vehicle,
-    });
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      { parkSelections, route: storedRoute, vehicle },
+      7,
+    );
   });
 
   test('edit trip: a trip saved before the migration is saved without a route', async () => {
@@ -415,6 +423,7 @@ describe('Trips integration', () => {
     expect(apis.trips.updateTrip).toHaveBeenCalledWith(
       'trip-1',
       expect.objectContaining({ vehicle: handEnteredCar }),
+      0,
     );
     const stats = await screen.findByRole('group', { name: 'Trip totals' });
     expect(await within(stats).findByText('$12')).toBeInTheDocument();
@@ -858,6 +867,7 @@ describe('Trips integration', () => {
     expect(apis.trips.updateTrip).toHaveBeenCalledWith(
       'trip-1',
       expect.objectContaining({ name: 'Utah loop' }),
+      0,
     );
   });
 
@@ -1340,6 +1350,126 @@ describe('Trips integration', () => {
         ).not.toBeInTheDocument();
       },
     );
+  });
+
+  describe('renaming a trip', () => {
+    const renamed = (revision: number) =>
+      jest.fn().mockResolvedValue({ tripId: 'trip-1', revision });
+    const nameField = (sheet: ReturnType<typeof within>) =>
+      sheet.getByRole('textbox', { name: 'Name' });
+    const saveName = (sheet: ReturnType<typeof within>, name: string) => {
+      fireEvent.change(nameField(sheet), { target: { value: name } });
+      fireEvent.click(sheet.getByRole('button', { name: 'Save name' }));
+    };
+
+    test('Save name renames the trip at its revision, and Undo renames it back at the new one', async () => {
+      const renameTrip = renamed(1);
+      const apis = tripsApis({
+        getTrip: jest.fn().mockResolvedValue({ ...namedTrip, revision: 4 }),
+        renameTrip,
+      });
+      renderAt('/trips/trip-1', apis);
+      const sheet = await openEditSheet();
+      expect(nameField(sheet)).toHaveValue('Desert loop');
+
+      saveName(sheet, ' Fall trip ');
+
+      await waitFor(() =>
+        expect(renameTrip).toHaveBeenCalledWith('trip-1', 'Fall trip', 4),
+      );
+      expect(
+        await screen.findByText('Renamed to "Fall trip".'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'Edit trip' }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+      await waitFor(() =>
+        expect(renameTrip).toHaveBeenLastCalledWith('trip-1', 'Desert loop', 1),
+      );
+      await waitFor(() =>
+        expect(screen.queryByText(/Renamed to/)).not.toBeInTheDocument(),
+      );
+    });
+
+    const scenarios: Record<string, () => Promise<void>> = {
+      'a stale name keeps what was typed, refetches the trip and says it changed':
+        async () => {
+          const getTrip = jest.fn().mockResolvedValue(namedTrip);
+          const renameTrip = jest.fn().mockRejectedValue(goneFailure(412));
+          renderAt('/trips/trip-1', tripsApis({ getTrip, renameTrip }));
+          const sheet = await openEditSheet();
+
+          saveName(sheet, 'Fall trip');
+
+          expect(
+            await screen.findByText('This trip changed on another device'),
+          ).toBeInTheDocument();
+          expect(nameField(sheet)).toHaveValue('Fall trip');
+          await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
+        },
+      'another failure says the name was not saved and keeps the sheet':
+        async () => {
+          const renameTrip = jest.fn().mockRejectedValue(goneFailure(500));
+          renderAt('/trips/trip-1', tripsApis({ renameTrip }));
+          const sheet = await openEditSheet();
+
+          saveName(sheet, 'Fall trip');
+
+          expect(
+            await screen.findByText("Couldn't save the name. Try again."),
+          ).toBeInTheDocument();
+          expect(nameField(sheet)).toHaveValue('Fall trip');
+        },
+      'a failed Undo says so and keeps the note': async () => {
+        const renameTrip = jest
+          .fn()
+          .mockResolvedValueOnce({ tripId: 'trip-1', revision: 1 })
+          .mockRejectedValue(goneFailure(500));
+        renderAt('/trips/trip-1', tripsApis({ renameTrip }));
+        saveName(await openEditSheet(), 'Fall trip');
+        fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+
+        expect(
+          await screen.findByText(/Couldn't undo\. Try again\./),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+      },
+      'Undo after another device changed the trip says so and drops Undo':
+        async () => {
+          const renameTrip = jest
+            .fn()
+            .mockResolvedValueOnce({ tripId: 'trip-1', revision: 1 })
+            .mockRejectedValue(goneFailure(412));
+          renderAt('/trips/trip-1', tripsApis({ renameTrip }));
+          saveName(await openEditSheet(), 'Fall trip');
+          fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+
+          expect(
+            await screen.findByText(/This trip changed on another device/),
+          ).toBeInTheDocument();
+          expect(
+            screen.queryByRole('button', { name: 'Undo' }),
+          ).not.toBeInTheDocument();
+        },
+      'Save name is off until the name changes': async () => {
+        renderAt('/trips/trip-1', tripsApis());
+        const sheet = await openEditSheet();
+
+        expect(sheet.getByRole('button', { name: 'Save name' })).toBeDisabled();
+      },
+      'Save name is disabled offline': async () => {
+        renderAt('/trips/trip-1', tripsApis());
+        onlineManager.setOnline(false);
+        const sheet = await openEditSheet();
+        fireEvent.change(nameField(sheet), { target: { value: 'Fall trip' } });
+
+        expect(sheet.getByRole('button', { name: 'Save name' })).toBeDisabled();
+      },
+    };
+
+    test.each(Object.keys(scenarios))('%s', (name) => scenarios[name]());
   });
 
   describe('prefetching listed trips for offline reading', () => {

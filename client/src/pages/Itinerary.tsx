@@ -22,6 +22,7 @@ import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
 import { shareTrip, type ShareResult } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
 import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
+import { TRIP_NAME_MAX_LENGTH } from '../lib/tripName';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
@@ -29,6 +30,7 @@ import { useParksByIds } from '../queries/parks';
 import Sheet from '../components/Sheet';
 import {
   useDeleteTrip,
+  useRenameTrip,
   useRestoreTrip,
   useTrip,
   useTripRoute,
@@ -109,6 +111,75 @@ const LoadNotice = ({
   </div>
 );
 
+interface Renamed {
+  previous: string;
+  name: string;
+  revision: number;
+}
+
+const STALE_MESSAGE = 'This trip changed on another device';
+
+const RenameForm = ({
+  tripId,
+  name,
+  revision,
+  online,
+  onRenamed,
+}: {
+  tripId: string;
+  name: string;
+  revision: number;
+  online: boolean;
+  onRenamed: (renamed: Renamed) => void;
+}) => {
+  const rename = useRenameTrip(tripId);
+  const [typed, setTyped] = useState(name);
+  const trimmed = typed.trim();
+  return (
+    <form
+      className={styles.renameForm}
+      onSubmit={(event) => {
+        event.preventDefault();
+        rename.mutate(
+          { name: trimmed, revision },
+          {
+            onSuccess: ({ revision: next }) =>
+              onRenamed({ previous: name, name: trimmed, revision: next }),
+          },
+        );
+      }}
+    >
+      <label>
+        Name
+        <input
+          type='text'
+          value={typed}
+          maxLength={TRIP_NAME_MAX_LENGTH}
+          placeholder='Optional'
+          onChange={(event) => setTyped(event.target.value)}
+        />
+      </label>
+      <button
+        type='submit'
+        className={styles.editRow}
+        disabled={!online || rename.isPending || trimmed === name}
+      >
+        Save name
+      </button>
+      {rename.isError && (
+        <p
+          role='alert'
+          className={styles.sheetError}
+        >
+          {httpStatusOf(rename.error) === 412
+            ? STALE_MESSAGE
+            : "Couldn't save the name. Try again."}
+        </p>
+      )}
+    </form>
+  );
+};
+
 const Itinerary = ({ tripId }: { tripId: string }) => {
   const navigate = useNavigate();
   const { startEditing } = useTripDraft();
@@ -116,6 +187,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const deleteTrip = useDeleteTrip();
   const restoreTrip = useRestoreTrip();
+  const undoRename = useRenameTrip(tripId);
+  const [renamed, setRenamed] = useState<Renamed>();
   const [activeDay, setActiveDay] = useState<string>();
   const [shareResult, setShareResult] = useState<ShareResult>();
 
@@ -282,6 +355,36 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       <div className={styles.sheet}>
         <div role='status'>
           {saveNotice && <p className={styles.note}>{saveNotice}</p>}
+          {renamed && (
+            <p className={styles.note}>
+              <span>
+                {renamed.name
+                  ? `Renamed to "${renamed.name}".`
+                  : 'Name cleared.'}
+                {undoRename.isError &&
+                  (httpStatusOf(undoRename.error) === 412
+                    ? ` ${STALE_MESSAGE}`
+                    : " Couldn't undo. Try again.")}
+              </span>
+              {!(
+                undoRename.isError && httpStatusOf(undoRename.error) === 412
+              ) && (
+                <button
+                  type='button'
+                  className={styles.undo}
+                  disabled={!online || undoRename.isPending}
+                  onClick={() =>
+                    undoRename.mutate(
+                      { name: renamed.previous, revision: renamed.revision },
+                      { onSuccess: () => setRenamed(undefined) },
+                    )
+                  }
+                >
+                  Undo
+                </button>
+              )}
+            </p>
+          )}
         </div>
         {!online && (
           <p
@@ -391,6 +494,17 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             setEditSheetOpen(false);
           }}
         >
+          <RenameForm
+            tripId={tripId}
+            name={data.name ?? ''}
+            revision={data.revision}
+            online={online}
+            onRenamed={(result) => {
+              undoRename.reset();
+              setRenamed(result);
+              setEditSheetOpen(false);
+            }}
+          />
           <div className={styles.editRows}>
             <button
               type='button'

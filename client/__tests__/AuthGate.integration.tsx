@@ -67,6 +67,7 @@ const tooManyRequests = () =>
 const sharedTrip: Trip = {
   tripId: 'abc',
   isOwner: true,
+  revision: 0,
   tripDetails: [
     {
       date: '2026-12-10',

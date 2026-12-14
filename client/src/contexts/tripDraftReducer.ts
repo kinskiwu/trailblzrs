@@ -31,7 +31,11 @@ export interface TripDraft {
   visitDate: VisitDateEntry;
   details: { vehicle: VehicleSettings | null; name: string };
   route: { planned: TripRoute | null; stored: StoredRoute | null };
-  editing: { tripId: string; routeSettings: RouteSettings | null } | null;
+  editing: {
+    tripId: string;
+    revision: number;
+    routeSettings: RouteSettings | null;
+  } | null;
   planForm: PlanForm;
 }
 
@@ -125,6 +129,7 @@ export const tripDraftReducer = (
         route: { planned: event.liveRoute ?? null, stored },
         editing: {
           tripId: event.trip.tripId,
+          revision: event.trip.revision,
           routeSettings: stored && settingsOf(stored),
         },
         details: {

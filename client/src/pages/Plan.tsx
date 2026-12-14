@@ -1,3 +1,4 @@
+import { TRIP_NAME_MAX_LENGTH } from '../lib/tripName';
 import {
   useEffect,
   useId,
@@ -43,7 +44,6 @@ const TRIP_TYPES = [
 ] as const;
 
 const MAX_TRIP_DAYS = 14;
-const TRIP_NAME_MAX_LENGTH = 60;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
 const DEFAULT_DRIVE_HOURS = 6;

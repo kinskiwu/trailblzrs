@@ -49,6 +49,7 @@ const stored: StoredRoute = {
 const trip: Trip = {
   tripId: 'abc',
   isOwner: true,
+  revision: 0,
   name: 'Desert loop',
   vehicle,
   tripDetails: [
@@ -150,6 +151,7 @@ describe('tripDraftReducer', () => {
     expect(started.route).toEqual({ planned: live, stored });
     expect(started.editing).toEqual({
       tripId: 'abc',
+      revision: 0,
       routeSettings: {
         startPlaceId: 'saved-start',
         endPlaceId: 'saved-start',
@@ -168,7 +170,11 @@ describe('tripDraftReducer', () => {
     });
 
     expect(started.route).toEqual(EMPTY_DRAFT.route);
-    expect(started.editing).toEqual({ tripId: 'abc', routeSettings: null });
+    expect(started.editing).toEqual({
+      tripId: 'abc',
+      revision: 0,
+      routeSettings: null,
+    });
   });
 
   test('editCancelled clears editing, the name and the plan form and keeps the rest', () => {

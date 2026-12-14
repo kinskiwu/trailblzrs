@@ -5,6 +5,7 @@ import type { TripBody } from '../api/TripsApi';
 import { whenServiceWorkerControlsPage } from '../lib/serviceWorkerControl';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
+import { httpStatusOf } from '../lib/httpStatusOf';
 import { useIsOnline } from '../lib/useIsOnline';
 
 export const tripKeys = {
@@ -86,17 +87,37 @@ export const useTripList = () => {
 
 export const useSaveTrip = () => {
   const { trips } = useApi();
-  const { editingTripId, name } = useTripDraft();
+  const { editingTripId, editingRevision, name } = useTripDraft();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: TripBody) => {
       const named = name.trim() ? { ...body, name: name.trim() } : body;
       return editingTripId
-        ? trips.updateTrip(editingTripId, named)
+        ? trips.updateTrip(editingTripId, named, editingRevision)
         : trips.createTrip(named);
     },
     networkMode: 'offlineFirst',
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+  });
+};
+
+export const useRenameTrip = (tripId: string) => {
+  const { trips } = useApi();
+  const queryClient = useQueryClient();
+  // The detail match is exact so the trip's route query does not refetch its billed Google calls.
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: tripKeys.detail(tripId),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+    ]);
+  return useMutation({
+    mutationFn: ({ name, revision }: { name: string; revision: number }) =>
+      trips.renameTrip(tripId, name, revision),
+    onSuccess: refresh,
+    onError: (error) => (httpStatusOf(error) === 412 ? refresh() : undefined),
   });
 };
 
