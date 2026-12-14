@@ -6,16 +6,19 @@ import type { Config } from './config/loadConfig.js';
 import { FavoritesController } from './controllers/favoritesController.js';
 import { ForecastController } from './controllers/forecastController.js';
 import { GeocodeController } from './controllers/geocodeController.js';
+import { ParkFacilitiesController } from './controllers/parkFacilitiesController.js';
 import { ParksController } from './controllers/parksController.js';
 import { PlanController } from './controllers/planController.js';
 import { TripRouteController } from './controllers/tripRouteController.js';
 import { TripsController } from './controllers/tripsController.js';
 import { VehiclesController } from './controllers/vehiclesController.js';
 import type { Favorite } from './models/favoriteModel.js';
+import type { ParkFacilities } from './models/parkFacilitiesModel.js';
 import type { Park } from './models/parkModel.js';
 import type { Trip } from './models/tripModel.js';
 import { createFavoritesRouter } from './routes/favoritesRouter.js';
 import { createForecastRouter } from './routes/forecastRouter.js';
+import { createParkFacilitiesRouter } from './routes/parkFacilitiesRouter.js';
 import { createParksRouter } from './routes/parksRouter.js';
 import { createPlanRouter } from './routes/planRouter.js';
 import { createTripsRouter } from './routes/tripsRouter.js';
@@ -23,6 +26,7 @@ import { createVehiclesRouter } from './routes/vehiclesRouter.js';
 import { FavoritesService } from './services/favoritesService.js';
 import { ForecastService, type NwsPoints } from './services/forecastService.js';
 import { GeocodingService } from './services/geocodingService.js';
+import { ParkFacilitiesService } from './services/parkFacilitiesService.js';
 import { ParksService } from './services/parksService.js';
 import { RoutingService } from './services/routingService.js';
 import { TripRouteService } from './services/tripRouteService.js';
@@ -45,6 +49,7 @@ export interface RouterDeps {
       | 'estimatedDocumentCount'
       | 'aggregate'
     >;
+    parkFacilities: Pick<typeof ParkFacilities, 'findOne' | 'updateOne'>;
     trip: Pick<typeof Trip, 'findOneAndUpdate' | 'find' | 'findOne'>;
     favorite: Pick<typeof Favorite, 'find' | 'updateOne' | 'deleteOne'>;
   };
@@ -86,6 +91,17 @@ export const buildRouters = ({
 
   return {
     parks: createParksRouter(new ParksController(parksService)),
+    parkFacilities: createParkFacilitiesRouter(
+      new ParkFacilitiesController(
+        new ParkFacilitiesService(
+          http,
+          config.npsApiKey,
+          models.parkFacilities,
+          models.park,
+          now,
+        ),
+      ),
+    ),
     forecast: createForecastRouter(new ForecastController(forecastService)),
     trips: createTripsRouter(
       new TripsController(
