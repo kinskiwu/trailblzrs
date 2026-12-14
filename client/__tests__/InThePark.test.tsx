@@ -48,14 +48,6 @@ const settle = async (queryClient: QueryClient, getFacilities: jest.Mock) => {
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 };
 
-beforeAll(() => {
-  process.env.TZ = 'America/Los_Angeles';
-});
-
-afterAll(() => {
-  delete process.env.TZ;
-});
-
 afterEach(() => onlineManager.setOnline(true));
 
 describe('InThePark', () => {
@@ -84,7 +76,10 @@ describe('InThePark', () => {
         jest
           .fn()
           .mockResolvedValue(
-            facilities({ stale: true, checkedAt: '2026-12-11T03:00:00.000Z' }),
+            facilities({
+              stale: true,
+              checkedAt: new Date(2026, 11, 10, 22).toISOString(),
+            }),
           ),
       online: true,
       expected: 'Checked Thu 10 Dec',
