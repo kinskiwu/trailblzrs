@@ -178,9 +178,8 @@
 }
 
 .segmented label:has(:checked) {
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink);
+  background: var(--selected-bg);
+  color: var(--on-selected);
 }
 
 .slider {
