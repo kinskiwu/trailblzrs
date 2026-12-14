@@ -1,0 +1,122 @@
+import type axios from 'axios';
+import type { ParkFacilities as ParkFacilitiesModel } from '../models/parkFacilitiesModel.js';
+import type { Park } from '../models/parkModel.js';
+import type { ParkFacilities } from '../types.js';
+import {
+  errorMessage,
+  NotFoundError,
+  UpstreamUnavailableError,
+} from '../errors.js';
+import {
+  type NpsAmenity,
+  type NpsVisitorCenter,
+  nearestFirst,
+  toRestrooms,
+  toVisitorCenter,
+} from './parkFacilitiesParsing.js';
+import { parkCodeOf } from './parksService.js';
+import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
+
+const AMENITIES_URL = 'https://developer.nps.gov/api/v1/amenities/parksplaces';
+const VISITOR_CENTERS_URL = 'https://developer.nps.gov/api/v1/visitorcenters';
+const ALL_AMENITIES_LIMIT = 200;
+const VISITOR_CENTERS_LIMIT = 50;
+const FACILITIES_FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+
+type StoredFacilities = Pick<
+  ParkFacilities,
+  'restrooms' | 'visitorCenters' | 'checkedAt'
+>;
+
+const view = (
+  { restrooms, visitorCenters, checkedAt }: StoredFacilities,
+  stale: boolean,
+): ParkFacilities => ({ restrooms, visitorCenters, checkedAt, stale });
+
+export class ParkFacilitiesService {
+  constructor(
+    private http: Pick<typeof axios, 'get'>,
+    private npsApiKey: string,
+    private facilitiesModel: Pick<
+      typeof ParkFacilitiesModel,
+      'findOne' | 'updateOne'
+    >,
+    private parkModel: Pick<typeof Park, 'findOne'>,
+    private now: () => number,
+  ) {}
+
+  /**
+   * A stored copy under 7 days old is served as is; otherwise NPS is asked,
+   * and an NPS failure falls back to the stored copy marked stale.
+   * @throws NotFoundError when the park is not in the database
+   * @throws UpstreamUnavailableError when NPS fails and nothing is stored
+   */
+  async getFacilities(parkId: string): Promise<ParkFacilities> {
+    const stored = await this.facilitiesModel.findOne({ parkId }, null, {
+      lean: true,
+    });
+    if (
+      stored &&
+      this.now() - stored.checkedAt.getTime() < FACILITIES_FRESH_MS
+    ) {
+      return view(stored, false);
+    }
+
+    const park = await this.parkModel.findOne({ parkId });
+    if (!park) {
+      throw new NotFoundError('Park');
+    }
+
+    try {
+      const fresh = await this.fetchFacilities(park);
+      await this.facilitiesModel.updateOne(
+        { parkId },
+        { $set: fresh },
+        { upsert: true },
+      );
+      return view(fresh, false);
+    } catch (error) {
+      console.warn(
+        `NPS facilities unavailable for ${parkId}: ${errorMessage(error)}`,
+      );
+      if (stored) return view(stored, true);
+      throw new UpstreamUnavailableError('Park facilities are unavailable');
+    }
+  }
+
+  private async fetchFacilities(
+    park: Parameters<typeof parkCodeOf>[0] & {
+      geolocation?: {
+        latitude?: number | null;
+        longitude?: number | null;
+      } | null;
+    },
+  ): Promise<StoredFacilities> {
+    const parkCode = parkCodeOf(park);
+    if (!parkCode) {
+      throw new Error('park has no NPS park code');
+    }
+    const request = (url: string, limit: number) =>
+      this.http.get<{ data: unknown[] }>(url, {
+        params: { parkCode, limit },
+        headers: { 'X-Api-Key': this.npsApiKey },
+        timeout: UPSTREAM_TIMEOUT_MS,
+      });
+    const [amenities, centers] = await Promise.all([
+      request(AMENITIES_URL, ALL_AMENITIES_LIMIT),
+      request(VISITOR_CENTERS_URL, VISITOR_CENTERS_LIMIT),
+    ]);
+    const { latitude, longitude } = park.geolocation ?? {};
+
+    return {
+      checkedAt: new Date(this.now()),
+      restrooms: toRestrooms((amenities.data.data as NpsAmenity[][]).flat()),
+      visitorCenters: nearestFirst(
+        (centers.data.data as NpsVisitorCenter[]).map(toVisitorCenter),
+        typeof latitude === 'number' && typeof longitude === 'number'
+          ? { lat: latitude, lon: longitude }
+          : null,
+      ),
+    };
+  }
+}

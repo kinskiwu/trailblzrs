@@ -10,6 +10,7 @@ import { notFoundError } from './errors.js';
 
 export interface AppRouters {
   parks: Router;
+  parkFacilities: Router;
   forecast: Router;
   trips: Router;
   favorites: Router;
@@ -50,6 +51,7 @@ export const createApp = ({
   app.delete('/api/me/favorites/:parkId', limits.favoriteWrites);
 
   app.use('/api/parks', routers.parks);
+  app.use('/api/parks/:parkId/facilities', routers.parkFacilities);
   app.use('/api/forecast', routers.forecast);
   app.use('/api/trips', routers.trips);
   app.use('/api/me/favorites', routers.favorites);
