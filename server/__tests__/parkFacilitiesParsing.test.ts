@@ -1,7 +1,12 @@
-import { isTrustedBookingUrl } from '../src/services/parkFacilitiesParsing.js';
+import {
+  isTrustedBookingUrl,
+  nearestFirst,
+  toRestrooms,
+  toVisitorCenter,
+} from '../src/services/parkFacilitiesParsing.js';
 
-describe('isTrustedBookingUrl', () => {
-  test.each<[unknown, boolean]>([
+const trustedUrlRows = (
+  [
     ['https://www.nps.gov/places/zion-lodge.htm', true],
     ['https://www.recreation.gov/camping/campgrounds/232445', true],
     ['javascript:alert(1)', false],
@@ -17,7 +22,53 @@ describe('isTrustedBookingUrl', () => {
     ['', false],
     [undefined, false],
     [42, false],
-  ])('%p is trusted: %s', (url, trusted) => {
-    expect(isTrustedBookingUrl(url)).toBe(trusted);
+  ] as [unknown, boolean][]
+).map(([url, trusted]): [string, () => unknown, unknown] => [
+  `isTrustedBookingUrl(${JSON.stringify(url)})`,
+  () => isTrustedBookingUrl(url),
+  trusted,
+]);
+
+const centre = (name: string, lat: number | null, lon: number | null) => ({
+  id: name,
+  name,
+  lat,
+  lon,
+});
+
+describe('park facilities parsing', () => {
+  test.each<[string, () => unknown, unknown]>([
+    ...trustedUrlRows,
+    [
+      'a park without geolocation keeps centres with coordinates first',
+      () =>
+        nearestFirst(
+          [centre('bare', null, null), centre('a', 1, 2), centre('b', 3, 4)],
+          null,
+        ).map(({ name }) => name),
+      ['a', 'b', 'bare'],
+    ],
+    [
+      'a coordinate that is not a string becomes null',
+      () =>
+        toVisitorCenter({
+          id: 'Centre',
+          name: 'Centre',
+          latitude: undefined as unknown as string,
+          longitude: '-112.9',
+        }),
+      centre('Centre', null, null),
+    ],
+    [
+      'an amenity row without places adds no restrooms',
+      () =>
+        toRestrooms([
+          { name: 'Restroom', parks: [{}] },
+          { name: 'Restroom', parks: [{ places: [{ id: 'a', title: 'A' }] }] },
+        ]),
+      [{ id: 'a', name: 'A' }],
+    ],
+  ])('%s', (_label, actual, expected) => {
+    expect(actual()).toEqual(expected);
   });
 });
