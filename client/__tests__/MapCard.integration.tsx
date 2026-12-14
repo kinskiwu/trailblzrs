@@ -83,7 +83,7 @@ const park = (parkId: string, name: string): Park => ({
   state: 'CA',
   description: `About ${name}`,
   activities: [],
-  historicalRelevance: [],
+  topics: [],
 });
 const RECORDS = [park('yose', 'Yosemite'), park('zion', 'Zion')];
 
