@@ -22,7 +22,7 @@ export interface NpsPlace {
 
 export interface NpsAmenity {
   name: string;
-  parks: { places: NpsPlace[] }[];
+  parks: { places?: NpsPlace[] }[];
 }
 
 export interface NpsVisitorCenter {
@@ -53,8 +53,12 @@ export const toFacilityPlace = ({
   url,
 }: NpsPlace): FacilityPlace => ({ id, name: title, ...trustedUrl(url) });
 
-const toCoordinate = (value: string) =>
-  value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
+const toCoordinate = (value: unknown) =>
+  typeof value === 'string' &&
+  value.trim() !== '' &&
+  Number.isFinite(Number(value))
+    ? Number(value)
+    : null;
 
 export const toVisitorCenter = ({
   id,
@@ -78,23 +82,27 @@ export const toRestrooms = (amenities: NpsAmenity[]): FacilityPlace[] => {
   const byId = new Map(
     amenities
       .filter(({ name }) => RESTROOM_AMENITIES.has(name))
-      .flatMap(({ parks }) => parks.flatMap(({ places }) => places))
+      .flatMap(({ parks }) => parks.flatMap(({ places }) => places ?? []))
       .map((place) => [place.id, toFacilityPlace(place)]),
   );
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
 
 // shortcut: flat-earth distance, fine inside one park; use haversine for longer ranges
-const distanceTo = (origin: LatLon, { lat, lon }: VisitorCenter) =>
-  lat == null || lon == null
-    ? Infinity
-    : (lat - origin.lat) ** 2 +
-      ((lon - origin.lon) * Math.cos((origin.lat * Math.PI) / 180)) ** 2;
+const distanceTo = (origin: LatLon | null, { lat, lon }: VisitorCenter) => {
+  if (lat === null || lon === null) return Infinity;
+  if (!origin) return 0;
+  return (
+    (lat - origin.lat) ** 2 +
+    ((lon - origin.lon) * Math.cos((origin.lat * Math.PI) / 180)) ** 2
+  );
+};
 
 export const nearestFirst = (
   centers: VisitorCenter[],
   origin: LatLon | null,
 ): VisitorCenter[] =>
-  origin
-    ? [...centers].sort((a, b) => distanceTo(origin, a) - distanceTo(origin, b))
-    : centers;
+  [...centers].sort((a, b) => {
+    const [da, db] = [distanceTo(origin, a), distanceTo(origin, b)];
+    return da === db ? 0 : da - db;
+  });
