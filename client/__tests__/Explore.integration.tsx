@@ -15,8 +15,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router';
-import { useExploreView } from '../src/hooks/useExploreView';
-import Parks from '../src/pages/Parks';
+import Explore from '../src/pages/Explore';
 import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import {
@@ -159,8 +158,6 @@ const SeedPlan = () => {
   );
 };
 
-const ExploreRoute = () => <Parks view={useExploreView().view} />;
-
 const renderParksPage = ({
   apis: { createTrip, listFavorites, ...parks },
   initialSelections = [],
@@ -201,7 +198,7 @@ const renderParksPage = ({
             <Routes>
               <Route
                 path='/'
-                element={<ExploreRoute />}
+                element={<Explore />}
               />
               <Route
                 path='/plan'

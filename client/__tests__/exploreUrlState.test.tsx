@@ -65,7 +65,7 @@ const LocationProbe = () => {
 const afterToggleToMap = (url: string) => {
   render(
     <MemoryRouter initialEntries={[url]}>
-      <ParksViewToggle view='list' />
+      <ParksViewToggle />
       <LocationProbe />
     </MemoryRouter>,
   );

@@ -1,15 +1,13 @@
-import { useExploreView } from '../hooks/useExploreView';
+import { useExploreView, type ParksView } from '../hooks/useExploreView';
 import styles from './ParksViewToggle.module.css';
-
-export type ParksView = 'list' | 'map';
 
 const VIEWS: { view: ParksView; label: string }[] = [
   { view: 'list', label: 'List' },
   { view: 'map', label: 'Map' },
 ];
 
-const ParksViewToggle = ({ view }: { view: ParksView }) => {
-  const { showView } = useExploreView();
+const ParksViewToggle = () => {
+  const { view, showView } = useExploreView();
 
   return (
     <nav

@@ -5,10 +5,11 @@ import { IconBag } from '../components/icons';
 import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
 import ParksSearch from '../components/ParksSearch';
-import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
+import ParksViewToggle from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useExploreView, type ParksView } from '../hooks/useExploreView';
 import { useParksFilters } from '../hooks/useParksFilters';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
@@ -18,7 +19,7 @@ import { useParksByIds } from '../queries/parks';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
 import { useSaveTrip } from '../queries/trips';
-import styles from './Parks.module.css';
+import styles from './Explore.module.css';
 
 const CREATE_ERROR = 'Failed to create trip. Please try again.';
 const EDIT_ERROR = "Couldn't save your trip. Try again.";
@@ -43,7 +44,8 @@ const Greeting = ({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) => {
   );
 };
 
-const Parks = ({ view = 'list' }: { view?: ParksView }) => {
+const Explore = () => {
+  const { view } = useExploreView();
   const {
     parkSelections,
     addParkSelection,
@@ -195,7 +197,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
         <ParksMapView onNeedVisitDate={askForVisitDate} />
         <div className={styles.overlay}>
           {search}
-          <ParksViewToggle view={view} />
+          <ParksViewToggle />
           {banners}
         </div>
         {tray}
@@ -223,7 +225,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
         </nav>
       </header>
       {!saved && search}
-      <ParksViewToggle view={view} />
+      <ParksViewToggle />
       <FilterChipRow />
       {banners}
       <ParksList onNeedVisitDate={askForVisitDate} />
@@ -232,4 +234,4 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   );
 };
 
-export default Parks;
+export default Explore;

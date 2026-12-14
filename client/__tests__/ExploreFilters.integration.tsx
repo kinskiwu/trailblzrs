@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
-import Parks from '../src/pages/Parks';
+import Explore from '../src/pages/Explore';
 import { ApiProvider } from '../src/api/ApiProvider';
 import type { ParkFilterOptions } from '../src/api/ParksApi';
 import type { ParkFilters } from '../src/lib/parkFilters';
@@ -113,11 +113,7 @@ const renderExplore = ({
             <Routes>
               <Route
                 path='/'
-                element={<Parks />}
-              />
-              <Route
-                path='/map'
-                element={<Parks view='map' />}
+                element={<Explore />}
               />
             </Routes>
           </MemoryRouter>
@@ -183,7 +179,7 @@ describe('Explore filter chips and sheet', () => {
     ],
     [
       'the map keeps its search in Saved mode',
-      '/map?saved=1',
+      '/?view=map&saved=1',
       async () => {
         expect(await screen.findByRole('searchbox')).toBeInTheDocument();
       },
