@@ -45,3 +45,7 @@ export const FILTER_CAPS = { state: 10, act: 8, scene: 5 } as const;
 
 export const MAX_ACTIVITY_LENGTH = 80;
 export const FREE_ENTRANCE_LABEL = 'No entrance fee';
+
+export const PET_YES_SHARE = 0.5;
+export const PET_MIN_ENTRIES = 5;
+export const WINTER_MIN_SHARE = 0.5;

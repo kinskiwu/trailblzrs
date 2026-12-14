@@ -9,7 +9,10 @@ import { ParksCatalog } from '../src/services/parksCatalog.js';
 import { ParksService } from '../src/services/parksService.js';
 import npsParks from './fixtures/npsParks.json' with { type: 'json' };
 import { buildTestApp } from './support/buildTestApp.js';
-import { startParkDatabase } from './support/startParkDatabase.js';
+import {
+  silentLogger,
+  startParkDatabase,
+} from './support/startParkDatabase.js';
 import { failingAxios, stubAxios } from './support/stubs.js';
 
 const appOver = (database: Awaited<ReturnType<typeof startParkDatabase>>) =>
@@ -221,9 +224,15 @@ describe('Parks API on the NPS fixture', () => {
     const nps = stubAxios({
       'https://developer.nps.gov/api/v1/parks': npsParks,
     });
-    await new ParksCatalog(nps.client, 'test-key', database.parkModel, () =>
-      Date.now(),
-    ).syncIfStale();
+    const catalog = new ParksCatalog(
+      nps.client,
+      'test-key',
+      database.parkModel,
+      () => Date.now(),
+      silentLogger,
+    );
+    const stale = await catalog.isStale();
+    await catalog.sync();
     const resynced = await database.parkModel.collection.findOne({
       parkId: 'p-yose',
     });
@@ -231,7 +240,7 @@ describe('Parks API on the NPS fixture', () => {
     expect(options.status).toBe(200);
     expect(options.body.data.total).toBe(1);
     expect(failed.map(({ body }) => body.data.total)).toEqual([0, 0, 0]);
-    expect(nps.get).toHaveBeenCalledTimes(1);
+    expect(stale).toBe(true);
     expect(resynced).toMatchObject({ designationGroup: 'national-park' });
   });
 });
@@ -248,8 +257,9 @@ describe('Parks API on an empty catalog with NPS down', () => {
       'test-key',
       database.parkModel,
       () => 0,
+      silentLogger,
     )
-      .syncIfStale()
+      .sync()
       .catch(() => undefined);
   });
 

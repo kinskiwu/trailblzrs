@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import type { Park } from '../src/models/parkModel.js';
 import { ParksCatalog } from '../src/services/parksCatalog.js';
 import npsParks from './fixtures/npsParks.json' with { type: 'json' };
+import { silentLogger } from './support/startParkDatabase.js';
 import { stubAxios } from './support/stubs.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
@@ -36,6 +37,7 @@ const catalogWith = ({ newestUpdateAgeMs, incompleteRows }: StoredCatalog) => {
       'bulkWrite' | 'findOne' | 'countDocuments'
     >,
     () => NOW_MS,
+    silentLogger,
   );
   return { catalog, npsApi, bulkWrite };
 };
@@ -44,14 +46,15 @@ describe('ParksCatalog', () => {
   test('sync fetches every park from NPS once and upserts each in one bulkWrite', async () => {
     const { catalog, npsApi, bulkWrite } = catalogWith(FRESH_COMPLETE);
 
-    const count = await catalog.sync();
+    const parkIdByCode = await catalog.sync();
 
-    expect(count).toBe(npsParks.data.length);
+    expect(parkIdByCode.size).toBe(npsParks.data.length);
+    expect(parkIdByCode.get('zion')).toBe('p-zion');
     expect(npsApi.get).toHaveBeenCalledTimes(1);
     expect(npsApi.get).toHaveBeenCalledWith(
       NPS_PARKS_URL,
       expect.objectContaining({
-        params: { limit: 1000 },
+        params: { limit: 1000, start: 0 },
         headers: { 'X-Api-Key': 'test-key' },
         timeout: 8000,
       }),
@@ -85,30 +88,27 @@ describe('ParksCatalog', () => {
     });
   });
 
-  test.each([
-    ['the collection is empty', { newestUpdateAgeMs: null, incompleteRows: 0 }],
+  test.each<[string, StoredCatalog, boolean]>([
+    [
+      'the collection is empty',
+      { newestUpdateAgeMs: null, incompleteRows: 0 },
+      true,
+    ],
     [
       'the last full sync was over 24 hours ago',
       { newestUpdateAgeMs: 25 * HOUR_MS, incompleteRows: 0 },
+      true,
     ],
     [
-      'a row lacks states or coordinates',
+      'a row lacks a filter field, states or coordinates',
       { newestUpdateAgeMs: HOUR_MS, incompleteRows: 1 },
+      true,
     ],
-  ])('syncIfStale syncs when %s', async (_reason, stored) => {
-    const { catalog, bulkWrite } = catalogWith(stored);
+    ['the catalog is fresh and complete', FRESH_COMPLETE, false],
+  ])('isStale when %s is %s', async (_reason, stored, expected) => {
+    const { catalog, npsApi } = catalogWith(stored);
 
-    await catalog.syncIfStale();
-
-    expect(bulkWrite).toHaveBeenCalledTimes(1);
-  });
-
-  test('syncIfStale makes no NPS call for a fresh, complete catalog', async () => {
-    const { catalog, npsApi, bulkWrite } = catalogWith(FRESH_COMPLETE);
-
-    await catalog.syncIfStale();
-
+    expect(await catalog.isStale()).toBe(expected);
     expect(npsApi.get).not.toHaveBeenCalled();
-    expect(bulkWrite).not.toHaveBeenCalled();
   });
 });
