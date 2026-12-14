@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import Parks from '../src/pages/Parks';
@@ -7,6 +13,11 @@ import type { ParkFilterOptions } from '../src/api/ParksApi';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
+
+jest.mock('../src/components/ParksMapView', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 const park = (parkId: string, name: string): Park => ({
   parkId,
@@ -79,6 +90,10 @@ const renderExplore = ({
                 path='/'
                 element={<Parks />}
               />
+              <Route
+                path='/map'
+                element={<Parks view='map' />}
+              />
             </Routes>
           </MemoryRouter>
         </TripDraftProvider>
@@ -125,7 +140,7 @@ describe('Explore filter chips and sheet', () => {
     ).toBeInTheDocument();
   });
 
-  test.each<[string, string, () => Promise<void>]>([
+  test.each<[string, string, () => Promise<void>, ParkFilterOptions?]>([
     [
       'Saved mode hides search and Filters, counts parks and Clear restores them',
       '/?saved=1',
@@ -136,6 +151,36 @@ describe('Explore filter chips and sheet', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
         expect(await screen.findByRole('searchbox')).toBeInTheDocument();
       },
+    ],
+    [
+      'the map keeps its search in Saved mode',
+      '/map?saved=1',
+      async () => {
+        expect(await screen.findByRole('searchbox')).toBeInTheDocument();
+      },
+    ],
+    [
+      'removing the last chip moves focus to the one before it',
+      '/?state=AZ,UT',
+      async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Remove UT' }));
+        await waitFor(() =>
+          expect(
+            screen.getByRole('button', { name: 'Remove AZ' }),
+          ).toHaveFocus(),
+        );
+      },
+    ],
+    [
+      'the footer says "Show 1 park" for one match',
+      '/',
+      async () => {
+        openSheet();
+        expect(
+          await screen.findByRole('button', { name: 'Show 1 park' }),
+        ).toBeInTheDocument();
+      },
+      filterOptions(1),
     ],
     [
       'Clear all drops every filter',
@@ -186,19 +231,13 @@ describe('Explore filter chips and sheet', () => {
         expect(alaska).toBeChecked();
       },
     ],
-  ])('%s', async (_name, path, check) => {
-    renderExplore({ path, favorites: ['zion', 'arches'] });
-    await check();
-  });
-
-  test('the footer says "Show 1 park" for one match', async () => {
+  ])('%s', async (_name, path, check, options = filterOptions()) => {
     renderExplore({
-      getFilterOptions: jest.fn().mockResolvedValue(filterOptions(1)),
+      path,
+      favorites: ['zion', 'arches'],
+      getFilterOptions: jest.fn().mockResolvedValue(options),
     });
-    openSheet();
-    expect(
-      await screen.findByRole('button', { name: 'Show 1 park' }),
-    ).toBeInTheDocument();
+    await check();
   });
 
   test('when the options request fails the sheet still filters, without counts', async () => {
@@ -211,6 +250,9 @@ describe('Explore filter chips and sheet', () => {
     expect(
       screen.getByRole('button', { name: 'Show parks' }),
     ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).queryAllByText(/^\d+$/),
+    ).toHaveLength(0);
     fireEvent.click(utah);
 
     await waitFor(() =>

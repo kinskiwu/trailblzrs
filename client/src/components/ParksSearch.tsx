@@ -14,14 +14,16 @@ const ParksSearch = ({
   filtersOpen,
   onFiltersOpenChange,
 }: ParksSearchProps) => {
-  const { query, setQuery, filters, saved } = useParksFilters();
-  const { data: filterOptions } = useParkFilterOptions(filters, {
-    enabled: filtersOpen,
-  });
+  const { query, setQuery, filters } = useParksFilters();
+  const { data: filterOptions, isPlaceholderData } = useParkFilterOptions(
+    filters,
+    {
+      enabled: filtersOpen,
+    },
+  );
 
-  if (saved) return null;
   const closeLabel =
-    filterOptions?.total === undefined
+    filterOptions?.total === undefined || isPlaceholderData
       ? 'Show parks'
       : `Show ${filterOptions.total} ${filterOptions.total === 1 ? 'park' : 'parks'}`;
 
