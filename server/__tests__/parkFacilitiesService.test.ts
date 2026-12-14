@@ -85,6 +85,11 @@ describe('ParkFacilitiesService.getFacilities', () => {
       expect(warn).not.toHaveBeenCalled();
     } else {
       expect((await result).stale).toBe(expected.stale);
+      if (options.writeFails) {
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('Storing facilities failed'),
+        );
+      }
       expect(api.get).toHaveBeenCalledTimes(expected.npsCalls);
       expect(model.updateOne).toHaveBeenCalledTimes(
         nps === 'up' && expected.npsCalls > 0 ? 1 : 0,
