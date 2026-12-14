@@ -77,7 +77,7 @@ export const buildRouters = ({
       ttl: NWS_POINTS_TTL_MS,
     }),
   );
-  const tripsService = new TripsService(models.trip);
+  const tripsService = new TripsService(models.trip, now);
   const routingService = new RoutingService(http, config.googleMapsServerKey);
   const geocodingService = new GeocodingService(
     http,

@@ -9,6 +9,7 @@ import { NotFoundError } from '../src/errors.js';
 import { signedInAuth } from './support/authStubs.js';
 import { TripsController } from '../src/controllers/tripsController.js';
 import { TripRouteController } from '../src/controllers/tripRouteController.js';
+import type { GeocodingService } from '../src/services/geocodingService.js';
 import type { RoutingService } from '../src/services/routingService.js';
 import { TripRouteService } from '../src/services/tripRouteService.js';
 import { TRIP_RETENTION_MS } from '../src/services/tripLifecycle.js';
@@ -319,7 +320,7 @@ describe('Trips API', () => {
       },
     });
     expect(find).toHaveBeenCalledWith(
-      { ownerId: 'test-user' },
+      { ownerId: 'test-user', deletedAt: null },
       'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage',
     );
     expect(query.sort).toHaveBeenCalledWith({ updatedAt: -1 });
@@ -360,7 +361,7 @@ describe('Trips API', () => {
 
     expect(tripModel.findOne).toHaveBeenCalledWith(
       { tripId: 'trip-1' },
-      'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt',
+      'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt',
     );
   });
 
@@ -435,7 +436,10 @@ describe('Trips API ownership against MongoDB', () => {
         tripsService,
         parks,
         { directions: jest.fn<RoutingService['directions']>() },
-        { resolve: jest.fn(), findPlaceId: jest.fn() },
+        {
+          resolve: jest.fn<GeocodingService['resolve']>(),
+          findPlaceId: jest.fn<GeocodingService['findPlaceId']>(),
+        },
       ),
     );
     const appFor = (user: SessionUser) =>
@@ -553,7 +557,7 @@ describe('Trips API ownership against MongoDB', () => {
     ['DELETE of a missing trip', MISSING, 'ana', 'delete', '', 404, null],
     ['DELETE past retention', 'purged', 'ana', 'delete', '', 404, null],
     ['GET past retention', 'purged', 'ana', 'get', '', 404, null],
-    ['PUT on a deleted trip', 'deleted', 'ana', 'put', '', 410, 'restorable'],
+    ['PUT on a deleted trip', 'deleted', 'ana', 'put', '', 410, null],
     [
       'PUT on a deleted trip by another user',
       'deleted',

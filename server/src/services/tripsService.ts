@@ -8,7 +8,12 @@ import type {
   TripSummary,
   TripView,
 } from '../types.js';
-import { ForbiddenError, NotFoundError } from '../errors.js';
+import { ForbiddenError, GoneError, NotFoundError } from '../errors.js';
+import {
+  lifecycleOf,
+  retentionCutoff,
+  TRIP_RETENTION_MS,
+} from './tripLifecycle.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const EXTRA_KEYS = ['route', 'vehicle', 'name', 'coverImage'] as const;
@@ -17,7 +22,11 @@ const SUMMARY_FIELDS =
   'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage';
 
 const VIEW_FIELDS =
-  'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt';
+  'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt';
+
+const OWNER_AND_LIFECYCLE_FIELDS = 'ownerId deletedAt';
+
+const KEEP_UPDATED_AT = { timestamps: false };
 
 interface TripSummaryRow extends TripLabels {
   tripId: string;
@@ -28,6 +37,7 @@ interface TripSummaryRow extends TripLabels {
 interface TripRow extends StoredTrip, TripLabels {
   ownerId?: string;
   ownerName?: string;
+  deletedAt?: Date | null;
 }
 
 const summarizeTrip = ({
@@ -65,6 +75,7 @@ export class TripsService {
       typeof Trip,
       'findOneAndUpdate' | 'find' | 'findOne'
     >,
+    private now: () => number,
   ) {}
 
   async createTrip(
@@ -89,7 +100,8 @@ export class TripsService {
 
   /**
    * Replaces a trip the user owns; an optional field that is not given is cleared
-   * @throws NotFoundError when no trip has that ID
+   * @throws NotFoundError when no trip has that ID, or it is purged
+   * @throws GoneError when the trip is deleted
    * @throws ForbiddenError when the user does not own the trip
    */
   async updateTrip(
@@ -115,7 +127,7 @@ export class TripsService {
     extras: TripSaveExtras,
   ) {
     const trip = await this.tripModel.findOneAndUpdate(
-      { tripId, ownerId: owner.userId },
+      { tripId, ownerId: owner.userId, deletedAt: null },
       {
         $set: { tripDetails, ownerName: owner.name, ...extras },
         ...unsetOmittedExtras(extras),
@@ -126,13 +138,66 @@ export class TripsService {
   }
 
   private async whyUpdateRefused(tripId: string) {
-    const existing = await this.tripModel.findOne({ tripId }, 'ownerId');
-    return existing ? new ForbiddenError() : new NotFoundError('Trip');
+    const existing = await this.findLiveOrDeleted(tripId);
+    if (!existing) return new NotFoundError('Trip');
+    return existing.lifecycle === 'deleted'
+      ? new GoneError('Trip was deleted')
+      : new ForbiddenError();
+  }
+
+  /**
+   * Soft-deletes a trip the user owns; deleting a deleted trip succeeds
+   * @throws NotFoundError when the trip is missing or purged
+   * @throws ForbiddenError when the user does not own the trip
+   */
+  async deleteTrip(owner: SessionUser, tripId: string): Promise<void> {
+    const deleted = await this.tripModel.findOneAndUpdate(
+      { tripId, ownerId: owner.userId, deletedAt: null },
+      { $set: { deletedAt: new Date(this.now()) } },
+      KEEP_UPDATED_AT,
+    );
+    if (!deleted) await this.requireOwnedTrip(owner, tripId);
+  }
+
+  /**
+   * Brings back a deleted trip the user owns; restoring a live trip succeeds
+   * @throws NotFoundError when the trip is missing or purged
+   * @throws ForbiddenError when the user does not own the trip
+   */
+  async restoreTrip(owner: SessionUser, tripId: string): Promise<void> {
+    const restored = await this.tripModel.findOneAndUpdate(
+      {
+        tripId,
+        ownerId: owner.userId,
+        deletedAt: { $gte: retentionCutoff(this.now()) },
+      },
+      { $unset: { deletedAt: '' } },
+      KEEP_UPDATED_AT,
+    );
+    if (!restored) await this.requireOwnedTrip(owner, tripId);
+  }
+
+  private async requireOwnedTrip(owner: SessionUser, tripId: string) {
+    const existing = await this.findLiveOrDeleted(tripId);
+    if (!existing) throw new NotFoundError('Trip');
+    if (existing.ownerId !== owner.userId) throw new ForbiddenError();
+  }
+
+  private async findLiveOrDeleted(tripId: string) {
+    const found = (await this.tripModel.findOne(
+      { tripId },
+      OWNER_AND_LIFECYCLE_FIELDS,
+    )) as TripRow | null;
+    if (!found) return null;
+    const lifecycle = lifecycleOf(found, this.now(), TRIP_RETENTION_MS);
+    return lifecycle === 'purged'
+      ? null
+      : { ownerId: found.ownerId, lifecycle };
   }
 
   async listTrips(ownerId: string, limit: number): Promise<TripSummary[]> {
     const rows = await this.tripModel
-      .find({ ownerId }, SUMMARY_FIELDS)
+      .find({ ownerId, deletedAt: null }, SUMMARY_FIELDS)
       .sort({ updatedAt: -1 })
       .limit(limit)
       .lean();
@@ -146,6 +211,14 @@ export class TripsService {
     const found = await this.tripModel.findOne({ tripId }, VIEW_FIELDS);
     if (!found) return null;
     const trip = found as unknown as TripRow;
+    const lifecycle = lifecycleOf(trip, this.now(), TRIP_RETENTION_MS);
+    if (lifecycle === 'purged') return null;
+    if (lifecycle === 'deleted') {
+      throw new GoneError(
+        'Trip was deleted',
+        trip.ownerId === viewerId ? 'restorable' : null,
+      );
+    }
     return {
       tripId: trip.tripId,
       tripDetails: trip.tripDetails,

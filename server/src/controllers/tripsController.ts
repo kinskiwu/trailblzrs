@@ -21,7 +21,12 @@ export class TripsController {
   constructor(
     private tripsService: Pick<
       TripsService,
-      'createTrip' | 'updateTrip' | 'getTripById' | 'listTrips'
+      | 'createTrip'
+      | 'updateTrip'
+      | 'deleteTrip'
+      | 'restoreTrip'
+      | 'getTripById'
+      | 'listTrips'
     >,
     private parksService: Pick<ParksService, 'getParksByIds'>,
     private forecastService: Pick<ForecastService, 'getForecastByParkId'>,
@@ -30,6 +35,8 @@ export class TripsController {
   ) {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);
+    this.deleteTrip = this.deleteTrip.bind(this);
+    this.restoreTrip = this.restoreTrip.bind(this);
     this.getTripById = this.getTripById.bind(this);
     this.listTrips = this.listTrips.bind(this);
   }
@@ -55,6 +62,17 @@ export class TripsController {
       tripDetails,
       extras,
     );
+    res.status(200).json({ success: true, data: { tripId } });
+  }
+
+  async deleteTrip(req: Request<{ tripId: string }>, res: Response) {
+    await this.tripsService.deleteTrip(signedInUser(res), req.params.tripId);
+    res.status(204).end();
+  }
+
+  async restoreTrip(req: Request<{ tripId: string }>, res: Response) {
+    const { tripId } = req.params;
+    await this.tripsService.restoreTrip(signedInUser(res), tripId);
     res.status(200).json({ success: true, data: { tripId } });
   }
 
