@@ -85,6 +85,8 @@ describe('Park facilities API', () => {
         ],
         checkedAt: new Date(NOW).toISOString(),
         stale: false,
+        fuelInside: 'no',
+        nearestTown: 'Springdale',
       },
     });
     expect(npsApi.get).toHaveBeenCalledWith(PLACES_URL, {

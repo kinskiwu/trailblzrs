@@ -1,4 +1,5 @@
 import {
+  fuelInside,
   isTrustedBookingUrl,
   nearestFirst,
   toRestrooms,
@@ -58,6 +59,26 @@ describe('park facilities parsing', () => {
           longitude: '-112.9',
         }),
       centre('Centre', null, null),
+    ],
+    [
+      'a park with fuel inside',
+      () => fuelInside('yose'),
+      { fuelInside: 'yes' },
+    ],
+    [
+      'a park without fuel names its nearest town',
+      () => fuelInside('zion'),
+      { fuelInside: 'no', nearestTown: 'Springdale' },
+    ],
+    [
+      'an unlisted park has unknown fuel',
+      () => fuelInside('unlisted'),
+      { fuelInside: 'unknown' },
+    ],
+    [
+      'a missing park code has unknown fuel',
+      () => fuelInside(undefined),
+      { fuelInside: 'unknown' },
     ],
     [
       'an amenity row without places adds no restrooms',

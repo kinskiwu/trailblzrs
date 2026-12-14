@@ -47,12 +47,17 @@ export interface VisitorCenter extends FacilityPlace {
   lon: number | null;
 }
 
-export interface ParkFacilities {
+export type FuelNote =
+  | { fuelInside: 'yes' }
+  | { fuelInside: 'no'; nearestTown: string }
+  | { fuelInside: 'unknown' };
+
+export type ParkFacilities = {
   restrooms: FacilityPlace[];
   visitorCenters: VisitorCenter[];
   checkedAt: Date;
   stale: boolean;
-}
+} & FuelNote;
 
 export interface LatLon {
   lat: number;

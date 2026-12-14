@@ -1,7 +1,7 @@
 import { useIsOnline } from '../lib/useIsOnline';
 import { formatVisitDate } from '../lib/visitDate';
 import { useParkFacilities } from '../queries/parks';
-import type { FacilityPlace } from '../types';
+import type { FacilityPlace, ParkFacilities } from '../types';
 import styles from './InThePark.module.css';
 
 const TRUSTED_HOSTS = ['www.nps.gov', 'www.recreation.gov'];
@@ -15,23 +15,40 @@ const isTrustedUrl = (url: string) => {
   }
 };
 
-const Place = ({ place }: { place: FacilityPlace }) =>
-  place.url && isTrustedUrl(place.url) ? (
+const Linked = ({ url, children }: { url?: string; children: string }) =>
+  url && isTrustedUrl(url) ? (
     <a
-      href={place.url}
+      href={url}
       target='_blank'
       rel='noopener noreferrer'
     >
-      {place.name}
+      {children}
     </a>
   ) : (
-    place.name
+    children
   );
+
+const Place = ({ place }: { place: FacilityPlace }) => (
+  <Linked url={place.url}>{place.name}</Linked>
+);
+
+const fuelNote = ({ fuelInside, nearestTown }: ParkFacilities) => {
+  if (fuelInside === 'yes') return 'Fuel inside the park';
+  if (fuelInside === 'no' && nearestTown) {
+    return `No fuel inside the park. Fill up in ${nearestTown}.`;
+  }
+};
 
 const checkedOn = (checkedAt: string) =>
   formatVisitDate(new Date(checkedAt).toLocaleDateString('en-CA'));
 
-const InThePark = ({ parkId }: { parkId: string }) => {
+const InThePark = ({
+  parkId,
+  npsLink,
+}: {
+  parkId: string;
+  npsLink?: string;
+}) => {
   const { data } = useParkFacilities(parkId);
   const online = useIsOnline();
 
@@ -44,7 +61,8 @@ const InThePark = ({ parkId }: { parkId: string }) => {
   }
 
   const [nearest] = data.visitorCenters;
-  if (!nearest && !data.restrooms.length) return null;
+  const fuel = fuelNote(data);
+  if (!nearest && !data.restrooms.length && !fuel) return null;
 
   return (
     <section className={styles.section}>
@@ -69,6 +87,11 @@ const InThePark = ({ parkId }: { parkId: string }) => {
           </>
         )}
       </dl>
+      {fuel && (
+        <p className={styles.fuel}>
+          <Linked url={npsLink}>{fuel}</Linked>
+        </p>
+      )}
       {data.stale && (
         <p className={styles.note}>Checked {checkedOn(data.checkedAt)}</p>
       )}

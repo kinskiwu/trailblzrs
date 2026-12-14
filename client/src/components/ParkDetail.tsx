@@ -41,7 +41,10 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
       <dt>Historical relevance</dt>
       <dd>{list(park.topics)}</dd>
     </dl>
-    <InThePark parkId={park.parkId} />
+    <InThePark
+      parkId={park.parkId}
+      npsLink={park.npsLink}
+    />
     {park.npsLink && (
       <a
         href={park.npsLink}

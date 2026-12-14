@@ -9,6 +9,7 @@ const placeFields = {
 
 const parkFacilitiesSchema = new Schema({
   parkId: { type: String, required: true, unique: true },
+  parkCode: { type: String },
   checkedAt: { type: Date, required: true },
   restrooms: { type: [new Schema(placeFields, { _id: false })], default: [] },
   visitorCenters: {
