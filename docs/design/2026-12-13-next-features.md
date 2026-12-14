@@ -139,7 +139,7 @@ One interface would hide the storage rule, which a reviewer most needs to see.
 
 **Visual system.** Role-named tokens in `tokens.css`, guarded by built-in Stylelint rules and a contrast test (chosen). CSS is the only consumer, so a token build step adds a pipeline for nothing.
 
-**Fonts.** Static Fontsource files (chosen). Variable file names miss the precache glob (`client/vite.config.ts:47`).
+**Fonts.** Static Fontsource files (chosen). Variable file names miss the precache glob (`client/vite.config.ts:48`).
 
 ## Testing strategy
 
@@ -710,6 +710,8 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 | `--muted` | `#5a6273` | `#9aa3b5` | 6.12:1 and 6.63:1 on `--surface` |
 | `--line`, `--track` | `#e3e7ef` | `#252d40` | |
 | `--action` (cobalt fill) | `#2747f5` | `#2747f5` | White text 6.35:1 |
+| `--on-action` (new) | `#ffffff` | `#ffffff` | 6.35:1 on `--action` |
+| `--action-soft`, `--on-action-soft` | `#e8edff`, `#1d36c9` | `#1a2350`, `#b4c1ff` | 7.42:1 and 8.58:1 |
 | `--action-text` | `#2747f5` | `#8ea2ff` | 5.87:1 and 7.90:1 on `--bg` |
 | `--action-strong` | `#1d36c9` | `#4a66ff` | White text 8.67:1 and 4.53:1 |
 | `--pick` (orange fill, new) | `#ff6b2c` | `#ff6b2c` | `--on-pick` text 6.36:1 |
@@ -718,9 +720,9 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 | `--selected-bg` | `#0f1626` | `#eef2fa` | `--on-selected` 18.06:1 and 16.52:1 |
 | `--inverse-bg` (tab bar) | `#0f1626` | `#1e2638` | `--on-inverse` 18.06:1 and 15.11:1 |
 
-The pick and highlight fills keep dark text in both modes, so they need fixed `--on-pick` and `--on-highlight` tokens of `#0f1626`. `THEME_COLOR` in `client/vite.config.ts` and the `theme-color` metas in `client/index.html` move to `#f4f6fa` and `#0b1020`.
+The pick and highlight fills keep dark text in both modes. Their `--on-pick` and `--on-highlight` tokens stay `#0f1626`. `THEME_COLOR` in `client/vite.config.ts` and the `theme-color` metas in `client/index.html` move to `#f4f6fa` and `#0b1020`.
 
-**Contrast fixes in the value swap.** Every token pair in `client/src/**/*.module.css` was scored with palette C. These change in the same PR:
+**Contrast fixes in the value swap.** These token pairs in `client/src/**/*.module.css` fail with palette C. They change in the same PR:
 
 | Rule | Pair | Light today, palette C | Dark today, palette C | Fix |
 | --- | --- | --- | --- | --- |
@@ -747,7 +749,7 @@ The pick and highlight fills keep dark text in both modes, so they need fixed `-
 | Asset | Today | Budget |
 | --- | --- | --- |
 | Precache total | 716.1 KiB | ≤ 700 KiB |
-| Precached fonts | 60.5 KB | ≤ 36 KB; three weights are 36.0 KB |
+| Precached fonts | 60.5 KB | ≤ 37 KB; three weights are 36.0 KB |
 | CSS gzip | 19.8 KB | ≤ 22 KB |
 | Main JS gzip | 179.7 KB | no growth from visual work |
 | First-viewport images at 390 px | 1000 px hero and shelf | ≤ 400 KB |
@@ -755,7 +757,7 @@ The pick and highlight fills keep dark text in both modes, so they need fixed `-
 - Shelf cards about 160 px wide request `width=1000` (`client/src/components/ParksList.tsx:130`). `PhotoCard` moves to `srcSet` and `sizes`.
 - Featured moves from `loading='lazy'` (`client/src/components/PhotoCard.tsx:40`) to eager with `fetchpriority='high'`.
 - The paw and tags are inline SVG and CSS, with no asset bytes.
-- A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:76`). It depends on the deployment.
+- A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:73`). It depends on the deployment.
 
 "Today" is `main` at `d44fb24`, and the precache figure is the one Workbox prints. That figure leaves out the four icons and the manifest, about 35 KB. Dropping the 500 and 600 files saves 24,500 bytes, about 23.9 KiB. That brings the precache to about 692 KiB.
 
@@ -867,7 +869,7 @@ Also open: which build showed the owner no map card. Pins became clickable on 20
 - **EV charging.** The app supports only gasoline and diesel.
 - **Parks along my route.** It needs Google route geometry.
 - **Filtering in the browser.** Revisit if cold-start taps annoy users.
-- **Riso Passport and Night Poster** as whole looks, a share postcard image, and swipe-to-delete on My trips.
+- A share postcard image, and swipe-to-delete on My trips.
 - **Manual light and dark toggle.** It needs a stored preference.
 
 ## Left to the builder
