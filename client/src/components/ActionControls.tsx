@@ -81,13 +81,15 @@ const activityChoices = (
 
 const ActionControls = ({
   options,
+  isPlaceholder = false,
 }: {
   options?: ParkFilterOptions['options'];
+  isPlaceholder?: boolean;
 }) => {
   const { filters, sortBy, setSortBy, setFilters, toggleFilter } =
     useParksFilters();
   const [topActivities, setTopActivities] = useState<string[]>();
-  if (!topActivities && options)
+  if (!topActivities && options && !isPlaceholder)
     setTopActivities(
       options.act.slice(0, TOP_ACTIVITIES).map(({ value }) => value),
     );
