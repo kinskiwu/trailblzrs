@@ -9,6 +9,8 @@ import InThePark from '../src/components/InThePark';
 import type { ParkFacilities } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
 
+const NPS_LINK = 'https://www.nps.gov/yose/index.htm';
+
 const facilities = (
   overrides: Partial<ParkFacilities> = {},
 ): ParkFacilities => ({
@@ -28,6 +30,7 @@ const facilities = (
   ],
   checkedAt: '2026-12-10T08:00:00.000Z',
   stale: false,
+  fuelInside: 'unknown',
   ...overrides,
 });
 
@@ -36,7 +39,10 @@ const renderSection = (getFacilities: jest.Mock) => {
   render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={stubApis({ parks: { getFacilities } })}>
-        <InThePark parkId='yose' />
+        <InThePark
+          parkId='yose'
+          npsLink={NPS_LINK}
+        />
       </ApiProvider>
     </QueryClientProvider>,
   );
@@ -73,14 +79,12 @@ describe('InThePark', () => {
     {
       state: 'a stale copy shows the local date it was checked',
       getFacilities: () =>
-        jest
-          .fn()
-          .mockResolvedValue(
-            facilities({
-              stale: true,
-              checkedAt: new Date(2026, 11, 10, 22).toISOString(),
-            }),
-          ),
+        jest.fn().mockResolvedValue(
+          facilities({
+            stale: true,
+            checkedAt: new Date(2026, 11, 10, 22).toISOString(),
+          }),
+        ),
       online: true,
       expected: 'Checked Thu 10 Dec',
     },
@@ -109,6 +113,32 @@ describe('InThePark', () => {
     } else {
       expect(document.body).toHaveTextContent('');
     }
+  });
+
+  test.each([
+    {
+      fuel: { fuelInside: 'yes' as const },
+      note: 'Fuel inside the park',
+    },
+    {
+      fuel: { fuelInside: 'no' as const, nearestTown: 'Springdale' },
+      note: 'No fuel inside the park. Fill up in Springdale.',
+    },
+    { fuel: { fuelInside: 'unknown' as const }, note: undefined },
+  ])('fuel $fuel shows $note', async ({ fuel, note }) => {
+    renderSection(jest.fn().mockResolvedValue(facilities(fuel)));
+
+    await screen.findByRole('heading', { name: 'In the park' });
+
+    if (note) {
+      expect(screen.getByRole('link', { name: note })).toHaveAttribute(
+        'href',
+        NPS_LINK,
+      );
+    } else {
+      expect(screen.queryByText(/fuel/i)).toBeNull();
+    }
+    expect(screen.queryByText(/Gas available/i)).toBeNull();
   });
 
   test.each([

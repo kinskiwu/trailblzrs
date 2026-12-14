@@ -1,4 +1,10 @@
-import type { FacilityPlace, LatLon, VisitorCenter } from '../types.js';
+import type {
+  FacilityPlace,
+  FuelNote,
+  LatLon,
+  VisitorCenter,
+} from '../types.js';
+import { PARK_FUEL_NOTES } from './parkFuelNotes.js';
 
 const TRUSTED_ORIGINS = new Set([
   'https://www.nps.gov',
@@ -106,3 +112,6 @@ export const nearestFirst = (
     const [da, db] = [distanceTo(origin, a), distanceTo(origin, b)];
     return da === db ? 0 : da - db;
   });
+
+export const fuelInside = (parkCode: string | undefined): FuelNote =>
+  (parkCode && PARK_FUEL_NOTES[parkCode]) || { fuelInside: 'unknown' };

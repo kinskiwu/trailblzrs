@@ -47,6 +47,7 @@ const defaultApis = (): Apis => ({
       visitorCenters: [],
       checkedAt: '',
       stale: false,
+      fuelInside: 'unknown',
     }),
   },
   plan: {

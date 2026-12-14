@@ -19,6 +19,7 @@ const zion = { parkId: 'p1', parkCode: 'zion' };
 
 const storedAt = (ageMs: number) => ({
   parkId: 'p1',
+  parkCode: 'zion',
   checkedAt: new Date(NOW - ageMs),
   restrooms: [{ id: 'r1', name: 'Stored restroom' }],
   visitorCenters: [],
@@ -84,7 +85,11 @@ describe('ParkFacilitiesService.getFacilities', () => {
       await expect(result).rejects.toThrow('Park facilities are unavailable');
       expect(warn).not.toHaveBeenCalled();
     } else {
-      expect((await result).stale).toBe(expected.stale);
+      expect(await result).toMatchObject({
+        stale: expected.stale,
+        fuelInside: 'no',
+        nearestTown: 'Springdale',
+      });
       if (options.writeFails) {
         expect(warn).toHaveBeenCalledWith(
           expect.stringContaining('Storing facilities failed'),
