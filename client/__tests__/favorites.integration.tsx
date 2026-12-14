@@ -188,13 +188,10 @@ describe('Favourites on Explore', () => {
     expect(
       screen.queryByRole('heading', { name: 'Arches' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Saved' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByText('Saved · 1 park')).toBeInTheDocument();
     expect(getParksByIds).toHaveBeenCalledWith(['zion']);
 
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Arches' }),
@@ -210,10 +207,7 @@ describe('Favourites on Explore', () => {
     expect(
       await screen.findByRole('heading', { name: 'Zion' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Saved' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByText('Saved · 1 park')).toBeInTheDocument();
   });
 
   test("park photos use the park's image alt text, and the detail sheet has a heart", async () => {

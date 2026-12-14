@@ -1,5 +1,6 @@
 import { useState, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router';
+import FilterChipRow from '../components/FilterChipRow';
 import { IconBag } from '../components/icons';
 import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
@@ -8,7 +9,6 @@ import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { useParksFilters } from '../hooks/useParksFilters';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
@@ -19,41 +19,6 @@ import styles from './Parks.module.css';
 
 const CREATE_ERROR = 'Failed to create trip. Please try again.';
 const EDIT_ERROR = "Couldn't save your trip. Try again.";
-
-const StateChip = () => {
-  const { state, saved, setState, showSaved } = useParksFilters();
-
-  return (
-    <div className={styles.chips}>
-      <button
-        type='button'
-        className={styles.chip}
-        aria-pressed={!state && !saved}
-        onClick={() => setState(null)}
-      >
-        All
-      </button>
-      <button
-        type='button'
-        className={styles.chip}
-        aria-pressed={saved}
-        onClick={showSaved}
-      >
-        Saved
-      </button>
-      {state && (
-        <button
-          type='button'
-          className={styles.chip}
-          aria-pressed
-          onClick={() => setState(null)}
-        >
-          {state}
-        </button>
-      )}
-    </div>
-  );
-};
 
 const PAGE_TITLES: Record<ParksView, string> = {
   list: 'Explore parks',
@@ -177,7 +142,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       </header>
       {search}
       <ParksViewToggle view={view} />
-      <StateChip />
+      <FilterChipRow />
       {editingTripId && (
         <div
           className={styles.banner}
