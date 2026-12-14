@@ -55,6 +55,8 @@ const defaultApis = (): Apis => ({
     listTrips: jest.fn().mockResolvedValue([]),
     createTrip: jest.fn(),
     updateTrip: jest.fn(),
+    deleteTrip: jest.fn(),
+    restoreTrip: jest.fn(),
   },
   vehicles: {
     getYears: jest.fn(),

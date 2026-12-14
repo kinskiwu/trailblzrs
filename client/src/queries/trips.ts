@@ -4,10 +4,18 @@ import { useApi, type Apis } from '../api/ApiProvider';
 import type { TripBody } from '../api/TripsApi';
 import { whenServiceWorkerControlsPage } from '../lib/serviceWorkerControl';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { evictOfflineTrip } from '../lib/evictOfflineTrip';
 import { useIsOnline } from '../lib/useIsOnline';
 
+export const tripKeys = {
+  all: ['trips'] as const,
+  list: () => ['trips', 'list'] as const,
+  detail: (tripId: string) => ['trips', tripId] as const,
+  route: (tripId: string) => ['trips', tripId, 'route'] as const,
+};
+
 const tripQueryOptions = (trips: Apis['trips'], tripId: string) => ({
-  queryKey: ['trips', tripId],
+  queryKey: tripKeys.detail(tripId),
   queryFn: () => trips.getTrip(tripId),
   networkMode: 'offlineFirst' as const,
   retry: false,
@@ -30,7 +38,7 @@ export const useTripRoute = (tripId: string | undefined, enabled: boolean) => {
   const { trips } = useApi();
   const online = useIsOnline();
   return useQuery({
-    queryKey: ['trips', tripId, 'route'],
+    queryKey: tripKeys.route(tripId as string),
     queryFn: () => trips.getTripRoute(tripId as string),
     enabled: enabled && online && tripId !== undefined,
     staleTime: TRIP_STALE_MS,
@@ -69,7 +77,7 @@ export const usePrefetchTrips = (tripIds: string[], enabled: boolean) => {
 export const useTripList = () => {
   const { trips } = useApi();
   return useQuery({
-    queryKey: ['trips', 'list'],
+    queryKey: tripKeys.list(),
     queryFn: () => trips.listTrips(),
     networkMode: 'offlineFirst',
     retry: false,
@@ -88,6 +96,34 @@ export const useSaveTrip = () => {
         : trips.createTrip(named);
     },
     networkMode: 'offlineFirst',
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trips'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+  });
+};
+
+export const useDeleteTrip = () => {
+  const { trips } = useApi();
+  const { editingTripId, resetDraft } = useTripDraft();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tripId: string) => trips.deleteTrip(tripId),
+    onSuccess: (_data, tripId) => {
+      queryClient.removeQueries({ queryKey: tripKeys.detail(tripId) });
+      void queryClient.invalidateQueries({ queryKey: tripKeys.list() });
+      if (editingTripId === tripId) resetDraft();
+      void evictOfflineTrip(tripId);
+    },
+  });
+};
+
+export const useRestoreTrip = () => {
+  const { trips } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tripId: string) => trips.restoreTrip(tripId),
+    onSuccess: (_data, tripId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) }),
+        queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+      ]),
   });
 };
