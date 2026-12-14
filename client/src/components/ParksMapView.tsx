@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParkToggle } from '../hooks/useParkToggle';
+import { isInVisitWindow } from '../lib/visitDate';
 import { useParkPins, useParksFilters } from '../queries/parks';
 import MapLoadBoundary from './MapLoadBoundary';
 import styles from './ParksMapView.module.css';
 
-// The map offers no add button without a date, so there is nobody to ask.
+// The map offers no add button without a date in the window, so there is nobody to ask.
 const ignore = () => {};
 
 const ParksMap = lazy(() => import('./ParksMap'));
@@ -31,6 +32,8 @@ const ParksMapView = () => {
   if (isPending) return <div className={styles.placeholder}>Loading...</div>;
 
   const selectedIds = parkSelections.map(({ parkId }) => parkId);
+  // eslint-disable-next-line @eslint-react/purity -- the window follows the clock past midnight
+  const canAdd = visitDate !== null && isInVisitWindow(visitDate, new Date());
 
   return (
     <>
@@ -45,7 +48,7 @@ const ParksMapView = () => {
           <ParksMap
             pins={data}
             selectedIds={selectedIds}
-            canAdd={Boolean(visitDate)}
+            canAdd={canAdd}
             onToggle={toggle}
           />
         </Suspense>
