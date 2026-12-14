@@ -608,6 +608,13 @@ describe('Trips API ownership against MongoDB', () => {
     ['fractional revision', 'put', 'ana', { ...BODY, revision: 0.5 }, 400],
     ['object revision', 'put', 'ana', { ...BODY, revision: {} }, 400],
     ['PATCH without a name', 'patch', 'ana', { revision: 0 }, 400],
+    [
+      'PATCH with a 61-character name',
+      'patch',
+      'ana',
+      { name: 'a'.repeat(61), revision: 0 },
+      400,
+    ],
     ['PATCH by another user', 'patch', 'ben', { name: 'x', revision: 0 }, 403],
     [
       'PATCH at the current revision',

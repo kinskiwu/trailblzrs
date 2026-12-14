@@ -1481,6 +1481,25 @@ describe('Trips integration', () => {
             ),
           );
         },
+      'a stale save whose refetch fails shows the generic error and keeps the revision':
+        async () => {
+          const updateTrip = jest.fn().mockRejectedValue(goneFailure(412));
+          const getTrip = jest
+            .fn()
+            .mockResolvedValueOnce(savedTrip)
+            .mockRejectedValue(goneFailure(500));
+          renderAt('/trips/trip-1', tripsApis({ getTrip, updateTrip }));
+          await startEditing();
+
+          fireEvent.click(screen.getByText('Save changes'));
+
+          expect(
+            await screen.findByText("Couldn't save your trip. Try again."),
+          ).toBeInTheDocument();
+          expect(
+            screen.queryByText('This trip changed on another device'),
+          ).not.toBeInTheDocument();
+        },
       'Save name is off until the name changes': async () => {
         renderAt('/trips/trip-1', tripsApis());
         const sheet = await openEditSheet();

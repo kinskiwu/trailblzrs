@@ -90,23 +90,30 @@ export const useSaveTrip = () => {
   const { editingTripId, editingRevision, rebaseEditRevision, name } =
     useTripDraft();
   const queryClient = useQueryClient();
+
+  // A stale save re-bases the draft, so the next save can go through; a failed refetch surfaces instead of the 412.
+  const rebaseOn412 = async (tripId: string, saveError: unknown) => {
+    if (httpStatusOf(saveError) !== 412) throw saveError;
+    const fresh = await queryClient.fetchQuery({
+      ...tripQueryOptions(trips, tripId),
+      staleTime: 0,
+    });
+    rebaseEditRevision(fresh.revision);
+    throw saveError;
+  };
+
   return useMutation({
-    mutationFn: (body: TripBody) => {
+    mutationFn: async (body: TripBody) => {
       const named = name.trim() ? { ...body, name: name.trim() } : body;
-      return editingTripId
-        ? trips.updateTrip(editingTripId, named, editingRevision)
-        : trips.createTrip(named);
+      if (!editingTripId) return trips.createTrip(named);
+      try {
+        return await trips.updateTrip(editingTripId, named, editingRevision);
+      } catch (error) {
+        return rebaseOn412(editingTripId, error);
+      }
     },
     networkMode: 'offlineFirst',
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
-    onError: async (error) => {
-      if (httpStatusOf(error) !== 412 || !editingTripId) return;
-      const fresh = await queryClient.fetchQuery({
-        ...tripQueryOptions(trips, editingTripId),
-        staleTime: 0,
-      });
-      rebaseEditRevision(fresh.revision);
-    },
   });
 };
 
