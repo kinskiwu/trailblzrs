@@ -696,7 +696,7 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 | `PickedTag` (new) | Orange tag with a paw icon and the short date, plus visually hidden full text | Where the date comes from |
 | `PhotoCard` (restyled) | Credit, `srcSet` from `npsImageSrcSet`, a `priority` prop | Trip state |
 | `TabBar` (restyled) | A paw icon for Home; mint marks the active tab | Routing |
-| App icons | The van on a cobalt tile in `client/public/icons/`, plus a simplified 16 px favicon | Page content |
+| App icons | The hiking icon with a clear background in `client/public/icons/`, on a solid tile for home screens | Page content |
 | Choice patterns | Two instead of five: `RadioGroup` and one segmented control | Feature logic |
 
 **Tokens.** Role names replace look names, through the aliases already in `tokens.css`. Scales cover weight (400, 700, 800), radius, motion (120 and 240 ms) and layers. Plus Jakarta Sans stays the only font.
@@ -831,7 +831,7 @@ Owner decisions, each with a recommendation. Items marked Decided are settled; t
 3. **Map peek card.** Decided: the card adds details and a heart.
 4. **National Parks chip default.** Decided: off, so a bare URL still means everything.
 5. **Activity filter.** Decided: it returns.
-6. **Visual direction.** Decided: palette C with the van icon (`docs/decisions/2026-12-13-visual-direction-palette-c.md`).
+6. **Visual direction.** Decided: palette C with the hiking icon (`docs/decisions/2026-12-13-visual-direction-palette-c.md`).
 7. **Weather on Explore.** Keep none, or add a free NWS line and badge. Recommend keep none until after the signature step.
 8. **Per-park drive time.** Recommend leave out; the mock line is sample data.
 9. **Desktop split view** (Dynamic Maps, one load per desktop visit). Recommend approve when the work starts.
@@ -857,7 +857,7 @@ Also open: which build showed the owner no map card. Pins became clickable on 20
 - Whether Dynamic Maps counts a load per map instance, and the billing impact of pin restyles.
 - A separate SKU for search along route, and the effect of `routes.legs.polyline` on the Routes SKU.
 - Whether a Workbox `fetchDidSucceed` plugin survives `generateSW` serialisation.
-- Whether the Flaticon van's licence allows use as an app icon.
+- Whether the Flaticon hiking icon's licence allows use as an app icon.
 
 ## Parked
 
