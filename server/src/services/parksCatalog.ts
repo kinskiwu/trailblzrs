@@ -114,15 +114,10 @@ export class ParksCatalog {
       data.data.map((park) => ({
         updateOne: {
           filter: { parkId: park.id },
-          update: {
-            $set: toStoredPark(park),
-            $unset: { historicalRelevance: '' },
-          },
+          update: { $set: toStoredPark(park) },
           upsert: true,
         },
       })),
-      // The schema no longer has historicalRelevance; strict mode would drop the $unset.
-      { strict: false },
     );
     return data.data.length;
   }
