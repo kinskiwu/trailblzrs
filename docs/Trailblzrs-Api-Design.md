@@ -171,6 +171,18 @@ Lists current NPS alerts for a stored park. The server caches them for 15 minute
 
 `200` with `{ "alerts": [{ "id", "title", "description", "category", "url", "lastIndexedDate" }] }`. `404` with `Park not found` when the park is not in the catalog.
 
+#### GET /api/parks/:parkId/facilities
+
+Lists a park's visitor centres and restrooms from NPS. MongoDB keeps each park's copy for 7 days. A missing or older copy refreshes inside the request. When NPS fails or answers `429`, the stored copy returns with `stale: true`.
+
+`200` with `{ "restrooms": [{ "id", "name", "url"? }], "visitorCenters": [{ "id", "name", "url"?, "lat", "lon" }], "checkedAt", "stale" }`.
+
+- Restrooms are the places under NPS's restroom and toilet amenities, deduplicated by `id` and sorted by `name`.
+- Visitor centres are sorted nearest first from the park's coordinates. A centre without coordinates has `lat` and `lon` of `null` and comes last.
+- `url` appears only when it is `https` on `www.nps.gov` or `www.recreation.gov`.
+- `404` with `Park not found` when the park is not in the catalog.
+- `503` with details `Park facilities are unavailable` when NPS fails and nothing is stored.
+
 ### Forecast
 
 #### GET /api/forecast
@@ -515,7 +527,7 @@ A missing menu parameter gets `400` with `Query parameters required: ...`. A veh
 
 | Upstream                     | Used for                                               | Timeout | Credential               |
 | ---------------------------- | ------------------------------------------------------ | ------- | ------------------------ |
-| NPS developer API            | The park catalog sync and park alerts.                 | 8 s     | `NPS_API_KEY`            |
+| NPS developer API            | The park catalog sync, park alerts and facilities.     | 8 s     | `NPS_API_KEY`            |
 | NWS `api.weather.gov`        | Forecasts. The server sends a Trailblzrs `User-Agent`. | 8 s     | None                     |
 | fueleconomy.gov web services | Vehicle menus, vehicle records and fuel prices.        | 8 s     | None                     |
 | Google Places (New)          | Place search and place details.                        | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |

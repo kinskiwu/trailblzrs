@@ -10,6 +10,7 @@ import { connectDB } from './connectDb.js';
 import { loadConfig } from './config/loadConfig.js';
 import { Favorite } from './models/favoriteModel.js';
 import { Park } from './models/parkModel.js';
+import { ParkFacilities } from './models/parkFacilitiesModel.js';
 import { Trip } from './models/tripModel.js';
 import { ParksCatalog } from './services/parksCatalog.js';
 import { errorMessage } from './errors.js';
@@ -49,7 +50,12 @@ const startServer = async () => {
       routers: buildRouters({
         config,
         http: axios,
-        models: { park: Park, trip: Trip, favorite: Favorite },
+        models: {
+          park: Park,
+          parkFacilities: ParkFacilities,
+          trip: Trip,
+          favorite: Favorite,
+        },
         now: Date.now,
         clock: performance,
         logger: console,

@@ -41,7 +41,7 @@ interface NpsAlert extends ParkAlert {
   parkCode: string;
 }
 
-const parkCodeOf = (park: {
+export const parkCodeOf = (park: {
   parkCode?: string | null;
   npsLink?: string | null;
 }) => park.parkCode || park.npsLink?.split('/').filter(Boolean).pop();
