@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import Parks from '../src/pages/Parks';
+import Explore from '../src/pages/Explore';
 import { ApiProvider } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
@@ -75,7 +75,7 @@ const renderExplore = ({
             <Routes>
               <Route
                 path='/'
-                element={<Parks />}
+                element={<Explore />}
               />
             </Routes>
           </MemoryRouter>

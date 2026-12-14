@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
-import type { ParksView } from '../components/ParksViewToggle';
 import { mergeSearchParams } from '../lib/mergeSearchParams';
+
+export type ParksView = 'list' | 'map';
 
 export const useExploreView = () => {
   const [params, setParams] = useSearchParams();
