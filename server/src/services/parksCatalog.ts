@@ -1,6 +1,7 @@
 import type axios from 'axios';
 import type { Park } from '../models/parkModel.js';
 import { UpstreamUnavailableError } from '../errors.js';
+import { inBatches } from './inBatches.js';
 import { fetchNpsPages } from './npsPages.js';
 import { designationGroupOf, entranceFeeMinOf } from './parkEnrichment.js';
 
@@ -73,6 +74,14 @@ const toStoredPark = (park: NpsPark) => {
   };
 };
 
+interface ParkUpsert {
+  updateOne: {
+    filter: { parkId: string };
+    update: { $set: ReturnType<typeof toStoredPark> };
+    upsert: true;
+  };
+}
+
 export class ParksCatalog {
   constructor(
     private apiClient: Pick<typeof axios, 'get'>,
@@ -82,7 +91,7 @@ export class ParksCatalog {
       'bulkWrite' | 'findOne' | 'countDocuments'
     >,
     private now: () => number,
-    private logger: Pick<Console, 'info' | 'warn'>,
+    private logger: Pick<Console, 'info'>,
   ) {}
 
   /**
@@ -93,32 +102,35 @@ export class ParksCatalog {
   async sync(): Promise<Map<string, string>> {
     const parkIdByCode = new Map<string, string>();
     const unmapped = new Set<string>();
+    const operations: ParkUpsert[] = [];
     await fetchNpsPages<NpsPark>(
       this.apiClient,
       this.apiKey,
       NPS_PARKS_URL,
       { limit: NPS_PARKS_LIMIT },
-      async (parks) => {
-        for (const { id, parkCode, designation } of parks) {
-          parkIdByCode.set(parkCode, id);
-          if (designation && designationGroupOf(designation) === 'other') {
-            unmapped.add(designation);
+      (parks) => {
+        for (const park of parks) {
+          parkIdByCode.set(park.parkCode, park.id);
+          if (
+            park.designation &&
+            designationGroupOf(park.designation) === 'other'
+          ) {
+            unmapped.add(park.designation);
           }
-        }
-        await this.parkModel.bulkWrite(
-          parks.map((park) => ({
+          operations.push({
             updateOne: {
               filter: { parkId: park.id },
               update: { $set: toStoredPark(park) },
               upsert: true,
             },
-          })),
-        );
+          });
+        }
       },
     );
     if (parkIdByCode.size === 0) {
       throw new UpstreamUnavailableError('NPS');
     }
+    await inBatches(operations, (batch) => this.parkModel.bulkWrite(batch));
     for (const designation of unmapped) {
       this.logger.info(`NPS designation "${designation}" maps to Other`);
     }
