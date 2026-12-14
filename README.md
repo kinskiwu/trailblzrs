@@ -6,7 +6,7 @@
 
 A road trip planner for US National Parks. Pick parks, set a daily driving limit, and get a day-by-day route with weather and fuel cost.
 
-## What it does
+## Features
 
 - Builds multi-park routes around a daily driving limit.
 - Shows forecasts, park alerts and a simple weather rating for each stop.
@@ -15,6 +15,10 @@ A road trip planner for US National Parks. Pick parks, set a daily driving limit
 - Exports trips to GPX and calendar files.
 
 <img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
+
+### More views
+
+<img src="docs/design/images/readme-more.jpg" alt="Three phone screens: Map, Park detail and Trip" width="100%">
 
 ## Built with
 
