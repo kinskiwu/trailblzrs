@@ -1,0 +1,37 @@
+{
+  "total": "4",
+  "data": [
+    {
+      "id": "774A69FB-32DF-4A52-A5C9-E9B29F754B51",
+      "name": "Zion Canyon Visitor Center",
+      "url": "https://www.nps.gov/zion/learn/nature/zion-canyon-visitor-center.htm",
+      "parkCode": "zion",
+      "latitude": "37.20007883740497",
+      "longitude": "-112.98688895601737"
+    },
+    {
+      "id": "07EAF461-10E1-478F-B3BD-A54C910F6A4B",
+      "name": "Zion Nature Center",
+      "url": "https://www.nps.gov/places/zion-nature-center.htm",
+      "parkCode": "zion",
+      "latitude": "37.20534626106819",
+      "longitude": "-112.98241674900055"
+    },
+    {
+      "id": "835FC05C-8AC2-43AD-87C0-9704B9895144",
+      "name": "Human History Museum",
+      "url": "https://www.nps.gov/zion/learn/historyculture/zion-human-history-museum.htm",
+      "parkCode": "zion",
+      "latitude": "",
+      "longitude": ""
+    },
+    {
+      "id": "5A161ABB-8443-4F3C-8F3C-773A10B4ED2C",
+      "name": "Kolob Canyons Visitor Center",
+      "url": "https://www.nps.gov/zion/planyourvisit/kolob-canyons.htm",
+      "parkCode": "zion",
+      "latitude": "37.45364228",
+      "longitude": "-113.225737792"
+    }
+  ]
+}
