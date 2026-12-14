@@ -40,6 +40,7 @@ export interface TripDraftValue {
   setName: (name: string) => void;
   editingTripId: string | null;
   editingRevision: number;
+  rebaseEditRevision: (revision: number) => void;
   editingRouteSettings: RouteSettings | null;
   planForm: PlanForm;
   updatePlanForm: (changes: PlanForm) => void;
@@ -113,6 +114,8 @@ export const TripDraftProvider = ({
         setName: (name) => dispatch({ type: 'nameTyped', name }),
         editingTripId: draft.editing?.tripId ?? null,
         editingRevision: draft.editing?.revision ?? 0,
+        rebaseEditRevision: (revision) =>
+          dispatch({ type: 'editRebased', revision }),
         editingRouteSettings: draft.editing?.routeSettings ?? null,
         planForm: draft.planForm,
         updatePlanForm: (changes) =>
