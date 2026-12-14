@@ -1043,6 +1043,7 @@ describe('editing a saved trip', () => {
   const savedTrip: Trip = {
     tripId: 'trip-1',
     isOwner: true,
+    revision: 0,
     tripDetails: [
       {
         date: '2026-12-07',

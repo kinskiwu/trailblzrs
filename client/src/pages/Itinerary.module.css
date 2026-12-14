@@ -62,6 +62,40 @@
   opacity: 0.6;
 }
 
+.rename-form {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.rename-form label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.rename-form input {
+  height: 52px;
+  padding: 0 var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-body);
+}
+
+.undo {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+.undo:disabled {
+  opacity: 0.6;
+}
+
 .sheet-error {
   margin-top: var(--space-3);
   color: var(--alert-text);
