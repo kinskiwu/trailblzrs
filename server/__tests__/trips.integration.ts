@@ -663,6 +663,8 @@ describe('Trips API ownership against MongoDB', () => {
     ['DELETE past retention', 'purged', 'ana', 'delete', '', 404, null],
     ['GET past retention', 'purged', 'ana', 'get', '', 404, null],
     ['PUT on a deleted trip', 'deleted', 'ana', 'put', '', 410, null],
+    ['PATCH on a deleted trip', 'deleted', 'ana', 'patch', '', 410, null],
+    ['PATCH of a missing trip', MISSING, 'ana', 'patch', '', 404, null],
     [
       'PUT on a deleted trip by another user',
       'deleted',
@@ -712,9 +714,10 @@ describe('Trips API ownership against MongoDB', () => {
     const response = await request(withCallers[caller]())
       [method as 'get'](`/api/trips/${id}${suffix}`)
       .send(
-        method === 'put'
-          ? { parkSelections: selections, revision: 0 }
-          : undefined,
+        {
+          put: { parkSelections: selections, revision: 0 },
+          patch: { name: 'x', revision: 0 },
+        }[method as 'put' | 'patch'],
       );
 
     expect(response.status).toBe(status);

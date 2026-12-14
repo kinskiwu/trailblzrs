@@ -45,6 +45,7 @@ export type TripDraftEvent =
   | { type: 'picksCleared' }
   | { type: 'planApplied'; selections: ParkSelection[]; route: TripRoute }
   | { type: 'editStarted'; trip: Trip; liveRoute?: TripRoute }
+  | { type: 'editRebased'; revision: number }
   | { type: 'editCancelled' }
   | { type: 'draftReset' }
   | { type: 'visitDateEdited'; changes: Partial<VisitDateEntry> }
@@ -140,6 +141,10 @@ export const tripDraftReducer = (
         planForm: EMPTY_DRAFT.planForm,
       };
     }
+    case 'editRebased':
+      return draft.editing
+        ? { ...draft, editing: { ...draft.editing, revision: event.revision } }
+        : draft;
     case 'editCancelled':
       return {
         ...draft,

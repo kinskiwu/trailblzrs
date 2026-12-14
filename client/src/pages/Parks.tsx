@@ -14,6 +14,8 @@ import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSession } from '../queries/auth';
 import { useParksByIds } from '../queries/parks';
+import { httpStatusOf } from '../lib/httpStatusOf';
+import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
 import { useSaveTrip } from '../queries/trips';
 import styles from './Parks.module.css';
 
@@ -112,7 +114,13 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
       clearParkSelections();
       navigate(`/trips/${tripId}`, { state: { saveNotice } });
     } catch (err) {
-      setTripError(editingTripId ? EDIT_ERROR : CREATE_ERROR);
+      setTripError(
+        httpStatusOf(err) === 412
+          ? STALE_TRIP_MESSAGE
+          : editingTripId
+            ? EDIT_ERROR
+            : CREATE_ERROR,
+      );
       console.error('Error saving trip:', (err as Error).message);
     }
   };

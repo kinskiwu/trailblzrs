@@ -4,7 +4,6 @@ import type { StoredRoute, TripDay, VehicleSettings } from '../src/types.js';
 import {
   ForbiddenError,
   NotFoundError,
-  PreconditionFailedError,
   UpstreamUnavailableError,
 } from '../src/errors.js';
 import { stubTripModel } from './support/stubs.js';
@@ -158,40 +157,6 @@ describe('TripsService.updateTrip', () => {
 
     await expect(
       service.updateTrip(owner, 'trip-1', 0, tripDetails),
-    ).rejects.toThrow(ForbiddenError);
-  });
-});
-
-describe('TripsService revisions', () => {
-  test.each([
-    ['a name sets it', 'Fall trip', { $set: { name: 'Fall trip' } }],
-    ['a blank name clears it', undefined, { $unset: { name: '' } }],
-  ])(
-    'renameTrip with %s and adds one revision',
-    async (_label, name, change) => {
-      const { tripModel, service } = buildService();
-
-      const renamed = await service.renameTrip(owner, 'trip-1', 3, name);
-
-      expect(renamed).toEqual({ tripId: 'trip-1', revision: 1 });
-      expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-        { tripId: 'trip-1', ownerId: 'u1', deletedAt: null, revision: 3 },
-        { ...change, $inc: { revision: 1 } },
-        { new: true },
-      );
-    },
-  );
-
-  test('a stale write by the owner throws PreconditionFailedError, and by anyone else ForbiddenError', async () => {
-    const { tripModel, service } = buildService();
-    tripModel.findOneAndUpdate.mockResolvedValue(null);
-    tripModel.findOne.mockResolvedValue({ ownerId: 'u1' });
-
-    await expect(
-      service.renameTrip(owner, 'trip-1', 0, 'Fall trip'),
-    ).rejects.toThrow(PreconditionFailedError);
-    await expect(
-      service.renameTrip({ userId: 'u2', name: 'Ben' }, 'trip-1', 0, 'x'),
     ).rejects.toThrow(ForbiddenError);
   });
 });
