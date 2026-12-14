@@ -38,7 +38,7 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
       <dt>Activities</dt>
       <dd>{list(park.activities)}</dd>
       <dt>Historical relevance</dt>
-      <dd>{list(park.historicalRelevance)}</dd>
+      <dd>{list(park.topics)}</dd>
     </dl>
     {park.npsLink && (
       <a

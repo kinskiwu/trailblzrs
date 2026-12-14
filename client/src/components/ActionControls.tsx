@@ -1,16 +1,8 @@
 import type { ChangeEvent } from 'react';
 import { useParksFilters } from '../hooks/useParksFilters';
+import { STATE_CODES } from '../lib/parkFilters';
 import type { SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
-
-// Every code that appears in the NPS catalog's `states` lists.
-const STATES = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID',
-  'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO',
-  'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA',
-  'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
-  'AS', 'GU', 'MP', 'PR', 'VI',
-]; // prettier-ignore
 
 const ActionControls = () => {
   const { state, setState, sortBy, setSortBy } = useParksFilters();
@@ -26,7 +18,7 @@ const ActionControls = () => {
           }
         >
           <option value=''>All states</option>
-          {STATES.map((code) => (
+          {STATE_CODES.map((code) => (
             <option
               key={code}
               value={code}

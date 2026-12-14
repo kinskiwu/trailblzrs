@@ -17,7 +17,7 @@ const arches: Park = {
   image: 'https://img.example/arches.jpg',
   imageAlt: 'Delicate Arch at sunrise',
   activities: ['Hiking'],
-  historicalRelevance: [],
+  topics: [],
 };
 const zion: Park = {
   parkId: 'zion',
@@ -28,7 +28,7 @@ const zion: Park = {
   image: 'https://img.example/zion.jpg',
   imageAlt: 'Angels Landing ridge',
   activities: ['Hiking'],
-  historicalRelevance: [],
+  topics: [],
 };
 const allParks = [arches, zion];
 

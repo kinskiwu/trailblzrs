@@ -254,7 +254,7 @@ describe('toExportStops', () => {
     parkId,
     name,
     activities: [],
-    historicalRelevance: [],
+    topics: [],
     geolocation,
   });
 

@@ -74,7 +74,7 @@ export interface Park {
   states?: string[];
   description?: string;
   activities: string[];
-  historicalRelevance: string[];
+  topics: string[];
   npsLink?: string;
   directions?: string;
   geolocation?: { latitude?: number | null; longitude?: number | null };

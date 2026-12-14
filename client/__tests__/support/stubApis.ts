@@ -40,6 +40,7 @@ const defaultApis = (): Apis => ({
     getParks: jest.fn(),
     getParksByIds: jest.fn().mockResolvedValue([]),
     getPins: jest.fn(),
+    getFilterOptions: jest.fn(),
     getAlerts: jest.fn().mockResolvedValue([]),
   },
   plan: {

@@ -28,10 +28,10 @@ const ParksList = ({
 }: {
   onNeedVisitDate: (parkId: string) => void;
 }) => {
-  const { page, setPage, state, saved, sortBy, searchText, isSearchSettled } =
+  const { page, setPage, filters, saved, sortBy, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
-    { page, state, q: searchText, sort: sortBy },
+    { ...filters, page, sort: sortBy },
     { enabled: isSearchSettled && !saved },
   );
   const savedParks = useSavedParks(saved);
@@ -163,7 +163,7 @@ const ParksList = ({
         <p className={styles.message}>
           {isPlaceholderData
             ? 'Loading...'
-            : searchText
+            : filters.q
               ? 'No parks match your search.'
               : 'No parks found.'}
         </p>

@@ -85,7 +85,7 @@ const details: Record<string, Park> = {
     state: 'UT',
     image: 'https://example.test/arches.jpg',
     activities: [],
-    historicalRelevance: [],
+    topics: [],
   },
   buov: {
     parkId: 'buov',
@@ -93,7 +93,7 @@ const details: Record<string, Park> = {
     state: 'NM',
     states: ['MO', 'AR', 'OK', 'TX', 'NM', 'AZ', 'CA'],
     activities: [],
-    historicalRelevance: [],
+    topics: [],
   },
 };
 
