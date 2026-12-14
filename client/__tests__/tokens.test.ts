@@ -44,6 +44,7 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--on-selected-muted', '--selected-bg', BODY_TEXT],
   ['--selected-bg', '--bg', STATE],
   ['--selected-bg', '--surface', STATE],
+  ['--selected-bg', '--track', STATE],
 ];
 
 const MODES: Mode[] = ['light', 'dark'];
