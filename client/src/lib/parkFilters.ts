@@ -5,6 +5,9 @@ export interface ParkFilters {
   act: string[];
   scene: string[];
   free: boolean;
+  camp: 'any' | 'rv' | null;
+  pets: boolean;
+  winter: boolean;
 }
 
 export const NO_PARK_FILTERS: ParkFilters = {
@@ -14,6 +17,9 @@ export const NO_PARK_FILTERS: ParkFilters = {
   act: [],
   scene: [],
   free: false,
+  camp: null,
+  pets: false,
+  winter: false,
 };
 
 // Every code that appears in the NPS catalog's `states` lists.
@@ -106,6 +112,9 @@ const cleanList = (key: ListKey, values: string[]) => {
 
 const isSaved = (params: URLSearchParams) => params.get('saved') === '1';
 
+const readCamp = (value: string | null): ParkFilters['camp'] =>
+  value === 'any' || value === 'rv' ? value : null;
+
 /** Sorts, dedupes and drops unknown values, so equal filters read equal. Saved shows no filters. */
 export const readParkFilters = (params: URLSearchParams): ParkFilters => {
   if (isSaved(params)) return NO_PARK_FILTERS;
@@ -118,6 +127,9 @@ export const readParkFilters = (params: URLSearchParams): ParkFilters => {
     act: list('act'),
     scene: list('scene'),
     free: params.get('free') === '1',
+    camp: readCamp(params.get('camp')),
+    pets: params.get('pets') === '1',
+    winter: params.get('winter') === '1',
   };
 };
 
@@ -134,6 +146,9 @@ export const writeParkFilters = (
   }
   if (changes.q !== undefined) set('q', changes.q);
   if (changes.free !== undefined) set('free', changes.free ? '1' : '');
+  if (changes.camp !== undefined) set('camp', changes.camp ?? '');
+  if (changes.pets !== undefined) set('pets', changes.pets ? '1' : '');
+  if (changes.winter !== undefined) set('winter', changes.winter ? '1' : '');
   if (isSaved(next)) FILTER_KEYS.forEach((key) => next.delete(key));
   return next;
 };

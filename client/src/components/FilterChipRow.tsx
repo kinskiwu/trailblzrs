@@ -14,6 +14,12 @@ const QUICK_VALUES: Partial<Record<ListKey, string>> = {
 const FIRST_CHIP = `type:${QUICK_TYPE}`;
 const SAVED_CLEAR = 'saved-clear';
 
+interface Removable {
+  id: string;
+  label: string;
+  remove: () => void;
+}
+
 const chipLabel = (key: ListKey, value: string) =>
   key === 'type'
     ? labelOf(PARK_TYPES, value)
@@ -70,19 +76,44 @@ const FilterChipRow = () => {
     );
   }
 
-  const removable = LIST_KEYS.flatMap((key) =>
-    filters[key]
-      .filter((value) => value !== QUICK_VALUES[key])
-      .map((value) => ({ key, value })),
-  );
+  const removable: Removable[] = [
+    ...LIST_KEYS.flatMap((key) =>
+      filters[key]
+        .filter((value) => value !== QUICK_VALUES[key])
+        .map((value) => ({
+          id: `${key}:${value}`,
+          label: chipLabel(key, value),
+          remove: () => toggleFilter(key, value),
+        })),
+    ),
+    ...(filters.camp === 'rv'
+      ? [
+          {
+            id: 'camp:rv',
+            label: 'RV camping',
+            remove: () => setFilters({ camp: null }),
+          },
+        ]
+      : []),
+    ...(filters.winter
+      ? [
+          {
+            id: 'winter',
+            label: 'Good in winter',
+            remove: () => setFilters({ winter: false }),
+          },
+        ]
+      : []),
+  ];
   const anyActive =
-    filters.free || LIST_KEYS.some((key) => filters[key].length > 0);
+    filters.free ||
+    filters.camp !== null ||
+    filters.pets ||
+    filters.winter ||
+    LIST_KEYS.some((key) => filters[key].length > 0);
   const remove = (index: number) => {
     const neighbour = removable[index + 1] ?? removable[index - 1];
-    const { key, value } = removable[index];
-    act(neighbour ? `${neighbour.key}:${neighbour.value}` : FIRST_CHIP, () =>
-      toggleFilter(key, value),
-    );
+    act(neighbour?.id ?? FIRST_CHIP, removable[index].remove);
   };
 
   return (
@@ -112,26 +143,41 @@ const FilterChipRow = () => {
       <button
         type='button'
         className={styles.chip}
+        aria-pressed={filters.pets}
+        onClick={() => setFilters({ pets: !filters.pets })}
+      >
+        Dog-friendly
+      </button>
+      <button
+        type='button'
+        className={styles.chip}
+        aria-pressed={filters.camp === 'any'}
+        onClick={() =>
+          setFilters({ camp: filters.camp === 'any' ? null : 'any' })
+        }
+      >
+        Camping
+      </button>
+      <button
+        type='button'
+        className={styles.chip}
         aria-pressed={filters.scene.includes(QUICK_SCENE)}
         onClick={() => toggleFilter('scene', QUICK_SCENE)}
       >
         Coast
       </button>
-      {removable.map(({ key, value }, index) => {
-        const label = chipLabel(key, value);
-        return (
-          <button
-            key={`${key}:${value}`}
-            type='button'
-            data-chip={`${key}:${value}`}
-            className={`${styles.chip} ${styles.removable}`}
-            aria-label={`Remove ${label}`}
-            onClick={() => remove(index)}
-          >
-            {label} <span aria-hidden='true'>×</span>
-          </button>
-        );
-      })}
+      {removable.map(({ id, label }, index) => (
+        <button
+          key={id}
+          type='button'
+          data-chip={id}
+          className={`${styles.chip} ${styles.removable}`}
+          aria-label={`Remove ${label}`}
+          onClick={() => remove(index)}
+        >
+          {label} <span aria-hidden='true'>×</span>
+        </button>
+      ))}
       {anyActive && (
         <button
           type='button'
@@ -144,6 +190,9 @@ const FilterChipRow = () => {
                 act: [],
                 scene: [],
                 free: false,
+                camp: null,
+                pets: false,
+                winter: false,
               }),
             )
           }

@@ -29,18 +29,31 @@ export interface ParkFilterOption {
 export interface ParkFilterOptions {
   total: number;
   options: Record<
-    'type' | 'state' | 'act' | 'scene' | 'free',
+    'type' | 'state' | 'act' | 'scene' | 'free' | 'camp' | 'pets' | 'winter',
     ParkFilterOption[]
   >;
 }
 
-const toParams = ({ q, state, type, act, scene, free }: ParkFilters) => ({
+const toParams = ({
+  q,
+  state,
+  type,
+  act,
+  scene,
+  free,
+  camp,
+  pets,
+  winter,
+}: ParkFilters) => ({
   q: q || undefined,
   state: state.join(',') || undefined,
   type: type.join(',') || undefined,
   act: act.join(',') || undefined,
   scene: scene.join(',') || undefined,
   free: free ? 1 : undefined,
+  camp: camp ?? undefined,
+  pets: pets ? 1 : undefined,
+  winter: winter ? 1 : undefined,
 });
 
 export const PARKS_PAGE_SIZE = 6;
