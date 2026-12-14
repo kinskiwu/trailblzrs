@@ -51,7 +51,7 @@ describe('ParksService on a loaded catalog', () => {
     ]);
   });
 
-  test('counts each option under every other filter', async () => {
+  test('counts each option under the other filters, and activities under every filter', async () => {
     const { total, options } = await database.service.getFilterOptions({
       ...NO_FILTERS,
       state: ['UT'],
