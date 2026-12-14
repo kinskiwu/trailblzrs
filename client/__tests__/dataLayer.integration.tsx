@@ -4,9 +4,8 @@ import {
   QueryClientProvider,
   onlineManager,
 } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
-import Parks from '../src/pages/Parks';
-import Trips from '../src/pages/Trips';
+import { MemoryRouter } from 'react-router';
+import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Trip } from '../src/types';
@@ -91,16 +90,7 @@ const renderAt = (route: string, apis: Apis, queryClient = newQueryClient()) =>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
           <MemoryRouter initialEntries={[route]}>
-            <Routes>
-              <Route
-                path='/'
-                element={<Parks />}
-              />
-              <Route
-                path='/trips/:tripId?'
-                element={<Trips />}
-              />
-            </Routes>
+            <App />
           </MemoryRouter>
         </TripDraftProvider>
       </ApiProvider>

@@ -14,6 +14,8 @@ import { visitOrder } from '../lib/visitOrder';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
+import { evictOfflineTrip } from '../lib/evictOfflineTrip';
+import { httpStatusOf } from '../lib/httpStatusOf';
 import { isNetworkError } from '../lib/isNetworkError';
 import { CARD_IMAGE_WIDTH, npsImageSrcSet, npsImageUrl } from '../lib/npsImage';
 import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
@@ -24,7 +26,13 @@ import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useParksByIds } from '../queries/parks';
-import { useTrip, useTripRoute } from '../queries/trips';
+import Sheet from '../components/Sheet';
+import {
+  useDeleteTrip,
+  useRestoreTrip,
+  useTrip,
+  useTripRoute,
+} from '../queries/trips';
 import type { TripDay } from '../types';
 import styles from './Itinerary.module.css';
 
@@ -53,23 +61,23 @@ const CoverPhoto = ({ image, name }: { image: string; name?: string }) => {
   );
 };
 
-// Matched by shape, like isUnauthorized, so this page needs no axios import.
-const isNotFound = (error: unknown): boolean =>
-  error instanceof Error &&
-  'isAxiosError' in error &&
-  (error as { response?: { status?: number } }).response?.status === 404;
+const NOT_FOUND = 404;
+const GONE = 410;
+
+// The server tells the owner of a deleted trip that it can come back.
+const isRestorable = (error: unknown): boolean =>
+  (error as { response?: { data?: { details?: unknown } } }).response?.data
+    ?.details === 'restorable';
 
 // The tab bar is hidden on every trip page, so each state before the trip loads carries its own way back.
 const LoadNotice = ({
   children,
   messageRef,
-  onRetry,
-  retrying = false,
+  action,
 }: {
   children: ReactNode;
   messageRef: Ref<HTMLParagraphElement>;
-  onRetry?: () => void;
-  retrying?: boolean;
+  action?: { label: string; onClick: () => void; disabled: boolean };
 }) => (
   <div className={styles.notice}>
     <p
@@ -81,14 +89,14 @@ const LoadNotice = ({
       {children}
     </p>
     <div className={styles.noticeActions}>
-      {onRetry && (
+      {action && (
         <button
           type='button'
           className={styles.retry}
-          disabled={retrying}
-          onClick={onRetry}
+          disabled={action.disabled}
+          onClick={action.onClick}
         >
-          Try again
+          {action.label}
         </button>
       )}
       <Link
@@ -106,6 +114,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const navigate = useNavigate();
   const { startEditing } = useTripDraft();
   const online = useIsOnline();
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const deleteTrip = useDeleteTrip();
+  const restoreTrip = useRestoreTrip();
   const [activeDay, setActiveDay] = useState<string>();
   const [shareResult, setShareResult] = useState<ShareResult>();
 
@@ -143,15 +154,41 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       })
     : 'Your itinerary';
   const headingRef = usePageHeading(title);
+  const status = httpStatusOf(error);
+  const gone = status === NOT_FOUND || status === GONE;
 
-  if (error && !data) {
-    if (isNotFound(error)) {
+  // A device that missed the delete must stop serving its offline copy.
+  useEffect(() => {
+    if (gone) void evictOfflineTrip(tripId);
+  }, [gone, tripId]);
+
+  if (gone) {
+    if (status === NOT_FOUND) {
       return (
         <LoadNotice messageRef={headingRef}>
           This trip doesn&apos;t exist or isn&apos;t shared with you.
         </LoadNotice>
       );
     }
+    return (
+      <LoadNotice
+        messageRef={headingRef}
+        action={
+          isRestorable(error)
+            ? {
+                label: 'Restore',
+                disabled: !online || restoreTrip.isPending,
+                onClick: () => restoreTrip.mutate(tripId),
+              }
+            : undefined
+        }
+      >
+        This trip was deleted
+        {restoreTrip.isError && <> Couldn&apos;t restore. Try again.</>}
+      </LoadNotice>
+    );
+  }
+  if (error && !data) {
     if (!online || isNetworkError(error)) {
       return (
         <LoadNotice messageRef={headingRef}>
@@ -163,8 +200,11 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     return (
       <LoadNotice
         messageRef={headingRef}
-        retrying={isFetching}
-        onRetry={() => refetch()}
+        action={{
+          label: 'Try again',
+          disabled: isFetching,
+          onClick: () => void refetch(),
+        }}
       >
         Couldn&apos;t load this trip.
       </LoadNotice>
@@ -333,10 +373,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                   <button
                     type='button'
                     className={styles.edit}
-                    onClick={() => {
-                      startEditing(data, liveRoute);
-                      navigate('/parks');
-                    }}
+                    onClick={() => setEditSheetOpen(true)}
                   >
                     <IconEdit />
                     Edit
@@ -347,6 +384,40 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           )}
         </section>
       </div>
+      {editSheetOpen && data && (
+        <Sheet
+          title='Edit trip'
+          onClose={() => setEditSheetOpen(false)}
+        >
+          <div className={styles.editRows}>
+            <button
+              type='button'
+              className={styles.editRow}
+              onClick={() => {
+                startEditing(data, liveRoute);
+                navigate('/parks');
+              }}
+            >
+              Parks and dates
+            </button>
+            <button
+              type='button'
+              className={`${styles.editRow} ${styles.deleteRow}`}
+              disabled={!online || deleteTrip.isPending}
+              onClick={() =>
+                deleteTrip.mutate(tripId, {
+                  onSuccess: () =>
+                    navigate('/trips', {
+                      state: { deletedTrip: { tripId, name: data.name } },
+                    }),
+                })
+              }
+            >
+              Delete trip
+            </button>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 };
