@@ -476,8 +476,12 @@ describe('Parks Page Integration', () => {
     expect(map).toHaveAttribute('data-selected', '');
   });
 
-  test('the map cannot add parks until a visit date is set', async () => {
-    renderParksPage({ apis: {}, path: '/map', initialVisitDate: null });
+  test.each([
+    ['is set', null],
+    ['is in the window', '2026-06-12'],
+  ])('the map cannot add parks until a visit date %s', async (_, visitDate) => {
+    freezeClockAt(new Date(2026, 5, 13, 12));
+    renderParksPage({ apis: {}, path: '/map', initialVisitDate: visitDate });
 
     expect(await screen.findByTestId('parks-map')).toHaveAttribute(
       'data-can-add',
@@ -537,6 +541,14 @@ describe('Parks Page Integration', () => {
 
     press('Change');
     typeDate('2026-06-16');
+    press('Cancel', within(sheet()));
+    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
+
+    press('Change');
+    typeDate('2026-07-30');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Visit date must be within the next 7 days',
+    );
     press('Cancel', within(sheet()));
     expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
 
