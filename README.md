@@ -1,10 +1,10 @@
 # Trailblzrs
 
+> **Project status: active development.** Trailblzrs is being actively developed and has not yet been deployed. Features and documentation may change.
+
 A road trip planner for US National Parks. Pick parks, set a daily driving limit, and get a day-by-day route with weather and fuel cost.
 
-<img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
-
-> **Project status: active development.** Trailblzrs is being actively developed and has not yet been deployed. Features and documentation may change.
+<img src="docs/design/images/readme-hero-cat-crew-scenery.png" alt="Trailblzrs: two adults and three cats inside a sage-green camper van surrounded by national park scenery" width="100%">
 
 ## What it does
 
