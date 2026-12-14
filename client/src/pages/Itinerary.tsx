@@ -64,7 +64,6 @@ const CoverPhoto = ({ image, name }: { image: string; name?: string }) => {
 const NOT_FOUND = 404;
 const GONE = 410;
 
-// The server tells the owner of a deleted trip that it can come back.
 const isRestorable = (error: unknown): boolean =>
   (error as { response?: { data?: { details?: unknown } } }).response?.data
     ?.details === 'restorable';
@@ -416,6 +415,14 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               Delete trip
             </button>
           </div>
+          {deleteTrip.isError && (
+            <p
+              role='alert'
+              className={styles.sheetError}
+            >
+              Couldn&apos;t delete. Try again.
+            </p>
+          )}
         </Sheet>
       )}
     </div>
