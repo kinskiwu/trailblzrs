@@ -114,17 +114,23 @@ export class ParksCatalog {
       data.data.map((park) => ({
         updateOne: {
           filter: { parkId: park.id },
-          update: { $set: toStoredPark(park) },
+          update: {
+            $set: toStoredPark(park),
+            $unset: { historicalRelevance: '' },
+          },
           upsert: true,
         },
       })),
+      // The schema no longer has historicalRelevance; strict mode would drop the $unset.
+      { strict: false },
     );
     return data.data.length;
   }
 
   /**
    * Syncs when the collection is empty, the newest row is over a day old, or
-   * a row lacks `states` or coordinates (as rows from an older version do).
+   * a row lacks `states`, coordinates, `designationGroup`, `entranceFeeMin` or
+   * `topics` (as rows from an older version do).
    * `sync()` rewrites every row, so the newest `updatedAt` is the last full sync.
    */
   async syncIfStale(): Promise<void> {
