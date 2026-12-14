@@ -77,4 +77,29 @@ describe('ParksApi', () => {
       'NPS is down',
     );
   });
+
+  test('getFacilities reads the park facilities and throws the server message on a failure envelope', async () => {
+    const facilities = {
+      restrooms: [{ id: 'r1', name: 'Valley Restroom' }],
+      visitorCenters: [
+        { id: 'v1', name: 'Visitor Center', lat: 37.7, lon: -119.6 },
+      ],
+      checkedAt: '2026-12-13T00:00:00.000Z',
+      stale: false,
+    };
+    const http = httpReturning({ success: true, data: facilities });
+
+    const result = await new ParksApi(http).getFacilities('yose');
+
+    expect(http.get).toHaveBeenCalledWith('/api/parks/yose/facilities');
+    expect(result).toEqual(facilities);
+    await expect(
+      new ParksApi(
+        httpReturning({
+          success: false,
+          message: 'Park facilities are unavailable',
+        }),
+      ).getFacilities('yose'),
+    ).rejects.toThrow('Park facilities are unavailable');
+  });
 });

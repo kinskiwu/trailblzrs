@@ -1,6 +1,12 @@
 import axios from 'axios';
 import type { ParkFilters } from '../lib/parkFilters';
-import type { ApiResponse, Park, ParkAlert, ParkPin } from '../types';
+import type {
+  ApiResponse,
+  Park,
+  ParkAlert,
+  ParkFacilities,
+  ParkPin,
+} from '../types';
 
 export type SortBy = 'name' | 'activities';
 
@@ -92,5 +98,13 @@ export class ParksApi {
     );
     if (!data.success) throw new Error(data.message);
     return data.data.alerts;
+  }
+
+  async getFacilities(parkId: string): Promise<ParkFacilities> {
+    const { data } = await this.http.get<ApiResponse<ParkFacilities>>(
+      `/api/parks/${encodeURIComponent(parkId)}/facilities`,
+    );
+    if (!data.success) throw new Error(data.message);
+    return data.data;
   }
 }
