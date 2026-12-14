@@ -114,6 +114,7 @@ export const silentLogger = { warn: () => {} };
 export const fakeTripsService = () => ({
   createTrip: jest.fn<TripsService['createTrip']>(),
   updateTrip: jest.fn<TripsService['updateTrip']>(),
+  renameTrip: jest.fn<TripsService['renameTrip']>(),
   deleteTrip: jest.fn<TripsService['deleteTrip']>(),
   restoreTrip: jest.fn<TripsService['restoreTrip']>(),
   getTripById: jest.fn<TripsService['getTripById']>(),

@@ -67,6 +67,7 @@ const tripSchema = new Schema(
     ],
     route: routeSchema,
     vehicle: vehicleSchema,
+    revision: { type: Number, default: 0 },
     deletedAt: {
       type: Date,
       index: { expireAfterSeconds: TRIP_RETENTION_MS / 1000 },
