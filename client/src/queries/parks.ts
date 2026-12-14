@@ -1,6 +1,7 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/ApiProvider';
-import type { ParkPinsQuery, ParksPageQuery, SortBy } from '../api/ParksApi';
+import type { ParksPageQuery, SortBy } from '../api/ParksApi';
+import type { ParkFilters } from '../lib/parkFilters';
 import type { Park, ParkAlert } from '../types';
 
 export type { SortBy };
@@ -8,13 +9,13 @@ export type { SortBy };
 const PARKS_STALE_MS = 5 * 60 * 1000;
 
 export const useParksPage = (
-  { page, state, q, sort }: ParksPageQuery,
+  query: ParksPageQuery,
   { enabled = true } = {},
 ) => {
   const { parks } = useApi();
   return useQuery({
-    queryKey: ['parks', { page, state, q, sort }],
-    queryFn: () => parks.getParks({ page, state, q, sort }),
+    queryKey: ['parks', 'page', query],
+    queryFn: () => parks.getParks(query),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
@@ -23,14 +24,27 @@ export const useParksPage = (
   });
 };
 
-export const useParkPins = (
-  { state, q }: ParkPinsQuery,
+export const useParkPins = (filters: ParkFilters, { enabled = true } = {}) => {
+  const { parks } = useApi();
+  return useQuery({
+    queryKey: ['parks', 'pins', filters],
+    queryFn: () => parks.getPins(filters),
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: PARKS_STALE_MS,
+    networkMode: 'offlineFirst',
+    retry: false,
+  });
+};
+
+export const useParkFilterOptions = (
+  filters: ParkFilters,
   { enabled = true } = {},
 ) => {
   const { parks } = useApi();
   return useQuery({
-    queryKey: ['parks', 'pins', { state, q }],
-    queryFn: () => parks.getPins({ state, q }),
+    queryKey: ['parks', 'filters', filters],
+    queryFn: () => parks.getFilterOptions(filters),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,

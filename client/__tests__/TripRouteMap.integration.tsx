@@ -65,7 +65,7 @@ const park = (parkId: string, name: string, latitude: number | null): Park => ({
   parkId,
   name,
   activities: [],
-  historicalRelevance: [],
+  topics: [],
   geolocation: { latitude, longitude: latitude === null ? null : -115 },
 });
 

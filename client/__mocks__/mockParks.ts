@@ -9,7 +9,7 @@ export const mockParks = [
     description:
       'Dayton Aviation Heritage National Historical Park was established to honor the lives and achievements of poet and author Paul Laurence Dunbar and aviation pioneers Wilbur and Orville Wright.',
     activities: ['Biking', 'Road Biking', 'Guided Tours'],
-    historicalRelevance: ['African American Heritage', 'Aviation'],
+    topics: ['African American Heritage', 'Aviation'],
     npsLink: 'https://www.nps.gov/daav',
     directions: 'http://www.nps.gov/daav/planyourvisit/directions.htm',
   },
