@@ -38,6 +38,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 | 403    | The trip belongs to another user.                                                                       | `Not allowed`                                            |
 | 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.                   | `Trip not found`, `Endpoint not found`                   |
 | 410    | The trip is deleted. `details` is `restorable` for its owner on a read.                                 | `Trip was deleted`                                       |
+| 412    | A `PUT` or `PATCH` carries a stale `revision`: the trip changed since the caller read it.               | `Trip changed on another device`                         |
 | 413    | The JSON body is over the default 100 kB limit.                                                         | `Request body too large`                                 |
 | 429    | The caller exceeded a rate limit.                                                                       | `Too many requests`                                      |
 | 500    | Any other failure. The server logs it and sends no detail.                                              | `Something went wrong`                                   |
@@ -49,13 +50,13 @@ A request body that is not valid JSON gets `400` with `Malformed JSON body`. A r
 
 Limits are per signed-in user, per minute, with a fixed window (`server/src/middleware/rateLimits.ts`). A response carries the `RateLimit` and `RateLimit-Policy` headers (IETF draft 8). Routes in one row share one counter.
 
-| Routes                                                              | Limit per minute |
-| ------------------------------------------------------------------- | ---------------- |
-| `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse`    | 60               |
-| `POST /api/plan`                                                    | 20               |
-| `GET /api/trips/:tripId/route`                                      | 20               |
-| `POST /api/trips`, `PUT`, `DELETE`, `POST …/restore` on a trip      | 30               |
-| `PUT /api/me/favorites/:parkId`, `DELETE /api/me/favorites/:parkId` | 30               |
+| Routes                                                                  | Limit per minute |
+| ----------------------------------------------------------------------- | ---------------- |
+| `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse`        | 60               |
+| `POST /api/plan`                                                        | 20               |
+| `GET /api/trips/:tripId/route`                                          | 20               |
+| `POST /api/trips`, `PUT`, `PATCH`, `DELETE`, `POST …/restore` on a trip | 30               |
+| `PUT /api/me/favorites/:parkId`, `DELETE /api/me/favorites/:parkId`     | 30               |
 
 Reads of parks, trips, forecasts and vehicles have no limit.
 
@@ -217,7 +218,7 @@ A trip belongs to the user who saved it. The server copies park details and fore
 
 #### Trip body
 
-`POST` and `PUT` take the same body:
+`POST` and `PUT` take the same body. `PUT` also carries a `revision`, described under [PUT /api/trips/:tripId](#put-apitripstripid):
 
 ```json
 {
@@ -251,17 +252,21 @@ A trip belongs to the user who saved it. The server copies park details and fore
 | `route`          | Optional. `roundTrip` needs `endPlaceId` equal to `startPlaceId`. `maxDriveHours` is 1 to 12. Each day lists only selected parks. |
 | `vehicle`        | Optional. `mpg` 5 to 150, `passengers` 1 to 15, `pricePerGallon` 0 to 20, `vehicleId` a positive integer.                         |
 
-A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
+`POST` ignores a `revision` in the body and stores revision 0. A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
 
 The server builds the days itself. It groups the selections by date, in date order. It fetches 4 forecasts at a time and stores a forecast with every field `null` for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
 
 #### POST /api/trips
 
-Creates a trip owned by the caller. `201` with `{ "tripId": "uuid" }`.
+Creates a trip owned by the caller at revision 0. `201` with `{ "tripId": "uuid" }`.
 
 #### PUT /api/trips/:tripId
 
-Replaces a trip the caller owns. It replaces the whole trip: the server clears any `name`, `route` or `vehicle` the body leaves out. `200` with `{ "tripId": "uuid" }`. `404` with `Trip not found` when no trip has that ID or it was purged. `410` with `Trip was deleted` while the trip is deleted, to every user. `403` with `Not allowed` when another user owns it.
+Replaces a trip the caller owns. It replaces the whole trip: the server clears any `name`, `route` or `vehicle` the body leaves out. The body also needs `revision`, the whole number from the trip's last read, 0 or more; without it the answer is `400`. `200` with `{ "tripId": "uuid", "revision": 4 }`, where `revision` is the new value. `412` with `Trip changed on another device` when another write came first. A trip saved before revisions existed counts as revision 0. `404` with `Trip not found` when no trip has that ID or it was purged. `410` with `Trip was deleted` while the trip is deleted, to every user. `403` with `Not allowed` when another user owns it.
+
+#### PATCH /api/trips/:tripId
+
+Renames a trip the caller owns without touching its parks or forecasts. The body is `{ "name": "Utah loop", "revision": 4 }`. `name` is text of up to 60 characters, and blank text clears the name. `200` with `{ "tripId": "uuid", "revision": 5 }`. The `400`, `403`, `404`, `410` and `412` answers match `PUT`.
 
 #### DELETE /api/trips/:tripId
 
@@ -309,6 +314,7 @@ Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip n
     "name": "Utah loop",
     "coverImage": "https://www.nps.gov/...jpg",
     "ownerName": "Sam",
+    "revision": 3,
     "isOwner": true,
     "tripDetails": [
       {
@@ -357,7 +363,7 @@ Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip n
 }
 ```
 
-`isOwner` is true when the caller owns the trip. The response omits `route`, `vehicle`, `name` and `coverImage` when unset.
+`revision` is the number to send back with the next `PUT` or `PATCH`. `isOwner` is true when the caller owns the trip. The response omits `route`, `vehicle`, `name` and `coverImage` when unset.
 
 #### GET /api/trips/:tripId/route
 
