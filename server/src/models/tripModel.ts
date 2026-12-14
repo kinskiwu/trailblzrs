@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { TRIP_RETENTION_MS } from '../services/tripLifecycle.js';
 import type { Forecast, ParkDetails, TripDay } from '../types.js';
 
 const { Schema } = mongoose;
@@ -66,6 +67,10 @@ const tripSchema = new Schema(
     ],
     route: routeSchema,
     vehicle: vehicleSchema,
+    deletedAt: {
+      type: Date,
+      index: { expireAfterSeconds: TRIP_RETENTION_MS / 1000 },
+    },
   },
   {
     timestamps: true,
