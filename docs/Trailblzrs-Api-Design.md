@@ -106,14 +106,17 @@ It also takes the [park filters](#park-filters).
 
 `GET /api/parks`, `GET /api/parks/pins` and `GET /api/parks/filters` take the same filters and share one match. A park must satisfy every filter that is present.
 
-| Query   | Type   | Notes                                                                                                      |
-| ------- | ------ | ---------------------------------------------------------------------------------------------------------- |
-| `q`     | string | A case-insensitive match on the park name, over the whole catalog.                                         |
-| `state` | list   | Up to 10 two-letter codes, such as `UT,AZ`. Matches a park in any listed state, including states it spans. |
-| `type`  | list   | Designation groups, matching any listed group. See the values below.                                       |
-| `act`   | list   | Up to 8 NPS activity names, such as `Hiking,Stargazing`. A park must offer all of them.                    |
-| `scene` | list   | Up to 5 scenery groups, matching a park with any NPS topic in any listed group. See the values below.      |
-| `free`  | `1`    | Parks whose NPS fee list charges nothing. The list is a signal, so the park's fee page is the source.      |
+| Query    | Type          | Notes                                                                                                                         |
+| -------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `q`      | string        | A case-insensitive match on the park name, over the whole catalog.                                                            |
+| `state`  | list          | Up to 10 two-letter codes, such as `UT,AZ`. Matches a park in any listed state, including states it spans.                    |
+| `type`   | list          | Designation groups, matching any listed group. See the values below.                                                          |
+| `act`    | list          | Up to 8 NPS activity names, such as `Hiking,Stargazing`. A park must offer all of them.                                       |
+| `scene`  | list          | Up to 5 scenery groups, matching a park with any NPS topic in any listed group. See the values below.                         |
+| `free`   | `1`           | Parks whose NPS fee list charges nothing. The list is a signal, so the park's fee page is the source.                         |
+| `camp`   | `any` or `rv` | Parks with at least one NPS campground (`any`), or at least one RV-capable campground (`rv`).                                 |
+| `pets`   | `1`           | Parks where most things to do allow pets, over at least 5 entries. Parks without pet data never match.                        |
+| `winter` | `1`           | Parks offering a snow activity such as snowshoeing or skiing, or with at least half of 3 or more things to do open in winter. |
 
 - `type` values: `national-park`, `national-monument`, `river-trail`, `memorial-battlefield`, `historic`, `shore-recreation`, `other`. The server derives the group from the NPS designation. Blank or unknown designations are `other`.
 - `scene` values: `coast`, `lakes`, `rivers`, `mountains`, `canyons`, `forests`, `caves`, `volcanoes`, `night-sky`.
@@ -121,7 +124,7 @@ It also takes the [park filters](#park-filters).
 
 Lists are comma-separated. The server trims values, drops repeats and folds `state`, `type` and `scene` to their canonical case. A single `state=UT` and `state=ut` both work.
 
-`400` names the allowed values for an unknown `state`, `type` or `scene`. It also answers a list over its cap, a `free` other than `1`, and a repeated param.
+`400` names the allowed values for an unknown `state`, `type`, `scene` or `camp`. It also answers a list over its cap, a `free`, `pets` or `winter` other than `1`, and a repeated param.
 
 A `Park` has these fields, plus `_id`, `__v`, `createdAt` and `updatedAt`:
 
@@ -157,13 +160,14 @@ Lists a map pin for every park that has coordinates and matches the [park filter
 
 #### GET /api/parks/filters
 
-Counts the parks behind each filter option, for the same [park filters](#park-filters). `state`, `type`, `scene` and `free` count their options under every other filter and ignore their own. Picking a second state therefore keeps the first state's count. `act` counts under every filter, selected activities included, because a park must offer all of them.
+Counts the parks behind each filter option, for the same [park filters](#park-filters). `state`, `type`, `scene`, `free`, `camp`, `pets` and `winter` count their options under every other filter and ignore their own. Picking a second state therefore keeps the first state's count. `act` counts under every filter, selected activities included, because a park must offer all of them.
 
-`200` with `{ "total": 23, "options": { "type": [Option], "state": [Option], "act": [Option], "scene": [Option], "free": [Option] } }`. An `Option` is `{ "value": "UT", "label": "Utah", "count": 5 }`.
+`200` with `{ "total": 23, "options": { "type": [Option], "state": [Option], "act": [Option], "scene": [Option], "free": [Option], "camp": [Option], "pets": [Option], "winter": [Option] } }`. An `Option` is `{ "value": "UT", "label": "Utah", "count": 5 }`.
 
 - `type`, `state` and `scene` list every value, with a count of 0 where no park matches.
 - `act` lists each activity that at least one matching park offers, most parks first.
-- `free` holds one option, with value `1`.
+- `free`, `pets` and `winter` each hold one option, with value `1`. `camp` holds `any` and `rv`.
+- A park missing its camping, pets or winter data counts toward none of them.
 - `total` is the number of parks matching every filter, the same figure `GET /api/parks` returns.
 
 #### GET /api/parks/:parkId/alerts

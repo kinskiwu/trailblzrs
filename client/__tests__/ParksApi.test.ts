@@ -16,6 +16,9 @@ describe('ParksApi', () => {
       state: ['AZ', 'UT'],
       type: ['national-park'],
       free: true,
+      camp: 'rv',
+      pets: true,
+      winter: true,
       q: 'yose',
       sort: 'activities',
     });
@@ -31,6 +34,9 @@ describe('ParksApi', () => {
         act: undefined,
         scene: undefined,
         free: 1,
+        camp: 'rv',
+        pets: 1,
+        winter: 1,
       },
     });
     expect(result).toEqual({ parks, pageCount: 3 });
@@ -55,7 +61,16 @@ describe('ParksApi', () => {
   test('getFilterOptions sends the same filters and returns the counts', async () => {
     const counts = {
       total: 2,
-      options: { type: [], state: [], act: [], scene: [], free: [] },
+      options: {
+        type: [],
+        state: [],
+        act: [],
+        scene: [],
+        free: [],
+        camp: [],
+        pets: [],
+        winter: [],
+      },
     };
     const http = httpReturning({ success: true, data: counts });
 
