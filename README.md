@@ -14,6 +14,8 @@ A road trip planner for US National Parks. Pick parks, set a daily driving limit
 - Saves trips for editing, offline reading and sharing.
 - Exports trips to GPX and calendar files.
 
+<img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
+
 ## Built with
 
 | Layer    | Tools                                                                                  |
