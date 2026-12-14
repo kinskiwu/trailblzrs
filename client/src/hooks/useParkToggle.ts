@@ -28,7 +28,6 @@ export const useParkToggle = ({
     const decision = decideToggle({
       isSelected: isSelected(parkId),
       visitDate,
-      // eslint-disable-next-line @eslint-react/purity -- an event handler reads the clock when tapped
       now: new Date(),
     });
     if (decision === 'remove') removeParkSelection(parkId);
