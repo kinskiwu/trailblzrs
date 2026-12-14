@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
-import { useParksFilters, type SortBy } from '../queries/parks';
+import { useParksFilters } from '../hooks/useParksFilters';
+import type { SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
 
 // Every code that appears in the NPS catalog's `states` lists.

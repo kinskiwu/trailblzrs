@@ -280,7 +280,7 @@ describe('AuthGate', () => {
     fireEvent.click(backLink);
 
     expect(
-      await screen.findByRole('link', { name: 'Home', current: 'page' }),
+      await screen.findByRole('link', { name: 'Explore', current: 'page' }),
     ).toHaveAttribute('href', '/');
   });
 

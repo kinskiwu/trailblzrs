@@ -18,18 +18,19 @@ const renderAt = (path: string, picks: ParkSelection[] = []) =>
 const mainNav = () => screen.getByRole('navigation', { name: 'Main' });
 
 describe('TabBar', () => {
-  test.each(['/', '/map', '/trips'])(
-    'shows on %s with that tab current',
-    (path) => {
-      renderAt(path);
+  test.each([
+    ['/', '/'],
+    ['/map?state=UT&saved=1', '/?state=UT&saved=1'],
+    ['/trips', '/trips'],
+  ])('shows on %s with the tab linking to %s current', (path, href) => {
+    renderAt(path);
 
-      expect(mainNav()).not.toHaveClass('phoneHidden');
-      expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
-        'href',
-        path,
-      );
-    },
-  );
+    expect(mainNav()).not.toHaveClass('phoneHidden');
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
+      'href',
+      href,
+    );
+  });
 
   test.each([
     { path: '/', picks: ONE_PICK, hidden: true },
@@ -50,7 +51,7 @@ describe('TabBar', () => {
   test('every tab shows its name as visible text', () => {
     renderAt('/map');
 
-    ['Home', 'Map', 'Plan', 'Trips'].forEach((name) => {
+    ['Explore', 'Plan', 'Trips'].forEach((name) => {
       expect(screen.getByText(name)).toHaveClass('caption');
     });
   });

@@ -1,6 +1,6 @@
 import { useState, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { IconBag, IconMap } from '../components/icons';
+import { IconBag } from '../components/icons';
 import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
 import ParksSearch from '../components/ParksSearch';
@@ -8,11 +8,12 @@ import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParksFilters } from '../hooks/useParksFilters';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSession } from '../queries/auth';
-import { useParksFilters, useParksByIds } from '../queries/parks';
+import { useParksByIds } from '../queries/parks';
 import { useSaveTrip } from '../queries/trips';
 import styles from './Parks.module.css';
 
@@ -166,13 +167,6 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
           aria-label='Shortcuts'
         >
           <Link
-            to='/map'
-            className={styles.shortcut}
-            aria-label='Map'
-          >
-            <IconMap />
-          </Link>
-          <Link
             to='/trips'
             className={styles.shortcut}
             aria-label='My trips'
@@ -182,6 +176,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
         </nav>
       </header>
       {search}
+      <ParksViewToggle view={view} />
       <StateChip />
       {editingTripId && (
         <div
