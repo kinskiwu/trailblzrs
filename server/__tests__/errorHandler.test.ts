@@ -198,6 +198,30 @@ describe('error middleware mapping', () => {
     expect(JSON.stringify(response.body)).not.toContain(key);
   });
 
+  test('a reverse-geocode miss answers 503 and logs no coordinates', async () => {
+    const get = jest.fn(async () => ({
+      data: { results: [], status: 'ZERO_RESULTS' },
+    }));
+    const geocodeApp = buildTestApp({
+      plan: createPlanRouter(
+        { plan: jest.fn() } as never,
+        new GeocodeController(
+          new GeocodingService({ get, post: get } as never, 'FAKE-KEY-123'),
+        ),
+      ),
+    });
+
+    const response = await request(geocodeApp)
+      .get('/api/geocode/reverse')
+      .query({ lat: '37.2123', lon: '-112.9456' });
+
+    expect(response.status).toBe(503);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    const logged = format(...consoleError.mock.calls[0]);
+    expect(logged).not.toContain('37.2123');
+    expect(logged).not.toContain('112.9456');
+  });
+
   test('a body over the limit gets a 413 in the JSON envelope', async () => {
     const response = await request(buildTestApp())
       .post('/api/trips')

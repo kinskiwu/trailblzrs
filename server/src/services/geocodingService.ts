@@ -159,7 +159,7 @@ export class GeocodingService {
     }
     const [result] = results;
     if (!result) {
-      throw new GeocodingUnavailableError(`no place found at ${lat},${lon}`);
+      throw new GeocodingUnavailableError('no place found');
     }
     return {
       placeId: result.place_id,

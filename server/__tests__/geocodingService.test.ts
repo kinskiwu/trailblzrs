@@ -244,9 +244,7 @@ describe('GeocodingService.reverse', () => {
       .catch((err: unknown) => err);
 
     expect(failure).toBeInstanceOf(GeocodingUnavailableError);
-    expect((failure as Error).message).toContain(
-      'no place found at 37.2,-112.9',
-    );
+    expect((failure as Error).message).toContain('no place found');
   });
 
   test.each([
