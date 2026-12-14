@@ -89,7 +89,10 @@
 .peek {
   position: absolute;
   right: var(--gutter);
-  bottom: calc(var(--bar-inset-bottom) + var(--bar-height) + var(--space-8));
+  bottom: var(
+    --map-card-bottom,
+    calc(var(--bar-inset-bottom) + var(--bar-height) + var(--space-8))
+  );
   left: var(--gutter);
   display: flex;
   gap: var(--space-3);
@@ -124,6 +127,16 @@
   font-size: var(--text-caption-sm);
 }
 
+.details {
+  margin-top: var(--space-1);
+  padding: 0;
+  background: none;
+  color: var(--action-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+}
+
 .peek-alerts {
   margin-top: var(--space-1);
   color: var(--alert-ink);
@@ -145,7 +158,10 @@
     right: auto;
     left: 50%;
     width: 440px;
-    bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    bottom: var(
+      --map-card-bottom,
+      calc(var(--space-6) + env(safe-area-inset-bottom))
+    );
     transform: translateX(-50%);
   }
 }

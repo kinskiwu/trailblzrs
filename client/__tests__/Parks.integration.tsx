@@ -45,12 +45,10 @@ jest.mock('../src/components/ParksMap', () => {
     default: ({
       pins,
       selectedIds,
-      canAdd,
       onToggle,
     }: {
       pins: ParkPin[];
       selectedIds: string[];
-      canAdd: boolean;
       onToggle: (parkId: string) => void;
     }) =>
       createElement(
@@ -59,7 +57,6 @@ jest.mock('../src/components/ParksMap', () => {
           'data-testid': 'parks-map',
           'data-pins': pins.map((pin) => pin.parkId).join(','),
           'data-selected': selectedIds.join(','),
-          'data-can-add': String(canAdd),
         },
         pins.map((pin) =>
           createElement(
@@ -490,17 +487,21 @@ describe('Parks Page Integration', () => {
     expect(map).toHaveAttribute('data-selected', '');
   });
 
-  test.each([
-    ['is set', null],
-    ['is in the window', '2026-06-12'],
-  ])('the map cannot add parks until a visit date %s', async (_, visitDate) => {
+  test('the map asks for a visit date before it adds, and the tray shows there', async () => {
     freezeClockAt(new Date(2026, 5, 13, 12));
-    renderParksPage({ apis: {}, path: '/map', initialVisitDate: visitDate });
+    renderParksPage({ apis: {}, path: '/map', initialVisitDate: null });
 
-    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
-      'data-can-add',
-      'false',
+    fireEvent.click(await screen.findByText(`toggle ${PINS[0].name}`));
+    fireEvent.change(screen.getByLabelText('Visit date'), {
+      target: { value: '2026-06-14' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(screen.getByTestId('parks-map')).toHaveAttribute(
+      'data-selected',
+      PINS[0].parkId,
     );
+    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
   });
 
   test('one visit date, set from the date sheet, the tray and Plan', async () => {

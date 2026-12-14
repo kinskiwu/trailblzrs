@@ -3,19 +3,19 @@ import { useTripDraft } from '../contexts/TripDraftContext';
 import { useParkToggle } from '../hooks/useParkToggle';
 import { useParksFilters } from '../hooks/useParksFilters';
 import { savedPins } from '../lib/savedPins';
-import { isInVisitWindow } from '../lib/visitDate';
 import { useSavedParks } from '../queries/favorites';
 import { useParkPins } from '../queries/parks';
 import MapLoadBoundary from './MapLoadBoundary';
 import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksMapView.module.css';
 
-// The map offers no add button without a date in the window, so there is nobody to ask.
-const ignore = () => {};
-
 const ParksMap = lazy(() => import('./ParksMap'));
 
-const ParksMapView = () => {
+const ParksMapView = ({
+  onNeedVisitDate,
+}: {
+  onNeedVisitDate: (parkId: string) => void;
+}) => {
   const { filters, saved } = useParksFilters();
   const catalog = useParkPins(filters, { enabled: !saved });
   const savedParks = useSavedParks(saved);
@@ -23,8 +23,8 @@ const ParksMapView = () => {
   const data = saved
     ? savedParks.data && savedPins(savedParks.data)
     : catalog.data;
-  const { parkSelections, visitDate } = useTripDraft();
-  const { toggle } = useParkToggle({ onNeedVisitDate: ignore });
+  const { parkSelections } = useTripDraft();
+  const { toggle } = useParkToggle({ onNeedVisitDate });
 
   if (saved && isError && !data)
     return (
@@ -51,8 +51,6 @@ const ParksMapView = () => {
     );
 
   const selectedIds = parkSelections.map(({ parkId }) => parkId);
-  // eslint-disable-next-line @eslint-react/purity -- the window follows the clock past midnight
-  const canAdd = visitDate !== null && isInVisitWindow(visitDate, new Date());
 
   return (
     <>
@@ -67,7 +65,6 @@ const ParksMapView = () => {
           <ParksMap
             pins={data}
             selectedIds={selectedIds}
-            canAdd={canAdd}
             onToggle={toggle}
           />
         </Suspense>

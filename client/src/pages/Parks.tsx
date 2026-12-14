@@ -137,47 +137,8 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
     />
   );
 
-  if (view === 'map')
-    return (
-      <div className={styles.mapScreen}>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className={styles.visuallyHidden}
-        >
-          {PAGE_TITLES.map}
-        </h1>
-        <ParksMapView />
-        <div className={styles.overlay}>
-          {search}
-          <ParksViewToggle view={view} />
-        </div>
-      </div>
-    );
-
-  return (
-    <div className={styles.screen}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>Plan your next road trip</p>
-          <Greeting headingRef={headingRef} />
-        </div>
-        <nav
-          className={styles.shortcuts}
-          aria-label='Shortcuts'
-        >
-          <Link
-            to='/trips'
-            className={styles.shortcut}
-            aria-label='My trips'
-          >
-            <IconBag />
-          </Link>
-        </nav>
-      </header>
-      {search}
-      <ParksViewToggle view={view} />
-      <StateChip />
+  const banners = (
+    <>
       {editingTripId && (
         <div
           className={styles.banner}
@@ -210,7 +171,11 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
           </button>
         </div>
       )}
-      <ParksList onNeedVisitDate={askForVisitDate} />
+    </>
+  );
+
+  const tray = (
+    <>
       <TripTray
         selected={parkSelections}
         visitDate={visitDate}
@@ -233,6 +198,55 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
           onCancel={closeDateSheet}
         />
       )}
+    </>
+  );
+
+  if (view === 'map')
+    return (
+      <div className={styles.mapScreen}>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={styles.visuallyHidden}
+        >
+          {PAGE_TITLES.map}
+        </h1>
+        <ParksMapView onNeedVisitDate={askForVisitDate} />
+        <div className={styles.overlay}>
+          {search}
+          <ParksViewToggle view={view} />
+          {banners}
+        </div>
+        {tray}
+      </div>
+    );
+
+  return (
+    <div className={styles.screen}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>Plan your next road trip</p>
+          <Greeting headingRef={headingRef} />
+        </div>
+        <nav
+          className={styles.shortcuts}
+          aria-label='Shortcuts'
+        >
+          <Link
+            to='/trips'
+            className={styles.shortcut}
+            aria-label='My trips'
+          >
+            <IconBag />
+          </Link>
+        </nav>
+      </header>
+      {search}
+      <ParksViewToggle view={view} />
+      <StateChip />
+      {banners}
+      <ParksList onNeedVisitDate={askForVisitDate} />
+      {tray}
     </div>
   );
 };
