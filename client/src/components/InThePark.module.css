@@ -28,7 +28,15 @@
   font-weight: var(--weight-semibold);
 }
 
-.list a {
+.fuel {
+  margin: var(--space-2) 0 0;
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.list a,
+.fuel a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
