@@ -11,7 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
-import Parks from '../src/pages/Parks';
+import Explore from '../src/pages/Explore';
 import Plan from '../src/pages/Plan';
 import type { Park, ParkPin } from '../src/types';
 import { freezeClockAt } from './support/freezeClockAt';
@@ -125,7 +125,7 @@ const renderMap = ({
               <Routes>
                 <Route
                   path='/'
-                  element={<Parks view='map' />}
+                  element={<Explore />}
                 />
                 <Route
                   path='/plan'
