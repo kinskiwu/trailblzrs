@@ -242,7 +242,7 @@ describe('error middleware mapping', () => {
   test('a typed error from a service keeps its status', async () => {
     const tripModel = stubTripModel();
     tripModel.query.lean.mockRejectedValue(new UpstreamUnavailableError('db'));
-    const service = new TripsService(tripModel.model);
+    const service = new TripsService(tripModel.model, Date.now);
     const router = Router();
     router.get('/boom', async () => {
       await service.listTrips('u1', 10);
@@ -293,7 +293,7 @@ describe('error middleware mapping', () => {
   test('an untyped service failure logs once', async () => {
     const tripModel = stubTripModel();
     tripModel.query.lean.mockRejectedValue(new Error('connection reset'));
-    const service = new TripsService(tripModel.model);
+    const service = new TripsService(tripModel.model, Date.now);
     const router = Router();
     router.get('/boom', async () => {
       await service.listTrips('u1', 10);
