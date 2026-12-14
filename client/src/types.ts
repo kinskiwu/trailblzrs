@@ -37,6 +37,8 @@ export interface ParkFacilities {
   visitorCenters: VisitorCenter[];
   checkedAt: string;
   stale: boolean;
+  fuelInside: 'yes' | 'no' | 'unknown';
+  nearestTown?: string;
 }
 
 export interface ParkAlert {

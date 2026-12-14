@@ -8,6 +8,7 @@ import {
   UpstreamUnavailableError,
 } from '../errors.js';
 import {
+  fuelInside,
   type NpsAmenity,
   type NpsVisitorCenter,
   nearestFirst,
@@ -30,6 +31,7 @@ interface StoredPlace {
 }
 
 interface StoredFacilities {
+  parkCode?: string | null;
   restrooms: StoredPlace[];
   visitorCenters: (StoredPlace & {
     lat?: number | null;
@@ -42,7 +44,7 @@ const toPlace = ({ id, name, url }: StoredPlace): FacilityPlace =>
   url ? { id, name, url } : { id, name };
 
 const view = (
-  { restrooms, visitorCenters, checkedAt }: StoredFacilities,
+  { parkCode, restrooms, visitorCenters, checkedAt }: StoredFacilities,
   stale: boolean,
 ): ParkFacilities => ({
   restrooms: restrooms.map(toPlace),
@@ -53,6 +55,7 @@ const view = (
   })),
   checkedAt,
   stale,
+  ...fuelInside(parkCode ?? undefined),
 });
 
 export class ParkFacilitiesService {
@@ -143,6 +146,7 @@ export class ParkFacilitiesService {
     const { latitude, longitude } = park.geolocation ?? {};
 
     return {
+      parkCode,
       checkedAt: new Date(this.now()),
       restrooms: toRestrooms((amenities.data.data as NpsAmenity[][]).flat()),
       visitorCenters: nearestFirst(

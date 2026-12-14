@@ -175,11 +175,12 @@ Lists current NPS alerts for a stored park. The server caches them for 15 minute
 
 Lists a park's visitor centres and restrooms from NPS. MongoDB keeps each park's copy for 7 days. A missing or older copy refreshes inside the request. When NPS fails or answers `429`, the stored copy returns with `stale: true`.
 
-`200` with `{ "restrooms": [{ "id", "name", "url"? }], "visitorCenters": [{ "id", "name", "url"?, "lat", "lon" }], "checkedAt", "stale" }`.
+`200` with `{ "restrooms": [{ "id", "name", "url"? }], "visitorCenters": [{ "id", "name", "url"?, "lat", "lon" }], "checkedAt", "stale", "fuelInside", "nearestTown"? }`.
 
 - Restrooms are the places under NPS's restroom and toilet amenities, deduplicated by `id` and sorted by `name`.
 - Visitor centres are sorted nearest first from the park's coordinates. A centre without coordinates has `lat` and `lon` of `null` and comes last.
 - `url` appears only when it is `https` on `www.nps.gov` or `www.recreation.gov`.
+- `fuelInside` is `yes`, `no` or `unknown`, read from the owner-reviewed table in `server/src/services/parkFuelNotes.ts` at request time. `nearestTown` appears only with `no`. A park missing from the table, or a copy stored without a park code, answers `unknown`.
 - `404` with `Park not found` when the park is not in the catalog and no fresh copy is stored.
 - `503` with details `Park facilities are unavailable` when NPS fails and nothing is stored.
 
