@@ -18,7 +18,7 @@ const ParksViewToggle = () => {
         <button
           key={option}
           type='button'
-          aria-current={option === view ? 'page' : undefined}
+          aria-pressed={option === view}
           className={styles.option}
           onClick={() => showView(option)}
         >

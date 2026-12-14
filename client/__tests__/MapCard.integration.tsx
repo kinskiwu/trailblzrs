@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
@@ -91,12 +91,18 @@ type RenderOptions = Partial<Apis['parks']> & {
   initialVisitDate?: string | null;
   createTrip?: Apis['trips']['createTrip'];
   addFavorite?: Apis['favorites']['add'];
+  path?: string;
 };
+
+const LocationProbe = () => (
+  <output data-testid='search'>{useLocation().search}</output>
+);
 
 const renderMap = ({
   initialVisitDate = null,
   createTrip,
   addFavorite,
+  path = '/?view=map&q=yose',
   ...parks
 }: RenderOptions = {}) =>
   render(
@@ -121,7 +127,7 @@ const renderMap = ({
           mapId='map-1'
         >
           <TripDraftProvider initialVisitDate={initialVisitDate}>
-            <MemoryRouter initialEntries={['/?view=map&q=yose']}>
+            <MemoryRouter initialEntries={[path]}>
               <Routes>
                 <Route
                   path='/'
@@ -132,6 +138,7 @@ const renderMap = ({
                   element={<Plan />}
                 />
               </Routes>
+              <LocationProbe />
             </MemoryRouter>
           </TripDraftProvider>
         </GoogleMapsProvider>
@@ -160,6 +167,18 @@ afterEach(() => jest.useRealTimers());
 const addFavorite = jest.fn().mockResolvedValue(undefined);
 
 describe('map card', () => {
+  test('the open card lives in the URL: a link opens it, Close and a pin tap rewrite it', async () => {
+    renderMap({ path: '/?view=map&q=yose&park=yose' });
+
+    const card = await screen.findByRole('region', { name: 'Yosemite' });
+    press('Close', within(card));
+    expect(screen.getByTestId('search')).toHaveTextContent('?view=map&q=yose');
+    expect(screen.getByTestId('search')).not.toHaveTextContent('park=');
+
+    await openCard('Yosemite');
+    expect(screen.getByTestId('search')).toHaveTextContent('park=yose');
+  });
+
   test('details, add with no date, tray date change, and Plan share one visit date', async () => {
     const createTrip = jest.fn().mockResolvedValue('trip-1');
     renderMap({ createTrip });

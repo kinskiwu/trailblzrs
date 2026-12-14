@@ -20,7 +20,7 @@
   font-weight: var(--weight-semibold);
 }
 
-.option[aria-current='page'] {
+.option[aria-pressed='true'] {
   background: var(--selected-bg);
   color: var(--selected-ink);
 }
