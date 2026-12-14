@@ -1,4 +1,4 @@
-const EXPLORE_PATHS = new Set(['/', '/parks', '/map']);
+const EXPLORE_PATHS = new Set(['/', '/parks']);
 
 export const activeTab = (pathname: string) =>
   EXPLORE_PATHS.has(pathname) ? '/' : pathname;

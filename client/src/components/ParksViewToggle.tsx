@@ -1,30 +1,31 @@
-import { Link, useLocation } from 'react-router';
+import { useExploreView } from '../hooks/useExploreView';
 import styles from './ParksViewToggle.module.css';
 
 export type ParksView = 'list' | 'map';
 
-const VIEWS: { view: ParksView; label: string; path: string }[] = [
-  { view: 'list', label: 'List', path: '/' },
-  { view: 'map', label: 'Map', path: '/map' },
+const VIEWS: { view: ParksView; label: string }[] = [
+  { view: 'list', label: 'List' },
+  { view: 'map', label: 'Map' },
 ];
 
 const ParksViewToggle = ({ view }: { view: ParksView }) => {
-  const { search } = useLocation();
+  const { showView } = useExploreView();
 
   return (
     <nav
       aria-label='Parks view'
       className={styles.toggle}
     >
-      {VIEWS.map(({ view: option, label, path }) => (
-        <Link
+      {VIEWS.map(({ view: option, label }) => (
+        <button
           key={option}
-          to={{ pathname: path, search }}
+          type='button'
           aria-current={option === view ? 'page' : undefined}
           className={styles.option}
+          onClick={() => showView(option)}
         >
           {label}
-        </Link>
+        </button>
       ))}
     </nav>
   );
