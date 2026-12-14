@@ -307,10 +307,7 @@ const ItineraryTimeline = ({
                         today={today}
                       />
                       <ParkAlerts alerts={alertsByPark.get(park.parkId)} />
-                      <InThePark
-                        parkId={park.parkId}
-                        npsLink={park.npsLink}
-                      />
+                      <InThePark parkId={park.parkId} />
                     </div>
                   </article>
                   {swaps

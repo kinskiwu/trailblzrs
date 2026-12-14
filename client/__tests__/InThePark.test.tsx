@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
-import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import {
+  QueryClientProvider,
+  onlineManager,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { ApiProvider } from '../src/api/ApiProvider';
 import InThePark from '../src/components/InThePark';
 import type { ParkFacilities } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
-
-const NPS_LINK = 'https://www.nps.gov/yose/index.htm';
 
 const facilities = (
   overrides: Partial<ParkFacilities> = {},
@@ -29,17 +31,30 @@ const facilities = (
   ...overrides,
 });
 
-const renderSection = (getFacilities: jest.Mock) =>
+const renderSection = (getFacilities: jest.Mock) => {
+  const queryClient = newQueryClient();
   render(
-    <QueryClientProvider client={newQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ApiProvider apis={stubApis({ parks: { getFacilities } })}>
-        <InThePark
-          parkId='yose'
-          npsLink={NPS_LINK}
-        />
+        <InThePark parkId='yose' />
       </ApiProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
+};
+
+const settle = async (queryClient: QueryClient, getFacilities: jest.Mock) => {
+  await waitFor(() => expect(getFacilities).toHaveBeenCalled());
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+};
+
+beforeAll(() => {
+  process.env.TZ = 'America/Los_Angeles';
+});
+
+afterAll(() => {
+  delete process.env.TZ;
+});
 
 afterEach(() => onlineManager.setOnline(true));
 
@@ -64,43 +79,42 @@ describe('InThePark', () => {
 
   test.each([
     {
-      state: 'stale',
+      state: 'a stale copy shows the local date it was checked',
       getFacilities: () =>
-        jest.fn().mockResolvedValue(facilities({ stale: true })),
+        jest
+          .fn()
+          .mockResolvedValue(
+            facilities({ stale: true, checkedAt: '2026-12-11T03:00:00.000Z' }),
+          ),
       online: true,
       expected: 'Checked Thu 10 Dec',
     },
     {
-      state: 'failed',
+      state: 'a failed request shows nothing',
       getFacilities: () => jest.fn().mockRejectedValue(new Error('down')),
       online: true,
-      expected: 'NPS website',
+      expected: undefined,
     },
     {
-      state: 'offline with no data',
-      getFacilities: () => jest.fn(),
+      state: 'offline with no data shows the offline line',
+      getFacilities: () =>
+        jest.fn().mockRejectedValue(new Error('Network Error')),
       online: false,
       expected: 'Open this trip online once to save park info.',
     },
-  ])(
-    '$state shows "$expected"',
-    async ({ getFacilities, online, expected }) => {
-      onlineManager.setOnline(online);
+  ])('$state', async ({ getFacilities, online, expected }) => {
+    onlineManager.setOnline(online);
+    const stub = getFacilities();
 
-      renderSection(getFacilities());
+    const queryClient = renderSection(stub);
+    await settle(queryClient, stub);
 
+    if (expected) {
       expect(await screen.findByText(expected)).toBeInTheDocument();
-      if (expected === 'NPS website') {
-        expect(screen.getByRole('link', { name: expected })).toHaveAttribute(
-          'href',
-          NPS_LINK,
-        );
-        expect(
-          screen.queryByRole('heading', { name: 'In the park' }),
-        ).toBeNull();
-      }
-    },
-  );
+    } else {
+      expect(document.body).toHaveTextContent('');
+    }
+  });
 
   test.each([
     'http://www.nps.gov/v1',
