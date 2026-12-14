@@ -3,6 +3,7 @@ import type axios from 'axios';
 import { TripRouteController } from '../../src/controllers/tripRouteController.js';
 import type { TripsController } from '../../src/controllers/tripsController.js';
 import { createRateLimits } from '../../src/middleware/rateLimits.js';
+import type { ParkFacilities } from '../../src/models/parkFacilitiesModel.js';
 import type { Park } from '../../src/models/parkModel.js';
 import type { ForecastService } from '../../src/services/forecastService.js';
 import type { ParksService } from '../../src/services/parksService.js';
@@ -63,6 +64,19 @@ export const stubParkModel = (
       countDocuments,
       estimatedDocumentCount,
     } as unknown as ParkModel,
+  };
+};
+
+export const stubParkFacilitiesModel = (stored: unknown = null) => {
+  const findOne = jest.fn<() => Promise<unknown>>(async () => stored);
+  const updateOne = jest.fn<() => Promise<unknown>>(async () => ({}));
+  return {
+    findOne,
+    updateOne,
+    model: { findOne, updateOne } as unknown as Pick<
+      typeof ParkFacilities,
+      'findOne' | 'updateOne'
+    >,
   };
 };
 

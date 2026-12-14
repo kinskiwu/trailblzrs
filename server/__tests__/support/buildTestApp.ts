@@ -12,6 +12,7 @@ export const buildTestApp = (
     auth: signedInAuth({ userId: 'test-user', name: 'Test User' }),
     routers: {
       parks: Router(),
+      parkFacilities: Router(),
       forecast: Router(),
       trips: Router(),
       favorites: Router(),

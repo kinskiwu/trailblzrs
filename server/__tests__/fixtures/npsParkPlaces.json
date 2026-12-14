@@ -1,0 +1,137 @@
+{
+  "total": "4",
+  "data": [
+    [
+      {
+        "id": "0AF7920C-2F54-42A7-88CA-F2EEBCB15655",
+        "name": "Information",
+        "parks": [
+          {
+            "parkCode": "zion",
+            "places": [
+              {
+                "id": "6E8678F7-171F-43EA-9507-AA5F7713A775",
+                "title": "Zion Human History Museum",
+                "url": "https://www.nps.gov/places/zion-human-history-museum.htm"
+              },
+              {
+                "id": "2B4DA920-06AB-4431-9E00-4BF51BDF67F7",
+                "title": "Zion Canyon Visitor Center",
+                "url": "https://www.nps.gov/places/zion-canyon-visitor-center.htm"
+              },
+              {
+                "id": "6BB17124-4D23-440C-8050-6682B30135DD",
+                "title": "Kolob Canyons Visitor Center",
+                "url": "https://www.nps.gov/places/kolob-canyons-visitor-center.htm"
+              },
+              {
+                "id": "08B50528-044F-470E-BF11-876D5B77A360",
+                "title": "Zion Nature Center",
+                "url": "https://www.nps.gov/places/zion-nature-center.htm"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "2883D965-1CA4-4858-B759-A5866CA8A188",
+        "name": "Restroom",
+        "parks": [
+          {
+            "parkCode": "zion",
+            "places": [
+              {
+                "id": "C8D83FE9-28CA-45C5-8F02-980F4D847417",
+                "title": "The Zion Lodge",
+                "url": "https://www.nps.gov/places/zion-lodge.htm"
+              },
+              {
+                "id": "6E8678F7-171F-43EA-9507-AA5F7713A775",
+                "title": "Zion Human History Museum",
+                "url": "https://www.nps.gov/places/zion-human-history-museum.htm"
+              },
+              {
+                "id": "75B52CF1-D637-489A-BCEC-3FB4218EE625",
+                "title": "Temple of Sinawava",
+                "url": "https://www.nps.gov/places/temple-of-sinawava.htm"
+              },
+              {
+                "id": "F4434A7D-176B-4388-9290-E7456BE94DCE",
+                "title": "Weeping Rock",
+                "url": "http://www.nps.gov/places/weeping-rock.htm"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "75F2DA2A-1741-445A-9FA7-B63A81E4BD7F",
+        "name": "Restroom - Accessible",
+        "parks": [
+          {
+            "parkCode": "zion",
+            "places": [
+              {
+                "id": "C8D83FE9-28CA-45C5-8F02-980F4D847417",
+                "title": "The Zion Lodge",
+                "url": "https://www.nps.gov/places/zion-lodge.htm"
+              },
+              {
+                "id": "6E8678F7-171F-43EA-9507-AA5F7713A775",
+                "title": "Zion Human History Museum",
+                "url": "https://www.nps.gov/places/zion-human-history-museum.htm"
+              },
+              {
+                "id": "75B52CF1-D637-489A-BCEC-3FB4218EE625",
+                "title": "Temple of Sinawava",
+                "url": "https://www.nps.gov/places/temple-of-sinawava.htm"
+              },
+              {
+                "id": "2B4DA920-06AB-4431-9E00-4BF51BDF67F7",
+                "title": "Zion Canyon Visitor Center",
+                "url": "https://www.nps.gov/places/zion-canyon-visitor-center.htm"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "CC4A51EF-1CB8-4625-9A9B-3AC77AF2F668",
+        "name": "Toilet - Flush",
+        "parks": [
+          {
+            "parkCode": "zion",
+            "places": [
+              {
+                "id": "C8D83FE9-28CA-45C5-8F02-980F4D847417",
+                "title": "The Zion Lodge",
+                "url": "https://www.nps.gov/places/zion-lodge.htm"
+              },
+              {
+                "id": "6E8678F7-171F-43EA-9507-AA5F7713A775",
+                "title": "Zion Human History Museum",
+                "url": "https://www.nps.gov/places/zion-human-history-museum.htm"
+              },
+              {
+                "id": "1B060C03-42A2-4F89-9906-E9C6D0EE0054",
+                "title": "The Zion Grotto",
+                "url": "https://www.nps.gov/places/the-grotto-zion.htm"
+              },
+              {
+                "id": "2B4DA920-06AB-4431-9E00-4BF51BDF67F7",
+                "title": "Zion Canyon Visitor Center",
+                "url": "https://www.nps.gov/places/zion-canyon-visitor-center.htm"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  ]
+}
