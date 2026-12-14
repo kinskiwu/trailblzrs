@@ -1,7 +1,7 @@
 import type axios from 'axios';
 import type { ParkFacilities as ParkFacilitiesModel } from '../models/parkFacilitiesModel.js';
 import type { Park } from '../models/parkModel.js';
-import type { ParkFacilities } from '../types.js';
+import type { FacilityPlace, ParkFacilities } from '../types.js';
 import {
   errorMessage,
   NotFoundError,
@@ -23,15 +23,37 @@ const ALL_AMENITIES_LIMIT = 200;
 const VISITOR_CENTERS_LIMIT = 50;
 const FACILITIES_FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
-type StoredFacilities = Pick<
-  ParkFacilities,
-  'restrooms' | 'visitorCenters' | 'checkedAt'
->;
+interface StoredPlace {
+  id: string;
+  name: string;
+  url?: string | null;
+}
+
+interface StoredFacilities {
+  restrooms: StoredPlace[];
+  visitorCenters: (StoredPlace & {
+    lat?: number | null;
+    lon?: number | null;
+  })[];
+  checkedAt: Date;
+}
+
+const toPlace = ({ id, name, url }: StoredPlace): FacilityPlace =>
+  url ? { id, name, url } : { id, name };
 
 const view = (
   { restrooms, visitorCenters, checkedAt }: StoredFacilities,
   stale: boolean,
-): ParkFacilities => ({ restrooms, visitorCenters, checkedAt, stale });
+): ParkFacilities => ({
+  restrooms: restrooms.map(toPlace),
+  visitorCenters: visitorCenters.map((center) => ({
+    ...toPlace(center),
+    lat: center.lat ?? null,
+    lon: center.lon ?? null,
+  })),
+  checkedAt,
+  stale,
+});
 
 export class ParkFacilitiesService {
   constructor(
@@ -67,21 +89,33 @@ export class ParkFacilitiesService {
       throw new NotFoundError('Park');
     }
 
+    let fresh: StoredFacilities;
     try {
-      const fresh = await this.fetchFacilities(park);
+      fresh = await this.fetchFacilities(park);
+    } catch (error) {
+      if (!stored) {
+        throw new UpstreamUnavailableError('Park facilities are unavailable', {
+          cause: error,
+        });
+      }
+      console.warn(
+        `NPS facilities unavailable for ${parkId}: ${errorMessage(error)}`,
+      );
+      return view(stored, true);
+    }
+
+    try {
       await this.facilitiesModel.updateOne(
         { parkId },
         { $set: fresh },
         { upsert: true },
       );
-      return view(fresh, false);
     } catch (error) {
       console.warn(
-        `NPS facilities unavailable for ${parkId}: ${errorMessage(error)}`,
+        `Storing facilities failed for ${parkId}: ${errorMessage(error)}`,
       );
-      if (stored) return view(stored, true);
-      throw new UpstreamUnavailableError('Park facilities are unavailable');
     }
+    return view(fresh, false);
   }
 
   private async fetchFacilities(
