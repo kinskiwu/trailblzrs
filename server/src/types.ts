@@ -39,12 +39,12 @@ export interface ParkAlert {
 export interface FacilityPlace {
   id: string;
   name: string;
-  url?: string | null;
+  url?: string;
 }
 
 export interface VisitorCenter extends FacilityPlace {
-  lat?: number | null;
-  lon?: number | null;
+  lat: number | null;
+  lon: number | null;
 }
 
 export interface ParkFacilities {
