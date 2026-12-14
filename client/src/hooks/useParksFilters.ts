@@ -4,6 +4,7 @@ import type { SortBy } from '../api/ParksApi';
 import { mergeSearchParams } from '../lib/mergeSearchParams';
 import {
   FILTER_KEYS,
+  type ListKey,
   readParkFilters,
   writeParkFilters,
   type ParkFilters,
@@ -53,10 +54,17 @@ export const useParksFilters = () => {
       ? 'activities'
       : 'name') as SortBy,
     setFilters,
+    toggleFilter: (key: ListKey, value: string) =>
+      setFilters({
+        [key]: urlFilters[key].includes(value)
+          ? urlFilters[key].filter((existing) => existing !== value)
+          : [...urlFilters[key], value],
+      }),
     setPage: (page: number, options?: { replace: boolean }) =>
       update({ page: page > 1 ? String(page) : null }, options),
     setState: (state: string | null) =>
       setFilters({ state: state ? [state] : [] }),
+    leaveSaved: () => update({ saved: null, page: null }),
     showSaved: () => update({ ...NO_FILTERS, saved: '1', page: null }),
     setQuery: (query: string) => setFilters({ q: query }, { replace: !saved }),
     setSortBy: (sortBy: SortBy) =>

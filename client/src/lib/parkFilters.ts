@@ -62,7 +62,7 @@ export const FILTER_KEYS = [
   'winter',
 ];
 
-type ListKey = 'state' | 'type' | 'act' | 'scene';
+export type ListKey = 'state' | 'type' | 'act' | 'scene';
 
 const toLower = (value: string) => value.toLowerCase();
 const LIST_RULES: Record<
@@ -133,4 +133,9 @@ export const writeParkFilters = (
   if (changes.free !== undefined) set('free', changes.free ? '1' : '');
   if (isSaved(next)) FILTER_KEYS.forEach((key) => next.delete(key));
   return next;
+};
+
+export const humanizeSlug = (value: string) => {
+  const words = value.replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 };
