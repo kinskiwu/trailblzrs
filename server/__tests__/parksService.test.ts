@@ -11,6 +11,9 @@ const NO_FILTERS: ParkFilters = {
   act: [],
   scene: [],
   free: false,
+  camp: null,
+  pets: false,
+  winter: false,
 };
 const names = (parks: { name?: string | null }[]) =>
   parks.map(({ name }) => name);

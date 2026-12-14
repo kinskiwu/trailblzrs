@@ -229,9 +229,20 @@ export interface ParkFilters {
   act: string[];
   scene: string[];
   free: boolean;
+  camp: 'any' | 'rv' | null;
+  pets: boolean;
+  winter: boolean;
 }
 
-export type ParkFilterDimension = 'state' | 'type' | 'act' | 'scene' | 'free';
+export type ParkFilterDimension =
+  | 'state'
+  | 'type'
+  | 'act'
+  | 'scene'
+  | 'free'
+  | 'camp'
+  | 'pets'
+  | 'winter';
 
 export interface ParkFilterOption {
   value: string;

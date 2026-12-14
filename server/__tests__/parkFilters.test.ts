@@ -1,4 +1,9 @@
 import { ValidationError } from '../src/errors.js';
+import {
+  SNOW_ACTIVITIES,
+  WINTER_MIN_ENTRIES,
+  WINTER_MIN_SHARE,
+} from '../src/services/parkVocabulary.js';
 import { toParkMatch } from '../src/services/parkMatch.js';
 import type { ParkFilters } from '../src/types.js';
 import { validateParkFilters } from '../src/validation/parks.js';
@@ -9,6 +14,9 @@ const NO_FILTERS: ParkFilters = {
   act: [],
   scene: [],
   free: false,
+  camp: null,
+  pets: false,
+  winter: false,
 };
 
 const filters = (changes: Partial<ParkFilters>): ParkFilters => ({
@@ -43,6 +51,11 @@ describe('validateParkFilters', () => {
       { scene: 'lakes,coast', free: '1' },
       filters({ scene: ['coast', 'lakes'], free: true }),
     ],
+    [
+      'camping, pets and winter',
+      { camp: 'RV', pets: '1', winter: '1' },
+      filters({ camp: 'rv', pets: true, winter: true }),
+    ],
     ['trimmed text', { q: ' yose ' }, filters({ q: 'yose' })],
     ['blank text', { q: '  ' }, NO_FILTERS],
     ['an unknown state', { state: 'ZZ' }, { rejectedWith: 'UT' }],
@@ -65,6 +78,13 @@ describe('validateParkFilters', () => {
     ],
     ['a very long activity', { act: 'x'.repeat(81) }, { rejectedWith: 'act' }],
     ['free other than 1', { free: '2' }, { rejectedWith: 'free' }],
+    ['an unknown camp', { camp: 'tent' }, { rejectedWith: 'any, rv' }],
+    ['pets other than 1', { pets: 'yes' }, { rejectedWith: 'pets must be 1' }],
+    [
+      'winter other than 1',
+      { winter: '0' },
+      { rejectedWith: 'winter must be 1' },
+    ],
     [
       'a repeated param',
       { state: ['UT', 'AZ'] },
@@ -104,6 +124,30 @@ describe('toParkMatch', () => {
       'scenery as its topics',
       filters({ scene: ['lakes'] }),
       { topics: { $in: ['Lakes'] } },
+    ],
+    [
+      'any camping',
+      filters({ camp: 'any' }),
+      { 'camping.campgrounds': { $gt: 0 } },
+    ],
+    [
+      'RV camping',
+      filters({ camp: 'rv' }),
+      { 'camping.rvCapable': { $gt: 0 } },
+    ],
+    ['dog-friendly', filters({ pets: true }), { 'pets.label': 'yes' }],
+    [
+      'good in winter',
+      filters({ winter: true }),
+      {
+        $or: [
+          { activities: { $in: [...SNOW_ACTIVITIES] } },
+          {
+            'winter.share': { $gte: WINTER_MIN_SHARE },
+            'winter.entries': { $gte: WINTER_MIN_ENTRIES },
+          },
+        ],
+      },
     ],
     [
       'a name with regex characters',

@@ -1,6 +1,11 @@
 import escapeStringRegexp from 'escape-string-regexp';
 import type { ParkFilterDimension, ParkFilters } from '../types.js';
-import { SCENERY_GROUPS } from './parkVocabulary.js';
+import {
+  SCENERY_GROUPS,
+  SNOW_ACTIVITIES,
+  WINTER_MIN_ENTRIES,
+  WINTER_MIN_SHARE,
+} from './parkVocabulary.js';
 
 // Activities match with $all, so their counts keep the selection instead of ignoring it.
 type IgnorableDimension = Exclude<ParkFilterDimension, 'act'>;
@@ -10,9 +15,17 @@ const topicsOf = (groups: string[]) =>
     ({ topics }) => [...topics],
   );
 
+const WINTER_CLAUSES = [
+  { activities: { $in: [...SNOW_ACTIVITIES] } },
+  {
+    'winter.share': { $gte: WINTER_MIN_SHARE },
+    'winter.entries': { $gte: WINTER_MIN_ENTRIES },
+  },
+];
+
 /** The MongoDB match for the filters, leaving out the `ignore` dimension's own clause. */
 export const toParkMatch = (
-  { q, state, type, act, scene, free }: ParkFilters,
+  { q, state, type, act, scene, free, camp, pets, winter }: ParkFilters,
   ignore?: IgnorableDimension,
 ) => ({
   ...(q && { name: { $regex: escapeStringRegexp(q), $options: 'i' } }),
@@ -23,6 +36,12 @@ export const toParkMatch = (
   ...(ignore !== 'scene' &&
     scene.length > 0 && { topics: { $in: topicsOf(scene) } }),
   ...(ignore !== 'free' && free && { entranceFeeMin: 0 }),
+  ...(ignore !== 'camp' &&
+    camp && {
+      [camp === 'rv' ? 'camping.rvCapable' : 'camping.campgrounds']: { $gt: 0 },
+    }),
+  ...(ignore !== 'pets' && pets && { 'pets.label': 'yes' }),
+  ...(ignore !== 'winter' && winter && { $or: WINTER_CLAUSES }),
 });
 
 const countBy = (field: string) => [
@@ -74,6 +93,28 @@ export const toFacetPipeline = (filters: ParkFilters) => [
       free: [
         { $match: toParkMatch(filters, 'free') },
         { $match: { entranceFeeMin: 0 } },
+        { $count: 'count' },
+      ],
+      camp: [
+        { $match: toParkMatch(filters, 'camp') },
+        {
+          $group: {
+            _id: null,
+            any: {
+              $sum: { $cond: [{ $gt: ['$camping.campgrounds', 0] }, 1, 0] },
+            },
+            rv: { $sum: { $cond: [{ $gt: ['$camping.rvCapable', 0] }, 1, 0] } },
+          },
+        },
+      ],
+      pets: [
+        { $match: toParkMatch(filters, 'pets') },
+        { $match: { 'pets.label': 'yes' } },
+        { $count: 'count' },
+      ],
+      winter: [
+        { $match: toParkMatch(filters, 'winter') },
+        { $match: { $or: WINTER_CLAUSES } },
         { $count: 'count' },
       ],
     },

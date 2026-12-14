@@ -25,6 +25,26 @@ interface FilterOption {
   count: number;
 }
 
+// Parks the fixture leaves out (p-arch, p-glac's winter) have no such field, so they must never match.
+const ENRICHMENT = {
+  'p-zion': {
+    camping: { campgrounds: 3, rvCapable: 1 },
+    pets: { label: 'yes' },
+    winter: { share: 0.1, entries: 10 },
+  },
+  'p-yell': {
+    camping: { campgrounds: 2, rvCapable: 2 },
+    pets: { label: 'yes' },
+    winter: { share: 0.6, entries: 10 },
+  },
+  'p-glac': {
+    camping: { campgrounds: 1, rvCapable: 0 },
+    pets: { label: 'limited' },
+    winter: { share: 1, entries: 1 },
+  },
+  'p-yose': { activities: ['Snowshoeing'] },
+};
+
 describe('Parks API on the NPS fixture', () => {
   let database: Awaited<ReturnType<typeof startParkDatabase>>;
   let app: Express;
@@ -32,6 +52,11 @@ describe('Parks API on the NPS fixture', () => {
   beforeAll(async () => {
     database = await startParkDatabase();
     await database.syncFixture();
+    await Promise.all(
+      Object.entries(ENRICHMENT).map(([parkId, fields]) =>
+        database.parkModel.collection.updateOne({ parkId }, { $set: fields }),
+      ),
+    );
     app = appOver(database);
   });
 
@@ -133,6 +158,11 @@ describe('Parks API on the NPS fixture', () => {
     ['scene=lakes', 2],
     ['type=national-park&free=1', 1],
     ['q=zion', 1],
+    ['camp=any', 3],
+    ['camp=rv', 2],
+    ['pets=1', 2],
+    ['winter=1', 2],
+    ['camp=any&pets=1&winter=1', 1],
   ])(
     'list total, pins length and filter options total agree for %s',
     async (query, expected) => {
@@ -147,6 +177,17 @@ describe('Parks API on the NPS fixture', () => {
       expect(filters.body.data.total).toBe(expected);
     },
   );
+
+  test('GET /api/parks/filters counts camp, pets and winter under every other filter', async () => {
+    const response = await request(app).get(
+      '/api/parks/filters?camp=rv&pets=1',
+    );
+
+    expect(optionCount(response, 'camp', 'any')).toBe(2);
+    expect(optionCount(response, 'camp', 'rv')).toBe(2);
+    expect(optionCount(response, 'pets', '1')).toBe(2);
+    expect(optionCount(response, 'winter', '1')).toBe(1);
+  });
 
   test('GET /api/parks/filters keeps the first state counted after a second is picked', async () => {
     const utah = await request(app).get('/api/parks/filters?state=UT');
