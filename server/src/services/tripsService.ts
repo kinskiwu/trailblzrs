@@ -8,7 +8,12 @@ import type {
   TripSummary,
   TripView,
 } from '../types.js';
-import { ForbiddenError, GoneError, NotFoundError } from '../errors.js';
+import {
+  ForbiddenError,
+  GoneError,
+  NotFoundError,
+  PreconditionFailedError,
+} from '../errors.js';
 import {
   lifecycleOf,
   retentionCutoff,
@@ -22,7 +27,7 @@ const SUMMARY_FIELDS =
   'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage';
 
 const VIEW_FIELDS =
-  'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt';
+  'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt revision';
 
 const OWNER_AND_LIFECYCLE_FIELDS = 'ownerId deletedAt';
 
@@ -38,7 +43,15 @@ interface TripRow extends StoredTrip, TripLabels {
   ownerId?: string;
   ownerName?: string;
   deletedAt?: Date | null;
+  revision?: number;
 }
+
+// Trips saved before revisions existed have no stored field and count as revision 0.
+const revisionFilter = (revision: number) => ({
+  revision: revision === 0 ? { $in: [0, null] } : revision,
+});
+
+const NEXT_REVISION = { $inc: { revision: 1 } };
 
 const summarizeTrip = ({
   tripId,
@@ -99,49 +112,71 @@ export class TripsService {
   }
 
   /**
-   * Replaces a trip the user owns; an optional field that is not given is cleared
+   * Replaces a trip the user owns at the given revision; an optional field that is not given is cleared
    * @throws NotFoundError when no trip has that ID, or it is purged
    * @throws GoneError when the trip is deleted
    * @throws ForbiddenError when the user does not own the trip
+   * @throws PreconditionFailedError when the trip changed since the given revision
    */
   async updateTrip(
     owner: SessionUser,
     tripId: string,
+    revision: number,
     tripDetails: TripDay[],
     extras: TripSaveExtras = {},
   ) {
-    const updated = await this.replaceOwnedTrip(
-      owner,
-      tripId,
-      tripDetails,
-      extras,
-    );
-    if (updated) return updated;
-    throw await this.whyUpdateRefused(tripId);
+    return this.writeOwnedTrip(owner, tripId, revision, {
+      $set: { tripDetails, ownerName: owner.name, ...extras },
+      ...unsetOmittedExtras(extras),
+    });
   }
 
-  private async replaceOwnedTrip(
+  /**
+   * Renames a trip the user owns at the given revision; a blank name clears it
+   * @throws the same errors as updateTrip
+   */
+  async renameTrip(
     owner: SessionUser,
     tripId: string,
-    tripDetails: TripDay[],
-    extras: TripSaveExtras,
+    revision: number,
+    name: string | undefined,
   ) {
-    const trip = await this.tripModel.findOneAndUpdate(
-      { tripId, ownerId: owner.userId, deletedAt: null },
-      {
-        $set: { tripDetails, ownerName: owner.name, ...extras },
-        ...unsetOmittedExtras(extras),
-      },
-      { new: true },
+    return this.writeOwnedTrip(
+      owner,
+      tripId,
+      revision,
+      name ? { $set: { name } } : { $unset: { name: '' } },
     );
-    return trip ? { tripId: trip.tripId } : null;
   }
 
-  private async whyUpdateRefused(tripId: string) {
+  private async writeOwnedTrip(
+    owner: SessionUser,
+    tripId: string,
+    revision: number,
+    change: object,
+  ) {
+    const trip = await this.tripModel.findOneAndUpdate(
+      {
+        tripId,
+        ownerId: owner.userId,
+        deletedAt: null,
+        ...revisionFilter(revision),
+      },
+      { ...change, ...NEXT_REVISION },
+      { new: true },
+    );
+    if (trip) return { tripId: trip.tripId, revision: trip.revision as number };
+    throw await this.whyWriteRefused(owner, tripId);
+  }
+
+  private async whyWriteRefused(owner: SessionUser, tripId: string) {
     const existing = await this.findLiveOrDeleted(tripId);
     if (!existing) return new NotFoundError('Trip');
-    return existing.lifecycle === 'deleted'
-      ? new GoneError('Trip was deleted')
+    if (existing.lifecycle === 'deleted') {
+      return new GoneError('Trip was deleted');
+    }
+    return existing.ownerId === owner.userId
+      ? new PreconditionFailedError('Trip changed on another device')
       : new ForbiddenError();
   }
 
@@ -230,6 +265,7 @@ export class TripsService {
       isOwner: trip.ownerId === viewerId,
       createdAt: trip.createdAt,
       updatedAt: trip.updatedAt,
+      revision: trip.revision ?? 0,
     };
   }
 }
