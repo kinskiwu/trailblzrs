@@ -62,6 +62,7 @@ export interface Trip {
   name?: string;
   isOwner: boolean;
   ownerName?: string;
+  revision: number;
   createdAt: string;
   updatedAt: string;
 }
