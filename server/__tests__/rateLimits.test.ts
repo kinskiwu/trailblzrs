@@ -24,6 +24,8 @@ const buildApp = async () => {
       listTrips: ok,
       createTrip: ok,
       updateTrip: ok,
+      deleteTrip: ok,
+      restoreTrip: ok,
       getTripById: ok,
     } as never,
     { getTripRoute: ok } as never,
@@ -107,15 +109,18 @@ describe('rate limits', () => {
     expect((await ana('post', '/api/plan')).status).toBe(200);
   });
 
-  test('POST and PUT /api/trips share a limit of 30 writes a minute', async () => {
+  test('POST, PUT, DELETE and restore on /api/trips share a limit of 30 writes a minute', async () => {
     const ana = caller(await buildApp(), 'ana');
 
-    await repeat(15, () => ana('post', '/api/trips'));
-    expect((await repeat(15, () => ana('put', '/api/trips/t1'))).status).toBe(
-      200,
-    );
+    await repeat(10, () => ana('post', '/api/trips'));
+    await repeat(10, () => ana('put', '/api/trips/t1'));
+    expect(
+      (await repeat(10, () => ana('delete', '/api/trips/t1'))).status,
+    ).toBe(200);
     expect((await ana('post', '/api/trips')).status).toBe(429);
     expect((await ana('put', '/api/trips/t1')).status).toBe(429);
+    expect((await ana('delete', '/api/trips/t1')).status).toBe(429);
+    expect((await ana('post', '/api/trips/t1/restore')).status).toBe(429);
   });
 
   test('PUT and DELETE favourites share a limit of 30 writes a minute', async () => {

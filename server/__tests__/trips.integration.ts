@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -7,6 +8,10 @@ import { Trip } from '../src/models/tripModel.js';
 import { NotFoundError } from '../src/errors.js';
 import { signedInAuth } from './support/authStubs.js';
 import { TripsController } from '../src/controllers/tripsController.js';
+import { TripRouteController } from '../src/controllers/tripRouteController.js';
+import type { RoutingService } from '../src/services/routingService.js';
+import { TripRouteService } from '../src/services/tripRouteService.js';
+import { TRIP_RETENTION_MS } from '../src/services/tripLifecycle.js';
 import { TripsService } from '../src/services/tripsService.js';
 import { buildTestApp } from './support/buildTestApp.js';
 import {
@@ -33,7 +38,7 @@ beforeEach(() => {
   modelApp = buildTestApp({
     trips: tripsRouterFor(
       new TripsController(
-        new TripsService(tripModel.model),
+        new TripsService(tripModel.model, Date.now),
         parks,
         forecast,
         4,
@@ -393,6 +398,7 @@ describe('Trips API ownership against MongoDB', () => {
   let mongod: MongoMemoryServer;
   let asAna: Express;
   let asBen: Express;
+  let clock = 0;
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -415,16 +421,26 @@ describe('Trips API ownership against MongoDB', () => {
         image: `https://img/${parkId}.jpg`,
       }))) as never);
     forecast.getForecastByParkId.mockRejectedValue(new Error('NWS down'));
+    clock = Date.now();
+    const tripsService = new TripsService(Trip, () => clock);
     const controller = new TripsController(
-      new TripsService(Trip),
+      tripsService,
       parks,
       forecast,
       4,
       silentLogger,
     );
+    const routeController = new TripRouteController(
+      new TripRouteService(
+        tripsService,
+        parks,
+        { directions: jest.fn<RoutingService['directions']>() },
+        { resolve: jest.fn(), findPlaceId: jest.fn() },
+      ),
+    );
     const appFor = (user: SessionUser) =>
       buildTestApp(
-        { trips: tripsRouterFor(controller) },
+        { trips: tripsRouterFor(controller, routeController) },
         { auth: signedInAuth(user) },
       );
     asAna = appFor(ana);
@@ -493,6 +509,103 @@ describe('Trips API ownership against MongoDB', () => {
     });
     expect(other.body.data).not.toHaveProperty('ownerId');
     expect(own.body.data.isOwner).toBe(true);
+  });
+
+  test('a deleted trip is 410 and off the list until it is restored', async () => {
+    const { tripId } = (await save(asAna)).body.data;
+    const listedIds = async () =>
+      (await request(asAna).get('/api/trips')).body.data.trips.map(
+        (t: { tripId: string }) => t.tripId,
+      );
+
+    const deleted = await request(asAna).delete(`/api/trips/${tripId}`);
+    const read = await request(asAna).get(`/api/trips/${tripId}`);
+    const whileDeleted = await listedIds();
+    const restored = await request(asAna).post(`/api/trips/${tripId}/restore`);
+
+    expect(deleted.status).toBe(204);
+    expect(deleted.text).toBe('');
+    expect(read.status).toBe(410);
+    expect(read.body.details).toBe('restorable');
+    expect(whileDeleted).toEqual([]);
+    expect(restored.status).toBe(200);
+    expect(restored.body).toEqual({ success: true, data: { tripId } });
+    expect(await listedIds()).toEqual([tripId]);
+  });
+
+  type TripState = 'live' | 'deleted' | 'purged';
+  const MISSING = 'missing';
+  const withCallers = { ana: () => asAna, ben: () => asBen };
+
+  test.each<
+    [
+      string,
+      TripState | typeof MISSING,
+      'ana' | 'ben',
+      string,
+      string,
+      number,
+      string | null,
+    ]
+  >([
+    ['repeat DELETE', 'deleted', 'ana', 'delete', '', 204, null],
+    ['DELETE by another user', 'live', 'ben', 'delete', '', 403, null],
+    ['DELETE of a missing trip', MISSING, 'ana', 'delete', '', 404, null],
+    ['DELETE past retention', 'purged', 'ana', 'delete', '', 404, null],
+    ['GET past retention', 'purged', 'ana', 'get', '', 404, null],
+    ['PUT on a deleted trip', 'deleted', 'ana', 'put', '', 410, 'restorable'],
+    [
+      'PUT on a deleted trip by another user',
+      'deleted',
+      'ben',
+      'put',
+      '',
+      410,
+      null,
+    ],
+    [
+      'route of a deleted trip',
+      'deleted',
+      'ana',
+      'get',
+      '/route',
+      410,
+      'restorable',
+    ],
+    [
+      'GET of a deleted trip by another user',
+      'deleted',
+      'ben',
+      'get',
+      '',
+      410,
+      null,
+    ],
+    [
+      'restore by another user',
+      'deleted',
+      'ben',
+      'post',
+      '/restore',
+      403,
+      null,
+    ],
+    ['restore after purge', 'purged', 'ana', 'post', '/restore', 404, null],
+    ['restore of a live trip', 'live', 'ana', 'post', '/restore', 200, null],
+  ])('%s', async (_, state, caller, method, suffix, status, details) => {
+    const { tripId } = (await save(asAna)).body.data;
+    if (state !== 'live') {
+      await request(asAna).delete(`/api/trips/${tripId}`);
+    }
+    if (state === 'purged') clock += TRIP_RETENTION_MS + 1;
+    const id = state === MISSING ? MISSING : tripId;
+
+    const response = await request(withCallers[caller]())
+      [method as 'get'](`/api/trips/${id}${suffix}`)
+      .send(method === 'put' ? { parkSelections: selections } : undefined);
+
+    expect(response.status).toBe(status);
+    if (status === 410) expect(response.body.details).toBe(details);
   });
 
   test('a blank name stores no name, a name is trimmed, and 61 characters is 400', async () => {
