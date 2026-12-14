@@ -17,6 +17,7 @@ import type {
   TripRoute,
 } from '../types';
 import { IconAlert, IconCar, IconSwap } from './icons';
+import InThePark from './InThePark';
 import LegStopLinks from './LegStopLinks';
 import styles from './ItineraryTimeline.module.css';
 
@@ -306,6 +307,10 @@ const ItineraryTimeline = ({
                         today={today}
                       />
                       <ParkAlerts alerts={alertsByPark.get(park.parkId)} />
+                      <InThePark
+                        parkId={park.parkId}
+                        npsLink={park.npsLink}
+                      />
                     </div>
                   </article>
                   {swaps
