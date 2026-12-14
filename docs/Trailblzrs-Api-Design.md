@@ -85,7 +85,7 @@ Passwords are 8 to 128 characters. A session lasts 30 days.
 
 ### Parks
 
-The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date. It syncs again at boot when the catalog is out of date, or when you run `npm run catalog:sync`. A catalog is out of date when its newest row is over 24 hours old or any row lacks `states`, coordinates, `designationGroup`, `entranceFeeMin` or `topics`. Park lists, pins and filter options answer `503` until the first sync finishes.
+The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at boot when the collection is empty or out of date, and when you run `npm run catalog:sync`. A catalog is out of date when its newest row is over 24 hours old or any row lacks `states`, coordinates, `designationGroup`, `entranceFeeMin` or `topics`. Park lists, pins and filter options answer `503` until the first sync finishes.
 
 #### GET /api/parks
 
