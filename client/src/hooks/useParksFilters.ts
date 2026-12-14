@@ -4,6 +4,7 @@ import type { SortBy } from '../api/ParksApi';
 import { mergeSearchParams } from '../lib/mergeSearchParams';
 import {
   FILTER_KEYS,
+  listCap,
   type ListKey,
   readParkFilters,
   writeParkFilters,
@@ -46,7 +47,6 @@ export const useParksFilters = () => {
     page: parsePage(params.get('page')),
     filters: { ...urlFilters, q: debouncedText },
     searchText: debouncedText || undefined,
-    state: urlFilters.state[0] ?? null,
     query: urlFilters.q,
     saved,
     isSearchSettled: debouncedText === urlFilters.q.trim(),
@@ -54,17 +54,19 @@ export const useParksFilters = () => {
       ? 'activities'
       : 'name') as SortBy,
     setFilters,
-    toggleFilter: (key: ListKey, value: string) =>
-      setFilters({
-        [key]: urlFilters[key].includes(value)
-          ? urlFilters[key].filter((existing) => existing !== value)
-          : [...urlFilters[key], value],
-      }),
+    toggleFilter: (key: ListKey, value: string) => {
+      const selected = urlFilters[key];
+      if (!selected.includes(value))
+        return selected.length < listCap(key)
+          ? setFilters({ [key]: [...selected, value] })
+          : undefined;
+      return setFilters({
+        [key]: selected.filter((existing) => existing !== value),
+      });
+    },
     setPage: (page: number, options?: { replace: boolean }) =>
       update({ page: page > 1 ? String(page) : null }, options),
-    setState: (state: string | null) =>
-      setFilters({ state: state ? [state] : [] }),
-    leaveSaved: () => update({ saved: null, page: null }),
+    leaveSaved: () => update({ ...NO_FILTERS, saved: null, page: null }),
     showSaved: () => update({ ...NO_FILTERS, saved: '1', page: null }),
     setQuery: (query: string) => setFilters({ q: query }, { replace: !saved }),
     setSortBy: (sortBy: SortBy) =>
