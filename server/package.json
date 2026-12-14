@@ -12,6 +12,7 @@
     "users:add": "tsx scripts/addUser.ts",
     "users:reset-password": "tsx scripts/resetPassword.ts",
     "seed:dev": "tsx scripts/seedDevUser.ts",
+    "catalog:sync": "tsx scripts/syncCatalog.ts",
     "trips:assign-owner": "tsx scripts/assignTripOwner.ts",
     "format": "prettier --write '**/*.{ts,json,md}'",
     "test": "node --no-warnings --experimental-vm-modules node_modules/jest/bin/jest.js",

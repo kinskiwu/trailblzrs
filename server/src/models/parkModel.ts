@@ -49,6 +49,23 @@ const parkSchema = new Schema(
       default: [],
     },
     entranceFeeMin: { type: Number },
+    camping: {
+      campgrounds: { type: Number },
+      rvCapable: { type: Number },
+    },
+    pets: {
+      label: { type: String },
+      entries: { type: Number },
+      permitted: { type: Number },
+    },
+    winter: {
+      share: { type: Number },
+      entries: { type: Number },
+    },
+    enrichedAt: {
+      campgrounds: { type: Date },
+      thingsToDo: { type: Date },
+    },
     npsLink: { type: String },
     directions: { type: String, trim: true },
     geolocation: {

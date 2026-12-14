@@ -1,5 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
+import { Campground } from '../../src/models/campgroundModel.js';
 import { Park } from '../../src/models/parkModel.js';
 import { ParksCatalog } from '../../src/services/parksCatalog.js';
 import { ParksService } from '../../src/services/parksService.js';
@@ -8,6 +9,8 @@ import { stubAxios } from './stubs.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
 
+export const silentLogger = { info: () => {}, warn: () => {} };
+
 /** An empty Park collection on an in-memory MongoDB, with a service reading it. */
 export const startParkDatabase = async () => {
   const mongod = await MongoMemoryServer.create();
@@ -15,6 +18,7 @@ export const startParkDatabase = async () => {
     .createConnection(mongod.getUri())
     .asPromise();
   const parkModel = connection.model('Park', Park.schema);
+  const campgroundModel = connection.model('Campground', Campground.schema);
   const npsForAlerts = stubAxios();
   const service = new ParksService(
     npsForAlerts.client,
@@ -25,6 +29,7 @@ export const startParkDatabase = async () => {
 
   return {
     parkModel,
+    campgroundModel,
     service,
     npsForAlerts,
     /** Loads the NPS fixture through the catalog, as the server does at start. */
@@ -34,8 +39,9 @@ export const startParkDatabase = async () => {
         'test-key',
         parkModel,
         () => 0,
+        silentLogger,
       );
-      await catalog.syncIfStale();
+      await catalog.sync();
     },
     stop: async () => {
       await connection.close();

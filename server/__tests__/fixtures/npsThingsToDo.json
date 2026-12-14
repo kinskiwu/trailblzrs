@@ -1,0 +1,227 @@
+{
+  "total": "13",
+  "limit": "50",
+  "start": "0",
+  "data": [
+    {
+      "id": "thing-1",
+      "title": "Walk the Parus Trail",
+      "relatedParks": [
+        {
+          "parkCode": "zion",
+          "fullName": "zion"
+        }
+      ],
+      "arePetsPermitted": "true",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-2",
+      "title": "Ride the Zion shuttle",
+      "relatedParks": [
+        {
+          "parkCode": "zion",
+          "fullName": "zion"
+        }
+      ],
+      "arePetsPermitted": "true",
+      "season": ["Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-3",
+      "title": "Hike Angels Landing",
+      "relatedParks": [
+        {
+          "parkCode": "zion",
+          "fullName": "zion"
+        }
+      ],
+      "arePetsPermitted": "false",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-4",
+      "title": "Float the Narrows",
+      "relatedParks": [
+        {
+          "parkCode": "zion",
+          "fullName": "zion"
+        }
+      ],
+      "arePetsPermitted": "false",
+      "season": ["Spring", "Summer"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-5",
+      "title": "Stargaze at the canyon rim",
+      "relatedParks": [
+        {
+          "parkCode": "zion",
+          "fullName": "zion"
+        },
+        {
+          "parkCode": "arch",
+          "fullName": "arch"
+        }
+      ],
+      "arePetsPermitted": "true",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-6",
+      "title": "Walk to Mirror Lake",
+      "relatedParks": [
+        {
+          "parkCode": "yose",
+          "fullName": "yose"
+        }
+      ],
+      "arePetsPermitted": "true",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-7",
+      "title": "Climb Half Dome",
+      "relatedParks": [
+        {
+          "parkCode": "yose",
+          "fullName": "yose"
+        }
+      ],
+      "arePetsPermitted": "false",
+      "season": ["Spring"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-8",
+      "title": "Tour the Mariposa Grove",
+      "relatedParks": [
+        {
+          "parkCode": "yose",
+          "fullName": "yose"
+        }
+      ],
+      "arePetsPermitted": "false",
+      "season": ["Summer"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-9",
+      "title": "See Tunnel View",
+      "relatedParks": [
+        {
+          "parkCode": "yose",
+          "fullName": "yose"
+        }
+      ],
+      "arePetsPermitted": "false",
+      "season": ["Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-10",
+      "title": "Ski at Badger Pass",
+      "relatedParks": [
+        {
+          "parkCode": "yose",
+          "fullName": "yose"
+        }
+      ],
+      "arePetsPermitted": "false",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-11",
+      "title": "Hike to Delicate Arch",
+      "relatedParks": [
+        {
+          "parkCode": "arch",
+          "fullName": "arch"
+        }
+      ],
+      "arePetsPermitted": "true",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-12",
+      "title": "Visit a site with no related park",
+      "relatedParks": [],
+      "arePetsPermitted": "true",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    },
+    {
+      "id": "thing-13",
+      "title": "Visit a park missing from the catalog",
+      "relatedParks": [
+        {
+          "parkCode": "zzzz",
+          "fullName": "zzzz"
+        }
+      ],
+      "arePetsPermitted": "true",
+      "season": ["Winter", "Spring", "Summer", "Fall"],
+      "activities": [
+        {
+          "name": "Hiking"
+        }
+      ]
+    }
+  ]
+}
