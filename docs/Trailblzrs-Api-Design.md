@@ -85,21 +85,42 @@ Passwords are 8 to 128 characters. A session lasts 30 days.
 
 ### Parks
 
-The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date. It loads them again every 24 hours. A catalog is out of date when its newest row is over 24 hours old or any row lacks `states` or coordinates. Park lists answer `503` until the first sync finishes.
+The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCatalog.ts`) loads every park from NPS at startup when the collection is empty or out of date. It loads them again every 24 hours. A catalog is out of date when its newest row is over 24 hours old or any row lacks `states`, coordinates, `designationGroup`, `entranceFeeMin` or `topics`. Park lists, pins and filter options answer `503` until the first sync finishes.
 
 #### GET /api/parks
 
 Lists parks sorted by name.
 
-| Query   | Type    | Notes                                                                        |
-| ------- | ------- | ---------------------------------------------------------------------------- |
-| `page`  | integer | Default 1. A value below 1 or not a number becomes 1.                        |
-| `limit` | integer | Default 6. The server clamps it to 1 through 24.                             |
-| `state` | string  | A two-letter state code. Matches any state a park spans, so `UT` finds Zion. |
-| `q`     | string  | A case-insensitive match on the park name, over the whole catalog.           |
-| `ids`   | string  | Comma-separated park IDs. When present it replaces the paging and filters.   |
+| Query   | Type    | Notes                                                                      |
+| ------- | ------- | -------------------------------------------------------------------------- |
+| `page`  | integer | Default 1. A value below 1 or not a number becomes 1.                      |
+| `limit` | integer | Default 6. The server clamps it to 1 through 24.                           |
+| `ids`   | string  | Comma-separated park IDs. When present it replaces the paging and filters. |
 
-`200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; the server leaves out unknown IDs. An `ids` value with no IDs gets `400`. Repeating `state` or `q` gets `400`.
+It also takes the [park filters](#park-filters).
+
+`200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; the server leaves out unknown IDs. An `ids` value with no IDs gets `400`.
+
+#### Park filters
+
+`GET /api/parks`, `GET /api/parks/pins` and `GET /api/parks/filters` take the same filters and share one match. A park must satisfy every filter that is present.
+
+| Query   | Type   | Notes                                                                                                      |
+| ------- | ------ | ---------------------------------------------------------------------------------------------------------- |
+| `q`     | string | A case-insensitive match on the park name, over the whole catalog.                                         |
+| `state` | list   | Up to 10 two-letter codes, such as `UT,AZ`. Matches a park in any listed state, including states it spans. |
+| `type`  | list   | Designation groups, matching any listed group. See the values below.                                       |
+| `act`   | list   | Up to 8 NPS activity names, such as `Hiking,Stargazing`. A park must offer all of them.                    |
+| `scene` | list   | Up to 5 scenery groups, matching a park with any NPS topic in any listed group. See the values below.      |
+| `free`  | `1`    | Parks whose NPS fee list charges nothing. The list is a signal, so the park's fee page is the source.      |
+
+- `type` values: `national-park`, `national-monument`, `river-trail`, `memorial-battlefield`, `historic`, `shore-recreation`, `other`. The server derives the group from the NPS designation. Blank or unknown designations are `other`.
+- `scene` values: `coast`, `lakes`, `rivers`, `mountains`, `canyons`, `forests`, `caves`, `volcanoes`, `night-sky`.
+- An unknown activity matches nothing. The server checks only its shape.
+
+Lists are comma-separated. The server trims values, drops repeats and folds `state`, `type` and `scene` to their canonical case. A single `state=UT` and `state=ut` both work.
+
+`400` names the allowed values for an unknown `state`, `type` or `scene`. It also answers a list over its cap, a `free` other than `1`, and a repeated param.
 
 A `Park` has these fields, plus `_id`, `__v`, `createdAt` and `updatedAt`:
 
@@ -116,7 +137,11 @@ A `Park` has these fields, plus `_id`, `__v`, `createdAt` and `updatedAt`:
   "states": ["CA"],
   "description": "Not just a great valley...",
   "activities": ["Hiking", "Camping"],
-  "historicalRelevance": ["Geology"],
+  "topics": ["Geology"],
+  "designation": "National Park",
+  "designationGroup": "national-park",
+  "entranceFees": [{ "title": "Entrance - Private Vehicle", "cost": 35 }],
+  "entranceFeeMin": 35,
   "npsLink": "https://www.nps.gov/yose",
   "directions": "https://www.nps.gov/yose/planyourvisit/directions.htm",
   "geolocation": { "latitude": 37.84883288, "longitude": -119.5571873 }
@@ -125,9 +150,20 @@ A `Park` has these fields, plus `_id`, `__v`, `createdAt` and `updatedAt`:
 
 #### GET /api/parks/pins
 
-Lists a map pin for every park that has coordinates and matches `state` and `q`. It takes the same filters and has no paging.
+Lists a map pin for every park that has coordinates and matches the [park filters](#park-filters). It has no paging.
 
 `200` with `{ "pins": [{ "parkId": "...", "name": "...", "lat": 37.84, "lon": -119.55 }] }`, sorted by name.
+
+#### GET /api/parks/filters
+
+Counts the parks behind each filter option, for the same [park filters](#park-filters). `state`, `type`, `scene` and `free` count their options under every other filter and ignore their own. Picking a second state therefore keeps the first state's count. `act` counts under every filter, selected activities included, because a park must offer all of them.
+
+`200` with `{ "total": 23, "options": { "type": [Option], "state": [Option], "act": [Option], "scene": [Option], "free": [Option] } }`. An `Option` is `{ "value": "UT", "label": "Utah", "count": 5 }`.
+
+- `type`, `state` and `scene` list every value, with a count of 0 where no park matches.
+- `act` lists each activity that at least one matching park offers, most parks first.
+- `free` holds one option, with value `1`.
+- `total` is the number of parks matching every filter, the same figure `GET /api/parks` returns.
 
 #### GET /api/parks/:parkId/alerts
 

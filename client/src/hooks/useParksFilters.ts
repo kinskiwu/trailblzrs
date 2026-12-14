@@ -2,19 +2,14 @@ import { useSearchParams } from 'react-router';
 import { useDebounce } from 'use-debounce';
 import type { SortBy } from '../api/ParksApi';
 import { mergeSearchParams } from '../lib/mergeSearchParams';
+import {
+  FILTER_KEYS,
+  readParkFilters,
+  writeParkFilters,
+  type ParkFilters,
+} from '../lib/parkFilters';
 
 const SEARCH_DEBOUNCE_MS = 250;
-const FILTER_KEYS = [
-  'q',
-  'state',
-  'type',
-  'act',
-  'scene',
-  'free',
-  'camp',
-  'pets',
-  'winter',
-];
 const NO_FILTERS = Object.fromEntries(FILTER_KEYS.map((key) => [key, null]));
 
 const parsePage = (raw: string | null) => {
@@ -22,49 +17,48 @@ const parsePage = (raw: string | null) => {
   return Number.isInteger(page) && page >= 1 ? page : 1;
 };
 
-// Saved shows exactly the saved parks, so a stale link's filters read as empty.
-export const readParkFilters = (params: URLSearchParams) =>
-  params.get('saved') === '1'
-    ? { state: null, query: '' }
-    : { state: params.get('state'), query: params.get('q') ?? '' };
-
 export const useParksFilters = () => {
   const [params, setParams] = useSearchParams();
 
   const update = (
     changes: Record<string, string | null>,
     options?: { replace: boolean },
+  ) => setParams((previous) => mergeSearchParams(previous, changes), options);
+
+  const setFilters = (
+    changes: Partial<ParkFilters>,
+    options?: { replace: boolean },
   ) =>
     setParams((previous) => {
-      const leavingSaved =
-        previous.get('saved') === '1' && changes.saved === null;
-      return mergeSearchParams(previous, {
-        ...(leavingSaved && { ...NO_FILTERS, page: null }),
-        ...changes,
-      });
+      const leavingSaved = previous.get('saved') === '1';
+      const base = leavingSaved
+        ? mergeSearchParams(previous, { ...NO_FILTERS, saved: null })
+        : previous;
+      return mergeSearchParams(writeParkFilters(base, changes), { page: null });
     }, options);
 
-  const { state, query } = readParkFilters(params);
+  const urlFilters = readParkFilters(params);
   const saved = params.get('saved') === '1';
-  const [debouncedText] = useDebounce(query.trim(), SEARCH_DEBOUNCE_MS);
+  const [debouncedText] = useDebounce(urlFilters.q.trim(), SEARCH_DEBOUNCE_MS);
 
   return {
     page: parsePage(params.get('page')),
-    state,
-    query,
-    saved,
+    filters: { ...urlFilters, q: debouncedText },
     searchText: debouncedText || undefined,
-    isSearchSettled: debouncedText === query.trim(),
+    state: urlFilters.state[0] ?? null,
+    query: urlFilters.q,
+    saved,
+    isSearchSettled: debouncedText === urlFilters.q.trim(),
     sortBy: (params.get('sort') === 'activities'
       ? 'activities'
       : 'name') as SortBy,
+    setFilters,
     setPage: (page: number, options?: { replace: boolean }) =>
       update({ page: page > 1 ? String(page) : null }, options),
     setState: (state: string | null) =>
-      update({ state, saved: null, page: null }),
+      setFilters({ state: state ? [state] : [] }),
     showSaved: () => update({ ...NO_FILTERS, saved: '1', page: null }),
-    setQuery: (query: string) =>
-      update({ q: query, saved: null, page: null }, { replace: !saved }),
+    setQuery: (query: string) => setFilters({ q: query }, { replace: !saved }),
     setSortBy: (sortBy: SortBy) =>
       update({ sort: sortBy === 'name' ? null : sortBy, page: null }),
   };

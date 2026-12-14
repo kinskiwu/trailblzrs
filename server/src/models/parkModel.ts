@@ -38,10 +38,17 @@ const parkSchema = new Schema(
       type: [String],
       default: [],
     },
-    historicalRelevance: {
+    topics: {
       type: [String],
       default: [],
     },
+    designation: { type: String },
+    designationGroup: { type: String },
+    entranceFees: {
+      type: Schema.Types.Mixed, // [{ title: string, cost: number }]
+      default: [],
+    },
+    entranceFeeMin: { type: Number },
     npsLink: { type: String },
     directions: { type: String, trim: true },
     geolocation: {

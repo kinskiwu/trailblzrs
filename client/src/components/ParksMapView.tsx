@@ -16,11 +16,8 @@ const ParksMapView = ({
 }: {
   onNeedVisitDate: (parkId: string) => void;
 }) => {
-  const { state, searchText, saved } = useParksFilters();
-  const catalog = useParkPins(
-    { state: state ?? undefined, q: searchText },
-    { enabled: !saved },
-  );
+  const { filters, saved } = useParksFilters();
+  const catalog = useParkPins(filters, { enabled: !saved });
   const savedParks = useSavedParks(saved);
   const { isPending, isError } = saved ? savedParks : catalog;
   const data = saved

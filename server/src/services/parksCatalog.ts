@@ -1,6 +1,7 @@
 import type axios from 'axios';
 import type { Park } from '../models/parkModel.js';
 import { UpstreamUnavailableError } from '../errors.js';
+import { DESIGNATION_GROUPS } from './parkVocabulary.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
@@ -12,6 +13,9 @@ const INCOMPLETE_ROW = {
     { states: { $exists: false } },
     { 'geolocation.latitude': null },
     { 'geolocation.longitude': null },
+    { designationGroup: { $exists: false } },
+    { entranceFeeMin: { $exists: false } },
+    { topics: { $exists: false } },
   ],
 };
 
@@ -28,31 +32,56 @@ interface NpsPark {
   addresses?: { city?: string; stateCode?: string }[];
   activities?: { name: string }[];
   topics?: { name: string }[];
+  designation?: string;
+  entranceFees?: { title: string; cost: string }[];
 }
 
-const toStoredPark = (park: NpsPark) => ({
-  parkId: park.id,
-  parkCode: park.parkCode,
-  image: park.images?.[0]?.url || '',
-  imageCredit: park.images?.[0]?.credit || '',
-  imageAlt: park.images?.[0]?.altText || '',
-  name: park.fullName,
-  city: park.addresses?.[0]?.city || '',
-  state: park.addresses?.[0]?.stateCode || '',
-  states: (park.states ?? '')
-    .split(',')
-    .map((code) => code.trim())
-    .filter(Boolean),
-  description: park.description,
-  activities: park.activities?.map((a) => a.name) || [],
-  historicalRelevance: park.topics?.map((t) => t.name) || [],
-  npsLink: `https://www.nps.gov/${park.parkCode}`,
-  directions: park.directionsUrl || '',
-  geolocation: {
-    latitude: parseFloat(park.latitude) || null,
-    longitude: parseFloat(park.longitude) || null,
-  },
-});
+const designationGroupOf = (designation = '') =>
+  DESIGNATION_GROUPS.find(({ pattern }) => pattern.test(designation))!.value;
+
+const toStoredFees = (park: NpsPark) =>
+  (park.entranceFees ?? []).map(({ title, cost }) => ({
+    title,
+    cost: Number(cost) || 0,
+  }));
+
+// NPS lists zero-cost group and education entries beside real fees, so the
+// minimum ignores zeros: a park is free only when nothing it lists costs money.
+const entranceFeeMinOf = (fees: { cost: number }[]) => {
+  const charged = fees.map(({ cost }) => cost).filter((cost) => cost > 0);
+  return charged.length > 0 ? Math.min(...charged) : 0;
+};
+
+const toStoredPark = (park: NpsPark) => {
+  const entranceFees = toStoredFees(park);
+  return {
+    parkId: park.id,
+    parkCode: park.parkCode,
+    image: park.images?.[0]?.url || '',
+    imageCredit: park.images?.[0]?.credit || '',
+    imageAlt: park.images?.[0]?.altText || '',
+    name: park.fullName,
+    city: park.addresses?.[0]?.city || '',
+    state: park.addresses?.[0]?.stateCode || '',
+    states: (park.states ?? '')
+      .split(',')
+      .map((code) => code.trim())
+      .filter(Boolean),
+    description: park.description,
+    activities: park.activities?.map((a) => a.name) || [],
+    topics: park.topics?.map((t) => t.name) || [],
+    designation: park.designation || '',
+    designationGroup: designationGroupOf(park.designation),
+    entranceFees,
+    entranceFeeMin: entranceFeeMinOf(entranceFees),
+    npsLink: `https://www.nps.gov/${park.parkCode}`,
+    directions: park.directionsUrl || '',
+    geolocation: {
+      latitude: parseFloat(park.latitude) || null,
+      longitude: parseFloat(park.longitude) || null,
+    },
+  };
+};
 
 export class ParksCatalog {
   constructor(
@@ -95,7 +124,8 @@ export class ParksCatalog {
 
   /**
    * Syncs when the collection is empty, the newest row is over a day old, or
-   * a row lacks `states` or coordinates (as rows from an older version do).
+   * a row lacks `states`, coordinates, `designationGroup`, `entranceFeeMin` or
+   * `topics` (as rows from an older version do).
    * `sync()` rewrites every row, so the newest `updatedAt` is the last full sync.
    */
   async syncIfStale(): Promise<void> {

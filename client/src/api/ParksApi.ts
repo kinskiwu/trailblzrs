@@ -1,12 +1,11 @@
 import axios from 'axios';
+import type { ParkFilters } from '../lib/parkFilters';
 import type { ApiResponse, Park, ParkAlert, ParkPin } from '../types';
 
 export type SortBy = 'name' | 'activities';
 
-export interface ParksPageQuery {
+export interface ParksPageQuery extends ParkFilters {
   page: number;
-  state: string | null;
-  q?: string;
   sort: SortBy;
 }
 
@@ -15,23 +14,43 @@ export interface ParksPage {
   pageCount: number;
 }
 
-export interface ParkPinsQuery {
-  state?: string;
-  q?: string;
+export interface ParkFilterOption {
+  value: string;
+  label: string;
+  count: number;
 }
+
+export interface ParkFilterOptions {
+  total: number;
+  options: Record<
+    'type' | 'state' | 'act' | 'scene' | 'free',
+    ParkFilterOption[]
+  >;
+}
+
+const toParams = ({ q, state, type, act, scene, free }: ParkFilters) => ({
+  q: q || undefined,
+  state: state.join(',') || undefined,
+  type: type.join(',') || undefined,
+  act: act.join(',') || undefined,
+  scene: scene.join(',') || undefined,
+  free: free ? 1 : undefined,
+});
 
 export const PARKS_PAGE_SIZE = 6;
 
 export class ParksApi {
-  constructor(
-    private http: Pick<typeof axios, 'get'> = axios,
-  ) {}
+  constructor(private http: Pick<typeof axios, 'get'> = axios) {}
 
-  async getParks({ page, state, q, sort }: ParksPageQuery): Promise<ParksPage> {
+  async getParks({
+    page,
+    sort,
+    ...filters
+  }: ParksPageQuery): Promise<ParksPage> {
     const { data } = await this.http.get<
       ApiResponse<{ parks: Park[]; total: number }>
     >('/api/parks', {
-      params: { page, limit: PARKS_PAGE_SIZE, state, q, sort },
+      params: { page, limit: PARKS_PAGE_SIZE, sort, ...toParams(filters) },
     });
     if (!data.success) throw new Error(data.message);
     return {
@@ -40,13 +59,22 @@ export class ParksApi {
     };
   }
 
-  async getPins({ state, q }: ParkPinsQuery): Promise<ParkPin[]> {
+  async getPins(filters: ParkFilters): Promise<ParkPin[]> {
     const { data } = await this.http.get<ApiResponse<{ pins: ParkPin[] }>>(
       '/api/parks/pins',
-      { params: { state, q } },
+      { params: toParams(filters) },
     );
     if (!data.success) throw new Error(data.message);
     return data.data.pins;
+  }
+
+  async getFilterOptions(filters: ParkFilters): Promise<ParkFilterOptions> {
+    const { data } = await this.http.get<ApiResponse<ParkFilterOptions>>(
+      '/api/parks/filters',
+      { params: toParams(filters) },
+    );
+    if (!data.success) throw new Error(data.message);
+    return data.data;
   }
 
   async getParksByIds(parkIds: string[]): Promise<Park[]> {

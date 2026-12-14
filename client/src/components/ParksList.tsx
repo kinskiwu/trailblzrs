@@ -28,10 +28,10 @@ const ParksList = ({
 }: {
   onNeedVisitDate: (parkId: string) => void;
 }) => {
-  const { page, setPage, state, saved, sortBy, searchText, isSearchSettled } =
+  const { page, setPage, filters, saved, sortBy, searchText, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
-    { page, state, q: searchText, sort: sortBy },
+    { ...filters, page, sort: sortBy },
     { enabled: isSearchSettled && !saved },
   );
   const savedParks = useSavedParks(saved);

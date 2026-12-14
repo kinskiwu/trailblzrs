@@ -13,7 +13,7 @@ const parkAt = (
   parkId,
   name: `Park ${parkId}`,
   activities: [],
-  historicalRelevance: [],
+  topics: [],
   geolocation: latitude === undefined ? undefined : { latitude, longitude },
 });
 

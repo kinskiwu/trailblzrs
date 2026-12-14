@@ -11,6 +11,7 @@ import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
+import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
 import { newQueryClient, stubApis } from './support/stubApis';
 import type { StoredRoute, TripRoute } from '../src/types';
 
@@ -119,8 +120,8 @@ describe('client data layer', () => {
     await screen.findByText('Page 2');
 
     expect(getParks.mock.calls).toEqual([
-      [{ page: 1, state: null, sort: 'name' }],
-      [{ page: 2, state: null, sort: 'name' }],
+      [{ ...NO_PARK_FILTERS, page: 1, sort: 'name' }],
+      [{ ...NO_PARK_FILTERS, page: 2, sort: 'name' }],
     ]);
   });
 
@@ -136,8 +137,9 @@ describe('client data layer', () => {
     await screen.findByText('Page 1');
 
     expect(getParks).toHaveBeenLastCalledWith({
+      ...NO_PARK_FILTERS,
       page: 1,
-      state: 'CA',
+      state: ['CA'],
       sort: 'name',
     });
     expect(getParks).toHaveBeenCalledTimes(2);

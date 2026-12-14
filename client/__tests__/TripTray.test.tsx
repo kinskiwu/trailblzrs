@@ -9,13 +9,13 @@ import type { Park } from '../src/types';
 const VISIT_DATE = '2025-03-10';
 
 const PARKS: Park[] = [
-  { parkId: 'arches', name: 'Arches', activities: [], historicalRelevance: [] },
-  { parkId: 'zion', name: 'Zion', activities: [], historicalRelevance: [] },
+  { parkId: 'arches', name: 'Arches', activities: [], topics: [] },
+  { parkId: 'zion', name: 'Zion', activities: [], topics: [] },
   {
     parkId: 'bryce',
     name: 'Bryce Canyon',
     activities: [],
-    historicalRelevance: [],
+    topics: [],
   },
 ];
 
