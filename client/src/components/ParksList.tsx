@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParkToggle } from '../hooks/useParkToggle';
+import { useParksFilters } from '../hooks/useParksFilters';
 import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { useSavedParks } from '../queries/favorites';
-import { sortParks, useParksFilters, useParksPage } from '../queries/parks';
+import { sortParks, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import HeartButton from './HeartButton';
@@ -11,6 +12,7 @@ import { IconPin } from './icons';
 import PhotoCard from './PhotoCard';
 import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
+import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksList.module.css';
 
 // The address city belongs to the address state, which a multi-state trail's office may not share.
@@ -50,6 +52,8 @@ const ParksList = ({
     if (isPastLastPage) setPage(lastPage, { replace: true });
   }, [isPastLastPage, lastPage, setPage]);
 
+  if (saved && isError && !data)
+    return <SavedParksNotice onRetry={savedParks.retry} />;
   if (isError && !data)
     return (
       <div
@@ -63,6 +67,7 @@ const ParksList = ({
     return <div className={styles.message}>Loading...</div>;
 
   const parks = saved ? sortParks(data, sortBy) : data;
+  if (saved && parks.length === 0) return <SavedParksNotice />;
   const [featured, ...more] = parks;
   const detailPark = parks.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
@@ -158,11 +163,9 @@ const ParksList = ({
         <p className={styles.message}>
           {isPlaceholderData
             ? 'Loading...'
-            : saved
-              ? 'No saved parks yet.'
-              : searchText
-                ? 'No parks match your search.'
-                : 'No parks found.'}
+            : searchText
+              ? 'No parks match your search.'
+              : 'No parks found.'}
         </p>
       )}
       {!saved && <Pagination pageCount={pageCount} />}

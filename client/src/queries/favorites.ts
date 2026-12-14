@@ -77,11 +77,15 @@ export const useSavedParks = (enabled: boolean) => {
   const favoriteIds = useFavorites();
   const parks = useParksByIds(enabled ? (favoriteIds.data ?? []) : []);
 
+  const retry = () =>
+    favoriteIds.isError ? favoriteIds.refetch() : parks.refetch();
+
   if (favoriteIds.data?.length === 0)
-    return { data: [] as Park[], isPending: false, isError: false };
+    return { data: [] as Park[], isPending: false, isError: false, retry };
   return {
     data: parks.data,
     isPending: favoriteIds.isPending || parks.isPending,
     isError: favoriteIds.isError || parks.isError,
+    retry,
   };
 };

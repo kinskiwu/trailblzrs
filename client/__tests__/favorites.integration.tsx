@@ -278,8 +278,8 @@ describe('Favourites on Explore', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Failed to load parks',
+      'Failed to load saved parks',
     );
-    expect(screen.queryByText('No saved parks yet.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No saved parks yet')).not.toBeInTheDocument();
   });
 });

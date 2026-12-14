@@ -1,12 +1,12 @@
 import type { ComponentType } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTripDraft } from '../contexts/TripDraftContext';
-import { IconHome, IconMap, IconRoute, IconBag } from './icons';
+import { activeTab } from '../lib/activeTab';
+import { IconHome, IconRoute, IconBag } from './icons';
 import styles from './TabBar.module.css';
 
 const TABS: { to: string; label: string; Icon: ComponentType }[] = [
-  { to: '/', label: 'Home', Icon: IconHome },
-  { to: '/map', label: 'Map', Icon: IconMap },
+  { to: '/', label: 'Explore', Icon: IconHome },
   { to: '/plan', label: 'Plan', Icon: IconRoute },
   { to: '/trips', label: 'Trips', Icon: IconBag },
 ];
@@ -19,7 +19,7 @@ const hasBottomAction = (pathname: string, pickCount: number) =>
   ALWAYS_DOCKED.test(pathname) || (EXPLORE.test(pathname) && pickCount > 0);
 
 const TabBar = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { parkSelections } = useTripDraft();
   return (
     <nav
@@ -33,9 +33,9 @@ const TabBar = () => {
       {TABS.map(({ to, label, Icon }) => (
         <Link
           key={to}
-          to={to}
+          to={{ pathname: to, search: to === '/' ? search : '' }}
           className={styles.tab}
-          aria-current={pathname === to ? 'page' : undefined}
+          aria-current={activeTab(pathname) === to ? 'page' : undefined}
         >
           <Icon />
           <span className={styles.caption}>{label}</span>
