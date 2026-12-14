@@ -71,8 +71,9 @@ describe('Explore URL state', () => {
     ],
     [
       'a filter change resets the page',
-      () => searchAfter('/?state=UT&page=3', (f) => f.setState('AZ')),
-      '?state=AZ',
+      () =>
+        searchAfter('/?state=UT&page=3', (f) => f.toggleFilter('state', 'AZ')),
+      '?state=AZ%2CUT',
     ],
     [
       'entering Saved drops every filter and the page, and keeps sort and view',
@@ -85,14 +86,36 @@ describe('Explore URL state', () => {
     ],
     [
       'a filter change leaves Saved',
-      () => searchAfter('/?saved=1&sort=activities', (f) => f.setState('UT')),
+      () =>
+        searchAfter('/?saved=1&sort=activities', (f) =>
+          f.toggleFilter('state', 'UT'),
+        ),
       '?sort=activities&state=UT',
     ],
     [
       'leaving Saved by a filter drops the hidden filters',
       () =>
-        searchAfter('/?saved=1&state=UT&q=x&page=2', (f) => f.setState(null)),
-      '',
+        searchAfter('/?saved=1&state=UT&q=x&page=2', (f) =>
+          f.toggleFilter('scene', 'coast'),
+        ),
+      '?scene=coast',
+    ],
+    [
+      'Clear leaves Saved with no hidden filters, and keeps sort and view',
+      () =>
+        searchAfter(
+          '/?saved=1&state=UT&q=x&type=historic&sort=activities&view=map',
+          (f) => f.leaveSaved(),
+        ),
+      '?sort=activities&view=map',
+    ],
+    [
+      'a full list ignores another value and pushes no history',
+      () =>
+        historyAfter('/?scene=coast,lakes,rivers,mountains,canyons', (f) =>
+          f.toggleFilter('scene', 'forests'),
+        ),
+      'POP ?scene=coast,lakes,rivers,mountains,canyons',
     ],
     [
       'leaving Saved by a search drops the hidden filters and pushes history',

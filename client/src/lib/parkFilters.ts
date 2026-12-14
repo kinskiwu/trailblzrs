@@ -27,24 +27,27 @@ export const STATE_CODES = [
 
 // These two lists mirror DESIGNATION_GROUPS and SCENERY_GROUPS in server/src/services/parkVocabulary.ts.
 export const PARK_TYPES = [
-  'national-park',
-  'national-monument',
-  'river-trail',
-  'memorial-battlefield',
-  'historic',
-  'shore-recreation',
-  'other',
+  { value: 'national-park', label: 'National Parks' },
+  { value: 'national-monument', label: 'National Monuments' },
+  { value: 'river-trail', label: 'Rivers, Trails and Parkways' },
+  { value: 'memorial-battlefield', label: 'Memorials and Battlefields' },
+  { value: 'historic', label: 'Historic Sites and Parks' },
+  {
+    value: 'shore-recreation',
+    label: 'Shores, Preserves and Recreation Areas',
+  },
+  { value: 'other', label: 'Other' },
 ];
 export const SCENERY = [
-  'coast',
-  'lakes',
-  'rivers',
-  'mountains',
-  'canyons',
-  'forests',
-  'caves',
-  'volcanoes',
-  'night-sky',
+  { value: 'coast', label: 'Coast' },
+  { value: 'lakes', label: 'Lakes' },
+  { value: 'rivers', label: 'Rivers and waterfalls' },
+  { value: 'mountains', label: 'Mountains and glaciers' },
+  { value: 'canyons', label: 'Canyons and rock formations' },
+  { value: 'forests', label: 'Forests' },
+  { value: 'caves', label: 'Caves' },
+  { value: 'volcanoes', label: 'Volcanoes and geothermal' },
+  { value: 'night-sky', label: 'Night sky' },
 ];
 
 // Mirrors MAX_ACTIVITY_LENGTH in server/src/services/parkVocabulary.ts.
@@ -79,9 +82,9 @@ const LIST_RULES: Record<
     allowed: STATE_CODES,
     cap: 10,
   },
-  type: { fold: toLower, allowed: PARK_TYPES },
+  type: { fold: toLower, allowed: PARK_TYPES.map(({ value }) => value) },
   act: { fold: (value) => value, cap: 8, maxLength: MAX_ACTIVITY_LENGTH },
-  scene: { fold: toLower, allowed: SCENERY, cap: 5 },
+  scene: { fold: toLower, allowed: SCENERY.map(({ value }) => value), cap: 5 },
 };
 
 const cleanList = (key: ListKey, values: string[]) => {
@@ -135,7 +138,9 @@ export const writeParkFilters = (
   return next;
 };
 
-export const humanizeSlug = (value: string) => {
-  const words = value.replace(/-/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+export const listCap = (key: ListKey) => LIST_RULES[key].cap ?? Infinity;
+
+export const labelOf = (
+  choices: { value: string; label: string }[],
+  value: string,
+) => choices.find((choice) => choice.value === value)?.label ?? value;
