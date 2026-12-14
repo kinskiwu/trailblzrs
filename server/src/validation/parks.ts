@@ -1,5 +1,6 @@
 import { ValidationError } from '../errors.js';
 import {
+  CAMP_VALUES,
   DESIGNATION_GROUPS,
   FILTER_CAPS,
   MAX_ACTIVITY_LENGTH,
@@ -70,12 +71,22 @@ const activities = (query: Query) => {
   return values;
 };
 
-const isFree = (query: Query) => {
-  const value = single(query, 'free');
+const isFlag = (query: Query, name: 'free' | 'pets' | 'winter') => {
+  const value = single(query, name);
   if (value && value !== '1') {
-    throw new ValidationError('free must be 1');
+    throw new ValidationError(`${name} must be 1`);
   }
   return value === '1';
+};
+
+const camp = (query: Query) => {
+  const value = single(query, 'camp').toLowerCase();
+  if (value && !CAMP_VALUES.some((allowed) => allowed === value)) {
+    throw new ValidationError(
+      `Unknown camp "${value}". Allowed: ${CAMP_VALUES.join(', ')}`,
+    );
+  }
+  return (value || null) as ParkFilters['camp'];
 };
 
 /**
@@ -89,6 +100,9 @@ export const validateParkFilters = (query: Query): ParkFilters => {
     type: fromVocabulary(query, 'type', (v) => v.toLowerCase(), TYPE_VALUES),
     act: activities(query),
     scene: fromVocabulary(query, 'scene', (v) => v.toLowerCase(), SCENE_VALUES),
-    free: isFree(query),
+    free: isFlag(query, 'free'),
+    camp: camp(query),
+    pets: isFlag(query, 'pets'),
+    winter: isFlag(query, 'winter'),
   };
 };

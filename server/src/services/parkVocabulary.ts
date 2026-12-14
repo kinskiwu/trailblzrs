@@ -49,3 +49,14 @@ export const FREE_ENTRANCE_LABEL = 'No entrance fee';
 export const PET_YES_SHARE = 0.5;
 export const PET_MIN_ENTRIES = 5;
 export const WINTER_MIN_SHARE = 0.5;
+// A share over fewer entries is noise: one winter entry out of one is 100%.
+export const WINTER_MIN_ENTRIES = 3;
+export const SNOW_ACTIVITIES = [
+  'Snowshoeing',
+  'Skiing',
+  'Cross-Country Skiing',
+  'Downhill Skiing',
+  'Snowmobiling',
+  'Snow Play',
+] as const;
+export const CAMP_VALUES = ['any', 'rv'] as const;
