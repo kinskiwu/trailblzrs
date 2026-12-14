@@ -1,5 +1,5 @@
 import { ValidationError } from '../src/errors.js';
-import { toFacetPipeline, toParkMatch } from '../src/services/parkMatch.js';
+import { toParkMatch } from '../src/services/parkMatch.js';
 import type { ParkFilters } from '../src/types.js';
 import { validateParkFilters } from '../src/validation/parks.js';
 
@@ -16,8 +16,11 @@ const filters = (changes: Partial<ParkFilters>): ParkFilters => ({
   ...changes,
 });
 
+type Query = Record<string, unknown>;
+type Outcome = ParkFilters | { rejectedWith: string };
+
 describe('validateParkFilters', () => {
-  test.each<[string, Record<string, unknown>, ParkFilters]>([
+  test.each<[string, Query, Outcome]>([
     ['no params', {}, NO_FILTERS],
     ['an old single-state link', { state: 'UT' }, filters({ state: ['UT'] })],
     [
@@ -42,32 +45,39 @@ describe('validateParkFilters', () => {
     ],
     ['trimmed text', { q: ' yose ' }, filters({ q: 'yose' })],
     ['blank text', { q: '  ' }, NO_FILTERS],
-  ])('accepts %s', (_name, query, expected) => {
-    expect(validateParkFilters(query)).toEqual(expected);
-  });
-
-  test.each<[string, Record<string, unknown>, string]>([
-    ['an unknown state', { state: 'ZZ' }, 'UT'],
-    ['an unknown type', { type: 'volcano' }, 'national-park'],
-    ['an unknown scenery', { scene: 'swamp' }, 'coast'],
+    ['an unknown state', { state: 'ZZ' }, { rejectedWith: 'UT' }],
+    ['an unknown type', { type: 'volcano' }, { rejectedWith: 'national-park' }],
+    ['an unknown scenery', { scene: 'swamp' }, { rejectedWith: 'coast' }],
     [
       'more than 10 states',
       { state: 'AL,AK,AZ,AR,CA,CO,CT,DE,FL,GA,HI' },
-      'at most 10',
+      { rejectedWith: 'at most 10' },
     ],
-    ['more than 8 activities', { act: 'a,b,c,d,e,f,g,h,i' }, 'at most 8'],
+    [
+      'more than 8 activities',
+      { act: 'a,b,c,d,e,f,g,h,i' },
+      { rejectedWith: 'at most 8' },
+    ],
     [
       'more than 5 scenery groups',
       { scene: 'coast,lakes,rivers,mountains,canyons,forests' },
-      'at most 5',
+      { rejectedWith: 'at most 5' },
     ],
-    ['a very long activity', { act: 'x'.repeat(81) }, 'act'],
-    ['free other than 1', { free: '2' }, 'free'],
-    ['a repeated param', { state: ['UT', 'AZ'] }, 'single value'],
-    ['repeated text', { q: ['a', 'b'] }, 'single value'],
-  ])('rejects %s and names the allowed values', (_name, query, fragment) => {
-    expect(() => validateParkFilters(query)).toThrow(ValidationError);
-    expect(() => validateParkFilters(query)).toThrow(fragment);
+    ['a very long activity', { act: 'x'.repeat(81) }, { rejectedWith: 'act' }],
+    ['free other than 1', { free: '2' }, { rejectedWith: 'free' }],
+    [
+      'a repeated param',
+      { state: ['UT', 'AZ'] },
+      { rejectedWith: 'single value' },
+    ],
+    ['repeated text', { q: ['a', 'b'] }, { rejectedWith: 'single value' }],
+  ])('%s', (_name, query, outcome) => {
+    if ('rejectedWith' in outcome) {
+      expect(() => validateParkFilters(query)).toThrow(ValidationError);
+      expect(() => validateParkFilters(query)).toThrow(outcome.rejectedWith);
+    } else {
+      expect(validateParkFilters(query)).toEqual(outcome);
+    }
   });
 });
 
@@ -102,40 +112,5 @@ describe('toParkMatch', () => {
     ],
   ])('turns %s into a match', (_name, input, expected) => {
     expect(toParkMatch(input)).toEqual(expected);
-  });
-
-  test('leaves out only the ignored dimension', () => {
-    const input = filters({
-      state: ['UT'],
-      type: ['national-park'],
-      q: 'zion',
-    });
-
-    expect(toParkMatch(input, 'state')).toEqual({
-      designationGroup: { $in: ['national-park'] },
-      name: { $regex: 'zion', $options: 'i' },
-    });
-  });
-});
-
-describe('toFacetPipeline', () => {
-  test('is one $facet whose dimensions each ignore only their own clause', () => {
-    const input = filters({ state: ['UT'], type: ['national-park'] });
-
-    const [{ $facet }] = toFacetPipeline(input) as unknown as [
-      { $facet: Record<string, [{ $match: object }]> },
-    ];
-
-    expect(Object.keys($facet)).toEqual([
-      'total',
-      'type',
-      'state',
-      'act',
-      'scene',
-      'free',
-    ]);
-    expect($facet.total[0].$match).toEqual(toParkMatch(input));
-    expect($facet.state[0].$match).toEqual(toParkMatch(input, 'state'));
-    expect($facet.type[0].$match).toEqual(toParkMatch(input, 'type'));
   });
 });

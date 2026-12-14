@@ -47,6 +47,9 @@ export const SCENERY = [
   'night-sky',
 ];
 
+// Mirrors MAX_ACTIVITY_LENGTH in server/src/services/parkVocabulary.ts.
+const MAX_ACTIVITY_LENGTH = 80;
+
 export const FILTER_KEYS = [
   'q',
   'state',
@@ -64,7 +67,12 @@ type ListKey = 'state' | 'type' | 'act' | 'scene';
 const toLower = (value: string) => value.toLowerCase();
 const LIST_RULES: Record<
   ListKey,
-  { fold: (value: string) => string; allowed?: string[]; cap?: number }
+  {
+    fold: (value: string) => string;
+    allowed?: string[];
+    cap?: number;
+    maxLength?: number;
+  }
 > = {
   state: {
     fold: (value) => value.toUpperCase(),
@@ -72,17 +80,22 @@ const LIST_RULES: Record<
     cap: 10,
   },
   type: { fold: toLower, allowed: PARK_TYPES },
-  act: { fold: (value) => value, cap: 8 },
+  act: { fold: (value) => value, cap: 8, maxLength: MAX_ACTIVITY_LENGTH },
   scene: { fold: toLower, allowed: SCENERY, cap: 5 },
 };
 
 const cleanList = (key: ListKey, values: string[]) => {
-  const { fold, allowed, cap } = LIST_RULES[key];
+  const { fold, allowed, cap, maxLength = Infinity } = LIST_RULES[key];
   const kept = [
     ...new Set(
       values
         .map((value) => fold(value.trim()))
-        .filter((value) => value && (!allowed || allowed.includes(value))),
+        .filter(
+          (value) =>
+            value &&
+            value.length <= maxLength &&
+            (!allowed || allowed.includes(value)),
+        ),
     ),
   ].sort();
   return cap ? kept.slice(0, cap) : kept;

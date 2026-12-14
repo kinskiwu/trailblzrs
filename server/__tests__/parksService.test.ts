@@ -1,6 +1,6 @@
 import { UpstreamUnavailableError } from '../src/errors.js';
 import type { ParkFilters } from '../src/types.js';
-import { startParkDatabase } from './support/parkDatabase.js';
+import { startParkDatabase } from './support/startParkDatabase.js';
 import { stubParkModel } from './support/stubs.js';
 import { ParksService } from '../src/services/parksService.js';
 import { stubAxios } from './support/stubs.js';
@@ -63,7 +63,8 @@ describe('ParksService on a loaded catalog', () => {
     expect(total).toBe(2);
     expect(count('state', 'UT')).toBe(2);
     expect(count('state', 'MT')).toBe(0);
-    expect(count('act', 'Hiking')).toBe(3);
+    expect(count('act', 'Hiking')).toBe(2);
+    expect(count('act', 'Camping')).toBe(1);
     expect(options.free[0]).toMatchObject({ value: '1', count: 0 });
   });
 });

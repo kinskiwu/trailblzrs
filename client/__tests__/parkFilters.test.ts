@@ -50,6 +50,11 @@ describe('readParkFilters', () => {
       'state=AL,AK,AZ,AR,CA,CO,CT,DE,FL,GA,HI',
       { state: ['AK', 'AL', 'AR', 'AZ', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA'] },
     ],
+    [
+      'an over-long activity dropped',
+      `act=Hiking,${'x'.repeat(81)}`,
+      { act: ['Hiking'] },
+    ],
     ['free on', 'free=1', { free: true }],
     ['free ignored unless 1', 'free=yes', {}],
     ['the search text as typed', 'q=zion ', { q: 'zion ' }],
