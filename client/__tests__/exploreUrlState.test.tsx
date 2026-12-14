@@ -42,8 +42,9 @@ describe('Explore URL state', () => {
     [
       'entering Saved drops every filter and the page, and keeps sort and view',
       () =>
-        searchAfter('/?state=UT&q=x&camp=rv&page=3&sort=activities&view=map', (f) =>
-          f.showSaved(),
+        searchAfter(
+          '/?state=UT&q=x&camp=rv&page=3&sort=activities&view=map',
+          (f) => f.showSaved(),
         ),
       '?sort=activities&view=map&saved=1',
     ],

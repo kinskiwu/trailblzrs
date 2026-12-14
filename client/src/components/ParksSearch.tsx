@@ -1,4 +1,4 @@
-import { useParksFilters } from '../queries/parks';
+import { useParksFilters } from '../hooks/useParksFilters';
 import ActionControls from './ActionControls';
 import { IconSearch, IconSliders } from './icons';
 import Sheet from './Sheet';

@@ -1,4 +1,4 @@
-import { useParksFilters } from '../queries/parks';
+import { useParksFilters } from '../hooks/useParksFilters';
 import { IconBack } from './icons';
 import styles from './Pagination.module.css';
 

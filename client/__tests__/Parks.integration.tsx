@@ -81,7 +81,8 @@ const savedPark = (parkId: string, name: string, latitude?: number) => ({
   ...mockParks[0],
   parkId,
   name,
-  geolocation: latitude === undefined ? undefined : { latitude, longitude: -112 },
+  geolocation:
+    latitude === undefined ? undefined : { latitude, longitude: -112 },
 });
 const ZION = savedPark('zion', 'Zion', 37.3);
 const GRAND_CANYON = savedPark('grca', 'Grand Canyon', 36.1);
@@ -939,23 +940,25 @@ describe('Parks Page Integration', () => {
   test.each([
     ['list', '/'],
     ['map', '/map'],
-  ])('Saved on the %s says why it is empty and can retry', async (_view, path) => {
-    const listFavorites = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue([]);
-    renderParksPage({ apis: { listFavorites }, path: `${path}?saved=1` });
+  ])(
+    'Saved on the %s says why it is empty and can retry',
+    async (_view, path) => {
+      const listFavorites = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue([]);
+      renderParksPage({ apis: { listFavorites }, path: `${path}?saved=1` });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Failed to load saved parks',
-    );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Failed to load saved parks',
+      );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(
-      'href',
-      '/',
-    );
-  });
+      expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Explore parks' }),
+      ).toHaveAttribute('href', '/');
+    },
+  );
 });
