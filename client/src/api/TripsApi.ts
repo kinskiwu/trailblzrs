@@ -18,7 +18,7 @@ export interface TripBody {
 
 export class TripsApi {
   constructor(
-    private http: Pick<typeof axios, 'get' | 'post' | 'put'> = axios,
+    private http: Pick<typeof axios, 'get' | 'post' | 'put' | 'delete'> = axios,
   ) {}
 
   async getTrip(tripId: string): Promise<Trip> {
@@ -60,5 +60,13 @@ export class TripsApi {
     );
     if (!data.success) throw new Error(data.message);
     return data.data.tripId;
+  }
+
+  async deleteTrip(tripId: string): Promise<void> {
+    await this.http.delete(`/api/trips/${tripId}`);
+  }
+
+  async restoreTrip(tripId: string): Promise<void> {
+    await this.http.post(`/api/trips/${tripId}/restore`);
   }
 }

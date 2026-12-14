@@ -33,6 +33,7 @@ import {
   type ApiOverrides,
 } from './support/stubApis';
 import type { TripBody } from '../src/api/TripsApi';
+import { tripKeys } from '../src/queries/trips';
 
 jest.mock('../src/lib/sessionToken', () => ({
   newSessionToken: jest.fn(() => 't1'),
@@ -148,8 +149,10 @@ const savedTrip: Trip = {
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
 
-const axiosFailure = (message: string, response?: { status: number }) =>
-  Object.assign(new Error(message), { isAxiosError: true, response });
+const axiosFailure = (
+  message: string,
+  response?: { status: number; data?: unknown },
+) => Object.assign(new Error(message), { isAxiosError: true, response });
 
 const legacyTrip: Trip = {
   ...savedTrip,
@@ -250,9 +253,36 @@ const readBlob = (blob: Blob) =>
     reader.readAsText(blob);
   });
 
-const startEditing = async () => {
+const openEditSheet = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  return within(await screen.findByRole('dialog', { name: 'Edit trip' }));
+};
+
+const startEditing = async () => {
+  const sheet = await openEditSheet();
+  fireEvent.click(sheet.getByRole('button', { name: 'Parks and dates' }));
   await screen.findByText('5 parks picked');
+};
+
+const namedTrip: Trip = { ...savedTrip, name: 'Desert loop' };
+
+const deleteFromEditSheet = async () => {
+  const sheet = await openEditSheet();
+  fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
+  await screen.findByRole('heading', { name: 'My trips' });
+};
+
+const goneFailure = (status: number, data?: unknown) =>
+  axiosFailure(`Request failed with status code ${status}`, { status, data });
+
+const stubCacheStorage = () => {
+  const cache = { delete: jest.fn().mockResolvedValue(true) };
+  const cacheStorage = { open: jest.fn().mockResolvedValue(cache) };
+  Object.defineProperty(globalThis, 'caches', {
+    value: cacheStorage,
+    configurable: true,
+  });
+  return { cache, cacheStorage };
 };
 
 const openShareSheet = async () => {
@@ -1052,6 +1082,150 @@ describe('Trips integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await findItineraryTitle()).toBeInTheDocument();
+  });
+
+  describe('deleting and restoring a trip', () => {
+    afterEach(() => {
+      Object.defineProperty(globalThis, 'caches', {
+        value: undefined,
+        configurable: true,
+      });
+    });
+
+    test('Delete trip lands on My trips with an Undo bar, and Undo restores the trip', async () => {
+      const deleteTrip = jest.fn().mockResolvedValue(undefined);
+      const restoreTrip = jest.fn().mockResolvedValue(undefined);
+      const apis = tripsApis({
+        getTrip: jest.fn().mockResolvedValue(namedTrip),
+        deleteTrip,
+        restoreTrip,
+      });
+      renderAt('/trips/trip-1', apis);
+
+      await deleteFromEditSheet();
+
+      expect(deleteTrip).toHaveBeenCalledWith('trip-1');
+      const bar = await screen.findByText(/Deleted "Desert loop"\./);
+      expect(bar.closest('[role="status"]')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+      await waitFor(() => expect(restoreTrip).toHaveBeenCalledWith('trip-1'));
+      await waitFor(() =>
+        expect(screen.queryByText(/Deleted "Desert loop"/)).toBeNull(),
+      );
+    });
+
+    test.each([
+      [
+        'an unnamed trip says "Deleted trip."',
+        savedTrip,
+        false,
+        'Deleted trip.',
+      ],
+      [
+        'a failed Undo keeps the bar and says to try again',
+        namedTrip,
+        true,
+        /Couldn't restore\. Try again\./,
+      ],
+    ])('Undo bar: %s', async (_label, trip, clickUndo, expected) => {
+      const apis = tripsApis({
+        getTrip: jest.fn().mockResolvedValue(trip),
+        deleteTrip: jest.fn().mockResolvedValue(undefined),
+        restoreTrip: jest.fn().mockRejectedValue(goneFailure(500)),
+      });
+      renderAt('/trips/trip-1', apis);
+      await deleteFromEditSheet();
+      if (clickUndo) {
+        fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+      }
+
+      expect(await screen.findByText(expected)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+    });
+
+    test.each([
+      ['the owner', { details: 'restorable' }, true],
+      ['anyone else', { details: null }, false],
+    ])(
+      'a 410 read offers Restore to %s only as the server says',
+      async (_who, data, canRestore) => {
+        const getTrip = jest
+          .fn()
+          .mockRejectedValueOnce(goneFailure(410, data))
+          .mockResolvedValue(savedTrip);
+        const restoreTrip = jest.fn().mockResolvedValue(undefined);
+        renderAt('/trips/trip-1', tripsApis({ getTrip, restoreTrip }));
+
+        expect(
+          await screen.findByText('This trip was deleted'),
+        ).toBeInTheDocument();
+        const restore = screen.queryByRole('button', { name: 'Restore' });
+        expect(restore !== null).toBe(canRestore);
+        if (restore) {
+          fireEvent.click(restore);
+          expect(await findItineraryTitle()).toBeInTheDocument();
+          expect(restoreTrip).toHaveBeenCalledWith('trip-1');
+        }
+      },
+    );
+
+    test.each([
+      ['Delete trip', 'edit sheet'],
+      ['Restore', 'deleted page'],
+      ['Undo', 'My trips'],
+    ])('%s is disabled offline on the %s', async (name, where) => {
+      const apis = tripsApis({
+        getTrip:
+          where === 'deleted page'
+            ? jest
+                .fn()
+                .mockRejectedValue(goneFailure(410, { details: 'restorable' }))
+            : jest.fn().mockResolvedValue(namedTrip),
+        deleteTrip: jest.fn().mockResolvedValue(undefined),
+      });
+      renderAt('/trips/trip-1', apis);
+      if (name === 'Undo') {
+        await deleteFromEditSheet();
+        await screen.findByRole('button', { name: 'Undo' });
+        onlineManager.setOnline(false);
+      } else if (name === 'Delete trip') {
+        onlineManager.setOnline(false);
+        await openEditSheet();
+      } else {
+        onlineManager.setOnline(false);
+        await screen.findByText('This trip was deleted');
+      }
+
+      expect(await screen.findByRole('button', { name })).toBeDisabled();
+    });
+
+    test.each([
+      [404, "This trip doesn't exist or isn't shared with you."],
+      [410, 'This trip was deleted'],
+    ])(
+      'a %i read evicts the offline copy and never shows the itinerary',
+      async (status, notice) => {
+        const { cache } = stubCacheStorage();
+        const queryClient = newQueryClient();
+        queryClient.setQueryData(tripKeys.detail('trip-1'), savedTrip, {
+          updatedAt: 0,
+        });
+        const getTrip = jest.fn().mockRejectedValue(goneFailure(status));
+        renderAt('/trips/trip-1', tripsApis({ getTrip }), queryClient);
+
+        expect(await screen.findByText(notice)).toBeInTheDocument();
+        await waitFor(() =>
+          expect(cache.delete).toHaveBeenCalledWith('/api/trips/trip-1'),
+        );
+        expect(
+          screen.queryByRole('heading', { name: TRIP_TITLE }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('group', { name: 'Trip totals' }),
+        ).not.toBeInTheDocument();
+      },
+    );
   });
 
   describe('prefetching listed trips for offline reading', () => {

@@ -1,10 +1,21 @@
 import TabBar from './components/TabBar';
 import Parks from './pages/Parks';
 import Plan from './pages/Plan';
-import Trips from './pages/Trips';
+import Itinerary from './pages/Itinerary';
+import TripList from './pages/TripList';
 import NotFound from './pages/NotFound';
 import { useScrollToTopOnNewPage } from './lib/useScrollToTopOnNewPage';
-import { Routes, Route } from 'react-router';
+import { Routes, Route, useParams } from 'react-router';
+
+const ItineraryRoute = () => {
+  const { tripId = '' } = useParams();
+  return (
+    <Itinerary
+      key={tripId}
+      tripId={tripId}
+    />
+  );
+};
 
 function App() {
   useScrollToTopOnNewPage();
@@ -30,8 +41,12 @@ function App() {
             element={<Plan />}
           />
           <Route
-            path='/trips/:tripId?'
-            element={<Trips />}
+            path='/trips'
+            element={<TripList />}
+          />
+          <Route
+            path='/trips/:tripId'
+            element={<ItineraryRoute />}
           />
           <Route
             path='*'
