@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { deletedTripOf } from '../lib/deletedTrip';
 import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
@@ -35,6 +34,18 @@ const tripsFor = (trips: TripSummary[], filter: Filter) => {
   const past = filter === 'past';
   const shown = trips.filter((trip) => isPastTrip(trip.endDate) === past);
   return past ? shown.sort(byStartDate).reverse() : shown.sort(byStartDate);
+};
+
+const deletedTripOf = (state: unknown) => {
+  const deleted = (
+    state as { deletedTrip?: { tripId?: unknown; name?: unknown } } | null
+  )?.deletedTrip;
+  return typeof deleted?.tripId === 'string'
+    ? {
+        tripId: deleted.tripId,
+        name: typeof deleted.name === 'string' ? deleted.name : undefined,
+      }
+    : undefined;
 };
 
 const UndoBar = ({ tripId, name }: { tripId: string; name?: string }) => {
@@ -73,15 +84,25 @@ const TripList = () => {
   usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], online);
   const headingRef = usePageHeading('My trips');
 
+  const undoBar = deletedTrip && (
+    <UndoBar
+      key={deletedTrip.tripId}
+      {...deletedTrip}
+    />
+  );
+
   if (error && !data) {
     return (
-      <p
-        ref={headingRef}
-        tabIndex={-1}
-        className={`${styles.message} ${styles.error}`}
-      >
-        Failed to load trips: {error.message}
-      </p>
+      <>
+        {undoBar}
+        <p
+          ref={headingRef}
+          tabIndex={-1}
+          className={`${styles.message} ${styles.error}`}
+        >
+          Failed to load trips: {error.message}
+        </p>
+      </>
     );
   }
   if (isPending)
@@ -127,12 +148,7 @@ const TripList = () => {
         </div>
       </header>
 
-      {deletedTrip && (
-        <UndoBar
-          key={deletedTrip.tripId}
-          {...deletedTrip}
-        />
-      )}
+      {undoBar}
 
       {data.length > 0 && (
         <RadioGroup
