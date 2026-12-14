@@ -185,7 +185,10 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
               lon={lon}
               anchor={showsPhoto ? 'bottom' : 'center'}
               title={pickOrder ? `${name}, pick ${pickOrder}` : name}
-              onClick={() => setOpenParkId(parkId)}
+              onClick={() => {
+                setOpenParkId(parkId);
+                setDetailsParkId(undefined);
+              }}
             >
               <span className={styles.pin}>
                 {showsPhoto ? (
