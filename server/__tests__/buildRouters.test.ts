@@ -6,6 +6,7 @@ import { buildRouters, type RouterDeps } from '../src/buildRouters.js';
 
 const ROUTER_KEYS = Object.keys({
   parks: true,
+  parkFacilities: true,
   forecast: true,
   trips: true,
   favorites: true,
@@ -18,6 +19,7 @@ const stubDeps = (): RouterDeps => ({
   http: { get: jest.fn(), post: jest.fn() } as unknown as RouterDeps['http'],
   models: {
     park: {} as RouterDeps['models']['park'],
+    parkFacilities: {} as RouterDeps['models']['parkFacilities'],
     trip: {} as RouterDeps['models']['trip'],
     favorite: {} as RouterDeps['models']['favorite'],
   },
