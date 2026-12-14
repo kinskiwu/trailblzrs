@@ -7,8 +7,10 @@ import { statesOf } from '../lib/statesOf';
 import { useParkAlerts, useParksByIds } from '../queries/parks';
 import type { ParkPin } from '../types';
 import AddButton from './AddButton';
+import HeartButton from './HeartButton';
 import MapCanvas from './MapCanvas';
 import MapMarker from './MapMarker';
+import ParkDetail from './ParkDetail';
 import styles from './ParksMap.module.css';
 
 const FIT_PADDING = { top: 160, right: 48, bottom: 220, left: 48 };
@@ -33,7 +35,6 @@ const pinsToFit = (pins: ParkPin[]) => {
 interface ParksMapProps {
   pins: ParkPin[];
   selectedIds: string[];
-  canAdd?: boolean;
   onToggle: (parkId: string) => void;
 }
 
@@ -95,13 +96,9 @@ const ClusterMarker = ({
   );
 };
 
-const ParksMap = ({
-  pins,
-  selectedIds,
-  canAdd = true,
-  onToggle,
-}: ParksMapProps) => {
+const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
   const [openParkId, setOpenParkId] = useState<string>();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [zoom, setZoom] = useState(UNITED_STATES_VIEW.zoom);
 
   const openPin = pins.find(({ parkId }) => parkId === openParkId);
@@ -111,11 +108,9 @@ const ParksMap = ({
   const storedParkIds = [
     ...new Set([...selectedIds, ...(openPin ? [openPin.parkId] : [])]),
   ];
+  const storedParksQuery = useParksByIds(storedParkIds);
   const storedParks = new Map(
-    (useParksByIds(storedParkIds).data ?? []).map((park) => [
-      park.parkId,
-      park,
-    ]),
+    (storedParksQuery.data ?? []).map((park) => [park.parkId, park]),
   );
   const openPark = openPin && storedParks.get(openPin.parkId);
   const openParkStates = openPark && statesOf(openPark);
@@ -244,15 +239,26 @@ const ParksMap = ({
                 {alertCount} {alertCount === 1 ? 'alert' : 'alerts'}
               </p>
             )}
-            {!isOpenParkSelected && !canAdd && (
-              <p className={styles.peekState}>Pick a visit date to add parks</p>
-            )}
+            <button
+              type='button'
+              className={styles.details}
+              onClick={() =>
+                openPark
+                  ? setDetailsOpen(true)
+                  : void storedParksQuery.refetch()
+              }
+            >
+              {openPark || !storedParksQuery.isError ? 'Details' : 'Retry'}
+            </button>
           </div>
+          <HeartButton
+            parkId={openPin.parkId}
+            parkName={openPin.name}
+          />
           <AddButton
             name={openPin.name}
             selected={isOpenParkSelected}
             tone='solid'
-            disabled={!isOpenParkSelected && !canAdd}
             onClick={() => onToggle(openPin.parkId)}
           />
           <button
@@ -264,6 +270,17 @@ const ParksMap = ({
             ×
           </button>
         </section>
+      )}
+      {detailsOpen && openPark && (
+        <ParkDetail
+          park={openPark}
+          selected={isOpenParkSelected}
+          onToggle={() => {
+            onToggle(openPark.parkId);
+            setDetailsOpen(false);
+          }}
+          onClose={() => setDetailsOpen(false)}
+        />
       )}
     </div>
   );

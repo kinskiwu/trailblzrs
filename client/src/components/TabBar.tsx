@@ -13,7 +13,7 @@ const TABS: { to: string; label: string; Icon: ComponentType }[] = [
 
 // A screen's own bottom action replaces the tab bar on phones.
 const ALWAYS_DOCKED = /^\/(plan|trips\/[^/]+)\/?$/;
-const EXPLORE = /^\/(parks)?\/?$/;
+const EXPLORE = /^\/(parks|map)?\/?$/;
 
 const hasBottomAction = (pathname: string, pickCount: number) =>
   ALWAYS_DOCKED.test(pathname) || (EXPLORE.test(pathname) && pickCount > 0);
