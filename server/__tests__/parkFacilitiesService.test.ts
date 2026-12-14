@@ -1,0 +1,100 @@
+import { jest } from '@jest/globals';
+import { NotFoundError, UpstreamUnavailableError } from '../src/errors.js';
+import { ParkFacilitiesService } from '../src/services/parkFacilitiesService.js';
+import placesFixture from './fixtures/npsParkPlaces.json' with { type: 'json' };
+import centersFixture from './fixtures/npsVisitorCenters.json' with { type: 'json' };
+import {
+  failingAxios,
+  stubAxios,
+  stubParkFacilitiesModel,
+  stubParkModel,
+} from './support/stubs.js';
+
+const PLACES_URL = 'https://developer.nps.gov/api/v1/amenities/parksplaces';
+const CENTERS_URL = 'https://developer.nps.gov/api/v1/visitorcenters';
+const DAY_MS = 86_400_000;
+const NOW = Date.UTC(2026, 11, 13);
+const apiKey = 'test-key';
+const zion = { parkId: 'p1', parkCode: 'zion' };
+
+const storedAt = (ageMs: number) => ({
+  parkId: 'p1',
+  checkedAt: new Date(NOW - ageMs),
+  restrooms: [{ id: 'r1', name: 'Stored restroom' }],
+  visitorCenters: [],
+});
+const failure = (status: number) =>
+  Object.assign(new Error(`Request failed with status code ${status}`), {
+    response: { status },
+  });
+
+type Stored = 'fresh' | 'stale' | 'none';
+type Nps = 'up' | 'down' | '429';
+
+describe('ParkFacilitiesService.getFacilities', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test.each<
+    [Stored, Nps, { npsCalls: number; stale: boolean } | 'unavailable']
+  >([
+    ['fresh', 'up', { npsCalls: 0, stale: false }],
+    ['fresh', 'down', { npsCalls: 0, stale: false }],
+    ['stale', 'up', { npsCalls: 2, stale: false }],
+    ['none', 'up', { npsCalls: 2, stale: false }],
+    ['stale', 'down', { npsCalls: 2, stale: true }],
+    ['stale', '429', { npsCalls: 2, stale: true }],
+    ['none', 'down', 'unavailable'],
+    ['none', '429', 'unavailable'],
+  ])('%s copy with NPS %s', async (stored, nps, expected) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const model = stubParkFacilitiesModel(
+      { fresh: storedAt(DAY_MS), stale: storedAt(7 * DAY_MS), none: null }[
+        stored
+      ],
+    );
+    const api =
+      nps === 'up'
+        ? stubAxios({
+            [PLACES_URL]: placesFixture,
+            [CENTERS_URL]: centersFixture,
+          })
+        : failingAxios(failure(nps === '429' ? 429 : 503));
+    const service = new ParkFacilitiesService(
+      api.client,
+      apiKey,
+      model.model,
+      stubParkModel([], zion).model,
+      () => NOW,
+    );
+
+    const result = service.getFacilities('p1');
+
+    if (expected === 'unavailable') {
+      await expect(result).rejects.toThrow(UpstreamUnavailableError);
+      await expect(result).rejects.toThrow('Park facilities are unavailable');
+    } else {
+      expect((await result).stale).toBe(expected.stale);
+      expect(api.get).toHaveBeenCalledTimes(expected.npsCalls);
+      expect(model.updateOne).toHaveBeenCalledTimes(
+        nps === 'up' && expected.npsCalls > 0 ? 1 : 0,
+      );
+    }
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(apiKey);
+  });
+
+  test('an unknown park is not found and NPS is not called', async () => {
+    const api = stubAxios();
+    const service = new ParkFacilitiesService(
+      api.client,
+      apiKey,
+      stubParkFacilitiesModel().model,
+      stubParkModel().model,
+      () => NOW,
+    );
+
+    await expect(service.getFacilities('missing')).rejects.toThrow(
+      NotFoundError,
+    );
+    expect(api.get).not.toHaveBeenCalled();
+  });
+});
