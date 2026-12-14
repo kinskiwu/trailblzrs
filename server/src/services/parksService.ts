@@ -60,6 +60,9 @@ interface FacetResult {
   act: FacetCount[];
   scene: Record<string, number>[];
   free: { count: number }[];
+  camp: { any: number; rv: number }[];
+  pets: { count: number }[];
+  winter: { count: number }[];
 }
 
 const countsOf = (rows: FacetCount[]) =>
@@ -98,6 +101,20 @@ const toFilterOptions = ([facets]: FacetResult[]): ParkFilterOptions => {
         value: '1',
         label: FREE_ENTRANCE_LABEL,
         count: facets.free[0]?.count ?? 0,
+      },
+    ],
+    camp: [
+      { value: 'any', label: 'Any camping', count: facets.camp[0]?.any ?? 0 },
+      { value: 'rv', label: 'RV camping', count: facets.camp[0]?.rv ?? 0 },
+    ],
+    pets: [
+      { value: '1', label: 'Dog-friendly', count: facets.pets[0]?.count ?? 0 },
+    ],
+    winter: [
+      {
+        value: '1',
+        label: 'Good in winter',
+        count: facets.winter[0]?.count ?? 0,
       },
     ],
   };
