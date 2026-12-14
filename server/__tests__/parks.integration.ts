@@ -9,7 +9,7 @@ import { ParksCatalog } from '../src/services/parksCatalog.js';
 import { ParksService } from '../src/services/parksService.js';
 import npsParks from './fixtures/npsParks.json' with { type: 'json' };
 import { buildTestApp } from './support/buildTestApp.js';
-import { startParkDatabase } from './support/parkDatabase.js';
+import { startParkDatabase } from './support/startParkDatabase.js';
 import { failingAxios, stubAxios } from './support/stubs.js';
 
 const appOver = (database: Awaited<ReturnType<typeof startParkDatabase>>) =>
@@ -56,7 +56,6 @@ describe('Parks API on the NPS fixture', () => {
   });
 
   test.each([
-    ['limit=500', 6],
     ['limit=2', 2],
     ['limit=0', 1],
     ['limit=-1', 1],
@@ -190,28 +189,51 @@ describe('Parks API on the NPS fixture', () => {
     },
   );
 
-  test('a row stored before the filter fields existed makes the catalog resync', async () => {
-    await database.parkModel.collection.insertOne({
-      parkId: 'p-old',
-      name: 'Old Row',
-      states: ['UT'],
-      geolocation: { latitude: 1, longitude: 2 },
-      updatedAt: new Date(),
-    });
+  test('GET /api/parks?limit=500 clamps the page to 24 parks', async () => {
+    await database.parkModel.insertMany(
+      Array.from({ length: 30 }, (_, i) => ({
+        parkId: `p-filler-${i}`,
+        name: `Filler ${i}`,
+      })),
+    );
+
+    const response = await request(app).get('/api/parks?limit=500');
+
+    await database.parkModel.deleteMany({ parkId: /^p-filler-/ });
+    expect(response.body.data.parks).toHaveLength(24);
+  });
+
+  test('a row from before the filter fields existed fails each new filter, then the catalog resyncs it', async () => {
+    await database.parkModel.collection.updateOne(
+      { parkId: 'p-yose' },
+      {
+        $set: { historicalRelevance: ['Geology'] },
+        $unset: { topics: '', designationGroup: '', entranceFeeMin: '' },
+      },
+    );
+
+    const options = await request(app).get('/api/parks/filters?state=CA');
+    const failed = await Promise.all(
+      ['type=national-park', 'scene=mountains', 'free=1'].map((filter) =>
+        request(app).get(`/api/parks?state=CA&${filter}`),
+      ),
+    );
     const nps = stubAxios({
       'https://developer.nps.gov/api/v1/parks': npsParks,
     });
-    const catalog = new ParksCatalog(
-      nps.client,
-      'test-key',
-      database.parkModel,
-      () => Date.now(),
-    );
+    await new ParksCatalog(nps.client, 'test-key', database.parkModel, () =>
+      Date.now(),
+    ).syncIfStale();
+    const resynced = await database.parkModel.collection.findOne({
+      parkId: 'p-yose',
+    });
 
-    await catalog.syncIfStale();
-
+    expect(options.status).toBe(200);
+    expect(options.body.data.total).toBe(1);
+    expect(failed.map(({ body }) => body.data.total)).toEqual([0, 0, 0]);
     expect(nps.get).toHaveBeenCalledTimes(1);
-    await database.parkModel.deleteOne({ parkId: 'p-old' });
+    expect(resynced).toMatchObject({ designationGroup: 'national-park' });
+    expect(resynced).not.toHaveProperty('historicalRelevance');
   });
 });
 

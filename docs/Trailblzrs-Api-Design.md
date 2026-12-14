@@ -156,12 +156,12 @@ Lists a map pin for every park that has coordinates and matches the [park filter
 
 #### GET /api/parks/filters
 
-Counts the parks behind each filter option, for the same [park filters](#park-filters). Each dimension counts its options under every other filter and ignores its own. Picking a second state therefore keeps the first state's count.
+Counts the parks behind each filter option, for the same [park filters](#park-filters). `state`, `type`, `scene` and `free` count their options under every other filter and ignore their own. Picking a second state therefore keeps the first state's count. `act` counts under every filter, selected activities included, because a park must offer all of them.
 
 `200` with `{ "total": 23, "options": { "type": [Option], "state": [Option], "act": [Option], "scene": [Option], "free": [Option] } }`. An `Option` is `{ "value": "UT", "label": "Utah", "count": 5 }`.
 
 - `type`, `state` and `scene` list every value, with a count of 0 where no park matches.
-- `act` lists each activity that at least one park offers, most parks first.
+- `act` lists each activity that at least one matching park offers, most parks first.
 - `free` holds one option, with value `1`.
 - `total` is the number of parks matching every filter, the same figure `GET /api/parks` returns.
 
