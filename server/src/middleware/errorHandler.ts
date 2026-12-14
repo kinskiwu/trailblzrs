@@ -73,7 +73,7 @@ const describeFailure = (error: unknown): string =>
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
   const apiError = toApiError(error);
-  if (apiError.status === 500) console.error(describeFailure(error));
+  if (apiError.status >= 500) console.error(describeFailure(error));
   res.status(apiError.status).json({
     success: false,
     message: apiError.message,
