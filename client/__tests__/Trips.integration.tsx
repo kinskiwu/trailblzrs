@@ -1453,6 +1453,34 @@ describe('Trips integration', () => {
             screen.queryByRole('button', { name: 'Undo' }),
           ).not.toBeInTheDocument();
         },
+      'a stale parks-and-dates save says so, then saves at the fresh revision':
+        async () => {
+          const updateTrip = jest
+            .fn()
+            .mockRejectedValueOnce(goneFailure(412))
+            .mockResolvedValue('trip-1');
+          const getTrip = jest
+            .fn()
+            .mockResolvedValueOnce(savedTrip)
+            .mockResolvedValue({ ...savedTrip, revision: 3 });
+          renderAt('/trips/trip-1', tripsApis({ getTrip, updateTrip }));
+          await startEditing();
+
+          fireEvent.click(screen.getByText('Save changes'));
+          expect(
+            await screen.findByText('This trip changed on another device'),
+          ).toBeInTheDocument();
+          await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
+          fireEvent.click(screen.getByText('Save changes'));
+
+          await waitFor(() =>
+            expect(updateTrip).toHaveBeenLastCalledWith(
+              'trip-1',
+              expect.anything(),
+              3,
+            ),
+          );
+        },
       'Save name is off until the name changes': async () => {
         renderAt('/trips/trip-1', tripsApis());
         const sheet = await openEditSheet();

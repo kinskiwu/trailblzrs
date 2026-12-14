@@ -1,4 +1,3 @@
-import { TRIP_NAME_MAX_LENGTH } from '../lib/tripName';
 import {
   useEffect,
   useId,
@@ -22,6 +21,7 @@ import StartPointPicker from '../components/StartPointPicker';
 import VisitDateField from '../components/VisitDateField';
 import TripRouteMap from '../components/TripRouteMap';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { TRIP_NAME_MAX_LENGTH } from '../lib/tripName';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import {
   DEFAULT_PASSENGERS,
