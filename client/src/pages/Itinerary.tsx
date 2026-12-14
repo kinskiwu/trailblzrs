@@ -386,7 +386,10 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       {editSheetOpen && data && (
         <Sheet
           title='Edit trip'
-          onClose={() => setEditSheetOpen(false)}
+          onClose={() => {
+            deleteTrip.reset();
+            setEditSheetOpen(false);
+          }}
         >
           <div className={styles.editRows}>
             <button

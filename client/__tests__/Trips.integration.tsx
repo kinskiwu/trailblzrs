@@ -1106,7 +1106,9 @@ describe('Trips integration', () => {
         deleteTrip,
         restoreTrip,
       });
-      renderAt('/trips/trip-1', apis);
+      const queryClient = newQueryClient();
+      const removeQueries = jest.spyOn(queryClient, 'removeQueries');
+      renderAt('/trips/trip-1', apis, queryClient);
       await startEditing();
       fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
       fireEvent.click(await screen.findByRole('link', { name: /Desert loop/ }));
@@ -1118,6 +1120,9 @@ describe('Trips integration', () => {
         expect(cache.delete).toHaveBeenCalledWith('/api/trips/trip-1'),
       );
       const bar = await screen.findByText(/Deleted "Desert loop"\./);
+      expect(removeQueries).toHaveBeenCalledWith({
+        queryKey: tripKeys.detail('trip-1'),
+      });
       expect(bar.closest('[role="status"]')).not.toBeNull();
       fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
 
@@ -1181,6 +1186,32 @@ describe('Trips integration', () => {
           await screen.findByText(/Couldn't restore\. Try again\./),
         ).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+      },
+      'deleting another trip keeps the draft that edits this one': async () => {
+        const getTrip = jest.fn((tripId: string) =>
+          Promise.resolve({ ...namedTrip, tripId }),
+        );
+        renderAt(
+          '/trips/trip-1',
+          tripsApis({
+            getTrip,
+            listTrips: jest.fn().mockResolvedValue([
+              summary('trip-2', inDays(1), inDays(2), 5, {
+                name: 'Desert loop',
+              }),
+            ]),
+            deleteTrip: jest.fn().mockResolvedValue(undefined),
+          }),
+        );
+        await startEditing();
+        fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+        fireEvent.click(
+          await screen.findByRole('link', { name: /Desert loop/ }),
+        );
+        await deleteFromEditSheet();
+        fireEvent.click(screen.getByRole('link', { name: 'Explore' }));
+
+        expect(await screen.findByText('5 parks picked')).toBeInTheDocument();
       },
       'the Undo bar stays when the trip list fails to load': async () => {
         renderAt(
