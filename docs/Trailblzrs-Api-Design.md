@@ -37,6 +37,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 | 401    | The session cookie is missing or expired.                                                               | `Sign in required`                                       |
 | 403    | The trip belongs to another user.                                                                       | `Not allowed`                                            |
 | 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.                   | `Trip not found`, `Endpoint not found`                   |
+| 410    | The trip is deleted. `details` is `restorable` for its owner on a read.                                 | `Trip was deleted`                                       |
 | 413    | The JSON body is over the default 100 kB limit.                                                         | `Request body too large`                                 |
 | 429    | The caller exceeded a rate limit.                                                                       | `Too many requests`                                      |
 | 500    | Any other failure. The server logs it and sends no detail.                                              | `Something went wrong`                                   |
@@ -53,7 +54,7 @@ Limits are per signed-in user, per minute, with a fixed window (`server/src/midd
 | `GET /api/geocode`, `/api/geocode/place`, `/api/geocode/reverse`    | 60               |
 | `POST /api/plan`                                                    | 20               |
 | `GET /api/trips/:tripId/route`                                      | 20               |
-| `POST /api/trips`, `PUT /api/trips/:tripId`                         | 30               |
+| `POST /api/trips`, `PUT`, `DELETE`, `POST …/restore` on a trip      | 30               |
 | `PUT /api/me/favorites/:parkId`, `DELETE /api/me/favorites/:parkId` | 30               |
 
 Reads of parks, trips, forecasts and vehicles have no limit.
@@ -212,11 +213,21 @@ Creates a trip owned by the caller. `201` with `{ "tripId": "uuid" }`.
 
 #### PUT /api/trips/:tripId
 
-Replaces a trip the caller owns. It replaces the whole trip: the server clears any `name`, `route` or `vehicle` the body leaves out. `200` with `{ "tripId": "uuid" }`. `404` with `Trip not found` when no trip has that ID. `403` with `Not allowed` when another user owns it.
+Replaces a trip the caller owns. It replaces the whole trip: the server clears any `name`, `route` or `vehicle` the body leaves out. `200` with `{ "tripId": "uuid" }`. `404` with `Trip not found` when no trip has that ID or it was purged. `410` with `Trip was deleted` while the trip is deleted, to every user. `403` with `Not allowed` when another user owns it.
+
+#### DELETE /api/trips/:tripId
+
+Soft-deletes a trip the caller owns. `204` with no body, and `204` again when the trip is already deleted, so a retry is safe. `404` with `Trip not found` when no trip has that ID or it was purged. `403` with `Not allowed` when another user owns it.
+
+A deleted trip stays restorable for 30 days. After that it is purged: every read and write answers `404`. A MongoDB TTL index on `deletedAt` removes the document. If the index is missing, `npx tsx scripts/purgeDeletedTrips.ts` in `server/` removes the leftovers.
+
+#### POST /api/trips/:tripId/restore
+
+Brings back a deleted trip the caller owns. `200` with `{ "tripId": "uuid" }`, also when the trip is live. `404` with `Trip not found` after the purge. `403` with `Not allowed` when another user owns it.
 
 #### GET /api/trips
 
-Lists the caller's trips, most recently updated first.
+Lists the caller's trips, most recently updated first. Deleted trips are left out.
 
 | Query   | Notes                                           |
 | ------- | ----------------------------------------------- |
@@ -240,7 +251,7 @@ The response omits `name` and `coverImage` when unset.
 
 #### GET /api/trips/:tripId
 
-Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip not found` when no trip has that ID.
+Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip not found` when no trip has that ID or it was purged. `410` with `Trip was deleted` while the trip is deleted: `details` is `restorable` for the owner and `null` for anyone else.
 
 ```json
 {
@@ -304,7 +315,7 @@ Returns a trip to any signed-in user, so a shared link opens. `404` with `Trip n
 
 Rebuilds a saved trip's live route from its stored place IDs and park coordinates. The server stores nothing it returns. The response has `Cache-Control: no-store`.
 
-`200` with `{ "route": TripRoute }`. `404` with `Trip not found`, `Route not found` (trip has no route) or `Park not found` (park no longer exists). `503` when the server has no Google key or Google answers badly. See [TripRoute](#triproute).
+`200` with `{ "route": TripRoute }`. `410` with `Trip was deleted` while the trip is deleted, as for `GET /api/trips/:tripId`. `404` with `Trip not found` (also after the purge), `Route not found` (trip has no route) or `Park not found` (park no longer exists). `503` when the server has no Google key or Google answers badly. See [TripRoute](#triproute).
 
 ### Favourites
 
