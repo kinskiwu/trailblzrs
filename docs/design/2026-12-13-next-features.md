@@ -139,7 +139,7 @@ One interface would hide the storage rule, which a reviewer most needs to see.
 
 **Visual system.** Role-named tokens in `tokens.css`, guarded by built-in Stylelint rules and a contrast test (chosen). CSS is the only consumer, so a token build step adds a pipeline for nothing.
 
-**Fonts.** Static Fontsource files (chosen). Variable file names miss the precache glob (`client/vite.config.ts:47`).
+**Fonts.** Static Fontsource files, plus one committed condensed display instance (chosen). Variable file names miss the precache glob (`client/vite.config.ts:47`).
 
 ## Testing strategy
 
@@ -700,23 +700,23 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 
 **Tokens.** Role names replace look names. `--action` replaces `--accent`. `--selected-bg` replaces `--dark` where it marks selection, and `--inverse-bg` replaces it for the tab bar. Scales cover weight (400, 700, 800), radius, motion (120 and 240 ms) and layers. Fonts: Bricolage Grotesque for display, Atkinson Hyperlegible Next for body, DSEG7 Classic for dates only.
 
-**Display font.** Headings use a committed static instance of Bricolage Grotesque at `wght` 800 and `wdth` 75. Fontsource's static 800 file is normal width and loses the condensed look. The instance is cut from `@fontsource-variable/bricolage-grotesque`'s `latin-wdth-normal` file:
+**Display font.** Headings use a committed static instance of Bricolage Grotesque at `wght` 800 and `wdth` 75. Fontsource's static 800 file is normal width and loses the condensed look. `fonttools[woff]` cuts the instance from `@fontsource-variable/bricolage-grotesque`'s `latin-wdth-normal` file. `SOURCE_DATE_EPOCH` fixes the embedded timestamp, so each run gives the same bytes:
 
 ```bash
-fonttools varLib.instancer bricolage-grotesque-latin-wdth-normal.woff2 wght=800 wdth=75 \
-  -o bricolage-grotesque-condensed-latin-800-normal.woff2
+SOURCE_DATE_EPOCH=0 fonttools varLib.instancer bricolage-grotesque-latin-wdth-normal.woff2 \
+  wght=800 wdth=75 -o bricolage-grotesque-condensed-latin-800-normal.woff2
 ```
 
-It weighs 21,164 bytes, against 21,844 for the static 800. Its name matches the precache glob in `client/vite.config.ts`. Bricolage's [OFL.txt](https://github.com/ateliertriay/bricolage/blob/main/OFL.txt) declares no Reserved Font Name, so the instance may keep the name. The OFL text ships beside it.
+It weighs 21,396 bytes, against 21,844 for the static 800. Its name matches the precache glob in `client/vite.config.ts`. Bricolage's [OFL.txt](https://github.com/ateliertriay/bricolage/blob/main/OFL.txt) declares no Reserved Font Name, so the instance may keep the name. The OFL text ships beside it.
 
 **Contrast fixes in the value swap.** These pairs fail with Flash Roll values and change in the same PR:
 
 | Rule | Pair | Light today, Flash Roll | Dark today, Flash Roll | Fix |
 | --- | --- | --- | --- | --- |
-| `.active-stop` (`client/src/components/TripMap.module.css:23`) | `--ink` on `--accent` | 6.53, 6.56 | 2.55, 2.33 | Text uses `--on-action`, a fixed dark ink: 7.18:1 on dark orange |
+| `.active-stop` (`client/src/components/TripMap.module.css:23`) | `--ink` on `--accent` | 6.53, 6.56 | 2.55, 2.33 | Text uses `--on-action`, a fixed dark ink: 7.18:1 on dark-mode `--action` |
 | Pressed `.day-pill` (`client/src/pages/Itinerary.module.css:199`) | `--selected-ink-muted` on `--selected-bg` | 8.21, 3.18 | 5.53, 4.30 | Text uses solid `--selected-ink`: 5.36:1 light, 9.15:1 dark |
 
-The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against its light track today. The swap leaves it unchanged, so it needs its own fix.
+The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against its light track today. Flash Roll keeps today's `--track`, so the thumb needs its own fix.
 
 **Naming rules.**
 1. A name says its role, not its look: `--action`, never `--orange`.
@@ -738,7 +738,7 @@ The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against
 | Asset | Today | Budget |
 | --- | --- | --- |
 | Precache total | 710.4 KiB | ≤ the swap PR's base |
-| Precached fonts | 60.5 KB | ≤ 52 KB; the new set is 51.1 KB |
+| Precached fonts | 60.5 KB | ≤ 52 KB; the new set is 51.4 KB |
 | CSS gzip | 19.6 KB | ≤ 22 KB |
 | Main JS gzip | 178.7 KB | no growth from visual work |
 | First-viewport images at 390 px | 1000 px hero and shelf | ≤ 400 KB |
@@ -748,11 +748,11 @@ The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against
 - The frame, vignette and stamp are CSS, with no asset bytes.
 - A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:76`). It depends on the deployment.
 
-"Today" is `main` at `9f89f00`, and the precache figure is the one Workbox prints. That figure leaves out the four manifest icons, about 34 KB. `main` already precaches more than 700 KiB, so the budget is no growth. The font swap saves about 9.1 KiB, which pays for the stamp and frame CSS.
+"Today" is `main` at `9f89f00`, and the precache figure is the one Workbox prints. That figure leaves out the four icons and the manifest, about 35 KB. `main` already precaches more than 700 KiB, so the budget is no growth. The font swap saves about 8.9 KiB, which pays for the stamp and frame CSS.
 
 The budget starts as a PR checklist line. Automating it touches `.github/workflows/`, a gate file, so it needs its own PR.
 
-**Scaling.** All cost is in the browser. The new fonts weigh 9.3 KB less than today.
+**Scaling.** All cost is in the browser. The new fonts weigh 9.1 KB less than today.
 
 **Failure modes**
 
