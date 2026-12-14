@@ -22,9 +22,9 @@ describe('evictOfflineTrip', () => {
     [
       'a throwing delete',
       {
-        open: jest
-          .fn()
-          .mockResolvedValue({ delete: jest.fn().mockRejectedValue(new Error()) }),
+        open: jest.fn().mockResolvedValue({
+          delete: jest.fn().mockRejectedValue(new Error()),
+        }),
       },
     ],
   ])('fails quietly with %s', async (_label, cacheStorage) => {

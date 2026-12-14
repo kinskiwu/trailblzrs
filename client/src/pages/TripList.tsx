@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { deletedTripOf } from '../lib/deletedTrip';
 import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import {
   MAX_PREFETCHED_TRIPS,
   usePrefetchTrips,
+  useRestoreTrip,
   useTripList,
 } from '../queries/trips';
 import type { TripSummary } from '../types';
-import AccountSheet from './AccountSheet';
-import { IconCloudOff, IconPlus } from './icons';
-import RadioGroup from './RadioGroup';
-import TripCard from './TripCard';
+import AccountSheet from '../components/AccountSheet';
+import { IconCloudOff, IconPlus } from '../components/icons';
+import RadioGroup from '../components/RadioGroup';
+import TripCard from '../components/TripCard';
 import styles from './TripList.module.css';
 
 type Filter = 'upcoming' | 'past';
@@ -35,9 +37,38 @@ const tripsFor = (trips: TripSummary[], filter: Filter) => {
   return past ? shown.sort(byStartDate).reverse() : shown.sort(byStartDate);
 };
 
+const UndoBar = ({ tripId, name }: { tripId: string; name?: string }) => {
+  const navigate = useNavigate();
+  const online = useIsOnline();
+  const restoreTrip = useRestoreTrip();
+  return (
+    <div
+      role='status'
+      className={styles.undo}
+    >
+      <p>
+        {name ? `Deleted "${name}".` : 'Deleted trip.'}
+        {restoreTrip.isError && " Couldn't restore. Try again."}
+      </p>
+      <button
+        type='button'
+        disabled={!online || restoreTrip.isPending}
+        onClick={() =>
+          restoreTrip.mutate(tripId, {
+            onSuccess: () => navigate('/trips', { replace: true, state: null }),
+          })
+        }
+      >
+        Undo
+      </button>
+    </div>
+  );
+};
+
 const TripList = () => {
   const { data, isPending, error } = useTripList();
   const online = useIsOnline();
+  const deletedTrip = deletedTripOf(useLocation().state);
   const [filter, setFilter] = useState<Filter>('upcoming');
   usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], online);
   const headingRef = usePageHeading('My trips');
@@ -95,6 +126,13 @@ const TripList = () => {
           </Link>
         </div>
       </header>
+
+      {deletedTrip && (
+        <UndoBar
+          key={deletedTrip.tripId}
+          {...deletedTrip}
+        />
+      )}
 
       {data.length > 0 && (
         <RadioGroup
