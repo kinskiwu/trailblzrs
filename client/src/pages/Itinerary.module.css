@@ -62,6 +62,12 @@
   opacity: 0.6;
 }
 
+.sheet-error {
+  margin-top: var(--space-3);
+  color: var(--alert-text);
+  font-size: var(--text-caption);
+}
+
 .delete-row {
   color: var(--alert-text);
 }
