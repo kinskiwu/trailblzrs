@@ -28,8 +28,8 @@ export interface FacilityPlace {
 }
 
 export interface VisitorCenter extends FacilityPlace {
-  lat?: number;
-  lon?: number;
+  lat: number | null;
+  lon: number | null;
 }
 
 export interface ParkFacilities {
