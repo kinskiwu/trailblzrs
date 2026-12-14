@@ -44,6 +44,7 @@ export const useParksFilters = () => {
   return {
     page: parsePage(params.get('page')),
     filters: { ...urlFilters, q: debouncedText },
+    searchText: debouncedText || undefined,
     state: urlFilters.state[0] ?? null,
     query: urlFilters.q,
     saved,
