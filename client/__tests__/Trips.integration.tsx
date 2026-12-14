@@ -1168,6 +1168,42 @@ describe('Trips integration', () => {
           sheet.getByRole('button', { name: 'Delete trip' }),
         ).toBeEnabled();
       },
+      'a failed Delete message clears when the sheet is closed and reopened':
+        async () => {
+          renderAt(
+            '/trips/trip-1',
+            tripsApis({
+              deleteTrip: jest.fn().mockRejectedValue(goneFailure(500)),
+            }),
+          );
+          const sheet = await openEditSheet();
+          fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
+          await screen.findByText("Couldn't delete. Try again.");
+          fireEvent.click(sheet.getByRole('button', { name: 'Done' }));
+          await openEditSheet();
+
+          expect(
+            screen.queryByText("Couldn't delete. Try again."),
+          ).not.toBeInTheDocument();
+        },
+      'closing the sheet while Delete is pending still lands on My trips':
+        async () => {
+          let finishDelete = () => {};
+          const deleteTrip = jest.fn(
+            () => new Promise<void>((resolve) => (finishDelete = resolve)),
+          );
+          renderAt('/trips/trip-1', tripsApis({ deleteTrip }));
+          const sheet = await openEditSheet();
+          fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
+          await waitFor(() => expect(deleteTrip).toHaveBeenCalled());
+          fireEvent.keyDown(document, { key: 'Escape' });
+          finishDelete();
+
+          expect(
+            await screen.findByRole('heading', { name: 'My trips' }),
+          ).toBeInTheDocument();
+          expect(await screen.findByText('Deleted trip.')).toBeInTheDocument();
+        },
       'an unnamed trip says "Deleted trip."': async () => {
         renderAt(
           '/trips/trip-1',

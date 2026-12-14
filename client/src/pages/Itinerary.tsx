@@ -387,7 +387,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         <Sheet
           title='Edit trip'
           onClose={() => {
-            deleteTrip.reset();
+            if (!deleteTrip.isPending) deleteTrip.reset();
             setEditSheetOpen(false);
           }}
         >
