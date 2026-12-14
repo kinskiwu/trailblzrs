@@ -14,7 +14,7 @@ import { Park } from './models/parkModel.js';
 import { ParkFacilities } from './models/parkFacilitiesModel.js';
 import { Trip } from './models/tripModel.js';
 import { CatalogEnrichment } from './services/catalogEnrichment.js';
-import { syncCatalog } from './services/catalogSync.js';
+import { syncIfStale } from './services/catalogSync.js';
 import { ParksCatalog } from './services/parksCatalog.js';
 import { errorMessage } from './errors.js';
 
@@ -43,12 +43,7 @@ const startServer = async () => {
       Date.now,
       console,
     );
-    const syncWhenStale = async () => {
-      if (await catalog.isStale()) {
-        await syncCatalog({ catalog, enrichment, logger: console });
-      }
-    };
-    syncWhenStale().catch(logSyncFailure);
+    syncIfStale({ catalog, enrichment, logger: console }).catch(logSyncFailure);
 
     const clientDist = config.isProduction
       ? fileURLToPath(new URL('../../client/dist', import.meta.url))

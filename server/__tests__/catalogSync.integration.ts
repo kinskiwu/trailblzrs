@@ -46,7 +46,7 @@ describe('syncCatalog', () => {
     const nps = stubNps({
       [`${BASE}/parks`]: {
         rows: PARK_ROWS,
-        pageSize: 1000,
+        pageSize: 4,
         failAtStart: failures.parks,
       },
       [`${BASE}/campgrounds`]: {
@@ -149,6 +149,7 @@ describe('syncCatalog', () => {
     });
     expect(nps.get.mock.calls.map(([url]) => url.split('/').pop())).toEqual([
       'parks',
+      'parks',
       'campgrounds',
       'campgrounds',
       'thingstodo',
@@ -177,15 +178,18 @@ describe('syncCatalog', () => {
     expect(warnings).toContain('thingstodo');
     expect(warnings).not.toContain(KEY);
 
-    const parksFail = run({ parks: 0 });
+    const parkWrites = jest.spyOn(database.parkModel, 'bulkWrite');
+    parkWrites.mockClear();
+    const parksFail = run({ parks: 4 });
     const failure = await parksFail.sync().catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(UpstreamUnavailableError);
     expect(JSON.stringify(failure)).not.toContain(KEY);
     expect((failure as Error).message).not.toContain(KEY);
     expect(parksFail.enrichmentSync).not.toHaveBeenCalled();
+    expect(parkWrites).not.toHaveBeenCalled();
     expect(
       parksFail.nps.get.mock.calls.map(([url]) => url.split('/').pop()),
-    ).toEqual(['parks']);
+    ).toEqual(['parks', 'parks']);
   });
 });
