@@ -1499,6 +1499,13 @@ describe('Trips integration', () => {
           expect(
             screen.queryByText('This trip changed on another device'),
           ).not.toBeInTheDocument();
+          fireEvent.click(screen.getByText('Save changes'));
+          await waitFor(() => expect(updateTrip).toHaveBeenCalledTimes(2));
+          expect(updateTrip).toHaveBeenLastCalledWith(
+            'trip-1',
+            expect.anything(),
+            0,
+          );
         },
       'Save name is off until the name changes': async () => {
         renderAt('/trips/trip-1', tripsApis());
