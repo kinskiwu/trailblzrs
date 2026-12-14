@@ -9,39 +9,41 @@ import { ParksCatalog } from '../src/services/parksCatalog.js';
 import { ParksService } from '../src/services/parksService.js';
 import npsParks from './fixtures/npsParks.json' with { type: 'json' };
 import { buildTestApp } from './support/buildTestApp.js';
-import { fakeParkCollection } from './support/parkCollection.js';
+import { startParkDatabase } from './support/parkDatabase.js';
 import { failingAxios, stubAxios } from './support/stubs.js';
 
-const NPS_PARKS_URL = 'https://developer.nps.gov/api/v1/parks';
-
-const appWith = async (npsApi: ReturnType<typeof stubAxios>) => {
-  const parkCollection = fakeParkCollection();
-  const catalog = new ParksCatalog(
-    npsApi.client,
-    'test-key',
-    parkCollection.model,
-    () => 0,
-  );
-  await catalog.syncIfStale().catch(() => undefined);
-  const npsForAlerts = stubAxios();
-  const service = new ParksService(
-    npsForAlerts.client,
-    'test-key',
-    parkCollection.model,
-    () => 0,
-  );
-  const app = buildTestApp({
-    parks: createParksRouter(new ParksController(service)),
+const appOver = (database: Awaited<ReturnType<typeof startParkDatabase>>) =>
+  buildTestApp({
+    parks: createParksRouter(new ParksController(database.service)),
   });
-  return { app, parkCollection, npsForAlerts };
-};
 
-const seededApp = () => appWith(stubAxios({ [NPS_PARKS_URL]: npsParks }));
+interface FilterOption {
+  value: string;
+  count: number;
+}
 
-describe('Parks API', () => {
+describe('Parks API on the NPS fixture', () => {
+  let database: Awaited<ReturnType<typeof startParkDatabase>>;
+  let app: Express;
+
+  beforeAll(async () => {
+    database = await startParkDatabase();
+    await database.syncFixture();
+    app = appOver(database);
+  });
+
+  afterAll(() => database.stop());
+
+  const optionCount = (
+    response: request.Response,
+    dimension: string,
+    value: string,
+  ) =>
+    response.body.data.options[dimension].find(
+      (option: FilterOption) => option.value === value,
+    ).count;
+
   test('GET /api/parks pages the stored parks by name without calling NPS', async () => {
-    const { app, npsForAlerts } = await seededApp();
-
     const response = await request(app).get('/api/parks?page=2&limit=2');
 
     expect(response.status).toBe(200);
@@ -50,26 +52,23 @@ describe('Parks API', () => {
     expect(
       response.body.data.parks.map((park: { name: string }) => park.name),
     ).toEqual(['Glacier National Park', 'Yellowstone National Park']);
-    expect(npsForAlerts.get).not.toHaveBeenCalled();
+    expect(database.npsForAlerts.get).not.toHaveBeenCalled();
   });
 
   test.each([
-    ['limit=500', 24],
+    ['limit=500', 6],
+    ['limit=2', 2],
     ['limit=0', 1],
     ['limit=-1', 1],
     ['', 6],
-  ])('GET /api/parks?%s passes limit %i to the model', async (query, limit) => {
-    const { app, parkCollection } = await seededApp();
-
+  ])('GET /api/parks?%s returns %i parks', async (query, count) => {
     const response = await request(app).get(`/api/parks?${query}`);
 
     expect(response.status).toBe(200);
-    expect(parkCollection.find.mock.calls[0][2]).toMatchObject({ limit });
+    expect(response.body.data.parks).toHaveLength(count);
   });
 
   test('GET /api/parks?q= searches names case-insensitively across the catalog', async () => {
-    const { app } = await seededApp();
-
     const response = await request(app).get('/api/parks?q=yose');
 
     expect(response.status).toBe(200);
@@ -81,8 +80,6 @@ describe('Parks API', () => {
   });
 
   test("GET /api/parks?q= with regex characters returns an array, never a 500 (St. Mary's ()", async () => {
-    const { app } = await seededApp();
-
     const response = await request(app).get(
       `/api/parks?q=${encodeURIComponent("St. Mary's (")}`,
     );
@@ -92,8 +89,6 @@ describe('Parks API', () => {
   });
 
   test('GET /api/parks?state= matches any state in the NPS states list', async () => {
-    const { app } = await seededApp();
-
     const response = await request(app).get('/api/parks?state=mt');
 
     expect(
@@ -102,8 +97,6 @@ describe('Parks API', () => {
   });
 
   test('GET /api/parks/pins?state=UT returns every UT park with numeric lat and lon', async () => {
-    const { app } = await seededApp();
-
     const response = await request(app).get('/api/parks/pins?state=UT');
 
     expect(response.status).toBe(200);
@@ -124,17 +117,49 @@ describe('Parks API', () => {
   });
 
   test('GET /api/parks?ids= returns the stored parks for those ids', async () => {
-    const { app, parkCollection } = await seededApp();
-
     const response = await request(app).get('/api/parks?ids=p-yose, p-zion,');
 
     expect(response.status).toBe(200);
-    expect(parkCollection.find).toHaveBeenLastCalledWith({
-      parkId: { $in: ['p-yose', 'p-zion'] },
-    });
     expect(
       response.body.data.parks.map((park: { parkId: string }) => park.parkId),
     ).toEqual(['p-yose', 'p-zion']);
+  });
+
+  test.each([
+    ['type=national-park&state=UT,MT', 4],
+    ['act=Stargazing', 2],
+    ['scene=lakes', 2],
+    ['type=national-park&free=1', 1],
+    ['q=zion', 1],
+  ])(
+    'list total, pins length and filter options total agree for %s',
+    async (query, expected) => {
+      const [list, pins, filters] = await Promise.all(
+        ['/api/parks', '/api/parks/pins', '/api/parks/filters'].map((path) =>
+          request(app).get(`${path}?${query}`),
+        ),
+      );
+
+      expect(list.body.data.total).toBe(expected);
+      expect(pins.body.data.pins).toHaveLength(expected);
+      expect(filters.body.data.total).toBe(expected);
+    },
+  );
+
+  test('GET /api/parks/filters keeps the first state counted after a second is picked', async () => {
+    const utah = await request(app).get('/api/parks/filters?state=UT');
+    const utahAndMontana = await request(app).get(
+      '/api/parks/filters?state=UT,MT',
+    );
+
+    expect(utah.body.data.total).toBe(3);
+    expect(utahAndMontana.body.data.total).toBe(5);
+    expect(optionCount(utah, 'state', 'UT')).toBe(3);
+    expect(optionCount(utahAndMontana, 'state', 'UT')).toBe(3);
+    expect(optionCount(utahAndMontana, 'state', 'MT')).toBe(2);
+    expect(optionCount(utah, 'type', 'national-park')).toBe(2);
+    expect(optionCount(utah, 'type', 'historic')).toBe(1);
+    expect(optionCount(utah, 'type', 'river-trail')).toBe(0);
   });
 
   test.each([
@@ -143,20 +168,75 @@ describe('Parks API', () => {
     'q=a&q=b',
     'sort=popular',
     'sort=name&sort=activities',
+    'state=ZZ',
+    'type=volcano',
+    'scene=swamp',
+    'free=2',
+    'act=a,b,c,d,e,f,g,h,i',
   ])('GET /api/parks?%s is a 400', async (query) => {
-    const { app } = await seededApp();
-
     const response = await request(app).get(`/api/parks?${query}`);
 
     expect(response.status).toBe(400);
     expect(response.body.success).toBe(false);
   });
 
-  test.each(['/api/parks', '/api/parks/pins'])(
-    'GET %s is a 503 with the JSON envelope when the catalog is empty and NPS is down',
+  test.each(['/api/parks/pins', '/api/parks/filters'])(
+    'GET %s?type=volcano is a 400 naming the allowed types',
     async (path) => {
-      const { app } = await appWith(failingAxios(new Error('NPS down')));
+      const response = await request(app).get(`${path}?type=volcano`);
 
+      expect(response.status).toBe(400);
+      expect(response.body.message).toContain('national-park');
+    },
+  );
+
+  test('a row stored before the filter fields existed makes the catalog resync', async () => {
+    await database.parkModel.collection.insertOne({
+      parkId: 'p-old',
+      name: 'Old Row',
+      states: ['UT'],
+      geolocation: { latitude: 1, longitude: 2 },
+      updatedAt: new Date(),
+    });
+    const nps = stubAxios({
+      'https://developer.nps.gov/api/v1/parks': npsParks,
+    });
+    const catalog = new ParksCatalog(
+      nps.client,
+      'test-key',
+      database.parkModel,
+      () => Date.now(),
+    );
+
+    await catalog.syncIfStale();
+
+    expect(nps.get).toHaveBeenCalledTimes(1);
+    await database.parkModel.deleteOne({ parkId: 'p-old' });
+  });
+});
+
+describe('Parks API on an empty catalog with NPS down', () => {
+  let database: Awaited<ReturnType<typeof startParkDatabase>>;
+  let app: Express;
+
+  beforeAll(async () => {
+    database = await startParkDatabase();
+    app = appOver(database);
+    await new ParksCatalog(
+      failingAxios(new Error('NPS down')).client,
+      'test-key',
+      database.parkModel,
+      () => 0,
+    )
+      .syncIfStale()
+      .catch(() => undefined);
+  });
+
+  afterAll(() => database.stop());
+
+  test.each(['/api/parks', '/api/parks/pins', '/api/parks/filters'])(
+    'GET %s is a 503 with the JSON envelope',
+    async (path) => {
       const response = await request(app).get(path);
 
       expect(response.status).toBe(503);
@@ -286,7 +366,7 @@ describe('Parks API filtered by state', () => {
     ['NM', 'name', ['Butterfield Trail', 'White Sands']],
     ['dc', 'name', ['Arlington House']],
     ['VA', 'name', ['Wolf Trap']],
-    ['ZZ', 'name', []],
+    ['GU', 'name', []],
   ])(
     'GET /api/parks?state=%s&sort=%s returns exactly the parks whose states list it',
     async (state, sort, names) => {

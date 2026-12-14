@@ -1,13 +1,28 @@
 import type axios from 'axios';
 import type { InferSchemaType } from 'mongoose';
 import type { Park } from '../models/parkModel.js';
-import escapeStringRegexp from 'escape-string-regexp';
-import type { ParkAlert, ParkPin, ParkSort, ParksQuery } from '../types.js';
+import type {
+  ParkAlert,
+  ParkFilterDimension,
+  ParkFilterOption,
+  ParkFilterOptions,
+  ParkFilters,
+  ParkPaging,
+  ParkPin,
+  ParkSort,
+} from '../types.js';
 import {
   errorMessage,
   NotFoundError,
   UpstreamUnavailableError,
 } from '../errors.js';
+import { toFacetPipeline, toParkMatch } from './parkMatch.js';
+import {
+  DESIGNATION_GROUPS,
+  FREE_ENTRANCE_LABEL,
+  SCENERY_GROUPS,
+  STATES,
+} from './parkVocabulary.js';
 import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const ALERTS_URL = 'https://developer.nps.gov/api/v1/alerts';
@@ -31,12 +46,63 @@ const parkCodeOf = (park: {
   npsLink?: string | null;
 }) => park.parkCode || park.npsLink?.split('/').filter(Boolean).pop();
 
-type ParkFilters = Pick<ParksQuery, 'state' | 'q'>;
+type ParkMatch = ReturnType<typeof toParkMatch>;
 
-const parkFilter = ({ state, q }: ParkFilters) => ({
-  ...(state && { states: state.toUpperCase() }),
-  ...(q && { name: { $regex: escapeStringRegexp(q), $options: 'i' } }),
-});
+interface FacetCount {
+  _id: string | null;
+  count: number;
+}
+
+interface FacetResult {
+  total: { count: number }[];
+  type: FacetCount[];
+  state: FacetCount[];
+  act: FacetCount[];
+  scene: Record<string, number>[];
+  free: { count: number }[];
+}
+
+const countsOf = (rows: FacetCount[]) =>
+  new Map(rows.map(({ _id, count }) => [_id, count]));
+
+const toOptions = (
+  values: readonly (readonly [string, string])[],
+  counts: Map<string | null, number>,
+): ParkFilterOption[] =>
+  values.map(([value, label]) => ({
+    value,
+    label,
+    count: counts.get(value) ?? 0,
+  }));
+
+const toFilterOptions = ([facets]: FacetResult[]): ParkFilterOptions => {
+  const scene = facets.scene[0] ?? {};
+  const options: Record<ParkFilterDimension, ParkFilterOption[]> = {
+    type: toOptions(
+      DESIGNATION_GROUPS.map(({ value, label }) => [value, label]),
+      countsOf(facets.type),
+    ),
+    state: toOptions(STATES, countsOf(facets.state)),
+    act: facets.act
+      .flatMap(({ _id, count }) =>
+        _id ? [{ value: _id, label: _id, count }] : [],
+      )
+      .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
+    scene: SCENERY_GROUPS.map(({ value, label }) => ({
+      value,
+      label,
+      count: scene[value] ?? 0,
+    })),
+    free: [
+      {
+        value: '1',
+        label: FREE_ENTRANCE_LABEL,
+        count: facets.free[0]?.count ?? 0,
+      },
+    ],
+  };
+  return { total: facets.total[0]?.count ?? 0, options };
+};
 
 export class ParksService {
   private alertsCache = new Map<
@@ -61,11 +127,11 @@ export class ParksService {
   /**
    * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
-  async getParks({ page, limit, sort, ...filters }: ParksQuery) {
-    const filter = parkFilter(filters);
+  async getParks(filters: ParkFilters, { page, limit, sort }: ParkPaging) {
+    const match = toParkMatch(filters);
     const [parks, total] = await Promise.all([
-      this.findPage(filter, sort, (page - 1) * limit, limit),
-      this.parkModel.countDocuments(filter),
+      this.findPage(match, sort, (page - 1) * limit, limit),
+      this.parkModel.countDocuments(match),
     ]);
     if (total === 0) {
       await this.assertCatalogLoaded();
@@ -74,13 +140,13 @@ export class ParksService {
   }
 
   private findPage(
-    filter: ReturnType<typeof parkFilter>,
+    match: ParkMatch,
     sort: ParkSort,
     skip: number,
     limit: number,
   ) {
     if (sort === 'name') {
-      return this.parkModel.find(filter, null, {
+      return this.parkModel.find(match, null, {
         sort: { name: 1 },
         skip,
         limit,
@@ -88,7 +154,7 @@ export class ParksService {
       });
     }
     return this.parkModel.aggregate<LeanPark>([
-      { $match: filter },
+      { $match: match },
       ...MOST_ACTIVITIES_FIRST,
       { $skip: skip },
       { $limit: limit },
@@ -101,7 +167,7 @@ export class ParksService {
    */
   async getPins(filters: ParkFilters) {
     const parks = await this.parkModel.find(
-      parkFilter(filters),
+      toParkMatch(filters),
       { parkId: 1, name: 1, geolocation: 1 },
       { sort: { name: 1 }, lean: true },
     );
@@ -121,6 +187,19 @@ export class ParksService {
           ]
         : [],
     );
+  }
+
+  /**
+   * @throws UpstreamUnavailableError when the catalog has not been loaded
+   */
+  async getFilterOptions(filters: ParkFilters): Promise<ParkFilterOptions> {
+    const result = toFilterOptions(
+      await this.parkModel.aggregate<FacetResult>(toFacetPipeline(filters)),
+    );
+    if (result.total === 0) {
+      await this.assertCatalogLoaded();
+    }
+    return result;
   }
 
   async getParksByIds(parkIds: string[]) {

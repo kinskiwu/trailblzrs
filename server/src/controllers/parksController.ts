@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { ParksService } from '../services/parksService.js';
 import { validateParkSort } from '../services/requestValidation.js';
 import { ValidationError } from '../errors.js';
+import { validateParkFilters } from '../validation/parks.js';
 
 const DEFAULT_PAGE_SIZE = 6;
 const MAX_PAGE_SIZE = 24;
@@ -11,31 +12,20 @@ const pageSize = (requested: number) =>
     ? DEFAULT_PAGE_SIZE
     : Math.min(Math.max(requested, 1), MAX_PAGE_SIZE);
 
-const optionalText = (query: Request['query'], name: 'state' | 'q') => {
-  const value = query[name];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== 'string') {
-    throw new ValidationError(`${name} must be a single value`);
-  }
-  return value.trim() || undefined;
-};
-
-const parkFilters = (query: Request['query']) => ({
-  state: optionalText(query, 'state'),
-  q: optionalText(query, 'q'),
-});
-
 export class ParksController {
   constructor(
     private parksService: Pick<
       ParksService,
-      'getParks' | 'getParksByIds' | 'getPins' | 'getAlerts'
+      | 'getParks'
+      | 'getParksByIds'
+      | 'getPins'
+      | 'getFilterOptions'
+      | 'getAlerts'
     >,
   ) {
     this.getParks = this.getParks.bind(this);
     this.getPins = this.getPins.bind(this);
+    this.getFilterOptions = this.getFilterOptions.bind(this);
     this.getAlerts = this.getAlerts.bind(this);
   }
 
@@ -54,18 +44,29 @@ export class ParksController {
 
     const sort = validateParkSort(req.query.sort);
     if (!sort.ok) throw new ValidationError(sort.message);
-    const { parks, total } = await this.parksService.getParks({
-      page: Math.max(parseInt(String(req.query.page)) || 1, 1),
-      limit: pageSize(parseInt(String(req.query.limit))),
-      sort: sort.value,
-      ...parkFilters(req.query),
-    });
+    const { parks, total } = await this.parksService.getParks(
+      validateParkFilters(req.query),
+      {
+        page: Math.max(parseInt(String(req.query.page)) || 1, 1),
+        limit: pageSize(parseInt(String(req.query.limit))),
+        sort: sort.value,
+      },
+    );
     return res.status(200).json({ success: true, data: { parks, total } });
   }
 
   async getPins(req: Request, res: Response) {
-    const pins = await this.parksService.getPins(parkFilters(req.query));
+    const pins = await this.parksService.getPins(
+      validateParkFilters(req.query),
+    );
     return res.status(200).json({ success: true, data: { pins } });
+  }
+
+  async getFilterOptions(req: Request, res: Response) {
+    const data = await this.parksService.getFilterOptions(
+      validateParkFilters(req.query),
+    );
+    return res.status(200).json({ success: true, data });
   }
 
   async getAlerts(req: Request<{ parkId: string }>, res: Response) {

@@ -8,6 +8,8 @@ export const createParksRouter = (parksController: ParksController) => {
 
   parksRouter.get('/pins', parksController.getPins);
 
+  parksRouter.get('/filters', parksController.getFilterOptions);
+
   parksRouter.get('/:parkId/alerts', parksController.getAlerts);
 
   return parksRouter;

@@ -197,12 +197,32 @@ export interface PlanResult {
 export const PARK_SORTS = ['name', 'activities'] as const;
 export type ParkSort = (typeof PARK_SORTS)[number];
 
-export interface ParksQuery {
+export interface ParkPaging {
   page: number;
   limit: number;
   sort: ParkSort;
-  state?: string;
+}
+
+export interface ParkFilters {
   q?: string;
+  state: string[];
+  type: string[];
+  act: string[];
+  scene: string[];
+  free: boolean;
+}
+
+export type ParkFilterDimension = 'state' | 'type' | 'act' | 'scene' | 'free';
+
+export interface ParkFilterOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface ParkFilterOptions {
+  total: number;
+  options: Record<ParkFilterDimension, ParkFilterOption[]>;
 }
 
 export interface ParkPin {

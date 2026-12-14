@@ -33,6 +33,19 @@
       "topics": [
         {
           "name": "Geology"
+        },
+        {
+          "name": "Mountains"
+        },
+        {
+          "name": "Waterfalls"
+        }
+      ],
+      "designation": "National Park",
+      "entranceFees": [
+        {
+          "title": "Entrance - Private Vehicle",
+          "cost": "35.00"
         }
       ]
     },
@@ -66,6 +79,19 @@
       "topics": [
         {
           "name": "Geology"
+        },
+        {
+          "name": "Geothermal"
+        },
+        {
+          "name": "Lakes"
+        }
+      ],
+      "designation": "National Park",
+      "entranceFees": [
+        {
+          "title": "Entrance - Private Vehicle",
+          "cost": "35.00"
         }
       ]
     },
@@ -94,11 +120,28 @@
       "activities": [
         {
           "name": "Hiking"
+        },
+        {
+          "name": "Stargazing"
         }
       ],
       "topics": [
         {
           "name": "Geology"
+        },
+        {
+          "name": "Rock Landscapes and Features"
+        }
+      ],
+      "designation": "National Park",
+      "entranceFees": [
+        {
+          "title": "Entrance - Private Vehicle",
+          "cost": "30.00"
+        },
+        {
+          "title": "Entrance - Education/Academic Groups",
+          "cost": "0.00"
         }
       ]
     },
@@ -127,11 +170,34 @@
       "activities": [
         {
           "name": "Hiking"
+        },
+        {
+          "name": "Stargazing"
+        },
+        {
+          "name": "Camping"
         }
       ],
       "topics": [
         {
           "name": "Geology"
+        },
+        {
+          "name": "Canyons and Canyonlands"
+        },
+        {
+          "name": "River and Riparian"
+        }
+      ],
+      "designation": "National Park",
+      "entranceFees": [
+        {
+          "title": "Entrance - Private Vehicle",
+          "cost": "35.00"
+        },
+        {
+          "title": "Entrance - Per Person",
+          "cost": "20.00"
         }
       ]
     },
@@ -165,8 +231,16 @@
       "topics": [
         {
           "name": "Geology"
+        },
+        {
+          "name": "Glaciers"
+        },
+        {
+          "name": "Lakes"
         }
-      ]
+      ],
+      "designation": "National Park",
+      "entranceFees": []
     },
     {
       "id": "p-nowhere",
@@ -199,7 +273,9 @@
         {
           "name": "Geology"
         }
-      ]
+      ],
+      "designation": "National Historic Site",
+      "entranceFees": []
     }
   ]
 }
