@@ -10,7 +10,7 @@ Pick parks, set a daily driving limit, and get a day-by-day route with weather a
 
 </div>
 
-> **Project status: active development.** Trailblzrs is still being built and has not yet been containerized, deployed, or shipped. Features and documentation may change.
+> **Project status: active development.** Trailblzrs is being actively developed and has not yet been deployed. Features and documentation may change.
 
 ## What it does
 
