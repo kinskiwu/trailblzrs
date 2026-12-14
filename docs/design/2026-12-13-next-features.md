@@ -636,7 +636,7 @@ It calls `http` directly, as `ParksService` does. An NPS client class would add 
 | `parkfacilities` | `ParkFacilitiesService` | `parkId`, `checkedAt`, `fuelInside`, `nearestTown?`, `restrooms[]`, `visitorCenters[]` | unique `parkId` | 5 to 50 KB per park (estimate) |
 
 - The sync maps each campground's `parkCode` to a `parkId` from the `/parks` response it just fetched.
-- After a complete run, `deleteMany({ syncedAt: { $lt: runStartedAt } })` removes dropped rows. A partial run removes nothing.
+- After a complete run, `deleteMany({ npsId: { $nin: idsSeenThisRun } })` removes dropped rows. A partial run removes nothing.
 - Facilities rows exist only for opened parks. All units together stay far under 0.5 GB (estimate).
 
 **API and status codes**
