@@ -239,22 +239,24 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
                 {alertCount} {alertCount === 1 ? 'alert' : 'alerts'}
               </p>
             )}
-            <button
-              type='button'
-              className={styles.details}
-              onClick={() =>
-                openPark
-                  ? setDetailsOpen(true)
-                  : void storedParksQuery.refetch()
-              }
-            >
-              {openPark || !storedParksQuery.isError ? 'Details' : 'Retry'}
-            </button>
+            <div className={styles.peekActions}>
+              <button
+                type='button'
+                className={styles.details}
+                onClick={() =>
+                  openPark
+                    ? setDetailsOpen(true)
+                    : void storedParksQuery.refetch()
+                }
+              >
+                {openPark || !storedParksQuery.isError ? 'Details' : 'Retry'}
+              </button>
+              <HeartButton
+                parkId={openPin.parkId}
+                parkName={openPin.name}
+              />
+            </div>
           </div>
-          <HeartButton
-            parkId={openPin.parkId}
-            parkName={openPin.name}
-          />
           <AddButton
             name={openPin.name}
             selected={isOpenParkSelected}

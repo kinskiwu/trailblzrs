@@ -201,9 +201,15 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
     </>
   );
 
+  const trayClass = parkSelections.length
+    ? styles.withTray
+    : visitDate
+      ? styles.withDate
+      : '';
+
   if (view === 'map')
     return (
-      <div className={styles.mapScreen}>
+      <div className={`${styles.mapScreen} ${trayClass}`}>
         <h1
           ref={headingRef}
           tabIndex={-1}
