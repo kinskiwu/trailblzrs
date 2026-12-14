@@ -28,26 +28,14 @@ const Place = ({ place }: { place: FacilityPlace }) =>
     place.name
   );
 
-interface InTheParkProps {
-  parkId: string;
-  npsLink?: string;
-}
+const checkedOn = (checkedAt: string) =>
+  formatVisitDate(new Date(checkedAt).toLocaleDateString('en-CA'));
 
-const InThePark = ({ parkId, npsLink }: InTheParkProps) => {
-  const { data, isError } = useParkFacilities(parkId);
+const InThePark = ({ parkId }: { parkId: string }) => {
+  const { data } = useParkFacilities(parkId);
   const online = useIsOnline();
 
   if (!data) {
-    if (isError && npsLink) {
-      return (
-        <a
-          href={npsLink}
-          className={styles.fallback}
-        >
-          NPS website
-        </a>
-      );
-    }
     return online ? null : (
       <p className={styles.note}>
         Open this trip online once to save park info.
@@ -82,9 +70,7 @@ const InThePark = ({ parkId, npsLink }: InTheParkProps) => {
         )}
       </dl>
       {data.stale && (
-        <p className={styles.note}>
-          Checked {formatVisitDate(data.checkedAt.slice(0, 10))}
-        </p>
+        <p className={styles.note}>Checked {checkedOn(data.checkedAt)}</p>
       )}
     </section>
   );
