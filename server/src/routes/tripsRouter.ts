@@ -16,6 +16,14 @@ export const createTripsRouter = (
 
   tripsRouter.put('/:tripId', limits.tripWrites, tripsController.updateTrip);
 
+  tripsRouter.delete('/:tripId', limits.tripWrites, tripsController.deleteTrip);
+
+  tripsRouter.post(
+    '/:tripId/restore',
+    limits.tripWrites,
+    tripsController.restoreTrip,
+  );
+
   tripsRouter.get('/:tripId', tripsController.getTripById);
 
   tripsRouter.get(
