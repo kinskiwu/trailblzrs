@@ -9,6 +9,7 @@ import ParksViewToggle, { type ParksView } from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParksFilters } from '../hooks/useParksFilters';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
@@ -59,6 +60,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [dateSheetOpen, setDateSheetOpen] = useState(false);
   const [pendingParkId, setPendingParkId] = useState<string | null>(null);
+  const { saved } = useParksFilters();
   const navigate = useNavigate();
   const headingRef = usePageHeading(PAGE_TITLES[view]);
 
@@ -212,7 +214,7 @@ const Parks = ({ view = 'list' }: { view?: ParksView }) => {
           </Link>
         </nav>
       </header>
-      {search}
+      {!saved && search}
       <ParksViewToggle view={view} />
       <FilterChipRow />
       {banners}
