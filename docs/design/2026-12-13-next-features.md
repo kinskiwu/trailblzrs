@@ -8,7 +8,7 @@ Trailblzrs is built and installable. This design covers the next five areas a fa
 2. A map card that leads somewhere, and a List button that keeps the search.
 3. Road-trip stops: gas, food, restrooms and campsite pointers.
 4. Editing and deleting trips, including the offline copy.
-5. The Flash Roll visual design system.
+5. The palette C visual system.
 
 The areas share three foundations: one filter query path, one NPS data path and one role-named token layer. Each new module below names the job that earns its place.
 
@@ -139,7 +139,7 @@ One interface would hide the storage rule, which a reviewer most needs to see.
 
 **Visual system.** Role-named tokens in `tokens.css`, guarded by built-in Stylelint rules and a contrast test (chosen). CSS is the only consumer, so a token build step adds a pipeline for nothing.
 
-**Fonts.** Static Fontsource files, plus one committed condensed display instance (chosen). Variable file names miss the precache glob (`client/vite.config.ts:47`).
+**Fonts.** Static Fontsource files (chosen). Variable file names miss the precache glob (`client/vite.config.ts:47`).
 
 ## Testing strategy
 
@@ -295,7 +295,7 @@ flowchart TB
   ALIAS --> FILT
   FILT --> FEES["Fee and scenery<br/>filters"]
   FILT --> ROUTE["One Explore route<br/>view and park in URL"]
-  ALIAS --> SWAP["Flash Roll value swap"]
+  ALIAS --> SWAP["Palette C value swap"]
   FILT --> ENRICH["Catalog enrichment<br/>campgrounds collection"]
   ENRICH --> JOB["catalog-sync job"]
   ENRICH --> FACS["Facilities and campsites"]
@@ -321,9 +321,9 @@ The edit guard, stop links and soft delete have no dependencies and start at onc
 
 1. **Guards and contrast fixes land early.** Every later screenshot would show the contrast bugs.
 2. **Role-token aliases land before the chip row, filter sheet and preview card.** New components use role names. The aliases are direction-neutral, so they wait on no decision.
-3. **The value swap lands when the owner picks Flash Roll.** Modules read only role tokens, so feature components stay untouched.
-4. **Structural Explore work lands before the signature step.** `DateStamp` then styles a stable list and card.
-5. **`ItineraryTimeline` changes queue:** extract a `Stop` component that owns `useParkFacilities`, then day numbers, stop links, then `DayVerdict`.
+3. **The value swap lands after the aliases.** Modules read only role tokens, so feature components stay untouched.
+4. **Structural Explore work lands before the signature step.** `PickedTag` then styles a stable list and card.
+5. **`ItineraryTimeline` changes queue:** extract a `Stop` component that owns `useParkFacilities`, then day numbers, then stop links.
 6. **Voice and states come after trip delete.** The Undo bar and 410 page are then written once.
 
 Every client UI PR captures before and after screenshots at 390 and 1280 px.
@@ -683,43 +683,52 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 - OpenStreetMap gateway towns wait for an Overpass instance (decision 12). They would fill `gateway[]` on `parkfacilities`, queried around NPS coordinates only.
 - Google search along the route needs approval (see "Google Maps Platform").
 
-### Phase 5: Flash Roll visual system
+### Phase 5: palette C visual system
 
-**The world.** Park photos as disposable-camera prints, with the trip date stamped in orange. The stamp is real data: `visitDate` on picked parks, and each day on the itinerary. Unpicked parks carry none, so the stamp is also the picked state.
+**The world.** The layout, Plus Jakarta Sans and the original orange stay. A cool neutral base carries three pops: cobalt, orange and mint. Cobalt marks the main action, orange marks picked parks, and mint highlights the current place. Cat touches stay small: a paw for the Home tab and on picked-park tags. The decision is `docs/decisions/2026-12-13-visual-direction-palette-c.md`.
 
 **Modules and seams**
 
 | Unit | Job | Does not own |
 | --- | --- | --- |
 | `client/src/styles/tokens.css` | `--palette-*` values and role tokens; dark mode changes role values only | Component styles |
-| `formatStampDate` (new pure, `client/src/lib/`) | `"2027-06-14"` becomes `6 14 '27` and "June 14, 2027" | Rendering |
-| `DateStamp` (new) | The DSEG stamp, `aria-hidden`, plus visually hidden full text | Where the date comes from |
-| `DayVerdict` (new) | Yellow badge with a three-dot ramp | The rating, which stays in `rateDay` |
-| `PhotoCard` (restyled) | Print frame, credit, `srcSet` from `npsImageSrcSet`, a `priority` prop | Trip state |
+| `formatVisitDate` (new pure, `client/src/lib/`) | `"2027-06-14"` becomes `Jun 14` and "June 14, 2027" | Rendering |
+| `PickedTag` (new) | Orange tag with a paw icon and the short date, plus visually hidden full text | Where the date comes from |
+| `PhotoCard` (restyled) | Credit, `srcSet` from `npsImageSrcSet`, a `priority` prop | Trip state |
+| `TabBar` (restyled) | A paw icon for Home; mint marks the active tab | Routing |
+| App icons | The van on a cobalt tile in `client/public/icons/`, plus a simplified 16 px favicon | Page content |
 | Choice patterns | Two instead of five: `RadioGroup` and one segmented control | Feature logic |
 
-**Tokens.** Role names replace look names. `--action` replaces `--accent`. `--selected-bg` replaces `--dark` where it marks selection, and `--inverse-bg` replaces it for the tab bar. Scales cover weight (400, 700, 800), radius, motion (120 and 240 ms) and layers. Fonts: Bricolage Grotesque for display, Atkinson Hyperlegible Next for body, DSEG7 Classic for dates only.
+**Tokens.** Role names replace look names, through the aliases already in `tokens.css`. Scales cover weight (400, 700, 800), radius, motion (120 and 240 ms) and layers. Plus Jakarta Sans stays the only font.
 
-**Display font.** Headings use a committed static instance of Bricolage Grotesque at `wght` 800 and `wdth` 75. Fontsource's static 800 file is normal width and loses the condensed look. `fonttools[woff]` cuts the instance from `@fontsource-variable/bricolage-grotesque`'s `latin-wdth-normal` file. `SOURCE_DATE_EPOCH` fixes the embedded timestamp, so each run gives the same bytes:
+| Role | Light | Dark | Contrast |
+| --- | --- | --- | --- |
+| `--bg` | `#f4f6fa` | `#0b1020` | |
+| `--surface` | `#ffffff` | `#161d2e` | |
+| `--ink` | `#0f1626` | `#eef2fa` | 16.69:1 and 16.87:1 on `--bg` |
+| `--ink-2` | `#3a4356` | `#c3cad8` | 9.17:1 and 11.50:1 on `--bg` |
+| `--muted` | `#5a6273` | `#9aa3b5` | 6.12:1 and 6.63:1 on `--surface` |
+| `--line`, `--track` | `#e3e7ef` | `#252d40` | |
+| `--action` (cobalt fill) | `#2747f5` | `#2747f5` | White text 6.35:1 |
+| `--action-text` | `#2747f5` | `#8ea2ff` | 5.87:1 and 7.90:1 on `--bg` |
+| `--action-strong` | `#1d36c9` | `#4a66ff` | White text 8.67:1 and 4.53:1 |
+| `--pick` (orange fill, new) | `#ff6b2c` | `#ff6b2c` | `--on-pick` text 6.36:1 |
+| `--pick-text` (new) | `#b8460f` | `#ff9a6b` | 4.95:1 and 9.09:1 on `--bg` |
+| `--highlight` (mint fill, new) | `#7be3c3` | `#7be3c3` | `#0f1626` text 11.71:1 |
+| `--selected-bg` | `#0f1626` | `#eef2fa` | `--on-selected` 18.06:1 and 16.52:1 |
+| `--inverse-bg` (tab bar) | `#0f1626` | `#1e2638` | `--on-inverse` 18.06:1 and 15.11:1 |
 
-```bash
-SOURCE_DATE_EPOCH=0 fonttools varLib.instancer bricolage-grotesque-latin-wdth-normal.woff2 \
-  wght=800 wdth=75 -o bricolage-grotesque-condensed-latin-800-normal.woff2
-```
+The pick and highlight fills keep dark text in both modes, so they need fixed `--on-pick` and `--on-highlight` tokens of `#0f1626`. `THEME_COLOR` in `client/vite.config.ts` and the `theme-color` metas in `client/index.html` move to `#f4f6fa` and `#0b1020`.
 
-It weighs 21,396 bytes, against 21,844 for the static 800. Its name matches the precache glob in `client/vite.config.ts`. Bricolage's [OFL.txt](https://github.com/ateliertriay/bricolage/blob/main/OFL.txt) declares no Reserved Font Name, so the instance may keep the name. The OFL text ships beside it.
+**Contrast fixes in the value swap.** Every token pair in `client/src/**/*.module.css` was scored with palette C. These change in the same PR:
 
-**Contrast fixes in the value swap.** These pairs fail with Flash Roll values and change in the same PR:
-
-| Rule | Pair | Light today, Flash Roll | Dark today, Flash Roll | Fix |
+| Rule | Pair | Light today, palette C | Dark today, palette C | Fix |
 | --- | --- | --- | --- | --- |
-| `.active-stop` (`client/src/components/TripMap.module.css:23`) | `--ink` on `--accent` | 6.53, 6.56 | 2.55, 2.33 | Text uses `--on-action`, a fixed dark ink: 7.18:1 on dark-mode `--action` |
-| Pressed `.day-pill` (`client/src/pages/Itinerary.module.css:199`) | `--selected-ink-muted` on `--selected-bg` | 8.21, 3.18 | 5.53, 4.30 | Text uses solid `--selected-ink`: 5.36:1 light, 9.15:1 dark |
-
-The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against its light track today. Flash Roll keeps today's `--track`, so the thumb needs its own fix.
+| `.active-stop` (`client/src/components/TripMap.module.css:23`) | `--ink` on `--accent` | 6.53, 2.84 | 2.55, 5.66 | Text uses `--on-action`, white: 6.35:1 in both modes |
+| Plan slider thumb (`client/src/pages/Plan.module.css:217`) | `--accent` on `--track` | 2.38, 5.12 | 4.85, 2.16 | The dark thumb uses `--action-text`: 5.73:1 |
 
 **Naming rules.**
-1. A name says its role, not its look: `--action`, never `--orange`.
+1. A name says its role, not its look: `--action`, never `--cobalt`.
 2. Text on a fill uses `on-`; a colour used as text uses `-text`.
 3. Only `tokens.css` reads `--palette-*`.
 4. Each new text or state colour lands with its contrast pair in the test.
@@ -727,9 +736,9 @@ The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against
 **Rollout.**
 1. Guards and contrast fixes (Phase 0).
 2. Role names with aliases, such as `--dark: var(--inverse-bg);`. The last migration PR deletes the aliases, and Stylelint bans the old names.
-3. The value swap: palette, fonts, radii and weights in one PR, removing `@fontsource/plus-jakarta-sans`. One `git revert` undoes it.
-4. Signature components, each test first.
-5. Voice, designed states and the brand mark.
+3. The value swap: palette, radii and weights in one PR. It removes the 500 and 600 font files and maps their 26 uses to 400 or 700. One `git revert` undoes it.
+4. Signature components, each test first: `PickedTag`, the paw tab and the app icons.
+5. Voice, designed states and empty-state art.
 
 **Data model, API, authorization.** None. A manual light and dark toggle is parked, because it needs a stored preference.
 
@@ -737,34 +746,34 @@ The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against
 
 | Asset | Today | Budget |
 | --- | --- | --- |
-| Precache total | 710.4 KiB | ≤ the swap PR's base |
-| Precached fonts | 60.5 KB | ≤ 52 KB; the new set is 51.4 KB |
-| CSS gzip | 19.6 KB | ≤ 22 KB |
-| Main JS gzip | 178.7 KB | no growth from visual work |
+| Precache total | 716.1 KiB | ≤ 700 KiB |
+| Precached fonts | 60.5 KB | ≤ 36 KB; three weights are 36.0 KB |
+| CSS gzip | 19.8 KB | ≤ 22 KB |
+| Main JS gzip | 179.7 KB | no growth from visual work |
 | First-viewport images at 390 px | 1000 px hero and shelf | ≤ 400 KB |
 
 - Shelf cards about 160 px wide request `width=1000` (`client/src/components/ParksList.tsx:130`). `PhotoCard` moves to `srcSet` and `sizes`.
 - Featured moves from `loading='lazy'` (`client/src/components/PhotoCard.tsx:40`) to eager with `fetchpriority='high'`.
-- The frame, vignette and stamp are CSS, with no asset bytes.
+- The paw and tags are inline SVG and CSS, with no asset bytes.
 - A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:76`). It depends on the deployment.
 
-"Today" is `main` at `9f89f00`, and the precache figure is the one Workbox prints. That figure leaves out the four icons and the manifest, about 35 KB. `main` already precaches more than 700 KiB, so the budget is no growth. The font swap saves about 8.9 KiB, which pays for the stamp and frame CSS.
+"Today" is `main` at `d44fb24`, and the precache figure is the one Workbox prints. That figure leaves out the four icons and the manifest, about 35 KB. Dropping the 500 and 600 files saves 24,500 bytes, about 23.9 KiB. That brings the precache to about 692 KiB.
 
 The budget starts as a PR checklist line. Automating it touches `.github/workflows/`, a gate file, so it needs its own PR.
 
-**Scaling.** All cost is in the browser. The new fonts weigh 9.1 KB less than today.
+**Scaling.** All cost is in the browser. The fonts weigh 24.5 KB less than today.
 
 **Failure modes**
 
 | Failure | What the user sees |
 | --- | --- |
 | Fonts miss the precache | System fonts, with `font-display: swap` |
-| Reduced motion set | No flash or blur; the stamp simply appears |
-| Screen reader | The full visit date as text |
-| Bright orange on light paper (2.43:1) | Only a fill under ink text, never a state signal alone |
+| Reduced motion set | No motion; tags and tabs simply change |
+| Screen reader | The full visit date as text, not the paw |
+| Orange or mint used alone as a signal | Never: each tag also carries text |
 
 **Tests**
-1. Happy path: `DateStamp` renders `6 14 '27`, `aria-hidden`, with hidden text "Visiting June 14, 2027".
+1. Happy path: `PickedTag` renders `Jun 14`, with hidden text "Visiting June 14, 2027".
 2. Parametrized: a Jest test reads `tokens.css` and checks each listed pair in light and dark. Body text needs 4.5:1; large text and state need 3:1.
 
 A short `docs/design/DESIGN.md` explains tokens, naming, components, the budget and how to add a token. It supersedes `docs/design/ui-sketch.html` as the reference.
@@ -820,7 +829,7 @@ Owner decisions, each with a recommendation. Items marked Decided are settled; t
 3. **Map peek card.** Decided: the card adds details and a heart.
 4. **National Parks chip default.** Decided: off, so a bare URL still means everything.
 5. **Activity filter.** Decided: it returns.
-6. **Visual direction.** Flash Roll, Riso Passport, Night Poster, or contrast only. Recommend Flash Roll, recorded in `docs/decisions/`.
+6. **Visual direction.** Decided: palette C with the van icon (`docs/decisions/2026-12-13-visual-direction-palette-c.md`).
 7. **Weather on Explore.** Keep none, or add a free NWS line and badge. Recommend keep none until after the signature step.
 8. **Per-park drive time.** Recommend leave out; the mock line is sample data.
 9. **Desktop split view** (Dynamic Maps, one load per desktop visit). Recommend approve when the work starts.
@@ -829,7 +838,7 @@ Owner decisions, each with a recommendation. Items marked Decided are settled; t
 12. **OpenStreetMap gateway data.** Recommend skip until campsites ship.
 13. **"Who's coming".** Recommend deciding after delete ships.
 14. **Calendar feed with a secret-token URL.** Recommend not now.
-15. **Condensed display width.** A committed static instance costs no extra bytes. Recommend condensed from the value swap.
+15. **Display font.** Decided: Plus Jakarta Sans stays, so no condensed display face.
 16. **Fuel cost travellers default.** Recommend 2 instead of 7.
 17. **Old app versions.** Decided: a PUT with no `revision` gets 400. About five people use the app, and `UpdatePrompt` offers the new bundle. An unchecked PUT replaces the whole trip and can drop parks.
 
@@ -846,6 +855,7 @@ Also open: which build showed the owner no map card. Pins became clickable on 20
 - Whether Dynamic Maps counts a load per map instance, and the billing impact of pin restyles.
 - A separate SKU for search along route, and the effect of `routes.legs.polyline` on the Routes SKU.
 - Whether a Workbox `fetchDidSucceed` plugin survives `generateSW` serialisation.
+- Whether the Flaticon van's licence allows use as an app icon.
 
 ## Parked
 
@@ -863,9 +873,9 @@ Also open: which build showed the owner no map card. Pins became clickable on 20
 ## Left to the builder
 
 - Chip order after National Parks, and the top 12 activities.
-- Exact copy, within the voice rules once Flash Roll is approved.
+- Exact copy, within the voice rules.
 - Fixture slices from recorded NPS responses.
 - Pet and winter thresholds in `parkVocabulary.ts`.
 - Sync write batch size, starting at 100.
 
-TL;DR: land PR #110, fix the map card and trip delete, share one filter and NPS path, then roll out Flash Roll.
+TL;DR: land PR #110, fix the map card and trip delete, share one filter and NPS path, then roll out palette C.
