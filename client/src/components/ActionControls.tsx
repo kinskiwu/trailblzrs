@@ -12,7 +12,25 @@ import type { SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
 
 const TOP_ACTIVITIES = 12;
-const FREE_VALUE = '1';
+type Options = ParkFilterOptions['options'];
+
+const practicalChoices = (options?: Options): Choice[] => [
+  ...(options?.free ?? [{ value: '1', label: 'No entrance fee' }]).map(
+    (option) => ({ ...option, value: 'free' }),
+  ),
+  ...(
+    options?.camp ?? [
+      { value: 'any', label: 'Any camping' },
+      { value: 'rv', label: 'RV camping' },
+    ]
+  ).map((option) => ({ ...option, value: `camp:${option.value}` })),
+  ...(options?.pets ?? [{ value: '1', label: 'Dog-friendly' }]).map(
+    (option) => ({ ...option, value: 'pets' }),
+  ),
+  ...(options?.winter ?? [{ value: '1', label: 'Good in winter' }]).map(
+    (option) => ({ ...option, value: 'winter' }),
+  ),
+];
 
 type Choice = Pick<ParkFilterOption, 'value' | 'label'> & { count?: number };
 
@@ -83,7 +101,7 @@ const ActionControls = ({
   options,
   isPlaceholder = false,
 }: {
-  options?: ParkFilterOptions['options'];
+  options?: Options;
   isPlaceholder?: boolean;
 }) => {
   const { filters, sortBy, setSortBy, setFilters, toggleFilter } =
@@ -117,11 +135,22 @@ const ActionControls = ({
       {group('Scenery', 'scene', options?.scene ?? SCENERY)}
       <OptionGroup
         legend='Practical'
-        choices={
-          options?.free ?? [{ value: FREE_VALUE, label: 'No entrance fee' }]
-        }
-        selected={filters.free ? [FREE_VALUE] : []}
-        onToggle={() => setFilters({ free: !filters.free })}
+        choices={practicalChoices(options)}
+        selected={[
+          ...(filters.free ? ['free'] : []),
+          ...(filters.camp ? [`camp:${filters.camp}`] : []),
+          ...(filters.pets ? ['pets'] : []),
+          ...(filters.winter ? ['winter'] : []),
+        ]}
+        onToggle={(value) => {
+          if (value === 'free') setFilters({ free: !filters.free });
+          else if (value === 'pets') setFilters({ pets: !filters.pets });
+          else if (value === 'winter') setFilters({ winter: !filters.winter });
+          else {
+            const camp = value === 'camp:rv' ? 'rv' : 'any';
+            setFilters({ camp: filters.camp === camp ? null : camp });
+          }
+        }}
       />
 
       <label className={styles.field}>
