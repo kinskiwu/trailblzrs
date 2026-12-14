@@ -4,6 +4,7 @@ import type { StoredRoute, TripDay, VehicleSettings } from '../src/types.js';
 import {
   ForbiddenError,
   NotFoundError,
+  PreconditionFailedError,
   UpstreamUnavailableError,
 } from '../src/errors.js';
 import { stubTripModel } from './support/stubs.js';
@@ -29,9 +30,15 @@ const vehicle: VehicleSettings = {
   pricePerGallon: 3.64,
 };
 
+// Trips saved before revisions existed have no stored field, so revision 0 matches a missing one.
+const ANY_REVISION_ZERO = { $in: [0, null] };
+
 function buildService() {
   const tripModel = stubTripModel();
-  tripModel.findOneAndUpdate.mockResolvedValue({ tripId: 'trip-1' });
+  tripModel.findOneAndUpdate.mockResolvedValue({
+    tripId: 'trip-1',
+    revision: 1,
+  });
   return { tripModel, service: new TripsService(tripModel.model, () => NOW) };
 }
 
@@ -66,13 +73,19 @@ describe('TripsService.updateTrip', () => {
   test('a PUT without optional fields clears the stored ones', async () => {
     const { tripModel, service } = buildService();
 
-    await service.updateTrip(owner, 'trip-1', tripDetails);
+    await service.updateTrip(owner, 'trip-1', 0, tripDetails);
 
     expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1', ownerId: 'u1', deletedAt: null },
+      {
+        tripId: 'trip-1',
+        ownerId: 'u1',
+        deletedAt: null,
+        revision: ANY_REVISION_ZERO,
+      },
       {
         $set: { tripDetails, ownerName: 'Ana Wu' },
         $unset: { route: '', vehicle: '', name: '', coverImage: '' },
+        $inc: { revision: 1 },
       },
       { new: true },
     );
@@ -87,11 +100,19 @@ describe('TripsService.updateTrip', () => {
       coverImage: 'https://img/a.jpg',
     };
 
-    await service.updateTrip(owner, 'trip-1', tripDetails, extras);
+    await service.updateTrip(owner, 'trip-1', 0, tripDetails, extras);
 
     expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1', ownerId: 'u1', deletedAt: null },
-      { $set: { tripDetails, ownerName: 'Ana Wu', ...extras } },
+      {
+        tripId: 'trip-1',
+        ownerId: 'u1',
+        deletedAt: null,
+        revision: ANY_REVISION_ZERO,
+      },
+      {
+        $set: { tripDetails, ownerName: 'Ana Wu', ...extras },
+        $inc: { revision: 1 },
+      },
       { new: true },
     );
   });
@@ -99,13 +120,19 @@ describe('TripsService.updateTrip', () => {
   test('a PUT with only a route clears the vehicle, name and cover image', async () => {
     const { tripModel, service } = buildService();
 
-    await service.updateTrip(owner, 'trip-1', tripDetails, { route });
+    await service.updateTrip(owner, 'trip-1', 0, tripDetails, { route });
 
     expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tripId: 'trip-1', ownerId: 'u1', deletedAt: null },
+      {
+        tripId: 'trip-1',
+        ownerId: 'u1',
+        deletedAt: null,
+        revision: ANY_REVISION_ZERO,
+      },
       {
         $set: { tripDetails, ownerName: 'Ana Wu', route },
         $unset: { vehicle: '', name: '', coverImage: '' },
+        $inc: { revision: 1 },
       },
       { new: true },
     );
@@ -117,7 +144,7 @@ describe('TripsService.updateTrip', () => {
     tripModel.findOne.mockResolvedValue(null);
 
     await expect(
-      service.updateTrip(owner, 'missing', tripDetails),
+      service.updateTrip(owner, 'missing', 0, tripDetails),
     ).rejects.toThrow(NotFoundError);
   });
 
@@ -130,7 +157,41 @@ describe('TripsService.updateTrip', () => {
     tripModel.findOne.mockResolvedValue(stored);
 
     await expect(
-      service.updateTrip(owner, 'trip-1', tripDetails),
+      service.updateTrip(owner, 'trip-1', 0, tripDetails),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe('TripsService revisions', () => {
+  test.each([
+    ['a name sets it', 'Fall trip', { $set: { name: 'Fall trip' } }],
+    ['a blank name clears it', undefined, { $unset: { name: '' } }],
+  ])(
+    'renameTrip with %s and adds one revision',
+    async (_label, name, change) => {
+      const { tripModel, service } = buildService();
+
+      const renamed = await service.renameTrip(owner, 'trip-1', 3, name);
+
+      expect(renamed).toEqual({ tripId: 'trip-1', revision: 1 });
+      expect(tripModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { tripId: 'trip-1', ownerId: 'u1', deletedAt: null, revision: 3 },
+        { ...change, $inc: { revision: 1 } },
+        { new: true },
+      );
+    },
+  );
+
+  test('a stale write by the owner throws PreconditionFailedError, and by anyone else ForbiddenError', async () => {
+    const { tripModel, service } = buildService();
+    tripModel.findOneAndUpdate.mockResolvedValue(null);
+    tripModel.findOne.mockResolvedValue({ ownerId: 'u1' });
+
+    await expect(
+      service.renameTrip(owner, 'trip-1', 0, 'Fall trip'),
+    ).rejects.toThrow(PreconditionFailedError);
+    await expect(
+      service.renameTrip({ userId: 'u2', name: 'Ben' }, 'trip-1', 0, 'x'),
     ).rejects.toThrow(ForbiddenError);
   });
 });
@@ -198,6 +259,7 @@ describe('TripsService.getTripById', () => {
         name: 'Fall trip',
         ownerName: 'Ana Wu',
         isOwner,
+        revision: 0,
         createdAt: stored.createdAt,
         updatedAt: stored.updatedAt,
       });
@@ -236,7 +298,7 @@ describe('TripsService failures', () => {
       'updateTrip',
       (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
         m.findOneAndUpdate.mockRejectedValue(failure);
-        return s.updateTrip(owner, 'trip-1', tripDetails);
+        return s.updateTrip(owner, 'trip-1', 0, tripDetails);
       },
     ],
     [
@@ -244,7 +306,7 @@ describe('TripsService failures', () => {
       (s: TripsService, m: ReturnType<typeof buildService>['tripModel']) => {
         m.findOneAndUpdate.mockResolvedValue(null);
         m.findOne.mockRejectedValue(failure);
-        return s.updateTrip(owner, 'trip-1', tripDetails);
+        return s.updateTrip(owner, 'trip-1', 0, tripDetails);
       },
     ],
     [

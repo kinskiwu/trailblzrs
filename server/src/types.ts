@@ -167,6 +167,7 @@ export interface Trip extends Omit<TripExtras, 'route'> {
 }
 
 export interface TripView extends Trip, TripLabels {
+  revision: number;
   ownerName?: string;
   isOwner: boolean;
 }
