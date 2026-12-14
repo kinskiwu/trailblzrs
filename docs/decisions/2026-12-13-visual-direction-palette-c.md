@@ -11,3 +11,10 @@ In palette C, cobalt `#2747f5` marks the main action and the original orange `#f
 The app icon is the [Flaticon hiking icon 4516808](https://www.flaticon.com/free-icon/hiking_4516808) with a clear background. The owner first picked a van, then switched to this icon. The header and browser tab show it with no tile. Phone home screens do not allow transparency, so the installed icon sits on a solid tile. The icon PR picks that tile's colour.
 
 Its licence is still open. Flaticon's free licence requires attribution, and its terms may bar use in a logo. The owner checks the licence before the icon ships. If the licence rules it out, an MIT-licensed icon replaces it.
+
+## Mocks the owner chose from
+
+- [Rejected directions](../screenshots/239/rejected-directions.png): Flash Roll, Riso Passport and Night Poster.
+- [Palette A against C](../screenshots/239/palette-a-vs-c.png), in light and dark, with both icon candidates.
+- [Icon candidates](../screenshots/239/icon-candidates.png) on the home screen, browser tab, header and launch screen.
+- [Chosen hiking icon](../screenshots/239/chosen-hiking-icon.png) with a clear background, and three home-screen tiles.
