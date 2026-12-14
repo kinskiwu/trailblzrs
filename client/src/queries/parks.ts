@@ -7,6 +7,7 @@ import type { Park, ParkAlert } from '../types';
 export type { SortBy };
 
 const PARKS_STALE_MS = 5 * 60 * 1000;
+const FACILITIES_STALE_MS = 24 * 60 * 60 * 1000;
 
 export const useParksPage = (
   query: ParksPageQuery,
@@ -82,6 +83,17 @@ export const useParkAlerts = (parkIds: string[]) => {
           data ? [[parkIds[index], data] as [string, ParkAlert[]]] : [],
         ),
       ),
+  });
+};
+
+export const useParkFacilities = (parkId: string) => {
+  const { parks } = useApi();
+  return useQuery({
+    queryKey: ['parks', parkId, 'facilities'],
+    queryFn: () => parks.getFacilities(parkId),
+    staleTime: FACILITIES_STALE_MS,
+    networkMode: 'offlineFirst',
+    retry: false,
   });
 };
 
