@@ -8,11 +8,13 @@ import { GeocodeController } from '../src/controllers/geocodeController.js';
 import { TripsController } from '../src/controllers/tripsController.js';
 import { Router } from 'express';
 import { createPlanRouter } from '../src/routes/planRouter.js';
-import { GeocodingUnavailableError } from '../src/services/geocodingService.js';
+import {
+  GeocodingService,
+  GeocodingUnavailableError,
+} from '../src/services/geocodingService.js';
 import { ParksService } from '../src/services/parksService.js';
 import { TripsService } from '../src/services/tripsService.js';
 import { UpstreamNotFoundError } from '../src/services/vehicleService.js';
-import type { GeocodingService } from '../src/services/geocodingService.js';
 import {
   ForbiddenError,
   GoneError,
@@ -164,6 +166,36 @@ describe('error middleware mapping', () => {
 
     expect(response.status).toBe(status);
     expect(response.body).toEqual({ success: false, message, details });
+  });
+
+  test('a Google outage logs one line, and it holds no key', async () => {
+    const key = 'FAKE-KEY-123';
+    const url = `https://places.googleapis.com/v1/places:autocomplete?key=${key}`;
+    const axiosError = Object.assign(
+      new AxiosError(`Request failed for ${url}`, 'ERR_BAD_RESPONSE', {
+        url,
+        headers: { 'X-Goog-Api-Key': key } as never,
+      }),
+      { response: { status: 500 } },
+    );
+    const post = jest.fn(async () => {
+      throw axiosError;
+    });
+    const geocodeApp = buildTestApp({
+      plan: createPlanRouter(
+        { plan: jest.fn() } as never,
+        new GeocodeController(new GeocodingService({ get: post, post }, key)),
+      ),
+    });
+
+    const response = await request(geocodeApp)
+      .get('/api/geocode')
+      .query({ q: 'yosemite', sessionToken: randomUUID() });
+
+    expect(response.status).toBe(503);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(format(...consoleError.mock.calls[0])).not.toContain(key);
+    expect(JSON.stringify(response.body)).not.toContain(key);
   });
 
   test('a body over the limit gets a 413 in the JSON envelope', async () => {
