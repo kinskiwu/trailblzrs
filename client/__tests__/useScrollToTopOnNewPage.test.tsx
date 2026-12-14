@@ -27,6 +27,12 @@ const Shell = () => {
       </button>
       <button
         type='button'
+        onClick={() => navigate('/parks?view=map')}
+      >
+        Show map
+      </button>
+      <button
+        type='button'
         onClick={() => navigate(-1)}
       >
         Back
@@ -65,7 +71,7 @@ describe('useScrollToTopOnNewPage', () => {
     },
   );
 
-  test.each(['Search', 'Back'])(
+  test.each(['Search', 'Show map', 'Back'])(
     'the first page and a %s keep the scroll position',
     (button) => {
       renderShell();

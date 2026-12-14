@@ -1,4 +1,5 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import { clusterPins } from '../src/lib/clusterPins';
@@ -120,31 +121,33 @@ const renderMap = ({
   hasKey = true,
 }: RenderOptions = {}) =>
   render(
-    <QueryClientProvider client={newQueryClient()}>
-      <ApiProvider
-        apis={stubApis({
-          parks: {
-            getParksByIds: jest.fn((parkIds: string[]) =>
-              Promise.resolve(parkIds.flatMap((id) => details[id] ?? [])),
-            ),
-            getAlerts: jest.fn((parkId: string) =>
-              Promise.resolve(alertsByPark[parkId] ?? []),
-            ),
-          },
-        })}
-      >
-        <GoogleMapsProvider
-          apiKey={hasKey ? 'test-key' : undefined}
-          mapId='map-1'
+    <MemoryRouter>
+      <QueryClientProvider client={newQueryClient()}>
+        <ApiProvider
+          apis={stubApis({
+            parks: {
+              getParksByIds: jest.fn((parkIds: string[]) =>
+                Promise.resolve(parkIds.flatMap((id) => details[id] ?? [])),
+              ),
+              getAlerts: jest.fn((parkId: string) =>
+                Promise.resolve(alertsByPark[parkId] ?? []),
+              ),
+            },
+          })}
         >
-          <ParksMap
-            pins={pins}
-            selectedIds={selectedIds}
-            onToggle={jest.fn()}
-          />
-        </GoogleMapsProvider>
-      </ApiProvider>
-    </QueryClientProvider>,
+          <GoogleMapsProvider
+            apiKey={hasKey ? 'test-key' : undefined}
+            mapId='map-1'
+          >
+            <ParksMap
+              pins={pins}
+              selectedIds={selectedIds}
+              onToggle={jest.fn()}
+            />
+          </GoogleMapsProvider>
+        </ApiProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 
 const zoomTo = (zoom: number) =>

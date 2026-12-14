@@ -1,4 +1,6 @@
+import MapRedirect from './components/MapRedirect';
 import TabBar from './components/TabBar';
+import { useExploreView } from './hooks/useExploreView';
 import Parks from './pages/Parks';
 import Plan from './pages/Plan';
 import Itinerary from './pages/Itinerary';
@@ -17,6 +19,8 @@ const ItineraryRoute = () => {
   );
 };
 
+const ExploreRoute = () => <Parks view={useExploreView().view} />;
+
 function App() {
   useScrollToTopOnNewPage();
 
@@ -26,15 +30,15 @@ function App() {
         <Routes>
           <Route
             path='/'
-            element={<Parks />}
+            element={<ExploreRoute />}
           />
           <Route
             path='/parks'
-            element={<Parks />}
+            element={<ExploreRoute />}
           />
           <Route
             path='/map'
-            element={<Parks view='map' />}
+            element={<MapRedirect />}
           />
           <Route
             path='/plan'

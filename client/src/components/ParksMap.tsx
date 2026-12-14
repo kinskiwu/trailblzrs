@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 import { clusterPins, type MapItem } from '../lib/clusterPins';
+import { useExploreView } from '../hooks/useExploreView';
 import { fitPaddingFor } from '../lib/fitPadding';
 import { extentOf } from '../lib/routeOutline';
 import { statesOf } from '../lib/statesOf';
@@ -97,7 +98,11 @@ const ClusterMarker = ({
 };
 
 const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
-  const [openParkId, setOpenParkId] = useState<string>();
+  const {
+    parkId: openParkId,
+    openPark: openCard,
+    closePark,
+  } = useExploreView();
   const [detailsParkId, setDetailsParkId] = useState<string>();
   const [zoom, setZoom] = useState(UNITED_STATES_VIEW.zoom);
 
@@ -186,7 +191,7 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
               anchor={showsPhoto ? 'bottom' : 'center'}
               title={pickOrder ? `${name}, pick ${pickOrder}` : name}
               onClick={() => {
-                setOpenParkId(parkId);
+                openCard(parkId);
                 setDetailsParkId(undefined);
               }}
             >
@@ -271,7 +276,7 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
             type='button'
             className={styles.close}
             aria-label='Close'
-            onClick={() => setOpenParkId(undefined)}
+            onClick={closePark}
           >
             ×
           </button>
