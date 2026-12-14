@@ -1,6 +1,7 @@
 import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import type { Park } from '../types';
 import HeartButton from './HeartButton';
+import InThePark from './InThePark';
 import Sheet from './Sheet';
 import styles from './ParkDetail.module.css';
 
@@ -40,6 +41,10 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
       <dt>Historical relevance</dt>
       <dd>{list(park.topics)}</dd>
     </dl>
+    <InThePark
+      parkId={park.parkId}
+      npsLink={park.npsLink}
+    />
     {park.npsLink && (
       <a
         href={park.npsLink}
