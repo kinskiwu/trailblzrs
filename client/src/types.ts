@@ -21,6 +21,24 @@ export interface ParkDetails {
   directions: string;
 }
 
+export interface FacilityPlace {
+  id: string;
+  name: string;
+  url?: string;
+}
+
+export interface VisitorCenter extends FacilityPlace {
+  lat?: number;
+  lon?: number;
+}
+
+export interface ParkFacilities {
+  restrooms: FacilityPlace[];
+  visitorCenters: VisitorCenter[];
+  checkedAt: string;
+  stale: boolean;
+}
+
 export interface ParkAlert {
   id: string;
   title: string;

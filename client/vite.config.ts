@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { CACHE_NAMES } from './src/lib/cacheNames';
+import { isParkFacilitiesRequest } from './src/pwa/isParkFacilitiesRequest';
 import { isTripRequest } from './src/pwa/isTripRequest';
 
 // Matches the light --bg token in src/styles/tokens.css.
@@ -66,6 +67,16 @@ export default defineConfig(({ command }) => ({
             method: 'GET',
             options: {
               cacheName: CACHE_NAMES.trips,
+              networkTimeoutSeconds: 4,
+              expiration: { maxEntries: 50 },
+            },
+          },
+          {
+            urlPattern: isParkFacilitiesRequest,
+            handler: 'NetworkFirst',
+            method: 'GET',
+            options: {
+              cacheName: CACHE_NAMES.parkFacilities,
               networkTimeoutSeconds: 4,
               expiration: { maxEntries: 50 },
             },
