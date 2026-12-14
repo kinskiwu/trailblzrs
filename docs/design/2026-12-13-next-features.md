@@ -262,7 +262,7 @@ Boot sync has a known weakness. It runs beside `listen`, and Cloud Run may throt
 - **Pins take the full filter set.** `useParkPins` keys on normalised `ParkFilters`, not `{ state, q }`.
 - **Saved is an exclusive mode.** `saved=1` shows exactly the user's saved parks, and no filter applies. List and map both read `useSavedParks()`, so they cannot differ. The saved IDs live in Atlas behind `/api/favorites`, and the client stores nothing.
 - **Entering Saved.** The Saved chip pushes `saved=1` and drops `q`, `state`, `type`, `act`, `scene`, `free`, `camp`, `pets`, `winter` and `page`. `sort` and `view` stay.
-- **Leaving Saved.** While Saved is on, the search box and Filters button are hidden, and the chip row reads "Saved · N parks · Clear". "Clear" pushes the unfiltered Explore. A link that sets a filter drops `saved`.
+- **Leaving Saved.** While Saved is on, the list view hides the search box and Filters button, and the chip row reads "Saved · N parks · Clear". "Clear" pushes the unfiltered Explore. On the map the search stays, and typing or setting a filter leaves Saved. A link that sets a filter drops `saved`.
 - **Stale links.** `readParkFilters` returns no filters when `saved=1`, so `?saved=1&state=UT` still shows the saved parks.
 - **Back.** Entering and leaving Saved both push. Back from Saved returns to the earlier filters, and Back after Clear returns to Saved. The List and Map toggle keeps `saved`.
 - **Endpoints stay user-agnostic.** List, pins and filters never receive saved IDs. `useParksByIds` fetches the saved records by ID, as today.
