@@ -77,6 +77,16 @@ const PINS: ParkPin[] = [
   { parkId: 'bryce', name: 'Bryce Canyon', lat: 37.6, lon: -112.2 },
 ];
 
+const savedPark = (parkId: string, name: string, latitude?: number) => ({
+  ...mockParks[0],
+  parkId,
+  name,
+  geolocation: latitude === undefined ? undefined : { latitude, longitude: -112 },
+});
+const ZION = savedPark('zion', 'Zion', 37.3);
+const GRAND_CANYON = savedPark('grca', 'Grand Canyon', 36.1);
+const NO_COORDINATES = savedPark('office', 'Visitor Office');
+
 const VISIT_DATE = '2025-03-10';
 
 const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
@@ -150,7 +160,7 @@ const SeedPlan = () => {
 };
 
 const renderParksPage = ({
-  apis: { createTrip, ...parks },
+  apis: { createTrip, listFavorites, ...parks },
   initialSelections = [],
   initialVisitDate = new Date().toLocaleDateString('en-CA'),
   path = '/',
@@ -160,6 +170,7 @@ const renderParksPage = ({
     getParksByIds: Apis['parks']['getParksByIds'];
     getPins: Apis['parks']['getPins'];
     createTrip: Apis['trips']['createTrip'];
+    listFavorites: Apis['favorites']['list'];
   }>;
   initialSelections?: ParkSelection[];
   initialVisitDate?: string | null;
@@ -177,6 +188,7 @@ const renderParksPage = ({
             ...parks,
           },
           trips: createTrip ? { createTrip } : {},
+          favorites: listFavorites ? { list: listFavorites } : {},
         })}
       >
         <TripDraftProvider
@@ -860,6 +872,90 @@ describe('Parks Page Integration', () => {
     await screen.findByRole('button', { name: 'Arches details' });
     expect(getParks).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, sort: 'name' }),
+    );
+  });
+  test('Saved keeps its place across List and Map and draws the saved parks as pins with no pins request', async () => {
+    const getPins = jest.fn().mockResolvedValue(PINS);
+    renderParksPage({
+      apis: {
+        getPins,
+        listFavorites: jest.fn().mockResolvedValue(['zion', 'office']),
+        getParksByIds: jest.fn().mockResolvedValue([ZION, NO_COORDINATES]),
+      },
+      path: '/?state=UT&q=zion&sort=activities&page=2',
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Saved' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Map' }));
+
+    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
+      'data-pins',
+      'zion',
+    );
+    expect(screen.getByTestId('search')).toHaveTextContent(
+      '?sort=activities&saved=1',
+    );
+    expect(getPins).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['list', '/'],
+    ['map', '/map'],
+  ])(
+    'Saved on the %s ignores stale filters and fails closed',
+    async (_view, path) => {
+      const getParks = jest.fn();
+      const getPins = jest.fn();
+      const getParksByIds = jest.fn().mockResolvedValue([ZION, GRAND_CANYON]);
+      renderParksPage({
+        apis: {
+          getParks,
+          getPins,
+          getParksByIds,
+          listFavorites: jest.fn().mockResolvedValue(['zion', 'grca']),
+        },
+        path: `${path}?saved=1&state=UT&q=x`,
+      });
+
+      if (path === '/map')
+        expect(await screen.findByTestId('parks-map')).toHaveAttribute(
+          'data-pins',
+          'zion,grca',
+        );
+      else {
+        expect(
+          await screen.findByRole('button', { name: /Zion.* details$/ }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /Grand Canyon.* details$/ }),
+        ).toBeInTheDocument();
+      }
+      expect(getParks).not.toHaveBeenCalled();
+      expect(getPins).not.toHaveBeenCalled();
+      expect(getParksByIds).toHaveBeenCalledWith(['zion', 'grca']);
+    },
+  );
+
+  test.each([
+    ['list', '/'],
+    ['map', '/map'],
+  ])('Saved on the %s says why it is empty and can retry', async (_view, path) => {
+    const listFavorites = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue([]);
+    renderParksPage({ apis: { listFavorites }, path: `${path}?saved=1` });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to load saved parks',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(
+      'href',
+      '/',
     );
   });
 });
