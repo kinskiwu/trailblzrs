@@ -16,9 +16,14 @@ A road trip planner for US National Parks. Pick parks, set a daily driving limit
 
 <img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
 
-### More views
+<details>
+<summary>More views</summary>
 
 <img src="docs/design/images/readme-more.jpg" alt="Three phone screens: Map, Park detail and Trip" width="100%">
+
+<img src="docs/design/images/readme-planning.gif" alt="Animated walkthrough of planning a national park road trip" width="100%">
+
+</details>
 
 ## Built with
 
