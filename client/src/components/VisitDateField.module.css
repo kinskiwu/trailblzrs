@@ -15,12 +15,12 @@
 }
 
 .label {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
 .error {
-  color: var(--alert-ink);
+  color: var(--alert-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-semibold);
 }

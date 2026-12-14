@@ -3,8 +3,8 @@
   min-height: 48px;
   margin-top: var(--space-4);
   border-radius: var(--r-md);
-  background: var(--accent-ink);
-  color: white;
+  background: var(--action-strong);
+  color: var(--on-action-strong);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
 }
