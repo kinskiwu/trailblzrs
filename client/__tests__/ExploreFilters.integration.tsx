@@ -52,6 +52,12 @@ const filterOptions = (total = 12): ParkFilterOptions => ({
     ],
     scene: [{ value: 'coast', label: 'Coast', count: 3 }],
     free: [{ value: '1', label: 'No entrance fee', count: 6 }],
+    camp: [
+      { value: 'any', label: 'Any camping', count: 7 },
+      { value: 'rv', label: 'RV camping', count: 0 },
+    ],
+    pets: [{ value: '1', label: 'Dog-friendly', count: 4 }],
+    winter: [{ value: '1', label: 'Good in winter', count: 2 }],
   },
 });
 
@@ -278,6 +284,59 @@ describe('Explore filter chips and sheet', () => {
         openSheet();
         expect(await checkbox(/^Alaska/)).toBeDisabled();
         expect(await checkbox(/^Utah/)).toBeEnabled();
+      },
+    ],
+    [
+      'the Practical group offers camping, dogs and winter, and zero counts are disabled',
+      '/',
+      async () => {
+        openSheet();
+        expect(await checkbox(/^Any camping/)).toBeEnabled();
+        expect(await checkbox(/^RV camping/)).toBeDisabled();
+        expect(await checkbox(/^Dog-friendly/)).toBeEnabled();
+        expect(await checkbox(/^Good in winter/)).toBeEnabled();
+      },
+    ],
+    [
+      'Dog-friendly and Camping chips are pressed from the URL, and RV and winter show as removable chips',
+      '/?pets=1&camp=rv&winter=1',
+      async () => {
+        expect(
+          screen.getByRole('button', { name: 'Dog-friendly' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Camping' })).toHaveAttribute(
+          'aria-pressed',
+          'false',
+        );
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Remove RV camping' }),
+        );
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('button', { name: 'Remove RV camping' }),
+          ).toBeNull(),
+        );
+        expect(
+          screen.getByRole('button', { name: 'Remove Good in winter' }),
+        ).toBeInTheDocument();
+      },
+    ],
+    [
+      'the Camping chip asks for any camping and Clear all drops the new filters',
+      '/',
+      async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Camping' }));
+        await waitFor(() =>
+          expect(
+            screen.getByRole('button', { name: 'Camping' }),
+          ).toHaveAttribute('aria-pressed', 'true'),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+        await waitFor(() =>
+          expect(
+            screen.getByRole('button', { name: 'Camping' }),
+          ).toHaveAttribute('aria-pressed', 'false'),
+        );
       },
     ],
     [

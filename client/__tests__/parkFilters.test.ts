@@ -11,6 +11,9 @@ const NONE: ParkFilters = {
   act: [],
   scene: [],
   free: false,
+  camp: null,
+  pets: false,
+  winter: false,
 };
 
 const read = (search: string) => readParkFilters(new URLSearchParams(search));
@@ -57,6 +60,12 @@ describe('readParkFilters', () => {
     ],
     ['free on', 'free=1', { free: true }],
     ['free ignored unless 1', 'free=yes', {}],
+    [
+      'camping, pets and winter',
+      'camp=rv&pets=1&winter=1',
+      { camp: 'rv', pets: true, winter: true },
+    ],
+    ['unknown camp and flags dropped', 'camp=tent&pets=yes&winter=0', {}],
     ['the search text as typed', 'q=zion ', { q: 'zion ' }],
     [
       'no filters under saved',
@@ -90,6 +99,18 @@ describe('writeParkFilters', () => {
     ],
     ['free as 1, and off removes it', 'free=1', { free: false }, {}],
     ['free on', '', { free: true }, { free: '1' }],
+    [
+      'camp, pets and winter',
+      '',
+      { camp: 'any', pets: true, winter: true },
+      { camp: 'any', pets: '1', winter: '1' },
+    ],
+    [
+      'camp, pets and winter off',
+      'camp=rv&pets=1&winter=1',
+      { camp: null, pets: false, winter: false },
+      {},
+    ],
     ['empty text removes q', 'q=zion', { q: '' }, {}],
     [
       'other params untouched',
