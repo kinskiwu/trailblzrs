@@ -55,7 +55,10 @@ const ParksSearch = ({
           closeLabel={closeLabel}
           onClose={() => onFiltersOpenChange(false)}
         >
-          <ActionControls options={filterOptions?.options} />
+          <ActionControls
+            options={filterOptions?.options}
+            isPlaceholder={isPlaceholderData}
+          />
         </Sheet>
       )}
     </>

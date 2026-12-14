@@ -31,8 +31,10 @@ const FilterChipRow = () => {
   useEffect(() => {
     if (!focusChip.current) return;
     rowRef.current
-      ?.querySelector<HTMLElement>(`[data-chip="${focusChip.current}"]`)
-      ?.focus();
+      ?.querySelectorAll<HTMLElement>('[data-chip]')
+      .forEach((chip) => {
+        if (chip.dataset.chip === focusChip.current) chip.focus();
+      });
     focusChip.current = null;
   });
 

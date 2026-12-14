@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import Parks from '../src/pages/Parks';
 import { ApiProvider } from '../src/api/ApiProvider';
 import type { ParkFilterOptions } from '../src/api/ParksApi';
+import type { ParkFilters } from '../src/lib/parkFilters';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -30,6 +31,9 @@ const park = (parkId: string, name: string): Park => ({
 });
 const ALL_PARKS = [park('zion', 'Zion'), park('arches', 'Arches')];
 
+type FilterOptionsSource =
+  ParkFilterOptions | ((filters: ParkFilters) => Promise<ParkFilterOptions>);
+
 const filterOptions = (total = 12): ParkFilterOptions => ({
   total,
   options: {
@@ -42,11 +46,32 @@ const filterOptions = (total = 12): ParkFilterOptions => ({
       { value: 'AZ', label: 'Arizona', count: 4 },
       { value: 'UT', label: 'Utah', count: 5 },
     ],
-    act: [{ value: 'Hiking', label: 'Hiking', count: 9 }],
+    act: [
+      { value: 'Hiking', label: 'Hiking', count: 9 },
+      { value: 'Biking', label: 'Biking', count: 5 },
+    ],
     scene: [{ value: 'coast', label: 'Coast', count: 3 }],
     free: [{ value: '1', label: 'No entrance fee', count: 6 }],
   },
 });
+
+const SCENES = [
+  'canyons',
+  'coast',
+  'forests',
+  'lakes',
+  'mountains',
+  'rivers',
+].map((value) => ({
+  value,
+  label: value[0].toUpperCase() + value.slice(1),
+  count: 3,
+}));
+
+const withScenes = (): ParkFilterOptions => {
+  const base = filterOptions();
+  return { ...base, options: { ...base.options, scene: SCENES } };
+};
 
 const BackButton = () => {
   const navigate = useNavigate();
@@ -105,6 +130,10 @@ const renderExplore = ({
 
 const lastRequest = (getParks: jest.Mock) =>
   getParks.mock.lastCall?.[0] as { type: string[]; state: string[] };
+const activityOrder = () =>
+  within(screen.getByRole('dialog'))
+    .getAllByRole('checkbox', { name: /^(Hiking|Biking)/ })
+    .map((box) => box.closest('label')?.textContent?.split(' ')[0]);
 const openSheet = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
 const checkbox = (name: RegExp) => screen.findByRole('checkbox', { name });
@@ -140,7 +169,7 @@ describe('Explore filter chips and sheet', () => {
     ).toBeInTheDocument();
   });
 
-  test.each<[string, string, () => Promise<void>, ParkFilterOptions?]>([
+  test.each<[string, string, () => Promise<void>, FilterOptionsSource?]>([
     [
       'Saved mode hides search and Filters, counts parks and Clear restores them',
       '/?saved=1',
@@ -161,14 +190,48 @@ describe('Explore filter chips and sheet', () => {
     ],
     [
       'removing the last chip moves focus to the one before it',
-      '/?state=AZ,UT',
+      '/?act=a%22b,c',
       async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Remove UT' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Remove c' }));
         await waitFor(() =>
           expect(
-            screen.getByRole('button', { name: 'Remove AZ' }),
+            screen.getByRole('button', { name: 'Remove a"b' }),
           ).toHaveFocus(),
         );
+      },
+    ],
+    [
+      'a group at its cap disables its unselected options',
+      '/?scene=canyons,coast,forests,lakes,mountains',
+      async () => {
+        openSheet();
+        expect(await checkbox(/^Rivers/)).toBeDisabled();
+        expect(await checkbox(/^Lakes/)).toBeEnabled();
+      },
+      withScenes(),
+    ],
+    [
+      'reopening the sheet after a filter takes the activity order from the fresh response',
+      '/',
+      async () => {
+        openSheet();
+        await checkbox(/^Hiking/);
+        fireEvent.click(screen.getByRole('button', { name: /^Show/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Coast' }));
+        openSheet();
+        await waitFor(() =>
+          expect(activityOrder()).toEqual(['Biking', 'Hiking']),
+        );
+      },
+      async (filters) => {
+        const base = filterOptions();
+        if (!filters.scene.length) return base;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const act = [
+          { value: 'Biking', label: 'Biking', count: 7 },
+          { value: 'Hiking', label: 'Hiking', count: 2 },
+        ];
+        return { ...base, options: { ...base.options, act } };
       },
     ],
     [
@@ -235,7 +298,9 @@ describe('Explore filter chips and sheet', () => {
     renderExplore({
       path,
       favorites: ['zion', 'arches'],
-      getFilterOptions: jest.fn().mockResolvedValue(options),
+      getFilterOptions: jest.fn(async (filters: ParkFilters) =>
+        typeof options === 'function' ? options(filters) : options,
+      ),
     });
     await check();
   });
