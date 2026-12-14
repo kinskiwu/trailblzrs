@@ -16,8 +16,10 @@ export const useExploreView = () => {
   return {
     view,
     parkId,
-    showView: (next: ParksView) =>
-      update({ view: next === 'map' ? 'map' : null, park: null }),
+    showView: (next: ParksView) => {
+      if (next === view && !parkId) return;
+      update({ view: next === 'map' ? 'map' : null, park: null });
+    },
     openPark: (id: string) => update({ park: id }, { replace: !!parkId }),
     closePark: () => update({ park: null }, { replace: true }),
   };

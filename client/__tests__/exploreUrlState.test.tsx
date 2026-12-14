@@ -115,6 +115,11 @@ describe('Explore URL state', () => {
       'PUSH ?saved=1',
     ],
     [
+      'showing the view already shown adds no history entry',
+      () => historyAfter('/?view=map&state=UT', (_f, v) => v.showView('map')),
+      'POP ?view=map&state=UT',
+    ],
+    [
       'opening a card pushes history',
       () => historyAfter('/?view=map&page=2', (_f, v) => v.openPark('yose')),
       'PUSH ?view=map&page=2&park=yose',
