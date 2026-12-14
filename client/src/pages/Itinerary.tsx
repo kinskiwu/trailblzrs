@@ -18,6 +18,7 @@ import { evictOfflineTrip } from '../lib/evictOfflineTrip';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import { isNetworkError } from '../lib/isNetworkError';
 import { CARD_IMAGE_WIDTH, npsImageSrcSet, npsImageUrl } from '../lib/npsImage';
+import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
 import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
 import { shareTrip, type ShareResult } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
@@ -117,8 +118,6 @@ interface Renamed {
   revision: number;
 }
 
-const STALE_MESSAGE = 'This trip changed on another device';
-
 const RenameForm = ({
   tripId,
   name,
@@ -172,7 +171,7 @@ const RenameForm = ({
           className={styles.sheetError}
         >
           {httpStatusOf(rename.error) === 412
-            ? STALE_MESSAGE
+            ? STALE_TRIP_MESSAGE
             : "Couldn't save the name. Try again."}
         </p>
       )}
@@ -363,7 +362,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                   : 'Name cleared.'}
                 {undoRename.isError &&
                   (httpStatusOf(undoRename.error) === 412
-                    ? ` ${STALE_MESSAGE}`
+                    ? ` ${STALE_TRIP_MESSAGE}`
                     : " Couldn't undo. Try again.")}
               </span>
               {!(
