@@ -700,6 +700,24 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 
 **Tokens.** Role names replace look names. `--action` replaces `--accent`. `--selected-bg` replaces `--dark` where it marks selection, and `--inverse-bg` replaces it for the tab bar. Scales cover weight (400, 700, 800), radius, motion (120 and 240 ms) and layers. Fonts: Bricolage Grotesque for display, Atkinson Hyperlegible Next for body, DSEG7 Classic for dates only.
 
+**Display font.** Headings use a committed static instance of Bricolage Grotesque at `wght` 800 and `wdth` 75. Fontsource's static 800 file is normal width and loses the condensed look. The instance is cut from `@fontsource-variable/bricolage-grotesque`'s `latin-wdth-normal` file:
+
+```bash
+fonttools varLib.instancer bricolage-grotesque-latin-wdth-normal.woff2 wght=800 wdth=75 \
+  -o bricolage-grotesque-condensed-latin-800-normal.woff2
+```
+
+It weighs 21,164 bytes, against 21,844 for the static 800. Its name matches the precache glob in `client/vite.config.ts`. Bricolage's [OFL.txt](https://github.com/ateliertriay/bricolage/blob/main/OFL.txt) declares no Reserved Font Name, so the instance may keep the name. The OFL text ships beside it.
+
+**Contrast fixes in the value swap.** These pairs fail with Flash Roll values and change in the same PR:
+
+| Rule | Pair | Light today, Flash Roll | Dark today, Flash Roll | Fix |
+| --- | --- | --- | --- | --- |
+| `.active-stop` (`client/src/components/TripMap.module.css:23`) | `--ink` on `--accent` | 6.53, 6.56 | 2.55, 2.33 | Text uses `--on-action`, a fixed dark ink: 7.18:1 on dark orange |
+| Pressed `.day-pill` (`client/src/pages/Itinerary.module.css:199`) | `--selected-ink-muted` on `--selected-bg` | 8.21, 3.18 | 5.53, 4.30 | Text uses solid `--selected-ink`: 5.36:1 light, 9.15:1 dark |
+
+The Plan slider thumb (`client/src/pages/Plan.module.css:217`) is 2.38:1 against its light track today. The swap leaves it unchanged, so it needs its own fix.
+
 **Naming rules.**
 1. A name says its role, not its look: `--action`, never `--orange`.
 2. Text on a fill uses `on-`; a colour used as text uses `-text`.
@@ -719,10 +737,10 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 
 | Asset | Today | Budget |
 | --- | --- | --- |
-| Precache total | 691.6 KiB | ≤ 700 KiB |
-| Precached fonts | 60.5 KB | ≤ 60 KB; the static set is 51.7 KB |
-| CSS gzip | 19 KB | ≤ 22 KB |
-| Main JS gzip | 178 KB | no growth from visual work |
+| Precache total | 710.4 KiB | ≤ the swap PR's base |
+| Precached fonts | 60.5 KB | ≤ 52 KB; the new set is 51.1 KB |
+| CSS gzip | 19.6 KB | ≤ 22 KB |
+| Main JS gzip | 178.7 KB | no growth from visual work |
 | First-viewport images at 390 px | 1000 px hero and shelf | ≤ 400 KB |
 
 - Shelf cards about 160 px wide request `width=1000` (`client/src/components/ParksList.tsx:130`). `PhotoCard` moves to `srcSet` and `sizes`.
@@ -730,9 +748,11 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 - The frame, vignette and stamp are CSS, with no asset bytes.
 - A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:76`). It depends on the deployment.
 
+"Today" is `main` at `9f89f00`, and the precache figure is the one Workbox prints. That figure leaves out the four manifest icons, about 34 KB. `main` already precaches more than 700 KiB, so the budget is no growth. The font swap saves about 9.1 KiB, which pays for the stamp and frame CSS.
+
 The budget starts as a PR checklist line. Automating it touches `.github/workflows/`, a gate file, so it needs its own PR.
 
-**Scaling.** All cost is in the browser. Static fonts weigh 8.8 KB less than today.
+**Scaling.** All cost is in the browser. The new fonts weigh 9.3 KB less than today.
 
 **Failure modes**
 
@@ -809,7 +829,7 @@ Owner decisions, each with a recommendation. Items marked Decided are settled; t
 12. **OpenStreetMap gateway data.** Recommend skip until campsites ship.
 13. **"Who's coming".** Recommend deciding after delete ships.
 14. **Calendar feed with a secret-token URL.** Recommend not now.
-15. **Condensed display width,** about 57 KB more. Recommend normal width first.
+15. **Condensed display width.** A committed static instance costs no extra bytes. Recommend condensed from the value swap.
 16. **Fuel cost travellers default.** Recommend 2 instead of 7.
 17. **Old app versions.** Decided: a PUT with no `revision` gets 400. About five people use the app, and `UpdatePrompt` offers the new bundle. An unchecked PUT replaces the whole trip and can drop parks.
 
@@ -826,7 +846,6 @@ Also open: which build showed the owner no map card. Pins became clickable on 20
 - Whether Dynamic Maps counts a load per map instance, and the billing impact of pin restyles.
 - A separate SKU for search along route, and the effect of `routes.legs.polyline` on the Routes SKU.
 - Whether a Workbox `fetchDidSucceed` plugin survives `generateSW` serialisation.
-- Whether Bricolage Grotesque's licence carries a Reserved Font Name.
 
 ## Parked
 
