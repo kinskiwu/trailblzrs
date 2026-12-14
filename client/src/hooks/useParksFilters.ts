@@ -34,16 +34,25 @@ export const useParksFilters = () => {
   const update = (
     changes: Record<string, string | null>,
     options?: { replace: boolean },
-  ) => setParams((previous) => mergeSearchParams(previous, changes), options);
+  ) =>
+    setParams((previous) => {
+      const leavingSaved =
+        previous.get('saved') === '1' && changes.saved === null;
+      return mergeSearchParams(previous, {
+        ...(leavingSaved && { ...NO_FILTERS, page: null }),
+        ...changes,
+      });
+    }, options);
 
   const { state, query } = readParkFilters(params);
+  const saved = params.get('saved') === '1';
   const [debouncedText] = useDebounce(query.trim(), SEARCH_DEBOUNCE_MS);
 
   return {
     page: parsePage(params.get('page')),
     state,
     query,
-    saved: params.get('saved') === '1',
+    saved,
     searchText: debouncedText || undefined,
     isSearchSettled: debouncedText === query.trim(),
     sortBy: (params.get('sort') === 'activities'
@@ -55,7 +64,7 @@ export const useParksFilters = () => {
       update({ state, saved: null, page: null }),
     showSaved: () => update({ ...NO_FILTERS, saved: '1', page: null }),
     setQuery: (query: string) =>
-      update({ q: query, saved: null, page: null }, { replace: true }),
+      update({ q: query, saved: null, page: null }, { replace: !saved }),
     setSortBy: (sortBy: SortBy) =>
       update({ sort: sortBy === 'name' ? null : sortBy, page: null }),
   };
