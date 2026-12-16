@@ -36,7 +36,7 @@ import {
   useTrip,
   useTripRoute,
 } from '../queries/trips';
-import type { TripDay } from '../types';
+import type { Trip, TripDay } from '../types';
 import styles from './Itinerary.module.css';
 
 // The cover is at most 1200 px wide (`.screen`); 1000 px matches trip cards, so 2x phones reuse their cached photo.
@@ -181,9 +181,10 @@ const RenameForm = ({
 
 const Itinerary = ({ tripId }: { tripId: string }) => {
   const navigate = useNavigate();
-  const { startEditing } = useTripDraft();
+  const { startEditing, parkSelections, wouldLoseDraftTo } = useTripDraft();
   const online = useIsOnline();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [replacePromptOpen, setReplacePromptOpen] = useState(false);
   const deleteTrip = useDeleteTrip();
   const restoreTrip = useRestoreTrip();
   const undoRename = useRenameTrip(tripId);
@@ -208,6 +209,10 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
   const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
+  const editParks = (trip: Trip) => {
+    startEditing(trip, liveRoute);
+    navigate('/parks');
+  };
   const parkIds = data?.route
     ? visitOrder(data.route)
     : uniqueParkIds(tripDetails);
@@ -485,6 +490,22 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           )}
         </section>
       </div>
+      {replacePromptOpen && data && (
+        <Sheet
+          title={`Replace your ${parkSelections.length} ${parkSelections.length === 1 ? 'pick' : 'picks'}?`}
+          closeLabel='Cancel'
+          onClose={() => setReplacePromptOpen(false)}
+        >
+          <p>Editing {title} replaces the parks you picked on Explore.</p>
+          <button
+            type='button'
+            className={styles.editRow}
+            onClick={() => editParks(data)}
+          >
+            Replace
+          </button>
+        </Sheet>
+      )}
       {editSheetOpen && data && (
         <Sheet
           title='Edit trip'
@@ -509,8 +530,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               type='button'
               className={styles.editRow}
               onClick={() => {
-                startEditing(data, liveRoute);
-                navigate('/parks');
+                if (!wouldLoseDraftTo(data)) return editParks(data);
+                setEditSheetOpen(false);
+                setReplacePromptOpen(true);
               }}
             >
               Parks and dates

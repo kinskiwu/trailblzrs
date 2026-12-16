@@ -15,6 +15,8 @@ interface TripTrayProps {
   onSave: () => void;
   saveLabel: string;
   isSaving: boolean;
+  /** Set in edit mode; offers to delete the trip once no parks are left. */
+  deleteTrip?: { onDelete: () => void; disabled: boolean; failed: boolean };
 }
 
 const TripTray = ({
@@ -26,10 +28,11 @@ const TripTray = ({
   onSave,
   saveLabel,
   isSaving,
+  deleteTrip,
 }: TripTrayProps) => {
   const [picksOpen, setPicksOpen] = useState(false);
   const count = selected.length;
-  if (count === 0 && !visitDate) return null;
+  if (count === 0 && !visitDate && !deleteTrip) return null;
 
   const dateLine = (
     <p className={styles.date}>
@@ -45,7 +48,36 @@ const TripTray = ({
     </p>
   );
 
-  if (count === 0) return <div className={styles.dock}>{dateLine}</div>;
+  if (count === 0)
+    return (
+      <div className={styles.dock}>
+        {visitDate && dateLine}
+        {deleteTrip && (
+          <section
+            className={`${styles.tray} ${styles.emptyTray}`}
+            aria-label='Empty trip'
+          >
+            <p className={styles.empty}>No parks left. Delete this trip?</p>
+            <button
+              type='button'
+              className={styles.delete}
+              onClick={deleteTrip.onDelete}
+              disabled={deleteTrip.disabled}
+            >
+              Delete trip
+            </button>
+            {deleteTrip.failed && (
+              <p
+                role='alert'
+                className={styles.error}
+              >
+                Couldn&apos;t delete. Try again.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
+    );
 
   return (
     <div className={styles.dock}>
