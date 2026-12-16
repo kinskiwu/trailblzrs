@@ -739,7 +739,7 @@ The pick and highlight fills keep dark text in both modes. Their `--on-pick` and
 **Rollout.**
 1. Guards and contrast fixes (Phase 0).
 2. Role names with aliases, such as `--dark: var(--inverse-bg);`. The last migration PR deletes the aliases, and Stylelint bans the old names.
-3. The value swap: palette, radii and weights in one PR. It removes the 500 and 600 font files and maps their 26 uses to 400 or 700. One `git revert` undoes it.
+3. The value swap: palette, radii and weights in one PR. It removes the 500 and 600 font files and maps their 30 uses to 400 or 700. One `git revert` undoes it.
 4. Signature components, each test first: `PickedTag`, the paw tab and the app icons.
 5. Voice, designed states and empty-state art.
 
