@@ -4,6 +4,8 @@ import { useParksFilters } from '../hooks/useParksFilters';
 import {
   CARD_IMAGE_WIDTH,
   COVER_IMAGE_WIDTHS,
+  SHELF_IMAGE_WIDTH,
+  SHELF_IMAGE_WIDTHS,
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
@@ -21,7 +23,13 @@ import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksList.module.css';
 
 // Card width: `.screen` in Explore.module.css caps at 1200 px with a 20 px `--gutter` each side.
-const FEATURED_SIZES = '(min-width: 1200px) 1160px, calc(100vw - 40px)';
+// Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 400 KB first-viewport target in Phase 5 of docs/design/2026-12-13-next-features.md.
+const FEATURED_SIZES =
+  '(min-width: 1200px) 1160px, (max-width: 767px) 333px, calc(100vw - 40px)';
+
+// From 1024 px the shelf is three columns with a 20 px gap. Below that, the 100 px is a deliberate budget cap on the 160 px card: 3x phones load the 320w photo.
+const SHELF_SIZES =
+  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 100px';
 
 // The address city belongs to the address state, which a multi-state trail's office may not share.
 const locationOf = (park: Park) => {
@@ -94,6 +102,7 @@ const ParksList = ({
               npsImageSrcSet(featured.image, COVER_IMAGE_WIDTHS)
             }
             imageSizes={FEATURED_SIZES}
+            priority
             imageAlt={featured.imageAlt}
             credit={featured.imageCredit}
             title={nameOf(featured)}
@@ -140,7 +149,12 @@ const ParksList = ({
                     >
                       {park.image ? (
                         <img
-                          src={npsImageUrl(park.image, CARD_IMAGE_WIDTH)}
+                          src={npsImageUrl(park.image, SHELF_IMAGE_WIDTH)}
+                          srcSet={npsImageSrcSet(
+                            park.image,
+                            SHELF_IMAGE_WIDTHS,
+                          )}
+                          sizes={SHELF_SIZES}
                           alt={park.imageAlt ?? ''}
                           loading='lazy'
                           decoding='async'

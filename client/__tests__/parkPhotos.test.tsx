@@ -14,7 +14,10 @@ import { newQueryClient, stubApis } from './support/stubApis';
 
 const NPS_PHOTO = 'https://www.nps.gov/common/uploads/a.jpg';
 const OTHER_PHOTO = 'https://example.org/b.jpg';
-const FEATURED_SIZES = '(min-width: 1200px) 1160px, calc(100vw - 40px)';
+const FEATURED_SIZES =
+  '(min-width: 1200px) 1160px, (max-width: 767px) 333px, calc(100vw - 40px)';
+const SHELF_SIZES =
+  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 100px';
 
 const parkWith = (parkId: string, image: string): Park => ({
   parkId,
@@ -141,7 +144,7 @@ const views = {
 describe('park photos', () => {
   test.each<[keyof typeof views, string, string]>([
     ['parks list featured card', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
-    ['parks list card', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
+    ['parks list card', NPS_PHOTO, `${NPS_PHOTO}?width=480`],
     ['park detail', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
     ['itinerary thumbnail', NPS_PHOTO, `${NPS_PHOTO}?width=216`],
     ['trip tray face', NPS_PHOTO, `${NPS_PHOTO}?width=96`],
@@ -158,23 +161,42 @@ describe('park photos', () => {
     expect(photo).toHaveAttribute('src', expected);
   });
 
-  test.each([
+  test.each<[keyof typeof views, string, string | null, string]>([
     [
+      'parks list featured card',
       NPS_PHOTO,
       `${NPS_PHOTO}?width=1000 1000w, ${NPS_PHOTO}?width=1600 1600w, ${NPS_PHOTO}?width=2400 2400w`,
+      FEATURED_SIZES,
     ],
-    [OTHER_PHOTO, null],
+    [
+      'parks list card',
+      NPS_PHOTO,
+      `${NPS_PHOTO}?width=320 320w, ${NPS_PHOTO}?width=480 480w, ${NPS_PHOTO}?width=800 800w`,
+      SHELF_SIZES,
+    ],
+    ['parks list featured card', OTHER_PHOTO, null, FEATURED_SIZES],
+    ['parks list card', OTHER_PHOTO, null, SHELF_SIZES],
   ])(
-    'the featured card with photo %s offers srcset %s',
-    async (image, srcSet) => {
-      const photo = await views['parks list featured card'](image);
+    'the %s with photo %s offers srcset %s',
+    async (view, image, srcSet, sizes) => {
+      const photo = await views[view](image);
 
       if (srcSet) {
         expect(photo).toHaveAttribute('srcset', srcSet);
-        expect(photo).toHaveAttribute('sizes', FEATURED_SIZES);
+        expect(photo).toHaveAttribute('sizes', sizes);
       } else {
         expect(photo).not.toHaveAttribute('srcset');
       }
     },
   );
+
+  test('only the featured card loads eagerly with high priority', async () => {
+    const shelf = await views['parks list card'](NPS_PHOTO);
+    const featured = screen.getByAltText('featured photo');
+
+    expect(featured).toHaveAttribute('loading', 'eager');
+    expect(featured).toHaveAttribute('fetchpriority', 'high');
+    expect(shelf).toHaveAttribute('loading', 'lazy');
+    expect(shelf).not.toHaveAttribute('fetchpriority');
+  });
 });
