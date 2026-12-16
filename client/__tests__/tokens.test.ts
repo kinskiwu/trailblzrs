@@ -52,6 +52,7 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--pick-text', '--surface', BODY_TEXT],
   ['--on-highlight', '--highlight', BODY_TEXT],
   ['--highlight', '--inverse-bg', STATE],
+  ['--on-disabled', '--disabled-bg', BODY_TEXT],
 ];
 
 const MODES: Mode[] = ['light', 'dark'];
@@ -160,6 +161,17 @@ describe('tokens.css', () => {
       (name) => name in ROLE_OF_ALIAS,
     );
     expect(aliasesInDark).toEqual([]);
+  });
+
+  test('disabled docked actions on the Plan screen fill solid', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'src/pages/Plan.module.css'),
+      'utf8',
+    );
+    const rule = css.match(/\.cta:disabled,\s*\.accept:disabled\s*\{([^}]*)\}/);
+    expect(rule?.[1]).toContain('background: var(--disabled-bg)');
+    expect(rule?.[1]).toContain('color: var(--on-disabled)');
+    expect(rule?.[1]).not.toContain('opacity');
   });
 
   test.each(MODES)('theme-color for %s mode matches --bg', (mode) => {

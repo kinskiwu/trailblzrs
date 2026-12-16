@@ -32,6 +32,8 @@
   --bg: var(--palette-snow);
   --surface: var(--palette-white);
   --track: var(--palette-mist);
+  --disabled-bg: var(--track);
+  --on-disabled: var(--muted-text);
   --action: var(--palette-cobalt-500);
   --on-action: var(--palette-white);
   --action-strong: var(--palette-cobalt-700);
