@@ -174,7 +174,7 @@
   background: none;
   color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .segmented label:has(:checked) {
@@ -211,7 +211,7 @@
 .slider::-moz-range-progress {
   height: 6px;
   border-radius: var(--r-pill);
-  background: var(--accent);
+  background: var(--action-text);
 }
 
 .slider::-webkit-slider-thumb {
@@ -230,7 +230,7 @@
   height: 24px;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--accent);
+  background: var(--action-text);
   box-shadow: var(--shadow-pin);
 }
 
@@ -294,7 +294,7 @@
   background: var(--bg);
   color: var(--ink);
   font-size: var(--text-section);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .stepper button:disabled {
@@ -412,7 +412,7 @@
   background: var(--alert-soft);
   color: var(--alert-ink);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 @media (width >= 1024px) {
