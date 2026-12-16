@@ -331,6 +331,16 @@ describe('Explore Page Integration', () => {
     },
   );
 
+  test('shows a labelled skeleton, not text, while parks load', async () => {
+    const getParks = jest.fn(() => new Promise<never>(() => {}));
+    renderExplorePage({ apis: { getParks } });
+
+    expect(
+      await screen.findByRole('status', { name: 'Loading parks' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+  });
+
   test('displays error when park data fails to load', async () => {
     const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
     renderExplorePage({ apis: { getParks } });
