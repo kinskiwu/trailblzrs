@@ -26,8 +26,8 @@
   flex: none;
   place-items: center;
   border-radius: var(--r-pill);
-  background: var(--accent-ink);
-  color: white;
+  background: var(--pick);
+  color: var(--on-pick);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
