@@ -25,6 +25,7 @@ const AMENITIES_URL = 'https://developer.nps.gov/api/v1/amenities/parksplaces';
 const VISITOR_CENTERS_URL = 'https://developer.nps.gov/api/v1/visitorcenters';
 const ALL_AMENITIES_LIMIT = 200;
 const VISITOR_CENTERS_LIMIT = 50;
+const PARK_FIELDS = 'parkCode npsLink geolocation enrichedAt';
 const FACILITIES_FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface StoredPlace {
@@ -62,7 +63,7 @@ const view = (
     lat: center.lat ?? null,
     lon: center.lon ?? null,
   })),
-  campgrounds: campgrounds.map(toCampgroundSummary),
+  campgrounds: campgrounds.filter(({ name }) => name).map(toCampgroundSummary),
   campgroundsSyncedAt,
   checkedAt,
   stale,
@@ -92,10 +93,11 @@ export class ParkFacilitiesService {
   async getFacilities(parkId: string): Promise<ParkFacilities> {
     const [stored, park, campgrounds] = await Promise.all([
       this.facilitiesModel.findOne({ parkId }, null, { lean: true }),
-      this.parkModel.findOne({ parkId }),
+      this.parkModel.findOne({ parkId }, PARK_FIELDS, { lean: true }),
       this.campgroundModel.find({ parkId }, null, {
         lean: true,
         sort: { name: 1 },
+        collation: { locale: 'en' },
       }),
     ]);
     const campgroundSection = {
