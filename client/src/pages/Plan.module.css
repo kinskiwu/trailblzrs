@@ -259,6 +259,9 @@
 }
 
 .spec b {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   overflow-wrap: anywhere;
 }
 
@@ -277,6 +280,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  min-height: 44px;
   font-size: var(--text-input);
   font-weight: var(--weight-bold);
   line-height: 1.4;
