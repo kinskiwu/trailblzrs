@@ -183,6 +183,14 @@ describe('tokens.css', () => {
       /--weight-(medium|semibold)|font-weight:\s*[56]00/,
     ],
     ['the 500 and 600 font files', /plus-jakarta-sans\/[56]00/],
+    [
+      '--accent on a slider thumb or fill',
+      /\.slider::[\w-]+\s*\{[^}]*var\(--accent\)/,
+    ],
+    [
+      'an --accent colour on a picked-park rule',
+      /\.(picked|picked-dot|on|order)\s*\{[^}]*var\(--accent[\w-]*\)/,
+    ],
   ])('no file outside tokens.css uses %s', (_name, pattern) => {
     const offenders = readdirSync(join(process.cwd(), 'src'), {
       recursive: true,
