@@ -553,7 +553,7 @@ describe('AuthGate', () => {
       authApis({ getSession: jest.fn().mockRejectedValue(networkError()) }),
     );
 
-    await screen.findAllByText(OFFLINE_NOTE);
+    await screen.findByText('No trips yet');
 
     expect(screen.getAllByText(OFFLINE_NOTE)).toHaveLength(1);
   });
