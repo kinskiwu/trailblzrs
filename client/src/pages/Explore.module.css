@@ -12,6 +12,18 @@
   margin-bottom: 18px;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.logo {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+}
+
 .eyebrow {
   color: var(--muted);
   font-size: var(--text-caption);

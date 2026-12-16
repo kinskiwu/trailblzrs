@@ -24,7 +24,11 @@ export default defineConfig(({ command }) => ({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icons/apple-touch-icon.png'],
+      includeAssets: [
+        'icons/apple-touch-icon.png',
+        'icons/logo-light-96.png',
+        'icons/logo-dark-96.png',
+      ],
       manifest: {
         name: 'Trailblzrs',
         short_name: 'Trailblzrs',
