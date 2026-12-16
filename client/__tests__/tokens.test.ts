@@ -51,6 +51,7 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--pick-text', '--bg', BODY_TEXT],
   ['--pick-text', '--surface', BODY_TEXT],
   ['--on-highlight', '--highlight', BODY_TEXT],
+  ['--highlight', '--inverse-bg', STATE],
 ];
 
 const MODES: Mode[] = ['light', 'dark'];

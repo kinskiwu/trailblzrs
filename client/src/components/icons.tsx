@@ -89,9 +89,40 @@ export const IconEdit = createIcon(
   <path d='M4 20h4L19 9l-4-4L4 16v4z' />,
 );
 
-export const IconHome = createIcon(
-  'IconHome',
-  <path d='M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' />,
+export const IconPaw = createIcon(
+  'IconPaw',
+  <g
+    fill='currentColor'
+    stroke='none'
+  >
+    <ellipse
+      cx='5.2'
+      cy='11'
+      rx='1.9'
+      ry='2.6'
+      transform='rotate(-20 5.2 11)'
+    />
+    <ellipse
+      cx='9.3'
+      cy='6.2'
+      rx='2'
+      ry='2.8'
+    />
+    <ellipse
+      cx='14.7'
+      cy='6.2'
+      rx='2'
+      ry='2.8'
+    />
+    <ellipse
+      cx='18.8'
+      cy='11'
+      rx='1.9'
+      ry='2.6'
+      transform='rotate(20 18.8 11)'
+    />
+    <path d='M12 11.4c-3.2 0-6 3.6-6 6.4 0 1.9 1.5 2.7 3.1 2.7 1 0 1.9-.5 2.9-.5s1.9.5 2.9.5c1.6 0 3.1-.8 3.1-2.7 0-2.8-2.8-6.4-6-6.4z' />
+  </g>,
 );
 
 export const IconMap = createIcon(

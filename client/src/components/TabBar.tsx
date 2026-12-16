@@ -2,11 +2,11 @@ import type { ComponentType } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { activeTab } from '../lib/activeTab';
-import { IconHome, IconRoute, IconBag } from './icons';
+import { IconPaw, IconRoute, IconBag } from './icons';
 import styles from './TabBar.module.css';
 
 const TABS: { to: string; label: string; Icon: ComponentType }[] = [
-  { to: '/', label: 'Explore', Icon: IconHome },
+  { to: '/', label: 'Explore', Icon: IconPaw },
   { to: '/plan', label: 'Plan', Icon: IconRoute },
   { to: '/trips', label: 'Trips', Icon: IconBag },
 ];
