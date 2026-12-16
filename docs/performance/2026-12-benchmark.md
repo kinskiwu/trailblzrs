@@ -1,37 +1,115 @@
 # Trailblzrs performance benchmark, December 2026
 
-Measured on `origin/main` at `0fede0b`. Nothing in the repo changed; the harness lives outside it.
+The baseline is `origin/main` at `0fede0b`. "After the fixes" re-measures `origin/main` at `f064915`. The harness lives outside the repo.
 
 ## Status
 
-Owner decisions of 2026-12-16 on the ranked improvements below.
+Owner decisions of 2026-12-16 on the ranked improvements below. Done items are measured in "After the fixes".
 
-| Rank | Improvement                                                         | Status                                                                |
-| ---- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1    | Compress text responses                                             | In progress (owner approved 2026-12-16), in the server PR with rank 4 |
-| 2    | Carry the vehicle label in the trip list                            | In progress (owner approved 2026-12-16)                               |
-| 3    | Lazy-load the calendar export                                       | In progress (owner approved 2026-12-16), PR #294                      |
-| 3    | Route splitting                                                     | Deferred: revisit after the primary fixes                             |
-| 4    | Immutable caching for hashed assets                                 | In progress (owner approved 2026-12-16), in the server PR with rank 1 |
-| 5    | Itinerary fan-out and layout shift                                  | Deferred: revisit after the primary fixes                             |
-| 6    | Maps provider placement                                             | Deferred: revisit after the primary fixes                             |
-| 7    | Size the My trips photos                                            | In progress (owner approved 2026-12-16)                               |
-| 8    | Slimmer park payloads                                               | Deferred: revisit after the primary fixes                             |
-| 9    | Marker memoization                                                  | Deferred: revisit after the primary fixes                             |
-| 10   | Trip list `staleTime` and the `?ids=` cap                           | Deferred: revisit after the primary fixes                             |
-| n/a  | Virtualisation, Mongo indexes, replacing `axios`, React render work | Parked                                                                |
+| Rank | Improvement                                                         | Status                                    |
+| ---- | ------------------------------------------------------------------- | ----------------------------------------- |
+| 1    | Compress text responses                                             | Done, PR #302                             |
+| 2    | Carry the vehicle label in the trip list                            | Done, PR #299                             |
+| 3    | Lazy-load the calendar export                                       | Done, PR #294                             |
+| 3    | Route splitting                                                     | Deferred: revisit after the primary fixes |
+| 4    | Immutable caching for hashed assets                                 | Done, PR #302                             |
+| 5    | Itinerary fan-out and layout shift                                  | Deferred: revisit after the primary fixes |
+| 6    | Maps provider placement                                             | Deferred: revisit after the primary fixes |
+| 7    | Size the My trips photos                                            | Done, PR #305                             |
+| 8    | Slimmer park payloads                                               | Deferred: revisit after the primary fixes |
+| 9    | Marker memoization                                                  | Deferred: revisit after the primary fixes |
+| 10   | Trip list `staleTime` and the `?ids=` cap                           | Deferred: revisit after the primary fixes |
+| n/a  | Virtualisation, Mongo indexes, replacing `axios`, React render work | Parked                                    |
 
 ## Summary
 
-The app is fast on the client's own work and slow on delivery. React rendering, memory and the Mongo queries are not bottlenecks. Bytes and requests are.
+At the baseline, the app was fast on the client's own work and slow on delivery. React rendering, memory and the Mongo queries are not bottlenecks. Bytes and requests are.
 
-- The Express server sends no compression. The 570 KB main bundle crosses the wire as 570 KB instead of 182 KB.
+- At the baseline, the Express server sent no compression. The 570 KB main bundle crosses the wire as 570 KB instead of 182 KB.
 - Gzip alone lifts the mobile Lighthouse score on Explore from 78 to 88 and cuts LCP from 5.5 s to 3.9 s.
 - The Trips page makes one full trip request per card, only to read the vehicle label.
 - The main bundle holds code only the Itinerary page needs. It is 5 KB gzip over its budget.
 - An itinerary with 12 parks sends 24 parallel requests.
 
 TL;DR: compress responses, stop the per-card trip fetch, split the bundle, then trim the itinerary fan-out.
+
+## After the fixes
+
+Re-measured on `origin/main` at `f064915`, after PRs #294, #299, #302 and #305, and the loading skeletons and empty states of #303 and #307. The baseline was re-run the same session on `0fede0b`, so each pair shares conditions.
+
+### Conditions
+
+| Item         | Detail                                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Machine      | Load average 2 to 6 during the runs, from one unrelated test job. The first benchmark ran at 21 to 38.                                                                            |
+| Photos       | Real `www.nps.gov` photos, 20 distinct files, with the `?width=` the app requests. At `width=1000` they weigh 152 to 278 KiB. The first benchmark used one 123 KB local stand-in. |
+| Data         | The same synthetic 474-park catalog, 30 trips and 25 favorites. Trips list at its default of 20.                                                                                  |
+| Lighthouse   | The same version, pages and profiles. 3 runs per page, median reported.                                                                                                           |
+| Servers      | Baseline and after, each on its own build, one at a time on one port.                                                                                                             |
+| Not repeated | The autocannon load tests, because the server logic did not change apart from compression. The render counts and the memory runs.                                                 |
+
+### Mobile
+
+Moto G Power profile, slow 4G, 4x CPU slowdown. TBT was 0 to 3 ms on every page both before and after.
+
+| Page      | Score     | LCP ms         | FCP ms         | Transfer KiB   | Requests | API calls |
+| --------- | --------- | -------------- | -------------- | -------------- | -------- | --------- |
+| Explore   | 84 to 89  | 4,597 to 3,821 | 1,051 to 753   | 1,409 to 527   | 19 to 19 | 3 to 3    |
+| Plan      | 73 to 96  | 4,826 to 2,578 | 4,076 to 1,828 | 662 to 221     | 15 to 15 | 3 to 3    |
+| My trips  | 78 to 92  | 5,605 to 3,343 | 1,053 to 753   | 2,528 to 1,354 | 42 to 33 | 22 to 12  |
+| Itinerary | 80 to 100 | 5,409 to 753   | 1,053 to 753   | 698 to 253     | 39 to 39 | 27 to 27  |
+
+CLS was 0 on every mobile page. On Itinerary, the LCP element at both commits is a text line of the map placeholder ("Map and drive times need a connection"), so its time is a text paint, not a photo. On Explore and My trips it is a photo.
+
+### Desktop
+
+| Page      | Score     | LCP ms         | Transfer KiB | CLS            | Requests |
+| --------- | --------- | -------------- | ------------ | -------------- | -------- |
+| Explore   | 98 to 99  | 1,158 to 1,003 | 1,623 to 741 | 0 to 0         | 19 to 19 |
+| Plan      | 99 to 100 | 928 to 569     | 662 to 221   | 0.012 to 0.009 | 15 to 15 |
+| My trips  | 96 to 100 | 1,426 to 712   | 2,528 to 760 | 0 to 0         | 42 to 33 |
+| Itinerary | 91 to 93  | 1,092 to 203   | 709 to 253   | 0.168 to 0.168 | 39 to 39 |
+
+### Per ranked item
+
+| Rank | Change                                | Before                                                                                               | After                                                                                                                                                   |
+| ---- | ------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Compression (#302)                    | Scripts 564 KiB on the wire for Explore on mobile                                                    | 165 KiB. Pins 55.5 KB to 14.9 KB. Explore transfer 1,409 to 527 KiB, Plan 662 to 221, Itinerary 698 to 253.                                             |
+| 2    | Trip summary carries the label (#299) | Trips page: 22 API calls, 20 of them full trip requests                                              | 12 API calls: the session, the list, and 10 prefetch requests that the service worker answers. No card requests a trip.                                 |
+| 3    | Lazy export (#294)                    | Main JS 184.75 kB gzip, 569.8 KB raw. Precache 693.13 KiB.                                           | Main JS 165.74 kB gzip, 506.4 KB raw. Precache 635.15 KiB. The export chunk is 69.5 KB raw, 21.2 kB gzip, and is not in the precache.                   |
+| 4    | Immutable caching (#302)              | Every static file `max-age=0`. A second visit asks the server about all 12 same-origin static files. | Hashed files are `immutable`, one year. A second visit asks about 5 and reads 7 from cache. Wire bytes for the static files fall from 2.9 KB to 1.1 KB. |
+| 7    | My trips photos (#305)                | 9 photos at `width=1000`, about 200 KiB each                                                         | 10 photos at `width=720` on mobile, about 113 KiB each, and at `width=480` on desktop, about 54 KiB each.                                               |
+
+The Explore photos also fell, from 737 to 304 KiB on mobile. That comes from the earlier photo-budget work, not from the five fixes above.
+
+### Budgets
+
+| Measure            | Value now                                            | Budget   | Headroom |
+| ------------------ | ---------------------------------------------------- | -------- | -------- |
+| Precache (Workbox) | 635.15 KiB                                           | 700 KiB  | 64.9 KiB |
+| Main JS gzip       | 165.74 kB                                            | 179.7 kB | 14.0 kB  |
+| CSS gzip           | about 11.8 kB: 10.40 kB main plus 1.4 kB route files | 22 kB    | 10.2 kB  |
+
+### Server checks
+
+| Check                        | Result                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| Compression                  | JSON, JS, CSS and HTML are compressed when asked. PNG and WOFF2 files are not.              |
+| `Vary`                       | `Accept-Encoding` is set on compressible responses, including the identity ones.            |
+| Range request on the main JS | `206` with `Content-Range: bytes 0-99/506428`. The body is uncompressed bytes, 100 of them. |
+| Hashed assets                | `public, max-age=31536000, immutable`, including the fonts and the export chunk.            |
+| `index.html`, `sw.js`        | `public, max-age=0`.                                                                        |
+| Missing asset                | `404`, not `index.html`.                                                                    |
+| Brotli                       | Served when asked, at 164,465 bytes for the main JS against 163,721 for gzip. No gain.      |
+
+An offline brotli pass over the built files would give 139,895 bytes for the main JS, about 14% under gzip. No ranked item covers it.
+
+### What changed in the deferred items
+
+- **Rank 3, route splitting.** Main JS is now 14.0 kB gzip under its budget, so the pressure to split routes is lower. The main chunk is still 506 KB raw.
+- **Rank 5, itinerary fan-out and layout shift.** Unchanged. Itinerary still makes 27 API calls, and desktop CLS is still 0.168.
+- **Rank 8, slimmer park payloads.** A parks page is 1.9 KB on the wire with compression, so the saving is under 1 KB per page.
+- **Ranks 6, 9 and 10.** Unchanged. They could not be re-measured, or they sit below the noise.
 
 ## Method and conditions
 
