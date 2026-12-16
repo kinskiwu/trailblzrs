@@ -68,6 +68,7 @@ export default defineConfig(({ command }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: CACHE_NAMES.exportCalendar,
+              expiration: { maxEntries: 2 },
               cacheableResponse: { statuses: [200] },
             },
           },
