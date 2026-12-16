@@ -709,6 +709,7 @@ describe('Trips integration', () => {
       listTrips: jest.fn().mockResolvedValue([
         summary('soon', start, inDays(5), 2, {
           coverImage: 'https://www.nps.gov/common/uploads/a.jpg',
+          vehicleLabel: vehicle.label,
         }),
         summary('elsewhere', inDays(8), inDays(9), 1, {
           coverImage: 'https://img.test/b.jpg',
@@ -724,7 +725,7 @@ describe('Trips integration', () => {
 
     expect(card).toHaveTextContent('In 3 days');
     expect(card).not.toHaveTextContent(/\bmi\b/);
-    expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
+    expect(within(card).getByText(vehicle.label)).toBeInTheDocument();
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
       'https://www.nps.gov/common/uploads/a.jpg?width=1000',
@@ -768,13 +769,19 @@ describe('Trips integration', () => {
     renderAt(
       '/trips',
       tripsApis({
-        listTrips: jest
-          .fn()
-          .mockResolvedValue([
-            summary('named', inDays(3), inDays(5), 4, { name: 'Utah loop' }),
-            summary('zion', inDays(-20), inDays(-18), 2, { name: 'Zion' }),
-            summary('done', inDays(-9), inDays(-7), 1),
-          ]),
+        listTrips: jest.fn().mockResolvedValue([
+          summary('named', inDays(3), inDays(5), 4, {
+            name: 'Utah loop',
+            vehicleLabel: vehicle.label,
+          }),
+          summary('zion', inDays(-20), inDays(-18), 2, {
+            name: 'Zion',
+            vehicleLabel: vehicle.label,
+          }),
+          summary('done', inDays(-9), inDays(-7), 1, {
+            vehicleLabel: vehicle.label,
+          }),
+        ]),
       }),
     );
 
@@ -1638,18 +1645,21 @@ describe('Trips integration', () => {
       }
 
       settle('trip-10');
-      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(12));
+      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(10));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(prefetched()).toHaveLength(10);
-      expect(getTrip).toHaveBeenCalledTimes(12);
+      expect(getTrip).toHaveBeenCalledTimes(10);
     });
 
-    test('a card beyond the prefetched ten loads its own trip and shows its vehicle', async () => {
+    test('a card beyond the prefetched ten shows its vehicle without fetching its trip', async () => {
+      const getTrip = jest.fn().mockResolvedValue(savedTrip);
       const listed = summaries(11);
-      listed[10] = summary('trip-11', inDays(20), inDays(21), 2);
+      listed[10] = summary('trip-11', inDays(20), inDays(21), 2, {
+        vehicleLabel: vehicle.label,
+      });
       renderAt(
         '/trips',
-        tripsApis({ listTrips: jest.fn().mockResolvedValue(listed) }),
+        tripsApis({ getTrip, listTrips: jest.fn().mockResolvedValue(listed) }),
       );
 
       const cards = await screen.findAllByRole('link', {
@@ -1659,22 +1669,9 @@ describe('Trips integration', () => {
         (link) => link.getAttribute('href') === '/trips/trip-11',
       )!;
 
-      expect(await within(card).findByText(vehicle.label)).toBeInTheDocument();
-    });
-
-    test('a card beyond the prefetched ten does not refetch its trip when the filter chips remount it', async () => {
-      const getTrip = jest.fn().mockResolvedValue(savedTrip);
-      const listTrips = jest.fn().mockResolvedValue(summaries(11));
-      renderAt('/trips', tripsApis({ getTrip, listTrips }));
-      const fetchesOfEleventh = () =>
-        getTrip.mock.calls.filter(([tripId]) => tripId === 'trip-11').length;
-      await waitFor(() => expect(fetchesOfEleventh()).toBe(1));
-
-      fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
-      fireEvent.click(screen.getByRole('radio', { name: 'Upcoming' }));
-      await screen.findAllByText(/2 parks/);
-
-      expect(fetchesOfEleventh()).toBe(1);
+      expect(within(card).getByText(vehicle.label)).toBeInTheDocument();
+      await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(10));
+      expect(getTrip).not.toHaveBeenCalledWith('trip-11');
     });
 
     test('does not fetch a listed trip again when the list is shown again', async () => {

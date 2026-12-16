@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { formatDateRange, startsInLabel, tripTitle } from '../lib/tripLabel';
-import { useTrip } from '../queries/trips';
 import type { TripSummary } from '../types';
 import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
@@ -10,12 +9,9 @@ import styles from './TripCard.module.css';
 interface TripCardProps {
   summary: TripSummary;
   height: number;
-  fetchIfMissing: boolean;
 }
 
-const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
-  const { data: trip } = useTrip(summary.tripId, fetchIfMissing);
-
+const TripCard = ({ summary, height }: TripCardProps) => {
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
   const title = tripTitle(summary);
@@ -28,7 +24,7 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
     startsIn?.toLowerCase(),
     dates,
     parkCount,
-    trip?.vehicle?.label,
+    summary.vehicleLabel,
   ]
     .filter(Boolean)
     .join(', ');
@@ -54,10 +50,10 @@ const TripCard = ({ summary, height, fetchIfMissing }: TripCardProps) => {
                 {startsIn}
               </GlassPill>
             )}
-            {trip?.vehicle && (
+            {summary.vehicleLabel && (
               <GlassPill>
                 <IconCar />
-                {trip.vehicle.label}
+                {summary.vehicleLabel}
               </GlassPill>
             )}
           </span>

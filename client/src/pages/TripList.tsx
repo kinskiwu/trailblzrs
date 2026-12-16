@@ -4,7 +4,6 @@ import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import {
-  MAX_PREFETCHED_TRIPS,
   usePrefetchTrips,
   useRestoreTrip,
   useTripList,
@@ -120,9 +119,6 @@ const TripList = () => {
     );
 
   const shown = tripsFor(data, filter);
-  const prefetchedIds = new Set(
-    data.slice(0, MAX_PREFETCHED_TRIPS).map((trip) => trip.tripId),
-  );
 
   return (
     <div className={styles.screen}>
@@ -178,7 +174,6 @@ const TripList = () => {
           <li key={trip.tripId}>
             <TripCard
               summary={trip}
-              fetchIfMissing={!prefetchedIds.has(trip.tripId)}
               height={
                 index < FULL_CARD_COUNT ? FULL_CARD_HEIGHT : COMPACT_CARD_HEIGHT
               }

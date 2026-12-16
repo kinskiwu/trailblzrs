@@ -162,7 +162,7 @@ describe('TripsService.updateTrip', () => {
 });
 
 describe('TripsService.listTrips', () => {
-  test('lists only the owner’s trips, with name and cover image', async () => {
+  test('lists only the owner’s trips, with name, cover image and vehicle label', async () => {
     const { tripModel, service } = buildService();
     tripModel.query.lean.mockResolvedValue([
       {
@@ -170,6 +170,7 @@ describe('TripsService.listTrips', () => {
         updatedAt: new Date('2026-12-05T10:00:00.000Z'),
         name: 'Fall trip',
         coverImage: 'https://img/a.jpg',
+        vehicle: { label: 'Honda Odyssey' },
         tripDetails: [{ date: '2026-12-07', parkDetails: [{ parkId: 'a' }] }],
       },
     ]);
@@ -178,7 +179,7 @@ describe('TripsService.listTrips', () => {
 
     expect(tripModel.find).toHaveBeenCalledWith(
       { ownerId: 'u1', deletedAt: null },
-      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage',
+      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage vehicle.label',
     );
     expect(trips).toEqual([
       {
@@ -189,6 +190,7 @@ describe('TripsService.listTrips', () => {
         updatedAt: '2026-12-05T10:00:00.000Z',
         name: 'Fall trip',
         coverImage: 'https://img/a.jpg',
+        vehicleLabel: 'Honda Odyssey',
       },
     ]);
   });
