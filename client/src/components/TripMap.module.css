@@ -21,8 +21,8 @@
 }
 
 .active-stop {
-  background: var(--accent);
-  color: var(--ink);
+  background: var(--action);
+  color: var(--on-action);
   transform: scale(1.25);
 }
 
