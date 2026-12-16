@@ -6,7 +6,7 @@ import { isParkFacilitiesRequest } from './src/pwa/isParkFacilitiesRequest';
 import { isTripRequest } from './src/pwa/isTripRequest';
 
 // Matches the light --bg token in src/styles/tokens.css.
-const THEME_COLOR = '#f6f6f3';
+const THEME_COLOR = '#f4f6fa';
 const THIRTY_DAYS_IN_SECONDS = 30 * 24 * 60 * 60;
 
 // https://vite.dev/config/
