@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import EmptyStateArt from '../src/components/EmptyStateArt';
 
 const stylesheet = readFileSync(
@@ -14,6 +14,17 @@ describe('EmptyStateArt', () => {
 
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('img')).toHaveAttribute('alt', '');
+  });
+
+  it('hides the van and its shadow when the image fails to load', () => {
+    const { container } = render(<EmptyStateArt />);
+    const art = container.firstElementChild;
+
+    expect(art).not.toHaveStyle({ visibility: 'hidden' });
+
+    fireEvent.error(container.querySelector('img')!);
+
+    expect(art).toHaveStyle({ visibility: 'hidden' });
   });
 
   it('animates only transform and opacity, and stays still under reduced motion', () => {
