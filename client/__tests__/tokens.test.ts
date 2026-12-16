@@ -209,10 +209,7 @@ describe('tokens.css', () => {
   });
 
   test('disabled docked actions on the Plan screen fill solid', () => {
-    const css = readFileSync(
-      join(process.cwd(), 'src/pages/Plan.module.css'),
-      'utf8',
-    );
+    const css = sourceOf('pages/Plan.module.css');
     const rule = css.match(/\.cta:disabled,\s*\.accept:disabled\s*\{([^}]*)\}/);
     expect(rule?.[1]).toContain('background: var(--disabled-bg)');
     expect(rule?.[1]).toContain('color: var(--on-disabled)');
