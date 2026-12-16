@@ -12,6 +12,10 @@ export const PEEK_IMAGE_WIDTH = 168;
 // 1000 px matches trip cards, so 2x phones reuse their cached photo.
 export const COVER_IMAGE_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
 
+// Shelf cards are 160 px wide on phones and a third of the page (373 px at 1200) on desktop; 480 is the plain `src`.
+export const SHELF_IMAGE_WIDTH = 480;
+export const SHELF_IMAGE_WIDTHS = [320, SHELF_IMAGE_WIDTH, 800];
+
 const isNpsImage = (image: string) => image.startsWith(NPS_ORIGIN);
 
 const resized = (image: string, width: number) => {

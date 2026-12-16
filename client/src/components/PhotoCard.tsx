@@ -13,6 +13,7 @@ interface PhotoCardProps {
   action?: ReactNode;
   height: number;
   onOpen?: () => void;
+  priority?: boolean;
 }
 
 export const GlassPill = ({ children }: { children: ReactNode }) => (
@@ -31,6 +32,7 @@ const PhotoCard = ({
   action,
   height,
   onOpen,
+  priority,
 }: PhotoCardProps) => (
   <div
     className={styles.card}
@@ -43,7 +45,8 @@ const PhotoCard = ({
         srcSet={imageSrcSet}
         sizes={imageSizes}
         alt={imageAlt}
-        loading='lazy'
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
       />
     ) : (
       <div className={styles.fallback} />
