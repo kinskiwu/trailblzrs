@@ -19,6 +19,11 @@ const manifestIcons = [
     /src: '(icons\/[^']+)', sizes: '(\d+x\d+)'/g,
   ),
 ].map(([, href, sizes]) => ({ href, sizes }));
+const homeLogos = [
+  ...readFileSync(join(ROOT, 'src/pages/Explore.tsx'), 'utf8').matchAll(
+    /\/icons\/logo-[a-z]+-96\.png/g,
+  ),
+].map(([href]) => ({ href, sizes: '96x96' }));
 const linkedIcons = [
   ...page.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]'),
 ].map((link) => ({
@@ -28,7 +33,7 @@ const linkedIcons = [
 }));
 
 describe('app icons', () => {
-  it.each([...manifestIcons, ...linkedIcons])(
+  it.each([...manifestIcons, ...linkedIcons, ...homeLogos])(
     '$href is a PNG of its declared size',
     ({ href, sizes }) => {
       expect(pngSize(publicFile(href))).toBe(sizes);
@@ -43,6 +48,13 @@ describe('app icons', () => {
     expect(faviconMedia).toEqual([
       '(prefers-color-scheme: dark)',
       '(prefers-color-scheme: light)',
+    ]);
+  });
+
+  it('shows one Home logo per colour scheme', () => {
+    expect(homeLogos.map(({ href }) => href).sort()).toEqual([
+      '/icons/logo-dark-96.png',
+      '/icons/logo-light-96.png',
     ]);
   });
 });
