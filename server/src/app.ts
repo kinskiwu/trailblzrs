@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import compression from 'compression';
 import express from 'express';
 import type { Express, Router } from 'express';
 import cors from 'cors';
@@ -32,6 +34,8 @@ export const createApp = ({
   corsOrigin,
 }: AppDeps): Express => {
   const app = express();
+
+  app.use(compression());
 
   if (corsOrigin) app.use(cors({ origin: [corsOrigin] }));
   // Better Auth reads the raw body, so it mounts before express.json()
@@ -70,6 +74,14 @@ export const createApp = ({
   });
 
   if (clientDist) {
+    // Vite names these files by content hash, so a cached copy never goes stale.
+    app.use(
+      '/assets',
+      express.static(join(clientDist, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      }),
+    );
     app.use(express.static(clientDist));
     // A stale hashed asset must not get index.html, which a cache-first rule would keep as the asset.
     app.use('/assets', (_, res) => {
