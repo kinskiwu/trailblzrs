@@ -28,6 +28,10 @@
   font-size: var(--text-section);
 }
 
+.no-parks {
+  margin-top: var(--space-3);
+}
+
 .parks {
   margin-top: var(--space-2);
   color: var(--muted);

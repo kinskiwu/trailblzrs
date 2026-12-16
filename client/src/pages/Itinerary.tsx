@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import ErrorNotice from '../components/ErrorNotice';
 import ExportMenu, { ShareNotice } from '../components/ExportMenu';
+import EmptyState from '../components/EmptyState';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import OfflineNotice from '../components/OfflineNotice';
 import { GlassPill } from '../components/PhotoCard';
@@ -81,41 +82,6 @@ const BackToTrips = () => (
     <IconBack />
     Back to Trips
   </Link>
-);
-
-// The tab bar is hidden on every trip page, so each state before the trip loads carries its own way back.
-const LoadNotice = ({
-  children,
-  messageRef,
-  action,
-}: {
-  children: ReactNode;
-  messageRef: Ref<HTMLParagraphElement>;
-  action?: { label: string; onClick: () => void; disabled: boolean };
-}) => (
-  <div className={styles.notice}>
-    <p
-      ref={messageRef}
-      tabIndex={-1}
-      role='status'
-      className={styles.message}
-    >
-      {children}
-    </p>
-    <div className={styles.noticeActions}>
-      {action && (
-        <button
-          type='button'
-          className={styles.retry}
-          disabled={action.disabled}
-          onClick={action.onClick}
-        >
-          {action.label}
-        </button>
-      )}
-      <BackToTrips />
-    </div>
-  </div>
 );
 
 interface Renamed {
@@ -248,27 +214,47 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   if (gone) {
     if (status === NOT_FOUND) {
       return (
-        <LoadNotice messageRef={headingRef}>
-          This trip doesn&apos;t exist or isn&apos;t shared with you.
-        </LoadNotice>
+        <div className={styles.notice}>
+          <EmptyState
+            size='compact'
+            headingLevel='h1'
+            headingRef={headingRef}
+            heading="We can't find this trip."
+            body="It may have been deleted, or it isn't shared with you."
+            action={{ label: 'Go to My trips', to: '/trips' }}
+          />
+        </div>
       );
     }
+    const restorable = isRestorable(error);
     return (
-      <LoadNotice
-        messageRef={headingRef}
-        action={
-          isRestorable(error)
-            ? {
-                label: 'Restore',
-                disabled: !online || restoreTrip.isPending,
-                onClick: () => restoreTrip.mutate(tripId),
-              }
-            : undefined
-        }
-      >
-        This trip was deleted
-        {restoreTrip.isError && <> Couldn&apos;t restore. Try again.</>}
-      </LoadNotice>
+      <div className={styles.notice}>
+        <EmptyState
+          size='compact'
+          headingLevel='h1'
+          headingRef={headingRef}
+          heading='This trip was deleted.'
+          body={restorable ? 'Restore it to get it back.' : undefined}
+          action={
+            restorable
+              ? {
+                  label: 'Restore',
+                  disabled: !online || restoreTrip.isPending,
+                  onClick: () => restoreTrip.mutate(tripId),
+                }
+              : undefined
+          }
+        />
+        {restoreTrip.isError && (
+          <p
+            role='alert'
+            className={styles.restoreFailed}
+          >
+            Couldn&apos;t restore. Try again.
+          </p>
+        )}
+        <BackToTrips />
+      </div>
     );
   }
   if (error && !data) {

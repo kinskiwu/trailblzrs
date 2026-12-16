@@ -10,7 +10,7 @@ import {
 } from '../queries/trips';
 import type { TripSummary } from '../types';
 import AccountSheet from '../components/AccountSheet';
-import EmptyStateArt from '../components/EmptyStateArt';
+import EmptyState from '../components/EmptyState';
 import ErrorNotice from '../components/ErrorNotice';
 import { IconPlus } from '../components/icons';
 import LoadingSkeleton from '../components/LoadingSkeleton';
@@ -176,14 +176,25 @@ const TripList = () => {
       )}
 
       {data.length === 0 && (
-        <div className={`${styles.empty} ${styles.noTrips}`}>
-          <EmptyStateArt />
-          <p>No trips yet</p>
-          <Link to='/parks'>Pick some parks</Link>
-        </div>
+        <EmptyState
+          size='full'
+          heading='Your first trip starts with a park.'
+          body="Pick a few places and we'll map the drive."
+          action={{ label: 'Pick parks', to: '/parks' }}
+        />
       )}
       {data.length > 0 && shown.length === 0 && (
-        <p className={styles.empty}>No {filter} trips.</p>
+        <EmptyState
+          size='inline'
+          heading={
+            filter === 'upcoming' ? 'Nothing coming up.' : 'No past trips yet.'
+          }
+          body={
+            filter === 'upcoming'
+              ? 'Plan the next one from Explore.'
+              : undefined
+          }
+        />
       )}
       <ul className={styles.list}>
         {shown.map((trip, index) => (

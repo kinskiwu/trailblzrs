@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import { usePageHeading } from '../lib/usePageHeading';
 import styles from './NotFound.module.css';
 
@@ -9,20 +9,14 @@ const NotFound = () => {
 
   return (
     <div className={styles.screen}>
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className={styles.title}
-      >
-        {PAGE_TITLE}
-      </h1>
-      <p>The page you are looking for does not exist.</p>
-      <Link
-        to='/'
-        className={styles.link}
-      >
-        Back to Home
-      </Link>
+      <EmptyState
+        size='full'
+        headingLevel='h1'
+        headingRef={headingRef}
+        heading="We can't find that page."
+        body='The link may be old or mistyped.'
+        action={{ label: 'Go home', to: '/' }}
+      />
     </div>
   );
 };

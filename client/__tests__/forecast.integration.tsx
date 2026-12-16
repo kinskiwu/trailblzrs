@@ -20,8 +20,7 @@ const NULL_FORECAST: Forecast = {
 const storedForecast: Forecast = { ...NULL_FORECAST, high: 60, low: 50 };
 const liveForecast: Forecast = { ...NULL_FORECAST, high: 72, low: 55 };
 
-const NO_FORECAST_COPY =
-  'No forecast yet. NWS forecasts cover about the next 7 days.';
+const NO_FORECAST_COPY = 'No forecast yet. Forecasts reach about 7 days ahead.';
 
 const inDays = (days: number) => {
   const date = new Date();

@@ -9,6 +9,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
+import EmptyState from '../components/EmptyState';
 import {
   IconBack,
   IconEdit,
@@ -270,15 +271,19 @@ const Plan = () => {
           Road trip
         </h1>
       </header>
-      <p className={styles.parks}>
-        {parkIds.length === 0 ? (
-          <>
-            No parks selected. <Link to='/parks'>Pick parks first</Link>.
-          </>
-        ) : (
-          `${countOf(parkIds.length, 'park')} selected`
-        )}
-      </p>
+      {parkIds.length === 0 ? (
+        <div className={styles.noParks}>
+          <EmptyState
+            size='compact'
+            heading='Pick a park to plan a route.'
+            action={{ label: 'Pick parks', to: '/parks' }}
+          />
+        </div>
+      ) : (
+        <p className={styles.parks}>
+          {`${countOf(parkIds.length, 'park')} selected`}
+        </p>
+      )}
       {overParkLimit && (
         <p
           role='alert'

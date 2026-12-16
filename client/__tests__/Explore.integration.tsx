@@ -640,7 +640,7 @@ describe('Explore Page Integration', () => {
       target: { value: 'zzz' },
     });
     expect(
-      await screen.findByText('No parks match your search.'),
+      await screen.findByText('No parks match that search.'),
     ).toBeVisible();
 
     fireEvent.change(screen.getByRole('searchbox'), {
@@ -717,7 +717,7 @@ describe('Explore Page Integration', () => {
       target: { value: 'zzz' },
     });
     expect(
-      await screen.findByText('No parks match your search.'),
+      await screen.findByText('No parks match that search.'),
     ).toBeVisible();
 
     fireEvent.change(screen.getByRole('searchbox'), {
@@ -730,7 +730,7 @@ describe('Explore Page Integration', () => {
       ),
     );
     expect(
-      screen.queryByText('No parks match your search.'),
+      screen.queryByText('No parks match that search.'),
     ).not.toBeInTheDocument();
   });
 
@@ -846,9 +846,11 @@ describe('Explore Page Integration', () => {
         getParks: jest.fn().mockResolvedValue({ parks: [], pageCount: 0 }),
       },
     });
-    expect(await screen.findByText('No parks found.')).toBeVisible();
     expect(
-      screen.queryByText('No parks match your search.'),
+      await screen.findByText('No parks match these filters.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('No parks match that search.'),
     ).not.toBeInTheDocument();
   });
 
@@ -969,7 +971,7 @@ describe('Explore Page Integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing saved yet\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(
       'href',
       '/',

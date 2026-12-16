@@ -626,7 +626,9 @@ describe('Trips integration', () => {
       fireEvent.click(screen.getAllByRole('button', { name: /^Remove / })[0]);
 
     expect(
-      await screen.findByText('No parks left. Delete this trip?'),
+      await screen.findByText(
+        'No parks left in this trip. Delete it, or add a park.',
+      ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
 
@@ -843,27 +845,32 @@ describe('Trips integration', () => {
     expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
   });
 
-  test('bare /trips with no trips shows "No trips yet" and a link to /parks', async () => {
+  test('bare /trips with no trips invites the first trip, with a link to /parks', async () => {
     renderAt('/trips', tripsApis());
 
-    expect(await screen.findByText('No trips yet')).toBeInTheDocument();
+    const heading = await screen.findByText(
+      'Your first trip starts with a park.',
+    );
+
     expect(
-      screen.getByRole('link', { name: 'Pick some parks' }),
-    ).toHaveAttribute('href', '/parks');
+      screen.getByText("Pick a few places and we'll map the drive."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pick parks' })).toHaveAttribute(
+      'href',
+      '/parks',
+    );
     expect(
-      screen
-        .getByText('No trips yet')
-        .parentElement?.querySelector('[aria-hidden="true"] img'),
+      heading.parentElement?.querySelector('[aria-hidden="true"] img'),
     ).not.toBeNull();
   });
 
-  test('a park with null forecast shows "No forecast yet. NWS forecasts cover about the next 7 days."', async () => {
+  test('a park with null forecast shows "No forecast yet. Forecasts reach about 7 days ahead."', async () => {
     renderAt('/trips/trip-1', tripsApis());
 
     expect(
       (
         await screen.findAllByText(
-          'No forecast yet. NWS forecasts cover about the next 7 days.',
+          'No forecast yet. Forecasts reach about 7 days ahead.',
         )
       ).length,
     ).toBeGreaterThan(0);
@@ -903,7 +910,7 @@ describe('Trips integration', () => {
     );
     expect(
       within(screen.getByRole('article', { name: 'Park a' })).queryByText(
-        'No forecast yet. NWS forecasts cover about the next 7 days.',
+        'No forecast yet. Forecasts reach about 7 days ahead.',
       ),
     ).not.toBeInTheDocument();
   });
@@ -1132,14 +1139,11 @@ describe('Trips integration', () => {
     renderAt('/trips/missing', tripsApis({ getTrip }));
 
     expect(
-      await screen.findByText(
-        "This trip doesn't exist or isn't shared with you.",
-      ),
+      await screen.findByText("We can't find this trip."),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to Trips' })).toHaveAttribute(
-      'href',
-      '/trips',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Go to My trips' }),
+    ).toHaveAttribute('href', '/trips');
     expect(screen.queryByText(/status code/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Try again' }),
@@ -1364,7 +1368,7 @@ describe('Trips integration', () => {
       'a 410 read offers the owner Restore, which shows the trip': async () => {
         const apis = goneApis('restorable');
         renderAt('/trips/trip-1', apis);
-        await screen.findByText('This trip was deleted');
+        await screen.findByText('This trip was deleted.');
         fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
 
         expect(await findItineraryTitle()).toBeInTheDocument();
@@ -1386,7 +1390,7 @@ describe('Trips integration', () => {
       },
       'a 410 read offers no Restore to anyone else': async () => {
         renderAt('/trips/trip-1', goneApis(null));
-        await screen.findByText('This trip was deleted');
+        await screen.findByText('This trip was deleted.');
 
         expect(
           screen.queryByRole('button', { name: 'Restore' }),
@@ -1404,7 +1408,7 @@ describe('Trips integration', () => {
       'Restore is disabled offline': async () => {
         renderAt('/trips/trip-1', goneApis('restorable'));
         onlineManager.setOnline(false);
-        await screen.findByText('This trip was deleted');
+        await screen.findByText('This trip was deleted.');
 
         expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled();
       },
@@ -1426,8 +1430,8 @@ describe('Trips integration', () => {
     test.each(Object.keys(scenarios))('%s', (name) => scenarios[name]());
 
     test.each([
-      [404, "This trip doesn't exist or isn't shared with you."],
-      [410, 'This trip was deleted'],
+      [404, "We can't find this trip."],
+      [410, 'This trip was deleted.'],
     ])(
       'a %i read evicts the offline copy and never shows the itinerary',
       async (status, notice) => {

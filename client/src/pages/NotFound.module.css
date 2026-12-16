@@ -1,24 +1,7 @@
 .screen {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: start;
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--space-8) var(--gutter) var(--bar-clearance-bottom);
-  color: var(--ink-2);
-}
-
-.title {
-  color: var(--ink);
-  font-size: var(--text-title);
-}
-
-.link {
-  padding: 0 var(--space-5);
-  border-radius: var(--r-md);
-  background: var(--dark);
-  color: var(--on-dark);
-  font-weight: var(--weight-bold);
+  padding: 0 var(--gutter) var(--bar-clearance-bottom);
 }
 
 @media (width >= 1024px) {

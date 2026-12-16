@@ -17,6 +17,7 @@ import AddButton from './AddButton';
 import HeartButton from './HeartButton';
 import ErrorNotice from './ErrorNotice';
 import { IconPin } from './icons';
+import EmptyState from './EmptyState';
 import LoadingSkeleton from './LoadingSkeleton';
 import PhotoCard from './PhotoCard';
 import PickedTag from './PickedTag';
@@ -214,9 +215,21 @@ const ParksList = ({
           />
         </div>
       ) : (
-        <p className={styles.message}>
-          {searchText ? 'No parks match your search.' : 'No parks found.'}
-        </p>
+        <div className={styles.message}>
+          <EmptyState
+            size='inline'
+            heading={
+              searchText
+                ? 'No parks match that search.'
+                : 'No parks match these filters.'
+            }
+            body={
+              searchText
+                ? 'Try a shorter name or fewer filters.'
+                : 'Clear a filter to see more.'
+            }
+          />
+        </div>
       )}
       {!saved && <Pagination pageCount={pageCount} />}
       {detailPark && (
