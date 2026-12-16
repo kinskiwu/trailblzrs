@@ -109,7 +109,7 @@
   padding: 0 var(--space-4);
   border-radius: var(--r-md);
   background: var(--alert-soft);
-  color: var(--alert-ink);
+  color: var(--alert-text);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
 }
@@ -117,7 +117,7 @@
 .error {
   flex-basis: 100%;
   margin: 0;
-  color: var(--alert-soft);
+  color: var(--on-inverse);
   font-size: var(--text-caption);
 }
 
