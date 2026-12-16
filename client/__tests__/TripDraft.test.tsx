@@ -195,7 +195,20 @@ describe('trip draft route settings', () => {
 
 describe('draftWouldBeLost', () => {
   const opened = tripWith(stored);
-  const other: Trip = { ...opened, tripId: 'other' };
+  const vehicle = {
+    vehicleId: 1,
+    label: '2025 Toyota Sienna',
+    mpg: 36,
+    fuelType: 'Regular Gasoline',
+    passengers: 7,
+    pricePerGallon: 3.5,
+  };
+  const named: Trip = {
+    ...opened,
+    tripId: 'named',
+    name: 'Desert loop',
+    vehicle,
+  };
   const draftAfter = (...events: TripDraftEvent[]): TripDraft =>
     events.reduce(tripDraftReducer, EMPTY_DRAFT);
   const addArches: TripDraftEvent = {
@@ -210,81 +223,91 @@ describe('draftWouldBeLost', () => {
     liveRoute,
   });
   const retyped: TripDraftEvent = { type: 'nameTyped', name: 'Desert loop' };
-  const rechosen: TripDraftEvent = {
-    type: 'vehicleChosen',
-    vehicle: {
-      vehicleId: 1,
-      label: '2025 Toyota Sienna',
-      mpg: 36,
-      fuelType: 'Regular Gasoline',
-      passengers: 7,
-      pricePerGallon: 3.5,
-    },
-  };
+  const rechosen: TripDraftEvent = { type: 'vehicleChosen', vehicle };
   const replanned: TripDraftEvent = {
     type: 'planFormEdited',
     changes: { maxDriveHours: 3 },
   };
 
-  const cases: [string, TripDraft, boolean, TripRoute?][] = [
-    ['an empty draft, not editing', draftAfter(), false],
-    ['a leftover vehicle, no picks, not editing', draftAfter(rechosen), false],
+  const cases: [string, TripDraft, boolean][] = [
+    ['an empty draft', draftAfter(), false],
     ['picks, not editing', draftAfter(addArches), true],
+    ['a name typed, no picks, not editing', draftAfter(retyped), true],
     [
-      'every park removed from another trip',
-      draftAfter(editOf(other), removeYose),
+      'a park added then removed, not editing',
+      draftAfter(addArches, {
+        type: 'parkRemoved',
+        parkId: 'arches',
+      }),
       false,
     ],
-    ['another trip untouched', draftAfter(editOf(other)), true],
     [
-      'another trip, parks removed, name changed',
-      draftAfter(editOf(other), removeYose, retyped),
-      true,
+      'a vehicle left after a saved trip',
+      draftAfter(
+        addArches,
+        rechosen,
+        { type: 'editCancelled' },
+        {
+          type: 'picksCleared',
+        },
+      ),
+      false,
     ],
     [
-      'another trip, parks removed, vehicle changed',
-      draftAfter(editOf(other), removeYose, rechosen),
-      true,
+      'a visit date typed, not editing',
+      draftAfter({
+        type: 'visitDateEdited',
+        changes: { date: '2026-12-08', typed: '2026-12-08' },
+      }),
+      false,
     ],
+    ['an edit, untouched', draftAfter(editOf(opened)), false],
     [
-      'another trip, parks removed, plan form changed',
-      draftAfter(editOf(other), removeYose, replanned),
-      true,
-    ],
-    ['this trip untouched', draftAfter(editOf(opened)), false],
-    [
-      'this trip untouched, with its live route',
+      'an edit started with its live route, untouched',
       draftAfter(editOf(opened, live)),
       false,
-      live,
     ],
     [
-      'this trip with a park added',
-      draftAfter(editOf(opened), addArches),
+      'an edit, untouched, after a 412 rebased it',
+      draftAfter(editOf(opened), { type: 'editRebased', revision: 3 }),
+      false,
+    ],
+    [
+      'an edit with a visit date typed',
+      draftAfter(editOf(opened), {
+        type: 'visitDateEdited',
+        changes: { date: '2026-12-08', typed: '2026-12-08' },
+      }),
+      false,
+    ],
+    ['an edit with a park added', draftAfter(editOf(opened), addArches), true],
+    [
+      'an edit with a park removed',
+      draftAfter(editOf(opened), removeYose),
       true,
     ],
     [
-      'this trip with a park swapped',
-      draftAfter(editOf(opened), addArches, removeYose),
-      true,
-    ],
-    [
-      'this trip with the name changed',
+      'an edit with the name changed',
       draftAfter(editOf(opened), retyped),
       true,
     ],
     [
-      'this trip with the vehicle changed',
+      'an edit with the vehicle changed',
       draftAfter(editOf(opened), rechosen),
       true,
     ],
     [
-      'this trip with the plan form changed',
+      'an edit with the plan form changed',
       draftAfter(editOf(opened), replanned),
       true,
     ],
     [
-      'this trip re-planned',
+      'an edit, changed, after a 412 rebased it',
+      draftAfter(editOf(opened), retyped, { type: 'editRebased', revision: 3 }),
+      true,
+    ],
+    [
+      'an edit re-planned',
       draftAfter(editOf(opened), {
         type: 'planApplied',
         selections: [{ parkId: 'yose', visitDate: '2026-12-06' }],
@@ -292,16 +315,30 @@ describe('draftWouldBeLost', () => {
       }),
       true,
     ],
+    [
+      'an edit of a named trip, every park removed',
+      draftAfter(editOf(named), removeYose),
+      true,
+    ],
+    ['an edit of a named trip, untouched', draftAfter(editOf(named)), false],
+    [
+      'a stopped edit, picks cleared',
+      draftAfter(
+        editOf(named),
+        removeYose,
+        { type: 'editCancelled' },
+        {
+          type: 'picksCleared',
+        },
+      ),
+      false,
+    ],
   ];
 
-  test.each(
-    cases.map(([name, draft, lost, liveRoute]) => ({
-      name,
-      draft,
-      lost,
-      liveRoute,
-    })),
-  )('$name', ({ draft, lost, liveRoute }) => {
-    expect(draftWouldBeLost(draft, opened, liveRoute)).toBe(lost);
-  });
+  test.each(cases.map(([name, draft, lost]) => ({ name, draft, lost })))(
+    '$name',
+    ({ draft, lost }) => {
+      expect(draftWouldBeLost(draft)).toBe(lost);
+    },
+  );
 });
