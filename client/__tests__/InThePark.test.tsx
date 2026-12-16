@@ -224,7 +224,32 @@ describe('InThePark', () => {
       campgroundsSyncedAt: '2026-12-09T08:00:00.000Z',
       shown: ['Upper Pines'],
       hidden: [],
-      link: 'https://www.recreation.gov/camping/campgrounds/232447',
+      link: {
+        name: 'Book on Recreation.gov',
+        href: 'https://www.recreation.gov/camping/campgrounds/232447',
+      },
+    },
+    {
+      state: 'a trusted nps.gov link renders a reservation info button',
+      campgrounds: [
+        {
+          id: 'c1',
+          name: 'Upper Pines',
+          sites: null,
+          toilets: [],
+          showers: [],
+          water: [],
+          cell: null,
+          reservationUrl: 'https://www.nps.gov/yose/upper-pines.htm',
+        },
+      ],
+      campgroundsSyncedAt: '2026-12-09T08:00:00.000Z',
+      shown: ['Upper Pines'],
+      hidden: [/Book on Recreation\.gov/],
+      link: {
+        name: 'Reservation info',
+        href: 'https://www.nps.gov/yose/upper-pines.htm',
+      },
     },
   ])(
     '$state',
@@ -241,13 +266,20 @@ describe('InThePark', () => {
         expect(screen.getByText(text, { exact: false })).toBeInTheDocument(),
       );
       hidden.forEach((text) => expect(screen.queryByText(text)).toBeNull());
-      const button = screen.queryByRole('link', {
-        name: 'Book on Recreation.gov',
-      });
+      campgrounds.forEach(({ name }) =>
+        expect(
+          screen.getByRole('heading', { level: 5, name }),
+        ).toBeInTheDocument(),
+      );
+      const links = screen
+        .queryAllByRole('link')
+        .filter((anchor) => /^(Book|Reservation)/.test(anchor.textContent!));
       if (link) {
-        expect(button).toHaveAttribute('href', link);
+        expect(links).toHaveLength(1);
+        expect(links[0]).toHaveAttribute('href', link.href);
+        expect(links[0]).toHaveAccessibleName(link.name);
       } else {
-        expect(button).toBeNull();
+        expect(links).toHaveLength(0);
       }
     },
   );

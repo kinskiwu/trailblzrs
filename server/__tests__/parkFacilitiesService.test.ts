@@ -153,6 +153,13 @@ describe('ParkFacilitiesService campgrounds', () => {
     ['synced with none', SYNCED_AT, [], [], SYNCED_AT],
     ['never synced', undefined, [], [], null],
     [
+      'a campground without a name is skipped',
+      SYNCED_AT,
+      [campground({ name: undefined }), campground({ name: '' }), campground()],
+      [watchman],
+      SYNCED_AT,
+    ],
+    [
       'an untrusted reservation URL is dropped',
       SYNCED_AT,
       [campground({ reservationUrl: 'https://evil.example/book' })],
@@ -162,12 +169,15 @@ describe('ParkFacilitiesService campgrounds', () => {
   ])('%s', async (_name, syncedAt, rows, expected, expectedSyncedAt) => {
     const facilities = stubParkFacilitiesModel(storedAt(DAY_MS));
     const campgrounds = stubCampgroundModel(rows);
+    const parks = stubParkModel([], {
+      ...zion,
+      enrichedAt: { campgrounds: syncedAt },
+    });
     const service = new ParkFacilitiesService(
       stubAxios().client,
       apiKey,
       facilities.model,
-      stubParkModel([], { ...zion, enrichedAt: { campgrounds: syncedAt } })
-        .model,
+      parks.model,
       campgrounds.model,
       () => NOW,
     );
@@ -179,7 +189,13 @@ describe('ParkFacilitiesService campgrounds', () => {
     expect(campgrounds.find).toHaveBeenCalledWith({ parkId: 'p1' }, null, {
       lean: true,
       sort: { name: 1 },
+      collation: { locale: 'en' },
     });
+    expect(parks.findOne).toHaveBeenCalledWith(
+      { parkId: 'p1' },
+      'parkCode npsLink geolocation enrichedAt',
+      { lean: true },
+    );
     expect(facilities.updateOne).not.toHaveBeenCalled();
   });
 });

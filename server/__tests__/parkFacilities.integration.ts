@@ -123,15 +123,6 @@ describe('Park facilities API', () => {
     );
     await database.campgroundModel.create([
       {
-        npsId: 'c2',
-        parkId: 'p1',
-        name: 'South Campground',
-        sites: { total: 127 },
-        amenities: { toilets: ['Flush Toilets - seasonal'] },
-        reservationUrl: 'https://www.recreation.gov/camping/campgrounds/272266',
-        syncedAt,
-      },
-      {
         npsId: 'c1',
         parkId: 'p1',
         name: 'Watchman Campground',
@@ -144,6 +135,23 @@ describe('Park facilities API', () => {
         },
         syncedAt,
       },
+      {
+        npsId: 'c4',
+        parkId: 'p1',
+        name: 'lava Point',
+        sites: { total: 6 },
+        syncedAt,
+      },
+      {
+        npsId: 'c2',
+        parkId: 'p1',
+        name: 'South Campground',
+        sites: { total: 127 },
+        amenities: { toilets: ['Flush Toilets - seasonal'] },
+        reservationUrl: 'https://www.recreation.gov/camping/campgrounds/272266',
+        syncedAt,
+      },
+      { npsId: 'c5', parkId: 'p1', syncedAt },
       { npsId: 'c3', parkId: 'other', name: 'Elsewhere', syncedAt },
     ]);
 
@@ -152,6 +160,15 @@ describe('Park facilities API', () => {
     expect(response.status).toBe(200);
     expect(response.body.data.campgroundsSyncedAt).toBe(syncedAt.toISOString());
     expect(response.body.data.campgrounds).toEqual([
+      {
+        id: 'c4',
+        name: 'lava Point',
+        sites: 6,
+        toilets: [],
+        showers: [],
+        water: [],
+        cell: null,
+      },
       {
         id: 'c2',
         name: 'South Campground',
