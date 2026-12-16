@@ -18,7 +18,8 @@ import { useSession } from '../queries/auth';
 import { useParksByIds } from '../queries/parks';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
-import { useSaveTrip } from '../queries/trips';
+import { useIsOnline } from '../lib/useIsOnline';
+import { useDeleteTrip, useSaveTrip } from '../queries/trips';
 import styles from './Explore.module.css';
 
 const CREATE_ERROR = 'Failed to create trip. Please try again.';
@@ -54,8 +55,11 @@ const Explore = () => {
     routeForSave,
     vehicle,
     editingTripId,
+    name: tripName,
     stopEditing,
   } = useTripDraft();
+  const online = useIsOnline();
+  const deleteTrip = useDeleteTrip();
   const { mutateAsync: saveTrip, isPending: isSavingTrip } = useSaveTrip();
   const { data: pickedParks = [] } = useParksByIds(
     parkSelections.map(({ parkId }) => parkId),
@@ -168,6 +172,26 @@ const Explore = () => {
               : 'Create trip'
         }
         isSaving={isSavingTrip}
+        deleteTrip={
+          editingTripId
+            ? {
+                onDelete: () =>
+                  deleteTrip.mutate(editingTripId, {
+                    onSuccess: () =>
+                      navigate('/trips', {
+                        state: {
+                          deletedTrip: {
+                            tripId: editingTripId,
+                            name: tripName,
+                          },
+                        },
+                      }),
+                  }),
+                disabled: !online || deleteTrip.isPending,
+                failed: deleteTrip.isError,
+              }
+            : undefined
+        }
       />
       {dateSheetOpen && (
         <VisitDateSheet
@@ -178,11 +202,12 @@ const Explore = () => {
     </>
   );
 
-  const trayClass = parkSelections.length
-    ? styles.withTray
-    : visitDate
-      ? styles.withDate
-      : '';
+  const trayClass =
+    parkSelections.length || editingTripId
+      ? styles.withTray
+      : visitDate
+        ? styles.withDate
+        : '';
 
   if (view === 'map')
     return (
