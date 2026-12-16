@@ -274,9 +274,15 @@ describe('AuthGate', () => {
     },
   );
 
-  test('an unknown page links back to the Home tab', async () => {
+  test('an unknown page says so, takes the heading focus and links home', async () => {
     renderAt('/no-such-page', authApis({}));
-    const backLink = await screen.findByRole('link', { name: 'Back to Home' });
+    const heading = await screen.findByRole('heading', {
+      name: "We can't find that page.",
+    });
+    const backLink = screen.getByRole('link', { name: 'Go home' });
+
+    expect(heading).toHaveFocus();
+    expect(document.title).toMatch(/^Page not found/);
 
     expect(backLink).toHaveAttribute('href', '/');
 
