@@ -195,6 +195,7 @@ describe('trip draft route settings', () => {
 
 describe('draftWouldBeLost', () => {
   const opened = tripWith(stored);
+  const other: Trip = { ...opened, tripId: 'other' };
   const draftAfter = (...events: TripDraftEvent[]): TripDraft =>
     events.reduce(tripDraftReducer, EMPTY_DRAFT);
   const addArches: TripDraftEvent = {
@@ -202,42 +203,105 @@ describe('draftWouldBeLost', () => {
     parkId: 'arches',
     visitDate: '2026-12-07',
   };
-  const editOf = (trip: Trip): TripDraftEvent => ({
+  const removeYose: TripDraftEvent = { type: 'parkRemoved', parkId: 'yose' };
+  const editOf = (trip: Trip, liveRoute?: TripRoute): TripDraftEvent => ({
     type: 'editStarted',
     trip,
+    liveRoute,
   });
+  const retyped: TripDraftEvent = { type: 'nameTyped', name: 'Desert loop' };
+  const rechosen: TripDraftEvent = {
+    type: 'vehicleChosen',
+    vehicle: {
+      vehicleId: 1,
+      label: '2025 Toyota Sienna',
+      mpg: 36,
+      fuelType: 'Regular Gasoline',
+      passengers: 7,
+      pricePerGallon: 3.5,
+    },
+  };
+  const replanned: TripDraftEvent = {
+    type: 'planFormEdited',
+    changes: { maxDriveHours: 3 },
+  };
 
-  test.each<[string, TripDraft, boolean]>([
-    ['no picks, not editing', draftAfter(), false],
-    [
-      'no picks left while editing another trip',
-      draftAfter(editOf({ ...opened, tripId: 'other' }), {
-        type: 'parkRemoved',
-        parkId: 'yose',
-      }),
-      false,
-    ],
+  const cases: [string, TripDraft, boolean, TripRoute?][] = [
+    ['an empty draft, not editing', draftAfter(), false],
+    ['a name typed, not editing', draftAfter(retyped), true],
     ['picks, not editing', draftAfter(addArches), true],
     [
-      'picks, editing another trip',
-      draftAfter(editOf({ ...opened, tripId: 'other' })),
+      'every park removed from another trip',
+      draftAfter(editOf(other), removeYose),
+      false,
+    ],
+    ['another trip untouched', draftAfter(editOf(other)), true],
+    [
+      'another trip, parks removed, name changed',
+      draftAfter(editOf(other), removeYose, retyped),
       true,
     ],
-    ['picks, editing this trip unchanged', draftAfter(editOf(opened)), false],
     [
-      'picks, editing this trip with a park added',
+      'another trip, parks removed, vehicle changed',
+      draftAfter(editOf(other), removeYose, rechosen),
+      true,
+    ],
+    [
+      'another trip, parks removed, plan form changed',
+      draftAfter(editOf(other), removeYose, replanned),
+      true,
+    ],
+    ['this trip untouched', draftAfter(editOf(opened)), false],
+    [
+      'this trip untouched, with its live route',
+      draftAfter(editOf(opened, live)),
+      false,
+      live,
+    ],
+    [
+      'this trip with a park added',
       draftAfter(editOf(opened), addArches),
       true,
     ],
     [
-      'picks, editing this trip with a park removed',
-      draftAfter(editOf(opened), addArches, {
-        type: 'parkRemoved',
-        parkId: 'yose',
+      'this trip with a park swapped',
+      draftAfter(editOf(opened), addArches, removeYose),
+      true,
+    ],
+    [
+      'this trip with the name changed',
+      draftAfter(editOf(opened), retyped),
+      true,
+    ],
+    [
+      'this trip with the vehicle changed',
+      draftAfter(editOf(opened), rechosen),
+      true,
+    ],
+    [
+      'this trip with the plan form changed',
+      draftAfter(editOf(opened), replanned),
+      true,
+    ],
+    [
+      'this trip re-planned',
+      draftAfter(editOf(opened), {
+        type: 'planApplied',
+        selections: [{ parkId: 'yose', visitDate: '2026-12-06' }],
+        route: live,
       }),
       true,
     ],
-  ])('%s', (_name, draft, lost) => {
-    expect(draftWouldBeLost(draft, opened)).toBe(lost);
+  ];
+
+  test.each(
+    cases.map(([name, draft, lost, liveRoute]) => ({
+      name,
+      draft,
+      lost,
+      liveRoute,
+    })),
+  )('$name', ({ draft, lost, liveRoute }) => {
+    expect(draftWouldBeLost(draft, opened, liveRoute)).toBe(lost);
   });
 });
