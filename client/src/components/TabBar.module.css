@@ -29,8 +29,8 @@
 }
 
 .tab[aria-current='page'] {
-  background: var(--on-dark);
-  color: var(--dark);
+  background: var(--highlight);
+  color: var(--on-highlight);
 }
 
 @media (width < 1024px) {

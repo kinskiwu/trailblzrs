@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import TabBar from '../src/components/TabBar';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
@@ -54,5 +56,27 @@ describe('TabBar', () => {
     ['Explore', 'Plan', 'Trips'].forEach((name) => {
       expect(screen.getByText(name)).toHaveClass('caption');
     });
+  });
+
+  test('the Explore tab draws a paw and keeps its name', () => {
+    renderAt('/');
+
+    const explore = screen.getByRole('link', { name: 'Explore' });
+    const paw = explore.querySelector('svg');
+    expect(paw).toHaveAttribute('aria-hidden', 'true');
+    expect(within(explore).getByText('Explore')).toHaveClass('caption');
+    expect(paw?.querySelectorAll('ellipse')).toHaveLength(4);
+    expect(paw?.querySelectorAll('path')).toHaveLength(1);
+  });
+
+  test('the current tab sits on a mint pill with dark text', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'src/components/TabBar.module.css'),
+      'utf8',
+    );
+    const current = css.match(/\.tab\[aria-current='page'\]\s*\{([^}]*)\}/);
+
+    expect(current?.[1]).toMatch(/background:\s*var\(--highlight\)/);
+    expect(current?.[1]).toMatch(/color:\s*var\(--on-highlight\)/);
   });
 });
