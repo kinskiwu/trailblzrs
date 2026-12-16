@@ -8,6 +8,9 @@ import { isTripRequest } from './src/pwa/isTripRequest';
 // Matches the light --bg token in src/styles/tokens.css.
 const THEME_COLOR = '#f4f6fa';
 const THIRTY_DAYS_IN_SECONDS = 30 * 24 * 60 * 60;
+// The calendar chunk is named for src/lib/exportIcs.ts, which ExportMenu imports on demand.
+const EXPORT_CALENDAR_GLOB = '**/assets/exportIcs-*.js';
+const EXPORT_CALENDAR_URL = /\/assets\/exportIcs-[^/]+\.js$/;
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
@@ -56,9 +59,18 @@ export default defineConfig(({ command }) => ({
       workbox: {
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html}', '**/*-latin-[0-9]*.woff2'],
+        globIgnores: [EXPORT_CALENDAR_GLOB],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
+          {
+            urlPattern: EXPORT_CALENDAR_URL,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: CACHE_NAMES.exportCalendar,
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/www\.nps\.gov\//,
             handler: 'CacheFirst',
