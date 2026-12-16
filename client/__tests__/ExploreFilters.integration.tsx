@@ -141,6 +141,10 @@ const openSheet = () =>
 const checkbox = (name: RegExp) => screen.findByRole('checkbox', { name });
 
 describe('Explore filter chips and sheet', () => {
+  // Waits then count fake time, so a stalled process cannot expire them.
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   test('a chip and two states filter the list, and Back undoes the last change', async () => {
     const { getParks } = renderExplore();
 
@@ -234,6 +238,20 @@ describe('Explore filter chips and sheet', () => {
           { value: 'Hiking', label: 'Hiking', count: 2 },
         ];
         return { ...base, options: { ...base.options, act } };
+      },
+    ],
+    [
+      'options that arrive after the event loop stalls for 1.5 s still show',
+      '/',
+      async () => {
+        openSheet();
+        expect(await checkbox(/^Utah/)).toBeEnabled();
+      },
+      async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return filterOptions();
       },
     ],
     [
