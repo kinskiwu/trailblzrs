@@ -76,6 +76,11 @@ describe('park facilities parsing', () => {
       { fuelInside: 'unknown' },
     ],
     [
+      'an inherited object key has unknown fuel',
+      () => fuelInside('constructor'),
+      { fuelInside: 'unknown' },
+    ],
+    [
       'a missing park code has unknown fuel',
       () => fuelInside(undefined),
       { fuelInside: 'unknown' },

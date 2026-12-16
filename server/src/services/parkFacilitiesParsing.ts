@@ -114,4 +114,6 @@ export const nearestFirst = (
   });
 
 export const fuelInside = (parkCode: string | undefined): FuelNote =>
-  (parkCode && PARK_FUEL_NOTES[parkCode]) || { fuelInside: 'unknown' };
+  parkCode && Object.hasOwn(PARK_FUEL_NOTES, parkCode)
+    ? PARK_FUEL_NOTES[parkCode]
+    : { fuelInside: 'unknown' };
