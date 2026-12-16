@@ -172,7 +172,7 @@ const Explore = () => {
         onSave={handleSaveTrip}
         saveLabel={
           isSavingTrip
-            ? 'Packing your virtual backpack..'
+            ? 'Packing the van'
             : editingTripId
               ? 'Save changes'
               : 'Create trip'
@@ -253,7 +253,6 @@ const Explore = () => {
             />
           </picture>
           <div>
-            <p className={styles.eyebrow}>Plan your next road trip</p>
             <Greeting headingRef={headingRef} />
           </div>
         </div>

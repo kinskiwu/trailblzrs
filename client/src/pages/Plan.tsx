@@ -393,7 +393,7 @@ const Plan = () => {
               )}
               <div className={styles.specs}>
                 <div className={styles.spec}>
-                  <small>Combined</small>
+                  <small>City and highway</small>
                   {isManualVehicle ? (
                     <input
                       type='number'

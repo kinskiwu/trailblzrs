@@ -38,7 +38,7 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
       <dd>{[park.city, park.state].filter(Boolean).join(', ') || 'N/A'}</dd>
       <dt>Activities</dt>
       <dd>{list(park.activities)}</dd>
-      <dt>Historical relevance</dt>
+      <dt>History</dt>
       <dd>{list(park.topics)}</dd>
     </dl>
     <InThePark
