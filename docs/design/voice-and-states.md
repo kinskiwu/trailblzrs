@@ -33,7 +33,7 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | --- | --- | --- | --- |
 | L1 | `components/AuthGate.tsx:79` | `Loading...` | App skeleton, label `Opening Trailblzrs` |
 | L2 | `components/ParksList.tsx:75` | `Loading...` | Park-card skeleton, label `Loading parks` |
-| L3 | `components/ParksList.tsx:178` | `Loading...` (between pages) | Keep the old page dimmed, label `Loading parks` |
+| L3 | `components/ParksList.tsx:178` | `Loading...` (between pages) | The previous page stays on screen while the next one loads. The park-card skeleton, label `Loading parks`, shows only when that page was empty. |
 | L4 | `components/ParksMapView.tsx:45` | `Loading...` | Map skeleton, label `Loading the map` |
 | L5 | `components/ParksMapView.tsx:63` | `Loading map...` | Map skeleton, label `Loading the map` |
 | L6 | `components/TripRouteMap.tsx:86` | `Loading map...` | Map skeleton, label `Loading the map` |
