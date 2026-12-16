@@ -11,6 +11,10 @@ const THIRTY_DAYS_IN_SECONDS = 30 * 24 * 60 * 60;
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
+  build: {
+    // Inlined as base64, the small Cyrillic subset would sit in the precached CSS.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
   css: {
     devSourcemap: true,
     modules: {
