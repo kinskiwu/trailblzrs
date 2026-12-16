@@ -25,7 +25,7 @@ interface FilterOption {
   count: number;
 }
 
-// p-arch has no camping, pets or winter field, p-nwhr has a null winter and p-yose has no camping or pets field; none may match a filter on a field it lacks.
+// p-arch has no camping, pets or winter field, p-nowhere has a null winter and p-yose has no camping or pets field; none may match a filter on a field it lacks.
 const ENRICHMENT = {
   'p-zion': {
     camping: { campgrounds: 3, rvCapable: 1 },
@@ -47,7 +47,7 @@ const ENRICHMENT = {
     winter: { share: 0.2, entries: 10 },
   },
   'p-arch': { activities: ['Hiking', 'Stargazing', 'Skiing'] },
-  'p-nwhr': { activities: ['Hiking', 'Skiing'], winter: null },
+  'p-nowhere': { activities: ['Hiking', 'Skiing'], winter: null },
 };
 
 describe('Parks API on the NPS fixture', () => {
@@ -166,7 +166,7 @@ describe('Parks API on the NPS fixture', () => {
     ['camp=any', 3, {}],
     ['camp=rv', 2, {}],
     ['pets=1', 2, {}],
-    ['winter=1', 2, {}],
+    ['winter=1', 2, { 'winter:1': 2 }],
     ['camp=any&pets=1&winter=1', 1, {}],
     [
       'camp=rv&pets=1',
@@ -193,7 +193,7 @@ describe('Parks API on the NPS fixture', () => {
   );
 
   test.each(['camp=any', 'camp=rv', 'pets=1', 'winter=1'])(
-    'p-arch (no camping, pets or winter) and p-nwhr (null winter), both with a snow activity, are in none of the results for %s',
+    'p-arch (no camping, pets or winter) and p-nowhere (null winter), both with a snow activity, are in none of the results for %s',
     async (query) => {
       const [list, pins] = await Promise.all(
         ['/api/parks', '/api/parks/pins'].map((path) =>
@@ -205,7 +205,7 @@ describe('Parks API on the NPS fixture', () => {
         (park: { parkId: string }) => park.parkId,
       );
       expect(parkIds).not.toContain('p-arch');
-      expect(parkIds).not.toContain('p-nwhr');
+      expect(parkIds).not.toContain('p-nowhere');
     },
   );
 
