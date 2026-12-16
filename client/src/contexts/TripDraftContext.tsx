@@ -16,11 +16,27 @@ import type {
 import {
   EMPTY_DRAFT,
   savedRouteOf,
+  selectionsOf,
   tripDraftReducer,
   type PlanForm,
+  type TripDraft,
   type RouteSettings,
   type VisitDateEntry,
 } from './tripDraftReducer';
+
+const pickKeys = (picks: ParkSelection[]): string =>
+  picks
+    .map(({ parkId, visitDate }) => `${parkId}@${visitDate}`)
+    .sort()
+    .join();
+
+/** True when starting to edit `trip` would discard picks that are not already that trip's saved parks. */
+export const draftWouldBeLost = (draft: TripDraft, trip: Trip): boolean =>
+  draft.picks.length > 0 &&
+  !(
+    draft.editing?.tripId === trip.tripId &&
+    pickKeys(draft.picks) === pickKeys(selectionsOf(trip))
+  );
 
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
@@ -44,6 +60,7 @@ export interface TripDraftValue {
   editingRouteSettings: RouteSettings | null;
   planForm: PlanForm;
   updatePlanForm: (changes: PlanForm) => void;
+  wouldLoseDraftTo: (trip: Trip) => boolean;
   startEditing: (trip: Trip, liveRoute?: TripRoute) => void;
   stopEditing: () => void;
   resetDraft: () => void;
@@ -120,6 +137,7 @@ export const TripDraftProvider = ({
         planForm: draft.planForm,
         updatePlanForm: (changes) =>
           dispatch({ type: 'planFormEdited', changes }),
+        wouldLoseDraftTo: (trip) => draftWouldBeLost(draft, trip),
         startEditing: (trip, liveRoute) =>
           dispatch({ type: 'editStarted', trip, liveRoute }),
         stopEditing: () => dispatch({ type: 'editCancelled' }),

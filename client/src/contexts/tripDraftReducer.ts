@@ -69,7 +69,7 @@ export const savedRouteOf = ({
 }: TripDraft['route']): StoredRoute | null =>
   planned ? toStoredRoute(planned) : stored;
 
-const selectionsOf = (trip: Trip): ParkSelection[] =>
+export const selectionsOf = (trip: Trip): ParkSelection[] =>
   trip.tripDetails.flatMap((day) =>
     day.parkDetails.map(({ parkId }) => ({ parkId, visitDate: day.date })),
   );

@@ -93,8 +93,37 @@
   font-weight: var(--weight-bold);
 }
 
+.empty-tray {
+  flex-wrap: wrap;
+}
+
+.empty {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.delete {
+  height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--alert-soft);
+  color: var(--alert-ink);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--alert-soft);
+  font-size: var(--text-caption);
+}
+
 .save:disabled,
-.plan:disabled {
+.plan:disabled,
+.delete:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
