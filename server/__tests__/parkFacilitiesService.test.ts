@@ -37,7 +37,14 @@ type Expected =
 describe('ParkFacilitiesService.getFacilities', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  test.each<[Stored, Nps, { parkKnown?: false; writeFails?: true }, Expected]>([
+  test.each<
+    [
+      Stored,
+      Nps,
+      { parkKnown?: false; writeFails?: true; noStoredCode?: true },
+      Expected,
+    ]
+  >([
     ['fresh', 'up', {}, { npsCalls: 0, stale: false }],
     ['fresh', 'down', {}, { npsCalls: 0, stale: false }],
     ['stale', 'up', {}, { npsCalls: 2, stale: false }],
@@ -45,18 +52,20 @@ describe('ParkFacilitiesService.getFacilities', () => {
     ['none', 'up', { writeFails: true }, { npsCalls: 2, stale: false }],
     ['stale', 'down', {}, { npsCalls: 2, stale: true }],
     ['stale', '429', {}, { npsCalls: 2, stale: true }],
+    ['stale', 'down', { noStoredCode: true }, { npsCalls: 2, stale: true }],
     ['none', 'down', {}, 'unavailable'],
     ['none', '429', {}, 'unavailable'],
     ['none', 'up', { parkKnown: false }, 'notFound'],
   ])('%s copy with NPS %s %o', async (stored, nps, options, expected) => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const model = stubParkFacilitiesModel(
-      {
-        fresh: storedAt(DAY_MS),
-        stale: storedAt(7 * DAY_MS),
-        none: null,
-      }[stored],
-    );
+    const copy = {
+      fresh: storedAt(DAY_MS),
+      stale: storedAt(7 * DAY_MS),
+      none: null,
+    }[stored];
+    if (copy && options.noStoredCode)
+      delete (copy as { parkCode?: string }).parkCode;
+    const model = stubParkFacilitiesModel(copy);
     if (options.writeFails) {
       model.updateOne.mockRejectedValue(new Error('write failed'));
     }
