@@ -702,7 +702,7 @@ describe('Plan screen', () => {
     );
 
     fireEvent.change(
-      await screen.findByLabelText('Combined miles per gallon'),
+      await screen.findByLabelText('City and highway miles per gallon'),
       {
         target: { value: '25' },
       },
@@ -824,8 +824,8 @@ describe('Plan screen', () => {
         problem: `an MPG of ${value}`,
         apis: failVehicleLookup,
         arrange: async () => {
-          typeInto('Combined miles per gallon', '25');
-          return typeInto('Combined miles per gallon', value);
+          typeInto('City and highway miles per gallon', '25');
+          return typeInto('City and highway miles per gallon', value);
         },
         message: 'Enter miles per gallon above 0',
       },
@@ -904,7 +904,7 @@ describe('leaving the plan page', () => {
       ['/parks', '/plan'],
     );
     fireEvent.change(
-      await screen.findByLabelText('Combined miles per gallon'),
+      await screen.findByLabelText('City and highway miles per gallon'),
       { target: { value: '25' } },
     );
     fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
@@ -937,7 +937,9 @@ describe('leaving the plan page', () => {
     expect(
       screen.getByRole('slider', { name: 'Max driving per day' }),
     ).toHaveValue('9');
-    expect(screen.getByLabelText('Combined miles per gallon')).toHaveValue(25);
+    expect(
+      screen.getByLabelText('City and highway miles per gallon'),
+    ).toHaveValue(25);
     expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(4.5);
     expect(screen.getByRole('status', { name: 'Travelers' })).toHaveTextContent(
       String(DEFAULT_PASSENGERS - 1),
