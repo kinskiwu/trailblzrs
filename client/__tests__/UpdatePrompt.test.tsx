@@ -30,7 +30,7 @@ describe('UpdatePrompt', () => {
   test('shows the update banner and reloads into the new version', () => {
     render(<UpdatePrompt />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Update available');
+    expect(screen.getByRole('status')).toHaveTextContent('A new version is ready');
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
 
     expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);

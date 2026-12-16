@@ -242,6 +242,9 @@ describe('Explore Page Integration', () => {
 
     await screen.findByRole('heading', { name: 'Where to, Ana?' });
     expect(
+      screen.queryByText('Plan your next road trip'),
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('region', { name: 'Your trip' }),
     ).not.toBeInTheDocument();
 
@@ -425,7 +428,7 @@ describe('Explore Page Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     const savingButton = await waitFor(() =>
-      screen.getByText('Packing your virtual backpack..'),
+      screen.getByText('Packing the van'),
     );
     expect(savingButton).toBeDisabled();
   });
