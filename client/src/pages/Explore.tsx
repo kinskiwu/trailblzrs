@@ -60,10 +60,12 @@ const Explore = () => {
   } = useTripDraft();
   const online = useIsOnline();
   const deleteTrip = useDeleteTrip();
-  const { reset: resetDeleteTrip } = deleteTrip;
+  const { reset: resetDeleteTrip, isError: deleteFailed } = deleteTrip;
+  // Only a failed delete resets; resetting a running one detaches its onSuccess.
   useEffect(() => {
-    if (parkSelections.length > 0 || !editingTripId) resetDeleteTrip();
-  }, [parkSelections.length, editingTripId, resetDeleteTrip]);
+    if (deleteFailed && (parkSelections.length > 0 || !editingTripId))
+      resetDeleteTrip();
+  }, [deleteFailed, parkSelections.length, editingTripId, resetDeleteTrip]);
   const { mutateAsync: saveTrip, isPending: isSavingTrip } = useSaveTrip();
   const { data: pickedParks = [] } = useParksByIds(
     parkSelections.map(({ parkId }) => parkId),
@@ -192,7 +194,7 @@ const Explore = () => {
                       }),
                   }),
                 disabled: !online || deleteTrip.isPending,
-                failed: deleteTrip.isError,
+                failed: deleteFailed,
               }
             : undefined
         }
