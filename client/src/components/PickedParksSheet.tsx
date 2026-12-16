@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import type { Park } from '../types';
 import Sheet from './Sheet';
 import styles from './PickedParksSheet.module.css';
@@ -48,7 +49,7 @@ const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
               <span className={styles.order}>{index + 1}</span>
               {park?.image ? (
                 <img
-                  src={park.image}
+                  src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
                   alt=''
                   className={styles.photo}
                 />

@@ -3,6 +3,11 @@ import { useMap } from '@vis.gl/react-google-maps';
 import { clusterPins, type MapItem } from '../lib/clusterPins';
 import { useExploreView } from '../hooks/useExploreView';
 import { fitPaddingFor } from '../lib/fitPadding';
+import {
+  FACE_IMAGE_WIDTH,
+  PEEK_IMAGE_WIDTH,
+  npsImageUrl,
+} from '../lib/npsImage';
 import { extentOf } from '../lib/routeOutline';
 import { statesOf } from '../lib/statesOf';
 import { useParkAlerts, useParksByIds } from '../queries/parks';
@@ -196,14 +201,14 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
               }}
             >
               <span className={styles.pin}>
-                {showsPhoto ? (
+                {image && showsPhoto ? (
                   <span
                     className={[styles.bubble, pickOrder && styles.picked]
                       .filter(Boolean)
                       .join(' ')}
                   >
                     <img
-                      src={image}
+                      src={npsImageUrl(image, FACE_IMAGE_WIDTH)}
                       alt=''
                       className={styles.bubbleImage}
                     />
@@ -232,7 +237,7 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
         >
           {openPark?.image && (
             <img
-              src={openPark.image}
+              src={npsImageUrl(openPark.image, PEEK_IMAGE_WIDTH)}
               alt=''
               className={styles.photo}
             />

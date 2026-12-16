@@ -6,6 +6,8 @@ import { ApiProvider } from '../src/api/ApiProvider';
 import ItineraryTimeline from '../src/components/ItineraryTimeline';
 import ParkDetail from '../src/components/ParkDetail';
 import ParksList from '../src/components/ParksList';
+import PickedParksSheet from '../src/components/PickedParksSheet';
+import TripTray from '../src/components/TripTray';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -22,7 +24,11 @@ const parkWith = (parkId: string, image: string): Park => ({
   topics: [],
 });
 
-const renderWithApis = (ui: ReactNode, parks: Park[]) =>
+const renderWithApis = (
+  ui: ReactNode,
+  parks: Park[],
+  pickedParkIds: string[] = [],
+) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider
@@ -33,7 +39,10 @@ const renderWithApis = (ui: ReactNode, parks: Park[]) =>
         })}
       >
         <TripDraftProvider
-          initialSelections={[]}
+          initialSelections={pickedParkIds.map((parkId) => ({
+            parkId,
+            visitDate: '2026-12-20',
+          }))}
           initialVisitDate={null}
         >
           <MemoryRouter>{ui}</MemoryRouter>
@@ -96,6 +105,36 @@ const views = {
       'presentation',
     );
   },
+  'trip tray face': async (image) => {
+    const park = parkWith('tray', image);
+    renderWithApis(
+      <TripTray
+        selected={[{ parkId: park.parkId, visitDate: '2026-12-20' }]}
+        parks={[park]}
+        visitDate='2026-12-20'
+        onChangeDate={jest.fn()}
+        onPlan={jest.fn()}
+        onSave={jest.fn()}
+        saveLabel='Create trip'
+        isSaving={false}
+      />,
+      [],
+      [park.parkId],
+    );
+    return screen.getByAltText('Park tray');
+  },
+  'picked parks row': async (image) => {
+    const park = parkWith('picked', image);
+    renderWithApis(
+      <PickedParksSheet
+        parks={[park]}
+        onClose={jest.fn()}
+      />,
+      [],
+      [park.parkId],
+    );
+    return within(screen.getByRole('listitem')).getByRole('presentation');
+  },
 } satisfies Record<string, (image: string) => Promise<HTMLElement>>;
 
 describe('park photos', () => {
@@ -104,13 +143,33 @@ describe('park photos', () => {
     ['parks list card', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
     ['park detail', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
     ['itinerary thumbnail', NPS_PHOTO, `${NPS_PHOTO}?width=216`],
+    ['trip tray face', NPS_PHOTO, `${NPS_PHOTO}?width=96`],
+    ['picked parks row', NPS_PHOTO, `${NPS_PHOTO}?width=96`],
     ['parks list featured card', OTHER_PHOTO, OTHER_PHOTO],
     ['parks list card', OTHER_PHOTO, OTHER_PHOTO],
     ['park detail', OTHER_PHOTO, OTHER_PHOTO],
     ['itinerary thumbnail', OTHER_PHOTO, OTHER_PHOTO],
+    ['trip tray face', OTHER_PHOTO, OTHER_PHOTO],
+    ['picked parks row', OTHER_PHOTO, OTHER_PHOTO],
   ])('the %s with photo %s loads %s', async (view, image, expected) => {
     const photo = await views[view](image);
 
     expect(photo).toHaveAttribute('src', expected);
   });
+
+  test.each([
+    [
+      NPS_PHOTO,
+      `${NPS_PHOTO}?width=1000 1000w, ${NPS_PHOTO}?width=1600 1600w, ${NPS_PHOTO}?width=2400 2400w`,
+    ],
+    [OTHER_PHOTO, null],
+  ])(
+    'the featured card with photo %s offers srcset %s',
+    async (image, srcSet) => {
+      const photo = await views['parks list featured card'](image);
+
+      if (srcSet) expect(photo).toHaveAttribute('srcset', srcSet);
+      else expect(photo).not.toHaveAttribute('srcset');
+    },
+  );
 });

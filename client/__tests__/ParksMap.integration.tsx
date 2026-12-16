@@ -1,4 +1,4 @@
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
@@ -85,6 +85,13 @@ const details: Record<string, Park> = {
     name: 'Arches',
     state: 'UT',
     image: 'https://example.test/arches.jpg',
+    activities: [],
+    topics: [],
+  },
+  acadia: {
+    parkId: 'acadia',
+    name: 'Acadia',
+    image: 'https://www.nps.gov/common/uploads/acadia.jpg',
     activities: [],
     topics: [],
   },
@@ -425,6 +432,26 @@ describe('ParksMap peek card', () => {
       screen.getByRole('region', { name: 'Arches' }).querySelector('img'),
     ).toHaveAttribute('src', 'https://example.test/arches.jpg');
   });
+
+  test.each([
+    ['pin bubble', 'button', 'Acadia, pick 1', 96],
+    ['peek card', 'region', 'Acadia', 168],
+  ] as const)(
+    'the %s asks nps.gov for a resized photo',
+    async (_view, role, name, width) => {
+      renderMap({ selectedIds: ['acadia'] });
+      fireEvent.click(screen.getByRole('button', { name: 'Acadia, pick 1' }));
+
+      const [photo] = await within(
+        await screen.findByRole(role, { name }),
+      ).findAllByRole('presentation');
+
+      expect(photo).toHaveAttribute(
+        'src',
+        `https://www.nps.gov/common/uploads/acadia.jpg?width=${width}`,
+      );
+    },
+  );
 
   test('names every state a multi-state park spans', async () => {
     renderMap({ pins: [BUTTERFIELD] });

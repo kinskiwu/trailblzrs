@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParkToggle } from '../hooks/useParkToggle';
 import { useParksFilters } from '../hooks/useParksFilters';
-import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
+import {
+  CARD_IMAGE_WIDTH,
+  COVER_IMAGE_WIDTHS,
+  npsImageSrcSet,
+  npsImageUrl,
+} from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { useSavedParks } from '../queries/favorites';
 import { sortParks, useParksPage } from '../queries/parks';
@@ -80,6 +85,10 @@ const ParksList = ({
           <PhotoCard
             image={
               featured.image && npsImageUrl(featured.image, CARD_IMAGE_WIDTH)
+            }
+            imageSrcSet={
+              featured.image &&
+              npsImageSrcSet(featured.image, COVER_IMAGE_WIDTHS)
             }
             imageAlt={featured.imageAlt}
             credit={featured.imageCredit}
