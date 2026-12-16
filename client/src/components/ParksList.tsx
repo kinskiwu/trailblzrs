@@ -233,7 +233,7 @@ const ParksList = ({
           />
         </div>
       )}
-      {!saved && <Pagination pageCount={pageCount} />}
+      {!saved && featured && <Pagination pageCount={pageCount} />}
       {detailPark && (
         <ParkDetail
           park={detailPark}

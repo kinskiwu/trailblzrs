@@ -183,6 +183,13 @@ describe('tokens.css', () => {
     expect(resolve(alias, mode)).toBe(resolve(role, mode));
   });
 
+  test('the bottom clearance covers the tray and the date chip above it', () => {
+    const clearance = lightDeclarations['--bar-clearance-bottom'];
+    expect(clearance).toContain('var(--tray-height)');
+    expect(clearance).toContain('var(--chip-height)');
+    expect(lightDeclarations['--chip-height']).toBe('52px');
+  });
+
   test('dark mode overrides role tokens only', () => {
     const aliasesInDark = Object.keys(darkOverrides).filter(
       (name) => name in ROLE_OF_ALIAS,
