@@ -852,6 +852,9 @@ describe('Explore Page Integration', () => {
     expect(
       screen.queryByText('No parks match that search.'),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'Pages' }),
+    ).not.toBeInTheDocument();
   });
 
   test('sort asks the server for page 1 in that order and shows the parks as sent', async () => {

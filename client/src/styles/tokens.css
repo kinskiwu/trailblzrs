@@ -97,8 +97,14 @@
   --space-8: 32px;
   --gutter: var(--space-5);
 
-  /* The trip tray, the tallest bottom dock. */
+  /* The trip tray's minimum height. */
   --dock-height: 84px;
+
+  /* The tray with a pick: two 44px buttons stacked, plus padding. */
+  --tray-height: 108px;
+
+  /* The "Adding for" chip above the tray: a 44px button plus padding. */
+  --chip-height: 52px;
   --bar-height: 66px;
   --bar-inset-top: calc(var(--space-4) + env(safe-area-inset-top));
   --bar-inset-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
@@ -108,7 +114,8 @@
     var(--space-4) + var(--bar-height) + var(--space-2)
   );
   --bar-clearance-bottom: calc(
-    var(--space-6) + var(--dock-height) + var(--space-6)
+    var(--space-6) + var(--tray-height) + var(--space-2) + var(--chip-height) +
+      var(--space-6)
   );
   --font: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
   --text-title-lg: 30px;
