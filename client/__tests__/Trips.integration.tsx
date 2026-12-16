@@ -199,11 +199,13 @@ const renderAt = (
   path: string,
   apis: Apis,
   queryClient: QueryClient = newQueryClient(),
+  initialSelections: ParkSelection[] = [],
 ) =>
   render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider
+          initialSelections={initialSelections}
           initialVisitDate={new Date().toLocaleDateString('en-CA')}
         >
           <MemoryRouter initialEntries={[path]}>
@@ -560,6 +562,77 @@ describe('Trips integration', () => {
     );
     expect(await findItineraryTitle()).toHaveFocus();
     expect(screen.getByTestId('location-state')).toHaveTextContent('null');
+  });
+
+  test('editing over unsaved picks asks first: Cancel keeps them, Replace starts the edit', async () => {
+    const apis = tripsApis({
+      getTrip: jest.fn().mockResolvedValue(namedTrip),
+      listTrips: jest
+        .fn()
+        .mockResolvedValue([
+          summary('trip-1', inDays(1), inDays(2), 5, { name: 'Desert loop' }),
+        ]),
+    });
+    renderAt(
+      '/trips/trip-1',
+      apis,
+      newQueryClient(),
+      parkSelections.slice(0, 3),
+    );
+
+    let sheet = await openEditSheet();
+    fireEvent.click(sheet.getByRole('button', { name: 'Parks and dates' }));
+    const prompt = within(
+      await screen.findByRole('dialog', { name: 'Replace your 3 picks?' }),
+    );
+    expect(prompt.getByText(/Desert loop/)).toBeInTheDocument();
+    fireEvent.click(prompt.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Desert loop' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Explore' }));
+    expect(await screen.findByText('3 parks picked')).toBeInTheDocument();
+    expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
+    fireEvent.click(await screen.findByRole('link', { name: /Desert loop/ }));
+    sheet = await openEditSheet();
+    fireEvent.click(sheet.getByRole('button', { name: 'Parks and dates' }));
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Replace your 3 picks?' }),
+      ).getByRole('button', { name: 'Replace' }),
+    );
+
+    expect(await screen.findByText('5 parks picked')).toBeInTheDocument();
+    expect(screen.getByText('Save changes')).toBeInTheDocument();
+  });
+
+  test('removing every park in edit mode offers to delete the trip, which lands on My trips with the Undo bar', async () => {
+    const deleteTrip = jest.fn().mockResolvedValue(undefined);
+    const apis = tripsApis({
+      getTrip: jest.fn().mockResolvedValue(namedTrip),
+      listTrips: jest.fn().mockResolvedValue([]),
+      deleteTrip,
+    });
+    renderAt('/trips/trip-1', apis);
+    await startEditing();
+    expect(screen.queryByText(/No parks left/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '5 parks picked' }));
+    for (let left = 5; left > 0; left -= 1)
+      fireEvent.click(screen.getAllByRole('button', { name: /^Remove / })[0]);
+
+    expect(
+      await screen.findByText('No parks left. Delete this trip?'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
+
+    await screen.findByRole('heading', { name: 'My trips' });
+    expect(deleteTrip).toHaveBeenCalledWith('trip-1');
+    expect(await screen.findByText(/Deleted "Desert loop"\./)).toBeVisible();
   });
 
   test('Cancel editing returns the Parks page to creating a new trip', async () => {

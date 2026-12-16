@@ -1,9 +1,16 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
+  draftWouldBeLost,
   TripDraftProvider,
   useTripDraft,
 } from '../src/contexts/TripDraftContext';
+import {
+  EMPTY_DRAFT,
+  tripDraftReducer,
+  type TripDraft,
+  type TripDraftEvent,
+} from '../src/contexts/tripDraftReducer';
 import { toStoredRoute } from '../src/lib/storedRoute';
 import type { StoredRoute, Trip, TripRoute } from '../src/types';
 
@@ -184,4 +191,53 @@ describe('trip draft route settings', () => {
       expect(result.current.planForm).toEqual({});
     },
   );
+});
+
+describe('draftWouldBeLost', () => {
+  const opened = tripWith(stored);
+  const draftAfter = (...events: TripDraftEvent[]): TripDraft =>
+    events.reduce(tripDraftReducer, EMPTY_DRAFT);
+  const addArches: TripDraftEvent = {
+    type: 'parkAdded',
+    parkId: 'arches',
+    visitDate: '2026-12-07',
+  };
+  const editOf = (trip: Trip): TripDraftEvent => ({
+    type: 'editStarted',
+    trip,
+  });
+
+  test.each<[string, TripDraft, boolean]>([
+    ['no picks, not editing', draftAfter(), false],
+    [
+      'no picks left while editing another trip',
+      draftAfter(editOf({ ...opened, tripId: 'other' }), {
+        type: 'parkRemoved',
+        parkId: 'yose',
+      }),
+      false,
+    ],
+    ['picks, not editing', draftAfter(addArches), true],
+    [
+      'picks, editing another trip',
+      draftAfter(editOf({ ...opened, tripId: 'other' })),
+      true,
+    ],
+    ['picks, editing this trip unchanged', draftAfter(editOf(opened)), false],
+    [
+      'picks, editing this trip with a park added',
+      draftAfter(editOf(opened), addArches),
+      true,
+    ],
+    [
+      'picks, editing this trip with a park removed',
+      draftAfter(editOf(opened), addArches, {
+        type: 'parkRemoved',
+        parkId: 'yose',
+      }),
+      true,
+    ],
+  ])('%s', (_name, draft, lost) => {
+    expect(draftWouldBeLost(draft, opened)).toBe(lost);
+  });
 });
