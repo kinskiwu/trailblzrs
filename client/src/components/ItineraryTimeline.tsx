@@ -42,7 +42,7 @@ const ForecastRow = ({ forecast }: { forecast?: Forecast }) => {
   if (!hasForecast(forecast)) {
     return (
       <p className={styles.noForecast}>
-        No forecast yet. NWS forecasts cover about the next 7 days.
+        No forecast yet. Forecasts reach about 7 days ahead.
       </p>
     );
   }
@@ -227,7 +227,11 @@ const ItineraryTimeline = ({
   );
 
   if (!tripDetails.length) {
-    return <p className={styles.empty}>No trip details available.</p>;
+    return (
+      <p className={styles.empty}>
+        No itinerary yet. Plan the route to see each day.
+      </p>
+    );
   }
 
   const driveDays = route?.days ?? [];

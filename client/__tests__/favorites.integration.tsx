@@ -274,6 +274,6 @@ describe('Favourites on Explore', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Your saved parks won't load right now",
     );
-    expect(screen.queryByText('No saved parks yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing saved yet.')).not.toBeInTheDocument();
   });
 });

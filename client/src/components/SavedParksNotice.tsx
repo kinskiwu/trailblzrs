@@ -1,15 +1,14 @@
-import { Link } from 'react-router';
+import EmptyState from './EmptyState';
 import styles from './SavedParksNotice.module.css';
 
 const SavedParksNotice = () => (
   <div className={styles.notice}>
-    <p>No saved parks yet</p>
-    <Link
-      to='/'
-      className={styles.action}
-    >
-      Explore parks
-    </Link>
+    <EmptyState
+      size='compact'
+      heading='Nothing saved yet.'
+      body='Tap the heart on a park to keep it here.'
+      action={{ label: 'Explore parks', to: '/' }}
+    />
   </div>
 );
 

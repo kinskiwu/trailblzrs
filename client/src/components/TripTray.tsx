@@ -58,7 +58,9 @@ const TripTray = ({
             className={`${styles.tray} ${styles.emptyTray}`}
             aria-label='Empty trip'
           >
-            <p className={styles.empty}>No parks left. Delete this trip?</p>
+            <p className={styles.empty}>
+              No parks left in this trip. Delete it, or add a park.
+            </p>
             <button
               type='button'
               className={styles.delete}
