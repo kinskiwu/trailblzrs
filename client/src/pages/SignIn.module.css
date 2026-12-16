@@ -21,7 +21,7 @@
   gap: var(--space-1);
   color: var(--ink-2);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .field input {

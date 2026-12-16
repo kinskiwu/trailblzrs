@@ -12,7 +12,7 @@
   flex: none;
   height: 44px;
   font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .chip {

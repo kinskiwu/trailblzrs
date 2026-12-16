@@ -20,5 +20,5 @@
   border-radius: var(--r-pill);
   background: var(--inverse-bg);
   color: var(--on-inverse);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }

@@ -92,7 +92,7 @@
   backdrop-filter: blur(14px);
   color: white;
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .pill svg {

@@ -8,7 +8,7 @@
   border-left: 2px dashed var(--muted);
   color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-regular);
 }
 
 .links a {

@@ -22,5 +22,5 @@
 .error {
   color: var(--alert-text);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
