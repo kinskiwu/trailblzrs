@@ -45,6 +45,8 @@ const defaultApis = (): Apis => ({
     getFacilities: jest.fn().mockResolvedValue({
       restrooms: [],
       visitorCenters: [],
+      campgrounds: [],
+      campgroundsSyncedAt: null,
       checkedAt: '',
       stale: false,
       fuelInside: 'unknown',
