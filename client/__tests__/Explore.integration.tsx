@@ -602,7 +602,7 @@ describe('Explore Page Integration', () => {
     await waitFor(() =>
       expect(tray.querySelector('img')).toHaveAttribute(
         'src',
-        mockParks[0].image,
+        `${mockParks[0].image}?width=96`,
       ),
     );
     expect(tray.querySelector('img')).toHaveAttribute('alt', mockParks[0].name);

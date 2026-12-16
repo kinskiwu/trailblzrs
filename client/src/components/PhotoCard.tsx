@@ -3,6 +3,7 @@ import styles from './PhotoCard.module.css';
 
 interface PhotoCardProps {
   image?: string;
+  imageSrcSet?: string;
   imageAlt?: string;
   credit?: string;
   title: string;
@@ -19,6 +20,7 @@ export const GlassPill = ({ children }: { children: ReactNode }) => (
 
 const PhotoCard = ({
   image,
+  imageSrcSet,
   imageAlt = '',
   credit,
   title,
@@ -36,6 +38,7 @@ const PhotoCard = ({
       <img
         className={styles.image}
         src={image}
+        srcSet={imageSrcSet}
         alt={imageAlt}
         loading='lazy'
       />

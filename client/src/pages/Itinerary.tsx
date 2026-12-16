@@ -17,7 +17,12 @@ import { formatDriveTime } from '../lib/formatDriveTime';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import { isNetworkError } from '../lib/isNetworkError';
-import { CARD_IMAGE_WIDTH, npsImageSrcSet, npsImageUrl } from '../lib/npsImage';
+import {
+  CARD_IMAGE_WIDTH,
+  COVER_IMAGE_WIDTHS,
+  npsImageSrcSet,
+  npsImageUrl,
+} from '../lib/npsImage';
 import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
 import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
 import { shareTrip, type ShareResult } from '../lib/shareTrip';
@@ -41,7 +46,6 @@ import type { Trip, TripDay } from '../types';
 import styles from './Itinerary.module.css';
 
 // The cover is at most 1200 px wide (`.screen`); 1000 px matches trip cards, so 2x phones reuse their cached photo.
-const COVER_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
 const COVER_SIZES = '(min-width: 1200px) 1200px, 100vw';
 
 const uniqueParkIds = (tripDetails: TripDay[]) => [
@@ -57,7 +61,7 @@ const CoverPhoto = ({ image, name }: { image: string; name?: string }) => {
     <img
       className={styles.coverImage}
       src={npsImageUrl(image, CARD_IMAGE_WIDTH)}
-      srcSet={failed ? undefined : npsImageSrcSet(image, COVER_WIDTHS)}
+      srcSet={failed ? undefined : npsImageSrcSet(image, COVER_IMAGE_WIDTHS)}
       sizes={COVER_SIZES}
       alt={name ?? ''}
       onError={() => setFailed(true)}

@@ -3,6 +3,14 @@ const NPS_ORIGIN = 'https://www.nps.gov/';
 // nps.gov resizes on `?width=`; 1000 px fills phone and desktop trip cards at 2x, and one-column tablet cards upscale slightly.
 export const CARD_IMAGE_WIDTH = 1000;
 
+// Widest on-screen thumbnail is 46 px (map pin bubble); 96 px covers it at 2x.
+export const FACE_IMAGE_WIDTH = 96;
+
+// The map peek photo is 84 px wide; 168 px covers it at 2x.
+export const PEEK_IMAGE_WIDTH = 168;
+
+export const COVER_IMAGE_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
+
 const isNpsImage = (image: string) => image.startsWith(NPS_ORIGIN);
 
 const resized = (image: string, width: number) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { formatVisitDate } from '../lib/visitDate';
 import type { Park, ParkSelection } from '../types';
 import PickedParksSheet from './PickedParksSheet';
@@ -92,7 +93,7 @@ const TripTray = ({
             return park?.image ? (
               <img
                 key={parkId}
-                src={park.image}
+                src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
                 alt={park.name ?? ''}
                 className={styles.face}
               />
