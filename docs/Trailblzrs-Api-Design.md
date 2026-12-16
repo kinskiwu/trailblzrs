@@ -301,6 +301,7 @@ Lists the caller's trips, most recently updated first. Deleted trips are left ou
   "tripId": "uuid",
   "name": "Utah loop",
   "coverImage": "https://www.nps.gov/...jpg",
+  "vehicleLabel": "Honda Odyssey",
   "startDate": "2026-06-01",
   "endDate": "2026-06-02",
   "parkCount": 2,
@@ -308,7 +309,7 @@ Lists the caller's trips, most recently updated first. Deleted trips are left ou
 }
 ```
 
-The response omits `name` and `coverImage` when unset.
+The response omits `name`, `coverImage` and `vehicleLabel` when unset.
 
 #### GET /api/trips/:tripId
 
