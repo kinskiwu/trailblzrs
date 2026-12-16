@@ -143,8 +143,8 @@ New components go in `client/src/components/` with CSS Modules (`docs/decisions/
 
 ### Empty: `EmptyState`
 
-- **Shape.** The approved `EmptyStateArt` van, one heading, one line of body, one button. Nothing else.
-- **Props.** `heading`, `body?`, `action: { label, to | onClick }`, `size: 'full' | 'compact' | 'inline'`. The `inline` size drops the art and the button, and covers filtered-list empties (E2, E4, E5).
+- **Shape.** One heading, one line of body and one button. The approved `EmptyStateArt` van shows on the `full` size only. The `compact` size is a card with a neutral left edge and no art.
+- **Props.** `size: 'full' | 'compact' | 'inline'`, `heading`, `body?`, `action?: { label, disabled?, to | onClick }`, `headingLevel?: 'h1' | 'h2'` (default `h2`) and `headingRef?`. A page-level notice, such as the 404 page, passes `h1` and a `headingRef` so heading focus on navigation still works. The 410 notice passes no `action` when the viewer cannot restore. The `inline` size drops the art and the button, and covers filtered-list empties (E2, E4, E5).
 - **Tokens.** Heading `--primary-text`. Body `--secondary-text`. Primary button `--action` on `--on-action`. Compact button `--action-soft` on `--on-action-soft`. `EmptyStateArt` draws its own shadow with `--ground-shadow`, and keeps the owner's own colours, as the palette decision says.
 - **Motion.** The van hops on the full size only. It stays still under `prefers-reduced-motion`.
 - **Replaces.** The empty half of `SavedParksNotice`, the `.empty` blocks in `TripList.tsx`, and the `.message` paragraphs in `ParksList.tsx`.
