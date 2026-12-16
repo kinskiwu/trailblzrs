@@ -626,7 +626,7 @@ The service constructor takes `http: Pick<typeof axios, 'get'>`, `npsApiKey` and
 
 It calls `http` directly, as `ParksService` does. An NPS client class would add a seam with nothing to swap. `isParkFacilitiesRequest` uses no imports, because `generateSW` serialises it (`client/src/pwa/isTripRequest.ts:1`). Joining `CACHE_NAMES` means `clearOfflineCaches` clears it when the user changes.
 
-**UX.** Each park card gains "In the park" with the nearest visitor centre and restrooms. A fuel note links the NPS goods and services page. "Camp here" lists sites, toilets, showers, water, a cell note and "Book on Recreation.gov".
+**UX.** Each park card gains "In the park" with the nearest visitor centre and restrooms. A fuel note links the park's NPS page. "Camp here" lists sites, toilets, showers, water, a cell note and "Book on Recreation.gov".
 
 **Data model and indexes**
 
@@ -666,7 +666,7 @@ GET /api/parks/:parkId/facilities
 | Failure | What the user sees |
 | --- | --- |
 | NPS down, copy stored | The section with "Checked <date>" |
-| NPS down, nothing stored | The NPS goods and services link instead |
+| NPS down, nothing stored | No "In the park" section |
 | Bad `reservationUrl` | No button unless the host is `www.recreation.gov` or `www.nps.gov` over HTTPS |
 | Fuel data unknown | No note; never "Gas available" |
 | Offline, never opened | "Open this trip online once to save park info." |
