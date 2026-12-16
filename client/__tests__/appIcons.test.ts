@@ -19,13 +19,13 @@ const manifestIcons = [
     /src: '(icons\/[^']+)', sizes: '(\d+x\d+)'/g,
   ),
 ].map(([, href, sizes]) => ({ href, sizes }));
-const linkedIcons = [...page.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(
-  (link) => ({
-    href: link.getAttribute('href') ?? '',
-    sizes: link.getAttribute('sizes') ?? '180x180',
-    media: link.getAttribute('media'),
-  }),
-);
+const linkedIcons = [
+  ...page.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]'),
+].map((link) => ({
+  href: link.getAttribute('href') ?? '',
+  sizes: link.getAttribute('sizes') ?? '180x180',
+  media: link.getAttribute('media'),
+}));
 
 describe('app icons', () => {
   it.each([...manifestIcons, ...linkedIcons])(
