@@ -242,7 +242,7 @@
 
 .spec {
   display: grid;
-  align-content: start;
+  align-content: space-between;
   min-width: 0;
   padding: var(--space-3);
   border-radius: var(--r-sm);

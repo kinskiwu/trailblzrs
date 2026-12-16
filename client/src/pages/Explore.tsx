@@ -252,9 +252,7 @@ const Explore = () => {
               alt='Trailblzrs'
             />
           </picture>
-          <div>
-            <Greeting headingRef={headingRef} />
-          </div>
+          <Greeting headingRef={headingRef} />
         </div>
         <nav
           className={styles.shortcuts}
