@@ -29,6 +29,7 @@ import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useParksByIds } from '../queries/parks';
 import Sheet from '../components/Sheet';
+import sheetStyles from '../components/Sheet.module.css';
 import {
   useDeleteTrip,
   useRenameTrip,
@@ -509,7 +510,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           </p>
           <button
             type='button'
-            className={styles.replaceButton}
+            className={sheetStyles.primaryAction}
             onClick={() => editParks(data)}
           >
             Replace

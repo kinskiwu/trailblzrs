@@ -45,6 +45,22 @@
   font-weight: var(--weight-bold);
 }
 
+.primary-action {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--action-strong);
+  color: var(--on-action-strong);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.primary-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 @media (width >= 1024px) {
   .overlay {
     align-items: center;
