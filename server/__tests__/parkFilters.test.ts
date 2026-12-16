@@ -140,6 +140,7 @@ describe('toParkMatch', () => {
       'good in winter',
       filters({ winter: true }),
       {
+        winter: { $type: 'object' },
         $or: [
           { activities: { $in: [...SNOW_ACTIVITIES] } },
           {

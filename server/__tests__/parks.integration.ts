@@ -25,7 +25,7 @@ interface FilterOption {
   count: number;
 }
 
-// Parks the fixture leaves out (p-arch, p-glac's winter) have no such field, so they must never match.
+// p-arch has no camping, pets or winter field, p-nwhr has a null winter and p-yose has no camping or pets field; none may match a filter on a field it lacks.
 const ENRICHMENT = {
   'p-zion': {
     camping: { campgrounds: 3, rvCapable: 1 },
@@ -42,7 +42,12 @@ const ENRICHMENT = {
     pets: { label: 'limited' },
     winter: { share: 1, entries: 1 },
   },
-  'p-yose': { activities: ['Snowshoeing'] },
+  'p-yose': {
+    activities: ['Snowshoeing'],
+    winter: { share: 0.2, entries: 10 },
+  },
+  'p-arch': { activities: ['Hiking', 'Stargazing', 'Skiing'] },
+  'p-nwhr': { activities: ['Hiking', 'Skiing'], winter: null },
 };
 
 describe('Parks API on the NPS fixture', () => {
@@ -153,19 +158,24 @@ describe('Parks API on the NPS fixture', () => {
   });
 
   test.each([
-    ['type=national-park&state=UT,MT', 4],
-    ['act=Stargazing', 2],
-    ['scene=lakes', 2],
-    ['type=national-park&free=1', 1],
-    ['q=zion', 1],
-    ['camp=any', 3],
-    ['camp=rv', 2],
-    ['pets=1', 2],
-    ['winter=1', 2],
-    ['camp=any&pets=1&winter=1', 1],
+    ['type=national-park&state=UT,MT', 4, {}],
+    ['act=Stargazing', 2, {}],
+    ['scene=lakes', 2, {}],
+    ['type=national-park&free=1', 1, {}],
+    ['q=zion', 1, {}],
+    ['camp=any', 3, {}],
+    ['camp=rv', 2, {}],
+    ['pets=1', 2, {}],
+    ['winter=1', 2, {}],
+    ['camp=any&pets=1&winter=1', 1, {}],
+    [
+      'camp=rv&pets=1',
+      2,
+      { 'camp:any': 2, 'camp:rv': 2, 'pets:1': 2, 'winter:1': 1 },
+    ],
   ])(
     'list total, pins length and filter options total agree for %s',
-    async (query, expected) => {
+    async (query, expected, optionCounts) => {
       const [list, pins, filters] = await Promise.all(
         ['/api/parks', '/api/parks/pins', '/api/parks/filters'].map((path) =>
           request(app).get(`${path}?${query}`),
@@ -175,19 +185,29 @@ describe('Parks API on the NPS fixture', () => {
       expect(list.body.data.total).toBe(expected);
       expect(pins.body.data.pins).toHaveLength(expected);
       expect(filters.body.data.total).toBe(expected);
+      Object.entries(optionCounts).forEach(([key, count]) => {
+        const [dimension, value] = key.split(':');
+        expect(optionCount(filters, dimension, value)).toBe(count);
+      });
     },
   );
 
-  test('GET /api/parks/filters counts camp, pets and winter under every other filter', async () => {
-    const response = await request(app).get(
-      '/api/parks/filters?camp=rv&pets=1',
-    );
+  test.each(['camp=any', 'camp=rv', 'pets=1', 'winter=1'])(
+    'p-arch (no camping, pets or winter) and p-nwhr (null winter), both with a snow activity, are in none of the results for %s',
+    async (query) => {
+      const [list, pins] = await Promise.all(
+        ['/api/parks', '/api/parks/pins'].map((path) =>
+          request(app).get(`${path}?${query}`),
+        ),
+      );
 
-    expect(optionCount(response, 'camp', 'any')).toBe(2);
-    expect(optionCount(response, 'camp', 'rv')).toBe(2);
-    expect(optionCount(response, 'pets', '1')).toBe(2);
-    expect(optionCount(response, 'winter', '1')).toBe(1);
-  });
+      const parkIds = [...list.body.data.parks, ...pins.body.data.pins].map(
+        (park: { parkId: string }) => park.parkId,
+      );
+      expect(parkIds).not.toContain('p-arch');
+      expect(parkIds).not.toContain('p-nwhr');
+    },
+  );
 
   test('GET /api/parks/filters keeps the first state counted after a second is picked', async () => {
     const utah = await request(app).get('/api/parks/filters?state=UT');
