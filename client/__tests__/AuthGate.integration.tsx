@@ -38,9 +38,10 @@ jest.mock('../src/components/TripMap', () => {
 
 const ADMIN_COPY =
   "Accounts are added by your family's admin. Forgot your password? Ask them to reset it.";
-const OFFLINE_NOTE = 'Offline: showing the last copy loaded on this device';
+const OFFLINE_NOTE =
+  "You're offline. Anything you've opened before still works.";
 const SERVER_NOTE =
-  'Server unavailable: showing the last copy loaded on this device';
+  "Trailblzrs can't be reached right now. Anything you've opened before still works.";
 const SIGN_OUT_FAILED = "Couldn't sign out. Try again when you're online.";
 
 const NO_FORECAST = {
@@ -519,6 +520,22 @@ describe('AuthGate', () => {
       expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     },
   );
+
+  test('starting offline with nothing saved says why once and does not claim a failure', async () => {
+    onlineManager.setOnline(false);
+    const apis = authApis({
+      getSession: jest.fn().mockRejectedValue(networkError()),
+    });
+    apis.parks.getParks = jest.fn().mockRejectedValue(networkError());
+    renderAt('/', apis);
+
+    expect(
+      await screen.findByText('Not saved on this phone yet'),
+    ).toBeVisible();
+    expect(screen.getByText('Connect to load parks.')).toBeVisible();
+    expect(screen.getAllByText(OFFLINE_NOTE)).toHaveLength(1);
+    expect(screen.queryByText(/failed to load/i)).toBeNull();
+  });
 
   test('starting offline on /trips shows the offline note once', async () => {
     onlineManager.setOnline(false);
