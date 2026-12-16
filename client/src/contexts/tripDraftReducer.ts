@@ -37,6 +37,8 @@ export interface TripDraft {
     routeSettings: RouteSettings | null;
   } | null;
   planForm: PlanForm;
+  /** Set by any change to saved trip data; cleared when the draft starts an edit, ends one or resets. */
+  unsaved: boolean;
 }
 
 export type TripDraftEvent =
@@ -61,6 +63,7 @@ export const EMPTY_DRAFT: TripDraft = {
   route: { planned: null, stored: null },
   editing: null,
   planForm: {},
+  unsaved: false,
 };
 
 export const savedRouteOf = ({
@@ -69,7 +72,7 @@ export const savedRouteOf = ({
 }: TripDraft['route']): StoredRoute | null =>
   planned ? toStoredRoute(planned) : stored;
 
-const selectionsOf = (trip: Trip): ParkSelection[] =>
+export const selectionsOf = (trip: Trip): ParkSelection[] =>
   trip.tripDetails.flatMap((day) =>
     day.parkDetails.map(({ parkId }) => ({ parkId, visitDate: day.date })),
   );
@@ -97,22 +100,26 @@ export const tripDraftReducer = (
   event: TripDraftEvent,
 ): TripDraft => {
   switch (event.type) {
-    case 'parkAdded':
+    case 'parkAdded': {
+      const isNew = !draft.picks.some(({ parkId }) => parkId === event.parkId);
       return {
         ...draft,
         route: keepStoredRoute(draft.route),
-        picks: draft.picks.some(({ parkId }) => parkId === event.parkId)
-          ? draft.picks
-          : [
+        picks: isNew
+          ? [
               ...draft.picks,
               { parkId: event.parkId, visitDate: event.visitDate },
-            ],
+            ]
+          : draft.picks,
+        unsaved: draft.unsaved || isNew,
       };
+    }
     case 'parkRemoved':
       return {
         ...draft,
         route: keepStoredRoute(draft.route),
         picks: draft.picks.filter(({ parkId }) => parkId !== event.parkId),
+        unsaved: true,
       };
     case 'picksCleared':
       return { ...draft, picks: [], route: EMPTY_DRAFT.route };
@@ -121,6 +128,7 @@ export const tripDraftReducer = (
         ...draft,
         picks: event.selections,
         route: { planned: event.route, stored: null },
+        unsaved: true,
       };
     case 'editStarted': {
       const stored = isStoredRoute(event.trip.route) ? event.trip.route : null;
@@ -139,6 +147,7 @@ export const tripDraftReducer = (
         },
         visitDate: EMPTY_DRAFT.visitDate,
         planForm: EMPTY_DRAFT.planForm,
+        unsaved: false,
       };
     }
     case 'editRebased':
@@ -151,6 +160,7 @@ export const tripDraftReducer = (
         editing: null,
         details: { ...draft.details, name: '' },
         planForm: EMPTY_DRAFT.planForm,
+        unsaved: false,
       };
     case 'draftReset':
       return EMPTY_DRAFT;
@@ -169,10 +179,19 @@ export const tripDraftReducer = (
       return {
         ...draft,
         details: { ...draft.details, vehicle: event.vehicle },
+        unsaved: true,
       };
     case 'nameTyped':
-      return { ...draft, details: { ...draft.details, name: event.name } };
+      return {
+        ...draft,
+        details: { ...draft.details, name: event.name },
+        unsaved: true,
+      };
     case 'planFormEdited':
-      return { ...draft, planForm: { ...draft.planForm, ...event.changes } };
+      return {
+        ...draft,
+        planForm: { ...draft.planForm, ...event.changes },
+        unsaved: true,
+      };
   }
 };
