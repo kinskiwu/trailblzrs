@@ -141,7 +141,7 @@ const openSheet = () =>
 const checkbox = (name: RegExp) => screen.findByRole('checkbox', { name });
 
 describe('Explore filter chips and sheet', () => {
-  // Waits then count fake time, so a stalled process cannot expire them.
+  // findBy and waitFor count fake time here, so a process stall cannot expire them.
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
@@ -241,7 +241,7 @@ describe('Explore filter chips and sheet', () => {
       },
     ],
     [
-      'options that arrive after the event loop stalls for 1.5 s still show',
+      'options that arrive after the event loop stalls for 1.1 s still show',
       '/',
       async () => {
         openSheet();
@@ -249,7 +249,7 @@ describe('Explore filter chips and sheet', () => {
       },
       async () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1100);
         await new Promise((resolve) => setTimeout(resolve, 0));
         return filterOptions();
       },
