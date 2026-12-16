@@ -1,10 +1,19 @@
 import { Link } from 'react-router';
-import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
+import {
+  TRIP_CARD_IMAGE_WIDTH,
+  TRIP_CARD_IMAGE_WIDTHS,
+  npsImageSrcSet,
+  npsImageUrl,
+} from '../lib/npsImage';
 import { formatDateRange, startsInLabel, tripTitle } from '../lib/tripLabel';
 import type { TripSummary } from '../types';
 import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
 import styles from './TripCard.module.css';
+
+// Card width: `.screen` in TripList.module.css caps at 1200 px with a 20 px `--gutter` each side; from 1024 px the list is three columns with 12 px gaps.
+const TRIP_CARD_SIZES =
+  '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), calc(100vw - 40px)';
 
 interface TripCardProps {
   summary: TripSummary;
@@ -38,8 +47,13 @@ const TripCard = ({ summary, height }: TripCardProps) => {
       <PhotoCard
         image={
           summary.coverImage &&
-          npsImageUrl(summary.coverImage, CARD_IMAGE_WIDTH)
+          npsImageUrl(summary.coverImage, TRIP_CARD_IMAGE_WIDTH)
         }
+        imageSrcSet={
+          summary.coverImage &&
+          npsImageSrcSet(summary.coverImage, TRIP_CARD_IMAGE_WIDTHS)
+        }
+        imageSizes={TRIP_CARD_SIZES}
         title={title}
         subtitle={subtitle}
         badge={

@@ -1,6 +1,6 @@
 const NPS_ORIGIN = 'https://www.nps.gov/';
 
-// nps.gov resizes on `?width=`; 1000 px fills phone and desktop trip cards at 2x, and one-column tablet cards upscale slightly.
+// nps.gov resizes on `?width=`; 1000 px fills the featured card, park detail and the itinerary cover at 2x on a phone, and one-column tablets upscale slightly.
 export const CARD_IMAGE_WIDTH = 1000;
 
 // Widest on-screen thumbnail is 46 px (map pin bubble); 96 px covers it at 2x.
@@ -15,6 +15,10 @@ export const COVER_IMAGE_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
 // `object-fit: cover` scales a landscape photo to the 190 px card height, so 480w is about 1.7x on a phone.
 export const SHELF_IMAGE_WIDTH = 480;
 export const SHELF_IMAGE_WIDTHS = [SHELF_IMAGE_WIDTH, 800];
+
+// A trip card is 350 px wide on a phone and 379 px on a desktop, with `object-fit: cover` cropping its height; 720w is about 2x at those widths.
+export const TRIP_CARD_IMAGE_WIDTH = 480;
+export const TRIP_CARD_IMAGE_WIDTHS = [TRIP_CARD_IMAGE_WIDTH, 720];
 
 const isNpsImage = (image: string) => image.startsWith(NPS_ORIGIN);
 

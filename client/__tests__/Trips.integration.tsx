@@ -726,17 +726,26 @@ describe('Trips integration', () => {
     expect(card).toHaveTextContent('In 3 days');
     expect(card).not.toHaveTextContent(/\bmi\b/);
     expect(within(card).getByText(vehicle.label)).toBeInTheDocument();
-    expect(card.querySelector('img')).toHaveAttribute(
+    const photo = card.querySelector('img');
+    expect(photo).toHaveAttribute(
       'src',
-      'https://www.nps.gov/common/uploads/a.jpg?width=1000',
+      'https://www.nps.gov/common/uploads/a.jpg?width=480',
     );
-    expect(
-      screen
-        .getByRole('link', {
-          name: new RegExp(formatDateRange(inDays(8), inDays(9))),
-        })
-        .querySelector('img'),
-    ).toHaveAttribute('src', 'https://img.test/b.jpg');
+    expect(photo).toHaveAttribute(
+      'srcset',
+      'https://www.nps.gov/common/uploads/a.jpg?width=480 480w, https://www.nps.gov/common/uploads/a.jpg?width=720 720w',
+    );
+    expect(photo).toHaveAttribute(
+      'sizes',
+      '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), calc(100vw - 40px)',
+    );
+    const otherPhoto = screen
+      .getByRole('link', {
+        name: new RegExp(formatDateRange(inDays(8), inDays(9))),
+      })
+      .querySelector('img');
+    expect(otherPhoto).toHaveAttribute('src', 'https://img.test/b.jpg');
+    expect(otherPhoto).not.toHaveAttribute('srcset');
     expect(apis.parks.getParksByIds).not.toHaveBeenCalled();
   });
 
