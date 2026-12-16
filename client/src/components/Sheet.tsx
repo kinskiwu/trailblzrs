@@ -6,6 +6,7 @@ interface SheetProps {
   title: string;
   closeLabel?: string;
   onClose: () => void;
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -13,6 +14,7 @@ const Sheet = ({
   title,
   closeLabel = 'Done',
   onClose,
+  action,
   children,
 }: SheetProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -70,7 +72,8 @@ const Sheet = ({
             {closeLabel}
           </button>
         </div>
-        {children}
+        <div className={styles.body}>{children}</div>
+        {action && <div className={styles.footer}>{action}</div>}
       </div>
     </div>,
     document.body,
