@@ -71,6 +71,11 @@
   color: var(--selected-ink);
 }
 
+.chips-placeholder {
+  height: 44px;
+  margin-top: var(--space-4);
+}
+
 .empty {
   display: grid;
   gap: var(--space-2);
