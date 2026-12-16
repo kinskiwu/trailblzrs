@@ -254,6 +254,17 @@ describe('draftWouldBeLost', () => {
       false,
     ],
     [
+      'a vehicle carried over from a cancelled edit, a park added then removed',
+      draftAfter(
+        editOf(named),
+        { type: 'editCancelled' },
+        { type: 'picksCleared' },
+        addArches,
+        { type: 'parkRemoved', parkId: 'arches' },
+      ),
+      false,
+    ],
+    [
       'a visit date typed, not editing',
       draftAfter({
         type: 'visitDateEdited',
