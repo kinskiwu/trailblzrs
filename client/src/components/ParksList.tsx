@@ -23,13 +23,13 @@ import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksList.module.css';
 
 // Card width: `.screen` in Explore.module.css caps at 1200 px with a 20 px `--gutter` each side.
-// Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 400 KB first-viewport target in Phase 5 of docs/design/2026-12-13-next-features.md.
+// Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 500 KB first-viewport target in Phase 5 of docs/design/2026-12-13-next-features.md.
 const FEATURED_SIZES =
   '(min-width: 1200px) 1160px, (max-width: 767px) 333px, calc(100vw - 40px)';
 
-// From 1024 px the shelf is three columns with a 20 px gap. Below that, the 100 px is a deliberate budget cap on the 160 px card: 3x phones load the 320w photo.
+// From 1024 px the shelf is three columns with a 20 px gap; below that each card is 160 px, and 2x and 3x screens both load 480w.
 const SHELF_SIZES =
-  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 100px';
+  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 160px';
 
 // The address city belongs to the address state, which a multi-state trail's office may not share.
 const locationOf = (park: Park) => {
