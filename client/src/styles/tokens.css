@@ -124,6 +124,7 @@
   --weight-heavy: 800;
   --motion-fast: 120ms;
   --motion-slow: 240ms;
+  --motion-sweep: 1400ms;
   --layer-raised: 1;
   --layer-overlay: 2;
   --layer-dock: 10;

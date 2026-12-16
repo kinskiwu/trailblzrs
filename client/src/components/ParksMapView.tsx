@@ -6,6 +6,7 @@ import { savedPins } from '../lib/savedPins';
 import { useSavedParks } from '../queries/favorites';
 import { useParkPins } from '../queries/parks';
 import ErrorNotice from './ErrorNotice';
+import LoadingSkeleton from './LoadingSkeleton';
 import MapLoadBoundary from './MapLoadBoundary';
 import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksMapView.module.css';
@@ -39,7 +40,14 @@ const ParksMapView = ({
       </div>
     );
   if (isPending || !data)
-    return <div className={styles.placeholder}>Loading...</div>;
+    return (
+      <div className={styles.placeholder}>
+        <LoadingSkeleton
+          variant='map'
+          label='Loading the map'
+        />
+      </div>
+    );
   if (saved && savedParks.data?.length === 0)
     return (
       <div className={styles.placeholder}>
@@ -59,7 +67,14 @@ const ParksMapView = ({
         }
       >
         <Suspense
-          fallback={<div className={styles.placeholder}>Loading map...</div>}
+          fallback={
+            <div className={styles.placeholder}>
+              <LoadingSkeleton
+                variant='map'
+                label='Loading the map'
+              />
+            </div>
+          }
         >
           <ParksMap
             pins={data}

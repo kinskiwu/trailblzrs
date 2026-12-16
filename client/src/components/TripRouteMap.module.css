@@ -2,15 +2,6 @@
   margin-top: var(--space-3);
 }
 
-.loading {
-  display: grid;
-  place-items: center;
-  height: 220px;
-  border-radius: var(--r-md);
-  background: var(--line);
-  color: var(--muted);
-}
-
 .outline {
   padding: var(--space-4);
   border-radius: var(--r-md);

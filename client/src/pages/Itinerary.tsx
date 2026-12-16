@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import ErrorNotice from '../components/ErrorNotice';
 import ExportMenu, { ShareNotice } from '../components/ExportMenu';
+import LoadingSkeleton from '../components/LoadingSkeleton';
 import OfflineNotice from '../components/OfflineNotice';
 import { GlassPill } from '../components/PhotoCard';
 import ItineraryTimeline from '../components/ItineraryTimeline';
@@ -286,7 +287,16 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     );
   }
   if (isPending)
-    return <LoadNotice messageRef={headingRef}>Loading...</LoadNotice>;
+    return (
+      <div className={styles.notice}>
+        <LoadingSkeleton
+          variant='itinerary'
+          label='Loading your trip'
+          focusRef={headingRef}
+        />
+        <BackToTrips />
+      </div>
+    );
 
   // eslint-disable-next-line @eslint-react/purity -- today follows the clock past midnight
   const today = new Date().toLocaleDateString('en-CA');

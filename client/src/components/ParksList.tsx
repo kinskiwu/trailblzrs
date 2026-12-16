@@ -17,6 +17,7 @@ import AddButton from './AddButton';
 import HeartButton from './HeartButton';
 import ErrorNotice from './ErrorNotice';
 import { IconPin } from './icons';
+import LoadingSkeleton from './LoadingSkeleton';
 import PhotoCard from './PhotoCard';
 import PickedTag from './PickedTag';
 import ParkDetail from './ParkDetail';
@@ -82,7 +83,14 @@ const ParksList = ({
       />
     );
   if (isPending || !data)
-    return <div className={styles.message}>Loading...</div>;
+    return (
+      <div className={styles.message}>
+        <LoadingSkeleton
+          variant='park-card'
+          label='Loading parks'
+        />
+      </div>
+    );
 
   const parks = saved ? sortParks(data, sortBy) : data;
   if (saved && parks.length === 0) return <SavedParksNotice />;
@@ -198,13 +206,16 @@ const ParksList = ({
             </>
           )}
         </>
+      ) : isPlaceholderData ? (
+        <div className={styles.message}>
+          <LoadingSkeleton
+            variant='park-card'
+            label='Loading parks'
+          />
+        </div>
       ) : (
         <p className={styles.message}>
-          {isPlaceholderData
-            ? 'Loading...'
-            : searchText
-              ? 'No parks match your search.'
-              : 'No parks found.'}
+          {searchText ? 'No parks match your search.' : 'No parks found.'}
         </p>
       )}
       {!saved && <Pagination pageCount={pageCount} />}

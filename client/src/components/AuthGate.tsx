@@ -9,6 +9,7 @@ import { isServerError } from '../lib/isServerError';
 import { useIsOnline } from '../lib/useIsOnline';
 import SignIn from '../pages/SignIn';
 import { clearUserData, useSession } from '../queries/auth';
+import LoadingSkeleton from './LoadingSkeleton';
 import OfflineNotice from './OfflineNotice';
 import styles from './AuthGate.module.css';
 
@@ -70,12 +71,12 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   if (user === null) return <SignIn />;
   if (isPending)
     return (
-      <p
-        role='status'
-        className={styles.loading}
-      >
-        Loading...
-      </p>
+      <div className={styles.loading}>
+        <LoadingSkeleton
+          variant='app'
+          label='Opening Trailblzrs'
+        />
+      </div>
     );
   if (!unreachable) return <SignIn />;
 
