@@ -13,6 +13,7 @@ import AccountSheet from '../components/AccountSheet';
 import EmptyStateArt from '../components/EmptyStateArt';
 import ErrorNotice from '../components/ErrorNotice';
 import { IconPlus } from '../components/icons';
+import LoadingSkeleton from '../components/LoadingSkeleton';
 import OfflineNotice from '../components/OfflineNotice';
 import RadioGroup from '../components/RadioGroup';
 import TripCard from '../components/TripCard';
@@ -109,13 +110,13 @@ const TripList = () => {
   }
   if (isPending)
     return (
-      <p
-        ref={headingRef}
-        tabIndex={-1}
-        className={styles.message}
-      >
-        Loading...
-      </p>
+      <div className={styles.screen}>
+        <LoadingSkeleton
+          variant='trip-card'
+          label='Loading your trips'
+          focusRef={headingRef}
+        />
+      </div>
     );
 
   const shown = tripsFor(data, filter);

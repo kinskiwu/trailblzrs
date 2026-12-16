@@ -1,6 +1,5 @@
 .loading {
   padding: var(--space-6) var(--gutter);
-  color: var(--ink-2);
 }
 
 .offline {

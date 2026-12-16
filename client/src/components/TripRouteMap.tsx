@@ -3,6 +3,7 @@ import { useIsOnline } from '../lib/useIsOnline';
 import { projectToBox } from '../lib/routeOutline';
 import { useParksByIds } from '../queries/parks';
 import type { StoredRoute, TripRoute } from '../types';
+import LoadingSkeleton from './LoadingSkeleton';
 import MapLoadBoundary from './MapLoadBoundary';
 import { visitOrder } from '../lib/visitOrder';
 import styles from './TripRouteMap.module.css';
@@ -83,7 +84,12 @@ const TripRouteMap = ({
       {online && route ? (
         <MapLoadBoundary fallback={outline}>
           <Suspense
-            fallback={<div className={styles.loading}>Loading map...</div>}
+            fallback={
+              <LoadingSkeleton
+                variant='map'
+                label='Loading the map'
+              />
+            }
           >
             <TripMap
               route={route}

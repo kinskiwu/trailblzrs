@@ -7,6 +7,10 @@
   color: var(--muted);
 }
 
+.placeholder > [role='status'] {
+  place-self: stretch stretch;
+}
+
 .error-notice {
   width: min(320px, calc(100% - 2 * var(--gutter)));
 }
