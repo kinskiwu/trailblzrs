@@ -6,14 +6,8 @@ const emptyImportMeta = ({ types: t }) => ({
 module.exports = {
   presets: [
     ['@babel/preset-env', { targets: { node: 'current' } }], // Compile modern JavaScript for current Node.js version
+    ['@babel/preset-react', { runtime: 'automatic' }], // Enable React JSX transformation
     '@babel/preset-typescript', // Strip TypeScript types
   ],
-  overrides: [
-    // Babel 8 parses every file as JSX once preset-react is on, so `<T>` generics in .ts files fail
-    {
-      test: /\.[jt]sx$/,
-      presets: [['@babel/preset-react', { runtime: 'automatic' }]],
-    },
-    { include: /node_modules\/react-router\//, plugins: [emptyImportMeta] },
-  ],
+  overrides: [{ include: /node_modules\/react-router\//, plugins: [emptyImportMeta] }],
 };
