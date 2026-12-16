@@ -15,13 +15,17 @@ const topicsOf = (groups: string[]) =>
     ({ topics }) => [...topics],
   );
 
-const WINTER_CLAUSES = [
-  { activities: { $in: [...SNOW_ACTIVITIES] } },
-  {
-    'winter.share': { $gte: WINTER_MIN_SHARE },
-    'winter.entries': { $gte: WINTER_MIN_ENTRIES },
-  },
-];
+// A park without winter data never matches, even with a snow activity.
+const WINTER_MATCH = {
+  winter: { $type: 'object' as const },
+  $or: [
+    { activities: { $in: [...SNOW_ACTIVITIES] } },
+    {
+      'winter.share': { $gte: WINTER_MIN_SHARE },
+      'winter.entries': { $gte: WINTER_MIN_ENTRIES },
+    },
+  ],
+};
 
 /** The MongoDB match for the filters, leaving out the `ignore` dimension's own clause. */
 export const toParkMatch = (
@@ -41,7 +45,7 @@ export const toParkMatch = (
       [camp === 'rv' ? 'camping.rvCapable' : 'camping.campgrounds']: { $gt: 0 },
     }),
   ...(ignore !== 'pets' && pets && { 'pets.label': 'yes' }),
-  ...(ignore !== 'winter' && winter && { $or: WINTER_CLAUSES }),
+  ...(ignore !== 'winter' && winter && WINTER_MATCH),
 });
 
 const countBy = (field: string) => [
@@ -114,7 +118,7 @@ export const toFacetPipeline = (filters: ParkFilters) => [
       ],
       winter: [
         { $match: toParkMatch(filters, 'winter') },
-        { $match: { $or: WINTER_CLAUSES } },
+        { $match: WINTER_MATCH },
         { $count: 'count' },
       ],
     },
