@@ -45,7 +45,7 @@
   background: var(--surface);
   color: var(--secondary-text);
   font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .count {

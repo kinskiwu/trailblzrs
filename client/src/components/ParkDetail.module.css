@@ -33,7 +33,7 @@
 
 .facts dd {
   margin: 0 0 var(--space-2);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
 }
 
 .link {
