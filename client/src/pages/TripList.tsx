@@ -26,6 +26,14 @@ import styles from './TripList.module.css';
 
 type Filter = 'upcoming' | 'past';
 
+const NO_TRIPS_COPY: Record<Filter, { heading: string; body?: string }> = {
+  upcoming: {
+    heading: 'Nothing coming up.',
+    body: 'Plan the next one from Explore.',
+  },
+  past: { heading: 'No past trips yet.' },
+};
+
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'past', label: 'Past' },
@@ -186,14 +194,7 @@ const TripList = () => {
       {data.length > 0 && shown.length === 0 && (
         <EmptyState
           size='inline'
-          heading={
-            filter === 'upcoming' ? 'Nothing coming up.' : 'No past trips yet.'
-          }
-          body={
-            filter === 'upcoming'
-              ? 'Plan the next one from Explore.'
-              : undefined
-          }
+          {...NO_TRIPS_COPY[filter]}
         />
       )}
       <ul className={styles.list}>

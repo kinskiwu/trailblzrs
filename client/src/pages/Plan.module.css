@@ -29,7 +29,7 @@
 }
 
 .no-parks {
-  margin-top: var(--space-3);
+  margin: var(--space-3) 0 var(--space-4);
 }
 
 .parks {

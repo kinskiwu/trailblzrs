@@ -26,6 +26,17 @@ import Pagination from './Pagination';
 import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksList.module.css';
 
+const NO_PARKS_COPY = {
+  search: {
+    heading: 'No parks match that search.',
+    body: 'Try a shorter name or fewer filters.',
+  },
+  filters: {
+    heading: 'No parks match these filters.',
+    body: 'Clear a filter to see more.',
+  },
+};
+
 // Card width: `.screen` in Explore.module.css caps at 1200 px with a 20 px `--gutter` each side.
 // Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 500 KB first-viewport target in Phase 5 of docs/design/2026-12-13-next-features.md.
 const FEATURED_SIZES =
@@ -218,16 +229,7 @@ const ParksList = ({
         <div className={styles.message}>
           <EmptyState
             size='inline'
-            heading={
-              searchText
-                ? 'No parks match that search.'
-                : 'No parks match these filters.'
-            }
-            body={
-              searchText
-                ? 'Try a shorter name or fewer filters.'
-                : 'Clear a filter to see more.'
-            }
+            {...NO_PARKS_COPY[searchText ? 'search' : 'filters']}
           />
         </div>
       )}
