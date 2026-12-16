@@ -13,7 +13,7 @@ const THIRTY_DAYS_IN_SECONDS = 30 * 24 * 60 * 60;
 export default defineConfig(({ command }) => ({
   build: {
     // Inlined as base64, the small Cyrillic subset would sit in the precached CSS.
-    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   css: {
     devSourcemap: true,
