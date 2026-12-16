@@ -11,6 +11,7 @@ import {
 } from '../queries/trips';
 import type { TripSummary } from '../types';
 import AccountSheet from '../components/AccountSheet';
+import EmptyStateArt from '../components/EmptyStateArt';
 import { IconCloudOff, IconPlus } from '../components/icons';
 import RadioGroup from '../components/RadioGroup';
 import TripCard from '../components/TripCard';
@@ -161,7 +162,8 @@ const TripList = () => {
       )}
 
       {data.length === 0 && (
-        <div className={styles.empty}>
+        <div className={`${styles.empty} ${styles.noTrips}`}>
+          <EmptyStateArt />
           <p>No trips yet</p>
           <Link to='/parks'>Pick some parks</Link>
         </div>
