@@ -5,7 +5,11 @@ export type SkeletonVariant =
   'app' | 'trip-card' | 'park-card' | 'map' | 'itinerary';
 
 // The heights of the two full cards and the compact card on My trips.
-const TRIP_CARD_HEIGHTS = [210, 210, 150];
+const TRIP_CARDS = [
+  { id: 'first', height: 210 },
+  { id: 'second', height: 210 },
+  { id: 'compact', height: 150 },
+];
 
 const Block = ({
   className,
@@ -28,9 +32,9 @@ const VARIANTS: Record<SkeletonVariant, ReactNode> = {
       <Block className={styles.line} />
     </>
   ),
-  'trip-card': TRIP_CARD_HEIGHTS.map((height, index) => (
+  'trip-card': TRIP_CARDS.map(({ id, height }) => (
     <Block
-      key={index}
+      key={id}
       className={styles.tripCard}
       style={{ height }}
     />
