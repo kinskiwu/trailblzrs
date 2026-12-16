@@ -397,7 +397,7 @@ const Plan = () => {
                   {isManualVehicle ? (
                     <input
                       type='number'
-                      aria-label='Combined miles per gallon'
+                      aria-label='City and highway miles per gallon'
                       min={1}
                       value={vehicle.mpg || ''}
                       aria-invalid={mpgError ? true : undefined}

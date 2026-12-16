@@ -400,7 +400,7 @@ describe('Trips integration', () => {
     const openPlanner = async () => {
       await startEditing();
       fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
-      return screen.findByLabelText('Combined miles per gallon');
+      return screen.findByLabelText('City and highway miles per gallon');
     };
     renderAt('/trips/trip-1', apis);
     await screen.findByRole('group', { name: 'Trip totals' });
