@@ -14,6 +14,7 @@ import { newQueryClient, stubApis } from './support/stubApis';
 
 const NPS_PHOTO = 'https://www.nps.gov/common/uploads/a.jpg';
 const OTHER_PHOTO = 'https://example.org/b.jpg';
+const FEATURED_SIZES = '(min-width: 1200px) 1160px, calc(100vw - 40px)';
 
 const parkWith = (parkId: string, image: string): Park => ({
   parkId,
@@ -168,8 +169,12 @@ describe('park photos', () => {
     async (image, srcSet) => {
       const photo = await views['parks list featured card'](image);
 
-      if (srcSet) expect(photo).toHaveAttribute('srcset', srcSet);
-      else expect(photo).not.toHaveAttribute('srcset');
+      if (srcSet) {
+        expect(photo).toHaveAttribute('srcset', srcSet);
+        expect(photo).toHaveAttribute('sizes', FEATURED_SIZES);
+      } else {
+        expect(photo).not.toHaveAttribute('srcset');
+      }
     },
   );
 });

@@ -21,6 +21,9 @@ import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksList.module.css';
 
 // The address city belongs to the address state, which a multi-state trail's office may not share.
+// Card width: `.screen` in Explore.module.css caps at 1200 px with a 20 px `--gutter` each side.
+const FEATURED_SIZES = '(min-width: 1200px) 1160px, calc(100vw - 40px)';
+
 const locationOf = (park: Park) => {
   const states = statesOf(park);
   return states === park.state
@@ -90,6 +93,7 @@ const ParksList = ({
               featured.image &&
               npsImageSrcSet(featured.image, COVER_IMAGE_WIDTHS)
             }
+            imageSizes={FEATURED_SIZES}
             imageAlt={featured.imageAlt}
             credit={featured.imageCredit}
             title={nameOf(featured)}
