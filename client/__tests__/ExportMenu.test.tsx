@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import {
   act,
   fireEvent,
@@ -47,6 +48,9 @@ const route: TripRoute = {
   ],
   geometry: [[-119.53, 37.86]],
 };
+
+// The first import of the real calendar module transforms ics and yup on a cold Jest cache.
+const MODULE_LOAD_TIMEOUT_MS = 5000;
 
 const TRIP_LINK = `${window.location.origin}/trips/trip-1`;
 
@@ -195,7 +199,9 @@ describe('ExportMenu', () => {
 
       fireEvent.click(sheet.getByRole('button', { name: 'Download GPX' }));
       fireEvent.click(sheet.getByRole('button', { name: 'Add to calendar' }));
-      await waitFor(() => expect(download).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(download).toHaveBeenCalledTimes(2), {
+        timeout: MODULE_LOAD_TIMEOUT_MS,
+      });
 
       expect(download.mock.calls).toEqual([
         [
@@ -225,24 +231,40 @@ describe('ExportMenu', () => {
 
     fireEvent.click(sheet.getByRole('button', { name: 'Add to calendar' }));
 
-    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1), {
+      timeout: MODULE_LOAD_TIMEOUT_MS,
+    });
     expect(loadIcs).toHaveBeenCalledTimes(1);
   });
 
-  test('a calendar code that will not load shows a plain message', async () => {
-    const loadIcs = jest
-      .fn()
-      .mockRejectedValue(new TypeError('Failed to fetch'));
-    const { download } = setup({ loadIcs });
+  describe('a calendar code that will not load', () => {
+    afterEach(() => onlineManager.setOnline(true));
 
-    fireEvent.click(
-      openShareSheet().getByRole('button', { name: 'Add to calendar' }),
-    );
+    test.each([
+      {
+        connection: 'offline',
+        online: false,
+        message: "Couldn't add to calendar offline. Connect, then try again.",
+      },
+      {
+        connection: 'online',
+        online: true,
+        message: "Couldn't add to calendar. Reload the page, then try again.",
+      },
+    ])('shows the $connection message', async ({ online, message }) => {
+      onlineManager.setOnline(online);
+      const loadIcs = jest
+        .fn()
+        .mockRejectedValue(new TypeError('Failed to fetch'));
+      const { download } = setup({ loadIcs });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't export offline. Connect once, then try again.",
-    );
-    expect(download).not.toHaveBeenCalled();
+      fireEvent.click(
+        openShareSheet().getByRole('button', { name: 'Add to calendar' }),
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(download).not.toHaveBeenCalled();
+    });
   });
 
   test('Share link shares the trip under its name', async () => {

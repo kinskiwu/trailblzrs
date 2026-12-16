@@ -11,6 +11,7 @@ import {
   type ShareTarget,
 } from '../lib/shareTrip';
 import { tripTitle } from '../lib/tripLabel';
+import { useIsOnline } from '../lib/useIsOnline';
 import type { TripDay, TripRoute } from '../types';
 import { IconShare } from './icons';
 import Sheet from './Sheet';
@@ -34,8 +35,10 @@ interface ExportMenuProps {
   leading?: ReactNode;
 }
 
-const EXPORT_OFFLINE_MESSAGE =
-  "Couldn't export offline. Connect once, then try again.";
+const EXPORT_FAILED_MESSAGES = {
+  offline: "Couldn't add to calendar offline. Connect, then try again.",
+  online: "Couldn't add to calendar. Reload the page, then try again.",
+};
 
 const downloadFile = ({ name, type, content }: ExportFile) => {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -96,6 +99,7 @@ const ExportMenu = ({
   const [open, setOpen] = useState(false);
   const [shareResult, setShareResult] = useState<ShareResult>();
   const [exportFailed, setExportFailed] = useState(false);
+  const online = useIsOnline();
   const dates = trip.map((day) => day.date).sort();
   const startDate = dates[0];
   const title = tripTitle({
@@ -197,7 +201,7 @@ const ExportMenu = ({
               role='alert'
               className={styles.notice}
             >
-              {EXPORT_OFFLINE_MESSAGE}
+              {EXPORT_FAILED_MESSAGES[online ? 'online' : 'offline']}
             </p>
           )}
         </Sheet>
