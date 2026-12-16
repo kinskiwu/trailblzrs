@@ -26,16 +26,18 @@ const VisitDateSheet = ({ onDone, onCancel }: VisitDateSheetProps) => {
       title='When are you going?'
       closeLabel='Cancel'
       onClose={cancel}
+      action={
+        <button
+          type='button'
+          className={sheetStyles.primaryAction}
+          disabled={!isReady}
+          onClick={onDone}
+        >
+          Done
+        </button>
+      }
     >
       <VisitDateField label='Visit date' />
-      <button
-        type='button'
-        className={sheetStyles.primaryAction}
-        disabled={!isReady}
-        onClick={onDone}
-      >
-        Done
-      </button>
     </Sheet>
   );
 };
