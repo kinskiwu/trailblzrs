@@ -7,6 +7,7 @@ import type {
   TripSaveExtras,
   TripSummary,
   TripView,
+  VehicleSettings,
 } from '../types.js';
 import {
   ForbiddenError,
@@ -24,7 +25,7 @@ import { v4 as uuidv4 } from 'uuid';
 const EXTRA_KEYS = ['route', 'vehicle', 'name', 'coverImage'] as const;
 
 const SUMMARY_FIELDS =
-  'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage';
+  'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage vehicle.label';
 
 const VIEW_FIELDS =
   'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt revision';
@@ -37,6 +38,7 @@ interface TripSummaryRow extends TripLabels {
   tripId: string;
   updatedAt: Date;
   tripDetails: { date: string; parkDetails: unknown[] }[];
+  vehicle?: Pick<VehicleSettings, 'label'>;
 }
 
 interface TripRow extends StoredTrip, TripLabels {
@@ -59,6 +61,7 @@ const summarizeTrip = ({
   tripDetails,
   name,
   coverImage,
+  vehicle,
 }: TripSummaryRow): TripSummary => {
   const dates = tripDetails.map(({ date }) => date).sort();
   return {
@@ -72,6 +75,7 @@ const summarizeTrip = ({
     updatedAt: updatedAt.toISOString(),
     name,
     coverImage,
+    vehicleLabel: vehicle?.label,
   };
 };
 

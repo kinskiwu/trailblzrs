@@ -214,6 +214,7 @@ export interface TripSummary extends TripLabels {
   endDate: string;
   parkCount: number;
   updatedAt: string;
+  vehicleLabel?: string;
 }
 
 export interface PlanRequest {

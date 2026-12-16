@@ -90,6 +90,7 @@ export interface TripSummary {
   updatedAt: string;
   name?: string;
   coverImage?: string;
+  vehicleLabel?: string;
 }
 
 export type ApiResponse<T> =
