@@ -67,6 +67,7 @@ const startServer = async () => {
         models: {
           park: Park,
           parkFacilities: ParkFacilities,
+          campground: Campground,
           trip: Trip,
           favorite: Favorite,
         },

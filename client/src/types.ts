@@ -32,9 +32,22 @@ export interface VisitorCenter extends FacilityPlace {
   lon: number | null;
 }
 
+export interface Campground {
+  id: string;
+  name: string;
+  sites: number | null;
+  toilets: string[];
+  showers: string[];
+  water: string[];
+  cell: string | null;
+  reservationUrl?: string;
+}
+
 export interface ParkFacilities {
   restrooms: FacilityPlace[];
   visitorCenters: VisitorCenter[];
+  campgrounds: Campground[];
+  campgroundsSyncedAt: string | null;
   checkedAt: string;
   stale: boolean;
   fuelInside: 'yes' | 'no' | 'unknown';

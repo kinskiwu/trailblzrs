@@ -11,8 +11,7 @@ import {
 } from '../types.js';
 
 export type Validation<T> =
-  | { ok: true; value: T }
-  | { ok: false; message: string };
+  { ok: true; value: T } | { ok: false; message: string };
 
 export const MAX_PLAN_PARKS = 25;
 export const MAX_TRIP_PARKS = 30;

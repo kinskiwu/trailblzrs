@@ -1,4 +1,5 @@
 import type {
+  CampgroundSummary,
   FacilityPlace,
   FuelNote,
   LatLon,
@@ -117,3 +118,33 @@ export const fuelInside = (parkCode: string | undefined): FuelNote =>
   parkCode && Object.hasOwn(PARK_FUEL_NOTES, parkCode)
     ? PARK_FUEL_NOTES[parkCode]
     : { fuelInside: 'unknown' };
+
+export interface StoredCampground {
+  npsId: string;
+  name?: string | null;
+  sites?: { total?: number | null } | null;
+  amenities?: {
+    toilets?: string[] | null;
+    showers?: string[] | null;
+    potableWater?: string[] | null;
+    cellPhoneReception?: string | null;
+  } | null;
+  reservationUrl?: string | null;
+}
+
+export const toCampgroundSummary = ({
+  npsId,
+  name,
+  sites,
+  amenities,
+  reservationUrl,
+}: StoredCampground): CampgroundSummary => ({
+  id: npsId,
+  name: name ?? '',
+  sites: sites?.total ?? null,
+  toilets: amenities?.toilets ?? [],
+  showers: amenities?.showers ?? [],
+  water: amenities?.potableWater ?? [],
+  cell: amenities?.cellPhoneReception || null,
+  ...(isTrustedBookingUrl(reservationUrl) ? { reservationUrl } : {}),
+});

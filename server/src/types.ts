@@ -52,9 +52,22 @@ export type FuelNote =
   | { fuelInside: 'no'; nearestTown: string }
   | { fuelInside: 'unknown' };
 
+export interface CampgroundSummary {
+  id: string;
+  name: string;
+  sites: number | null;
+  toilets: string[];
+  showers: string[];
+  water: string[];
+  cell: string | null;
+  reservationUrl?: string;
+}
+
 export type ParkFacilities = {
   restrooms: FacilityPlace[];
   visitorCenters: VisitorCenter[];
+  campgrounds: CampgroundSummary[];
+  campgroundsSyncedAt: Date | null;
   checkedAt: Date;
   stale: boolean;
 } & FuelNote;
@@ -240,14 +253,7 @@ export interface ParkFilters {
 }
 
 export type ParkFilterDimension =
-  | 'state'
-  | 'type'
-  | 'act'
-  | 'scene'
-  | 'free'
-  | 'camp'
-  | 'pets'
-  | 'winter';
+  'state' | 'type' | 'act' | 'scene' | 'free' | 'camp' | 'pets' | 'winter';
 
 export interface ParkFilterOption {
   value: string;

@@ -1,4 +1,5 @@
 import type axios from 'axios';
+import type { Campground } from '../models/campgroundModel.js';
 import type { ParkFacilities as ParkFacilitiesModel } from '../models/parkFacilitiesModel.js';
 import type { Park } from '../models/parkModel.js';
 import type { FacilityPlace, ParkFacilities } from '../types.js';
@@ -11,7 +12,9 @@ import {
   fuelInside,
   type NpsAmenity,
   type NpsVisitorCenter,
+  type StoredCampground,
   nearestFirst,
+  toCampgroundSummary,
   toRestrooms,
   toVisitorCenter,
 } from './parkFacilitiesParsing.js';
@@ -43,8 +46,14 @@ interface StoredFacilities {
 const toPlace = ({ id, name, url }: StoredPlace): FacilityPlace =>
   url ? { id, name, url } : { id, name };
 
+interface CampgroundSection {
+  campgrounds: StoredCampground[];
+  campgroundsSyncedAt: Date | null;
+}
+
 const view = (
   { parkCode, restrooms, visitorCenters, checkedAt }: StoredFacilities,
+  { campgrounds, campgroundsSyncedAt }: CampgroundSection,
   stale: boolean,
 ): ParkFacilities => ({
   restrooms: restrooms.map(toPlace),
@@ -53,6 +62,8 @@ const view = (
     lat: center.lat ?? null,
     lon: center.lon ?? null,
   })),
+  campgrounds: campgrounds.map(toCampgroundSummary),
+  campgroundsSyncedAt,
   checkedAt,
   stale,
   ...fuelInside(parkCode ?? undefined),
@@ -67,27 +78,37 @@ export class ParkFacilitiesService {
       'findOne' | 'updateOne'
     >,
     private parkModel: Pick<typeof Park, 'findOne'>,
+    private campgroundModel: Pick<typeof Campground, 'find'>,
     private now: () => number,
   ) {}
 
   /**
    * A stored copy under 7 days old is served as is; otherwise NPS is asked,
-   * and an NPS failure falls back to the stored copy marked stale.
+   * and an NPS failure falls back to the stored copy marked stale. The
+   * catalog sync's campgrounds are read on every request, never stored here.
    * @throws NotFoundError when the park is not in the database
    * @throws UpstreamUnavailableError when NPS fails and nothing is stored
    */
   async getFacilities(parkId: string): Promise<ParkFacilities> {
-    const stored = await this.facilitiesModel.findOne({ parkId }, null, {
-      lean: true,
-    });
+    const [stored, park, campgrounds] = await Promise.all([
+      this.facilitiesModel.findOne({ parkId }, null, { lean: true }),
+      this.parkModel.findOne({ parkId }),
+      this.campgroundModel.find({ parkId }, null, {
+        lean: true,
+        sort: { name: 1 },
+      }),
+    ]);
+    const campgroundSection = {
+      campgrounds,
+      campgroundsSyncedAt: park?.enrichedAt?.campgrounds ?? null,
+    };
     if (
       stored &&
       this.now() - stored.checkedAt.getTime() < FACILITIES_FRESH_MS
     ) {
-      return view(stored, false);
+      return view(stored, campgroundSection, false);
     }
 
-    const park = await this.parkModel.findOne({ parkId });
     if (!park) {
       throw new NotFoundError('Park');
     }
@@ -106,6 +127,7 @@ export class ParkFacilitiesService {
       );
       return view(
         { ...stored, parkCode: stored.parkCode ?? parkCodeOf(park) },
+        campgroundSection,
         true,
       );
     }
@@ -121,7 +143,7 @@ export class ParkFacilitiesService {
         `Storing facilities failed for ${parkId}: ${errorMessage(error)}`,
       );
     }
-    return view(fresh, false);
+    return view(fresh, campgroundSection, false);
   }
 
   private async fetchFacilities(

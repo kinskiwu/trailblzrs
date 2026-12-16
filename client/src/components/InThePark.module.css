@@ -48,3 +48,34 @@
   color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
+
+.subheading {
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--primary-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.campgrounds {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campground-name {
+  margin: 0 0 var(--space-1);
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}
+
+.book {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--action-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}

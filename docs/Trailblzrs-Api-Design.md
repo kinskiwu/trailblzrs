@@ -178,14 +178,17 @@ Lists current NPS alerts for a stored park. The server caches them for 15 minute
 
 #### GET /api/parks/:parkId/facilities
 
-Lists a park's visitor centres and restrooms from NPS. MongoDB keeps each park's copy for 7 days. A missing or older copy refreshes inside the request. When NPS fails or answers `429`, the stored copy returns with `stale: true`.
+Lists a park's visitor centres, restrooms and campgrounds. MongoDB keeps each park's NPS copy for 7 days. A missing or older copy refreshes inside the request. When NPS fails or answers `429`, the stored copy returns with `stale: true`.
 
-`200` with `{ "restrooms": [{ "id", "name", "url"? }], "visitorCenters": [{ "id", "name", "url"?, "lat", "lon" }], "checkedAt", "stale", "fuelInside", "nearestTown"? }`.
+`200` with `{ "restrooms": [{ "id", "name", "url"? }], "visitorCenters": [{ "id", "name", "url"?, "lat", "lon" }], "campgrounds": [{ "id", "name", "sites", "toilets", "showers", "water", "cell", "reservationUrl"? }], "campgroundsSyncedAt", "checkedAt", "stale", "fuelInside", "nearestTown"? }`.
 
 - Restrooms are the places under NPS's restroom and toilet amenities, deduplicated by `id` and sorted by `name`.
 - Visitor centres are sorted nearest first from the park's coordinates. A centre without coordinates has `lat` and `lon` of `null` and comes last.
 - `url` appears only when it is `https` on `www.nps.gov` or `www.recreation.gov`.
 - `fuelInside` is `yes`, `no` or `unknown`, read from the owner-reviewed table in `server/src/services/parkFuelNotes.ts` at request time. `nearestTown` appears only with `no`. A park missing from the table, or a copy stored without a park code, answers `unknown`.
+- Campgrounds come from the `campgrounds` collection that the catalog sync fills. The service reads them on every request, sorted by `name`, and never copies them into the facilities copy.
+- A campground's `sites` is its total site count, or `null`. `toilets`, `showers` and `water` are NPS's own strings, such as `Flush Toilets - year round`, and `cell` is NPS's cell note or `null`. `reservationUrl` appears only when it is `https` on `www.nps.gov` or `www.recreation.gov`.
+- `campgroundsSyncedAt` is the park's `enrichedAt.campgrounds`, or `null` when the sync never ran. An empty `campgrounds` with a date means NPS lists none; with `null` it means the data has not loaded.
 - `404` with `Park not found` when the park is not in the catalog and no fresh copy is stored.
 - `503` with details `Park facilities are unavailable` when NPS fails and nothing is stored.
 
