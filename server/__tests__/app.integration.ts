@@ -25,6 +25,15 @@ describe('app client serving', () => {
     expect(response.text).toBe('<p>app</p>');
   });
 
+  test('GET a missing /assets file is 404, not index.html', async () => {
+    const response = await request(buildTestApp({}, { clientDist })).get(
+      '/assets/exportIcs-old.js',
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.text).not.toContain('<p>app</p>');
+  });
+
   test.each(['/api', '/api/unknown'])(
     'GET %s still returns the JSON 404',
     async (path) => {

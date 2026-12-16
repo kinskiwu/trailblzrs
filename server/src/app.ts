@@ -71,6 +71,10 @@ export const createApp = ({
 
   if (clientDist) {
     app.use(express.static(clientDist));
+    // A stale hashed asset must not get index.html, which a cache-first rule would keep as the asset.
+    app.use('/assets', (_, res) => {
+      res.sendStatus(404);
+    });
     app.get('/{*splat}', (_, res) => {
       res.sendFile('index.html', { root: clientDist });
     });
