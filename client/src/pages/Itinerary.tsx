@@ -501,7 +501,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           closeLabel='Cancel'
           onClose={() => setReplacePromptOpen(false)}
         >
-          <p>
+          <p className={styles.replaceText}>
             Editing {title} replaces{' '}
             {lostToEdit === 'picks'
               ? 'the parks you picked on Explore.'
@@ -509,7 +509,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           </p>
           <button
             type='button'
-            className={styles.editRow}
+            className={styles.replaceButton}
             onClick={() => editParks(data)}
           >
             Replace
