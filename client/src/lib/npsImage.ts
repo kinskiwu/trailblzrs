@@ -9,7 +9,7 @@ export const FACE_IMAGE_WIDTH = 96;
 // The map peek photo is 84 px wide; 168 px covers it at 2x.
 export const PEEK_IMAGE_WIDTH = 168;
 
-// 1000 px matches trip cards, so 2x phones reuse their cached photo.
+// A 2x phone downloads the cover at 1000w; the 720w trip card photo does not match its cache key.
 export const COVER_IMAGE_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
 
 // `object-fit: cover` scales a landscape photo to the 190 px card height, so 480w is about 1.7x on a phone.

@@ -16,6 +16,7 @@ import { httpStatusOf } from '../lib/httpStatusOf';
 import {
   CARD_IMAGE_WIDTH,
   COVER_IMAGE_WIDTHS,
+  TRIP_CARD_IMAGE_WIDTHS,
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
@@ -50,17 +51,27 @@ const uniqueParkIds = (tripDetails: TripDay[]) => [
   ),
 ];
 
-// Offline, a width this viewport never fetched misses the cache; the card width may be cached, and `src` serves only once `srcset` is gone.
+// Largest first: a 2x phone cached the 720w card photo, a 1x screen the 480w one.
+const FALLBACK_WIDTHS = [...TRIP_CARD_IMAGE_WIDTHS].reverse();
+
+// Offline, a width this viewport never fetched misses the cache; a trip card width may be cached, and `src` serves only once `srcset` is gone.
 const CoverPhoto = ({ image, name }: { image: string; name?: string }) => {
-  const [failed, setFailed] = useState(false);
+  const [failures, setFailures] = useState(0);
+  const fallbackWidth =
+    FALLBACK_WIDTHS[failures - 1] ?? FALLBACK_WIDTHS.at(-1)!;
   return (
     <img
       className={styles.coverImage}
-      src={npsImageUrl(image, CARD_IMAGE_WIDTH)}
-      srcSet={failed ? undefined : npsImageSrcSet(image, COVER_IMAGE_WIDTHS)}
+      src={npsImageUrl(
+        image,
+        failures === 0 ? CARD_IMAGE_WIDTH : fallbackWidth,
+      )}
+      srcSet={
+        failures > 0 ? undefined : npsImageSrcSet(image, COVER_IMAGE_WIDTHS)
+      }
       sizes={COVER_SIZES}
       alt={name ?? ''}
-      onError={() => setFailed(true)}
+      onError={() => setFailures((count) => count + 1)}
     />
   );
 };
