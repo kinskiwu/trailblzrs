@@ -17,6 +17,7 @@ import AddButton from './AddButton';
 import HeartButton from './HeartButton';
 import { IconPin } from './icons';
 import PhotoCard from './PhotoCard';
+import PickedTag from './PickedTag';
 import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
 import SavedParksNotice from './SavedParksNotice';
@@ -61,7 +62,7 @@ const ParksList = ({
     catalog.isSuccess &&
     !catalog.isPlaceholderData &&
     page > lastPage;
-  const { isSelected, toggle } = useParkToggle({ onNeedVisitDate });
+  const { isSelected, visitDateOf, toggle } = useParkToggle({ onNeedVisitDate });
   const [detailParkId, setDetailParkId] = useState<string>();
 
   useEffect(() => {
@@ -87,6 +88,10 @@ const ParksList = ({
   const [featured, ...more] = parks;
   const detailPark = parks.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
+  const pickTag = (parkId: string) => {
+    const visitDate = visitDateOf(parkId);
+    return visitDate && <PickedTag visitDate={visitDate} />;
+  };
 
   return (
     <>
@@ -107,12 +112,15 @@ const ParksList = ({
             credit={featured.imageCredit}
             title={nameOf(featured)}
             badge={
-              <span className={styles.corner}>
-                <HeartButton
-                  parkId={featured.parkId}
-                  parkName={nameOf(featured)}
-                />
-              </span>
+              <>
+                {pickTag(featured.parkId)}
+                <span className={styles.corner}>
+                  <HeartButton
+                    parkId={featured.parkId}
+                    parkName={nameOf(featured)}
+                  />
+                </span>
+              </>
             }
             subtitle={
               <>
@@ -166,6 +174,9 @@ const ParksList = ({
                       <b className={styles.name}>{nameOf(park)}</b>{' '}
                       <small className={styles.state}>{statesOf(park)}</small>
                     </button>
+                    <span className={styles.picked}>
+                      {pickTag(park.parkId)}
+                    </span>
                     <span className={styles.heart}>
                       <HeartButton
                         parkId={park.parkId}
