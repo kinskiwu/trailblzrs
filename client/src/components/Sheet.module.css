@@ -20,6 +20,7 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   background: var(--bg);
   outline: none;
