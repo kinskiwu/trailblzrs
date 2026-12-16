@@ -753,10 +753,10 @@ The pick and highlight fills keep dark text in both modes. Their `--on-pick` and
 | Precached fonts | 60.5 KB | ≤ 37 KB; three weights are 36.0 KB |
 | CSS gzip | 19.8 KB | ≤ 22 KB |
 | Main JS gzip | 179.7 KB | no growth from visual work |
-| First-viewport images at 390 px | 1000 px hero and shelf | ≤ 400 KB |
+| First-viewport images at 390 px | 1000 px hero and shelf | ≤ 500 KB (owner decision, 2026-12-15) |
 
-- Shelf cards about 160 px wide request `width=1000` (`client/src/components/ParksList.tsx:130`). `PhotoCard` moves to `srcSet` and `sizes`.
-- Featured moves from `loading='lazy'` (`client/src/components/PhotoCard.tsx:40`) to eager with `fetchpriority='high'`.
+- Shelf cards in `client/src/components/ParksList.tsx` are 160 px wide below 1024 px. They offer a `srcSet` of 480w and 800w with matching `sizes`. The 480w photo is about 1.7x after the `object-fit: cover` crop.
+- The featured card loads eagerly with `fetchpriority='high'`, through the `priority` prop on `PhotoCard` (`client/src/components/PhotoCard.tsx`). Below 768 px its `sizes` caps phones at the 1000w photo.
 - The paw and tags are inline SVG and CSS, with no asset bytes.
 - A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:73`). It depends on the deployment.
 
