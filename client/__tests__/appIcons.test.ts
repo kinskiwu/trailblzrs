@@ -56,5 +56,10 @@ describe('app icons', () => {
       '/icons/logo-dark-96.png',
       '/icons/logo-light-96.png',
     ]);
+    const home = readFileSync(join(ROOT, 'src/pages/Explore.tsx'), 'utf8');
+    expect(home).toMatch(
+      /media='\(prefers-color-scheme: dark\)'\s*srcSet='\/icons\/logo-dark-96\.png'/,
+    );
+    expect(home).toMatch(/<img[^>]*src='\/icons\/logo-light-96\.png'/);
   });
 });
