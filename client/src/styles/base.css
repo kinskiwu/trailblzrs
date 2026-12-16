@@ -32,7 +32,7 @@
     color: var(--ink);
     font-family: var(--font);
     font-size: var(--text-body);
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-regular);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
@@ -70,7 +70,7 @@
     display: inline-flex;
     align-items: center;
     color: var(--accent-text);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     text-decoration: none;
   }
 

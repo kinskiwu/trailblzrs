@@ -45,7 +45,7 @@
 
 .text input::placeholder {
   color: var(--muted);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-regular);
 }
 
 .text input:focus-visible {
