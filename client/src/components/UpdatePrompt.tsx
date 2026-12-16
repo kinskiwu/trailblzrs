@@ -12,7 +12,7 @@ const UpdatePrompt = () => {
     <div role='status'>
       {needRefresh && (
         <div className={styles.banner}>
-          <span className={styles.message}>Update available</span>
+          <span className={styles.message}>A new version is ready</span>
           <button
             type='button'
             className={styles.reload}

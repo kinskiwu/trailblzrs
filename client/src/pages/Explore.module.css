@@ -24,11 +24,6 @@
   height: 48px;
 }
 
-.eyebrow {
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
 .title {
   margin-top: 2px;
   font-size: var(--text-title);
