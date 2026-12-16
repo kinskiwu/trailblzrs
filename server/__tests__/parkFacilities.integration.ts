@@ -34,6 +34,7 @@ describe('Park facilities API', () => {
 
   beforeEach(async () => {
     await database.facilitiesModel.deleteMany({});
+    await database.campgroundModel.deleteMany({});
     npsApi = stubAxios({
       [PLACES_URL]: placesFixture,
       [CENTERS_URL]: centersFixture,
@@ -43,6 +44,7 @@ describe('Park facilities API', () => {
       apiKey,
       database.facilitiesModel,
       database.parkModel,
+      database.campgroundModel,
       () => NOW,
     );
     app = buildTestApp({
@@ -87,6 +89,8 @@ describe('Park facilities API', () => {
         stale: false,
         fuelInside: 'no',
         nearestTown: 'Springdale',
+        campgrounds: [],
+        campgroundsSyncedAt: null,
       },
     });
     expect(npsApi.get).toHaveBeenCalledWith(PLACES_URL, {
@@ -109,5 +113,68 @@ describe('Park facilities API', () => {
 
     expect(again.body).toEqual(response.body);
     expect(npsApi.get).toHaveBeenCalledTimes(2);
+  });
+
+  test("GET /api/parks/:parkId/facilities lists the park's stored campgrounds and when they synced", async () => {
+    const syncedAt = new Date(NOW - 86_400_000);
+    await database.parkModel.updateOne(
+      { parkId: 'p1' },
+      { $set: { 'enrichedAt.campgrounds': syncedAt } },
+    );
+    await database.campgroundModel.create([
+      {
+        npsId: 'c2',
+        parkId: 'p1',
+        name: 'South Campground',
+        sites: { total: 127 },
+        amenities: { toilets: ['Flush Toilets - seasonal'] },
+        reservationUrl: 'https://www.recreation.gov/camping/campgrounds/272266',
+        syncedAt,
+      },
+      {
+        npsId: 'c1',
+        parkId: 'p1',
+        name: 'Watchman Campground',
+        sites: { total: 176 },
+        amenities: {
+          toilets: ['Flush Toilets - year round'],
+          showers: ['None'],
+          potableWater: ['Yes - year round'],
+          cellPhoneReception: 'Yes - year round',
+        },
+        syncedAt,
+      },
+      { npsId: 'c3', parkId: 'other', name: 'Elsewhere', syncedAt },
+    ]);
+
+    const response = await request(app).get('/api/parks/p1/facilities');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.campgroundsSyncedAt).toBe(syncedAt.toISOString());
+    expect(response.body.data.campgrounds).toEqual([
+      {
+        id: 'c2',
+        name: 'South Campground',
+        sites: 127,
+        toilets: ['Flush Toilets - seasonal'],
+        showers: [],
+        water: [],
+        cell: null,
+        reservationUrl: 'https://www.recreation.gov/camping/campgrounds/272266',
+      },
+      {
+        id: 'c1',
+        name: 'Watchman Campground',
+        sites: 176,
+        toilets: ['Flush Toilets - year round'],
+        showers: ['None'],
+        water: ['Yes - year round'],
+        cell: 'Yes - year round',
+      },
+    ]);
+    const stored = await database.facilitiesModel
+      .findOne({ parkId: 'p1' })
+      .lean();
+    expect(stored).not.toHaveProperty('campgrounds');
   });
 });

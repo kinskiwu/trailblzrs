@@ -6,6 +6,7 @@ import centersFixture from './fixtures/npsVisitorCenters.json' with { type: 'jso
 import {
   failingAxios,
   stubAxios,
+  stubCampgroundModel,
   stubParkFacilitiesModel,
   stubParkModel,
 } from './support/stubs.js';
@@ -81,6 +82,7 @@ describe('ParkFacilitiesService.getFacilities', () => {
       apiKey,
       model.model,
       stubParkModel([], options.parkKnown === false ? null : zion).model,
+      stubCampgroundModel().model,
       () => NOW,
     );
 
@@ -110,5 +112,74 @@ describe('ParkFacilitiesService.getFacilities', () => {
       );
     }
     expect(JSON.stringify(warn.mock.calls)).not.toContain(apiKey);
+  });
+});
+
+describe('ParkFacilitiesService campgrounds', () => {
+  const SYNCED_AT = new Date(NOW - 2 * DAY_MS);
+  const campground = (overrides: object = {}) => ({
+    npsId: 'c1',
+    parkId: 'p1',
+    name: 'Watchman Campground',
+    sites: { total: 176 },
+    amenities: {
+      toilets: ['Flush Toilets - year round'],
+      showers: ['None'],
+      potableWater: ['Yes - year round'],
+      cellPhoneReception: 'Yes - year round',
+    },
+    reservationUrl: 'https://www.recreation.gov/camping/campgrounds/232445',
+    ...overrides,
+  });
+  const watchman = {
+    id: 'c1',
+    name: 'Watchman Campground',
+    sites: 176,
+    toilets: ['Flush Toilets - year round'],
+    showers: ['None'],
+    water: ['Yes - year round'],
+    cell: 'Yes - year round',
+    reservationUrl: 'https://www.recreation.gov/camping/campgrounds/232445',
+  };
+
+  test.each<[string, Date | undefined, object[], object[], Date | null]>([
+    [
+      'synced with campgrounds',
+      SYNCED_AT,
+      [campground()],
+      [watchman],
+      SYNCED_AT,
+    ],
+    ['synced with none', SYNCED_AT, [], [], SYNCED_AT],
+    ['never synced', undefined, [], [], null],
+    [
+      'an untrusted reservation URL is dropped',
+      SYNCED_AT,
+      [campground({ reservationUrl: 'https://evil.example/book' })],
+      [{ ...watchman, reservationUrl: undefined }],
+      SYNCED_AT,
+    ],
+  ])('%s', async (_name, syncedAt, rows, expected, expectedSyncedAt) => {
+    const facilities = stubParkFacilitiesModel(storedAt(DAY_MS));
+    const campgrounds = stubCampgroundModel(rows);
+    const service = new ParkFacilitiesService(
+      stubAxios().client,
+      apiKey,
+      facilities.model,
+      stubParkModel([], { ...zion, enrichedAt: { campgrounds: syncedAt } })
+        .model,
+      campgrounds.model,
+      () => NOW,
+    );
+
+    const result = await service.getFacilities('p1');
+
+    expect(result.campgrounds).toEqual(expected);
+    expect(result.campgroundsSyncedAt).toEqual(expectedSyncedAt);
+    expect(campgrounds.find).toHaveBeenCalledWith({ parkId: 'p1' }, null, {
+      lean: true,
+      sort: { name: 1 },
+    });
+    expect(facilities.updateOne).not.toHaveBeenCalled();
   });
 });
