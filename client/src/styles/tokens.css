@@ -149,7 +149,7 @@
     --alert-soft: #3a1e25;
     --alert-text: #ff8fa3;
     --inverse-bg: var(--palette-abyss);
-    --ground-shadow: rgb(0 0 0 / 60%);
+    --ground-shadow: rgb(238 242 250 / 16%);
     --selected-bg: var(--palette-frost);
     --on-selected: var(--palette-ink);
     --on-selected-muted: rgb(15 22 38 / 65%);
