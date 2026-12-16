@@ -47,8 +47,8 @@ const CampgroundItem = ({
 }) => {
   const host = reservationUrl && trustedHost(reservationUrl);
   return (
-    <li className={styles.campground}>
-      <h4 className={styles.campgroundName}>{name}</h4>
+    <li>
+      <h5 className={styles.campgroundName}>{name}</h5>
       <dl className={styles.list}>
         <dt>Sites</dt>
         <dd>{sites ?? 'Not listed'}</dd>
