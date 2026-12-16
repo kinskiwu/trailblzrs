@@ -693,7 +693,7 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 | Unit | Job | Does not own |
 | --- | --- | --- |
 | `client/src/styles/tokens.css` | `--palette-*` values and role tokens; dark mode changes role values only | Component styles |
-| `formatVisitDate` (new pure, `client/src/lib/`) | `"2027-06-14"` becomes `Jun 14` and "June 14, 2027" | Rendering |
+| `shortVisitDate` and `longVisitDate` (new pure, `client/src/lib/visitDate.ts`, beside `formatVisitDate`) | `"2027-06-14"` becomes `Jun 14` and "June 14, 2027" | Rendering |
 | `PickedTag` (new) | Orange tag with a paw icon and the short date, plus visually hidden full text | Where the date comes from |
 | `PhotoCard` (restyled) | Credit, `srcSet` from `npsImageSrcSet`, a `priority` prop | Trip state |
 | `TabBar` (restyled) | A paw icon for Home; mint marks the active tab | Routing |
