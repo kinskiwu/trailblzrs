@@ -3,7 +3,6 @@ import {
   exportFileName,
   routeGoogleMapsUrls,
   toGpx,
-  toIcs,
   type ExportStop,
 } from '../lib/exportTrip';
 import {
@@ -31,8 +30,12 @@ interface ExportMenuProps {
   stops: ExportStop[];
   target?: ShareTarget;
   download?: (file: ExportFile) => void;
+  loadIcs?: () => Promise<Pick<typeof import('../lib/exportIcs'), 'toIcs'>>;
   leading?: ReactNode;
 }
+
+const EXPORT_OFFLINE_MESSAGE =
+  "Couldn't export offline. Connect once, then try again.";
 
 const downloadFile = ({ name, type, content }: ExportFile) => {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -87,10 +90,12 @@ const ExportMenu = ({
   stops,
   target = navigator,
   download = downloadFile,
+  loadIcs = () => import('../lib/exportIcs'),
   leading,
 }: ExportMenuProps) => {
   const [open, setOpen] = useState(false);
   const [shareResult, setShareResult] = useState<ShareResult>();
+  const [exportFailed, setExportFailed] = useState(false);
   const dates = trip.map((day) => day.date).sort();
   const startDate = dates[0];
   const title = tripTitle({
@@ -102,11 +107,27 @@ const ExportMenu = ({
 
   const save = (file: ExportFile) => {
     setShareResult(undefined);
+    setExportFailed(false);
     download(file);
+  };
+
+  const saveCalendar = async () => {
+    const calendar = await loadIcs().catch(() => undefined);
+    if (!calendar) {
+      setShareResult(undefined);
+      setExportFailed(true);
+      return;
+    }
+    save({
+      name: exportFileName(name, startDate, 'ics'),
+      type: 'text/calendar',
+      content: calendar.toIcs({ tripId, title, days: trip, route }),
+    });
   };
 
   const share = async () => {
     setShareResult(undefined);
+    setExportFailed(false);
     setShareResult(await shareTrip(tripId, title, target));
   };
 
@@ -165,18 +186,20 @@ const ExportMenu = ({
             <button
               type='button'
               className={styles.item}
-              onClick={() =>
-                save({
-                  name: exportFileName(name, startDate, 'ics'),
-                  type: 'text/calendar',
-                  content: toIcs({ tripId, title, days: trip, route }),
-                })
-              }
+              onClick={saveCalendar}
             >
               Add to calendar
             </button>
           </div>
           <ShareNotice result={shareResult} />
+          {exportFailed && (
+            <p
+              role='alert'
+              className={styles.notice}
+            >
+              {EXPORT_OFFLINE_MESSAGE}
+            </p>
+          )}
         </Sheet>
       )}
     </div>
