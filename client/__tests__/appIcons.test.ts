@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = join(__dirname, '..');
+const PNG_SIZE_OFFSET = 16;
+
+const publicFile = (href: string) =>
+  readFileSync(join(ROOT, 'public', href.replace(/^\//, '')));
+
+const pngSize = (png: Buffer) =>
+  `${png.readUInt32BE(PNG_SIZE_OFFSET)}x${png.readUInt32BE(PNG_SIZE_OFFSET + 4)}`;
+
+const page = new DOMParser().parseFromString(
+  readFileSync(join(ROOT, 'index.html'), 'utf8'),
+  'text/html',
+);
+const manifestIcons = [
+  ...readFileSync(join(ROOT, 'vite.config.ts'), 'utf8').matchAll(
+    /src: '(icons\/[^']+)', sizes: '(\d+x\d+)'/g,
+  ),
+].map(([, href, sizes]) => ({ href, sizes }));
+const linkedIcons = [...page.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(
+  (link) => ({
+    href: link.getAttribute('href') ?? '',
+    sizes: link.getAttribute('sizes') ?? '180x180',
+    media: link.getAttribute('media'),
+  }),
+);
+
+describe('app icons', () => {
+  it.each([...manifestIcons, ...linkedIcons])(
+    '$href is a PNG of its declared size',
+    ({ href, sizes }) => {
+      expect(pngSize(publicFile(href))).toBe(sizes);
+    },
+  );
+
+  it('has one 32 px favicon per colour scheme', () => {
+    const faviconMedia = linkedIcons
+      .filter(({ sizes }) => sizes === '32x32')
+      .map(({ media }) => media)
+      .sort();
+    expect(faviconMedia).toEqual([
+      '(prefers-color-scheme: dark)',
+      '(prefers-color-scheme: light)',
+    ]);
+  });
+});
