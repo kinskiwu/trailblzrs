@@ -1091,7 +1091,9 @@ describe('Trips integration', () => {
     expect(
       await screen.findByText('Not saved on this phone yet'),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: 'Loading your trip' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Trips' })).toHaveAttribute(
       'href',
       '/trips',
@@ -1112,7 +1114,9 @@ describe('Trips integration', () => {
     const getTrip = jest.fn(() => new Promise<Trip>(() => {}));
     renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
-    expect(await screen.findByText('Loading...')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('status', { name: 'Loading your trip' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Trips' })).toHaveAttribute(
       'href',
       '/trips',
