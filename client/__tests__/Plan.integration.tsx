@@ -445,7 +445,7 @@ describe('Plan screen', () => {
       fuel: 'Regular Gasoline',
       gasPrice: '3.64',
       estimate: '8.3 gal',
-      alert: 'Could not load car data. Try again later.',
+      alert: "Couldn't load car data. Try again in a minute.",
       typedPriceCost: '$33.33',
     },
   ])(
@@ -665,7 +665,7 @@ describe('Plan screen', () => {
 
     expect(
       await screen.findByText(
-        'Route planning is unavailable right now. You can still pick dates by hand.',
+        'Route planning is down for now. You can still pick dates by hand.',
       ),
     ).toBeInTheDocument();
     expect(
@@ -683,7 +683,7 @@ describe('Plan screen', () => {
     await planRoute();
 
     expect(
-      await screen.findByText('Could not plan the route. Try again.'),
+      await screen.findByText("Couldn't plan the route. Try again."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'Pick dates by hand' }),

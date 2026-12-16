@@ -252,7 +252,8 @@ describe('AuthGate', () => {
     {
       failure: 'a network failure',
       error: networkError,
-      message: "Couldn't sign in. Try again in a moment.",
+      message:
+        "Couldn't reach Trailblzrs. Check your connection and try again.",
     },
   ])(
     'a sign-in refused for $failure says so and stays on sign-in',
@@ -454,7 +455,7 @@ describe('AuthGate', () => {
     signInAs('ana@example.com');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't sign in. Try again in a moment.",
+      "Couldn't reach Trailblzrs. Check your connection and try again.",
     );
   });
 

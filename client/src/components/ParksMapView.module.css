@@ -6,3 +6,7 @@
   background: var(--line);
   color: var(--muted);
 }
+
+.error-notice {
+  width: min(320px, calc(100% - 2 * var(--gutter)));
+}

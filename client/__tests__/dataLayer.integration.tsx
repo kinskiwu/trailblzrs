@@ -223,7 +223,9 @@ describe('client data layer', () => {
     expect(
       screen.getAllByRole('button', { name: /^Add .* to trip$/ }).length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByText(/Failed to load parks/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Couldn't load parks|Not saved on this phone yet/),
+    ).not.toBeInTheDocument();
   });
 
   test('offline, the parks request still runs and shows its error', async () => {
@@ -232,7 +234,9 @@ describe('client data layer', () => {
     const { apis } = dataLayerApis({ getParks });
     renderAt('/', apis, new QueryClient());
 
-    expect(await screen.findByText(/Failed to load parks/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Not saved on this phone yet'),
+    ).toBeInTheDocument();
     expect(getParks).toHaveBeenCalledTimes(1);
   });
 });

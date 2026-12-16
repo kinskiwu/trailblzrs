@@ -1,22 +1,18 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import ErrorNotice from '../components/ErrorNotice';
 import ExportMenu, { ShareNotice } from '../components/ExportMenu';
+import OfflineNotice from '../components/OfflineNotice';
 import { GlassPill } from '../components/PhotoCard';
 import ItineraryTimeline from '../components/ItineraryTimeline';
 import TripRouteMap from '../components/TripRouteMap';
-import {
-  IconBack,
-  IconCloudOff,
-  IconEdit,
-  IconShare,
-} from '../components/icons';
+import { IconBack, IconEdit, IconShare } from '../components/icons';
 import { visitOrder } from '../lib/visitOrder';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
 import { httpStatusOf } from '../lib/httpStatusOf';
-import { isNetworkError } from '../lib/isNetworkError';
 import {
   CARD_IMAGE_WIDTH,
   COVER_IMAGE_WIDTHS,
@@ -76,6 +72,16 @@ const isRestorable = (error: unknown): boolean =>
   (error as { response?: { data?: { details?: unknown } } }).response?.data
     ?.details === 'restorable';
 
+const BackToTrips = () => (
+  <Link
+    to='/trips'
+    className={styles.backToTrips}
+  >
+    <IconBack />
+    Back to Trips
+  </Link>
+);
+
 // The tab bar is hidden on every trip page, so each state before the trip loads carries its own way back.
 const LoadNotice = ({
   children,
@@ -106,13 +112,7 @@ const LoadNotice = ({
           {action.label}
         </button>
       )}
-      <Link
-        to='/trips'
-        className={styles.backToTrips}
-      >
-        <IconBack />
-        Back to Trips
-      </Link>
+      <BackToTrips />
     </div>
   </div>
 );
@@ -271,25 +271,18 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     );
   }
   if (error && !data) {
-    if (!online || isNetworkError(error)) {
-      return (
-        <LoadNotice messageRef={headingRef}>
-          This trip hasn&apos;t been opened on this device yet. Connect to load
-          it.
-        </LoadNotice>
-      );
-    }
     return (
-      <LoadNotice
-        messageRef={headingRef}
-        action={{
-          label: 'Try again',
-          disabled: isFetching,
-          onClick: () => void refetch(),
-        }}
-      >
-        Couldn&apos;t load this trip.
-      </LoadNotice>
+      <div className={styles.notice}>
+        <ErrorNotice
+          subject='this trip'
+          error={error}
+          onRetry={() => void refetch()}
+          retryDisabled={isFetching}
+          titleRef={headingRef}
+        >
+          <BackToTrips />
+        </ErrorNotice>
+      </div>
     );
   }
   if (isPending)
@@ -396,15 +389,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             </p>
           )}
         </div>
-        {!online && (
-          <p
-            role='status'
-            className={styles.note}
-          >
-            <IconCloudOff />
-            Offline: showing the last copy loaded on this device
-          </p>
-        )}
+        {!online && <OfflineNotice className={styles.offlineNote} />}
         <ShareNotice result={shareResult} />
         <div>
           {totals && (

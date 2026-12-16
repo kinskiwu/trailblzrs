@@ -483,7 +483,7 @@ describe('Trips integration', () => {
     expect(screen.getByLabelText('Travelers')).toHaveTextContent('5');
   });
 
-  test('save failure keeps the selections and shows an error with Retry', async () => {
+  test('save failure keeps the selections and shows an error with Try again', async () => {
     const updateTrip = jest
       .fn()
       .mockRejectedValueOnce(new Error('Request failed with status code 500'))
@@ -498,7 +498,7 @@ describe('Trips integration', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('5 parks picked')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByText('Try again'));
 
     expect(await findItineraryTitle()).toBeInTheDocument();
     expect(updateTrip).toHaveBeenCalledTimes(2);
@@ -661,7 +661,7 @@ describe('Trips integration', () => {
     expect(
       screen.queryByText("Couldn't save your trip. Try again."),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('Retry')).not.toBeInTheDocument();
+    expect(screen.queryByText('Try again')).not.toBeInTheDocument();
   });
 
   test('bare /trips lists upcoming trips soonest first with the date range, and Past lists the rest', async () => {
@@ -1061,7 +1061,7 @@ describe('Trips integration', () => {
 
     expect(
       await screen.findByText(
-        'Offline: showing the last copy loaded on this device',
+        "You're offline. Anything you've opened before still works.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -1073,7 +1073,7 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', tripsApis());
 
     await findItineraryTitle();
-    expect(screen.queryByText(/^Offline:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
   });
 
   test('a trip never opened on this device says so offline, not an error or a spinner', async () => {
@@ -1082,9 +1082,7 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(
-      await screen.findByText(
-        "This trip hasn't been opened on this device yet. Connect to load it.",
-      ),
+      await screen.findByText('Not saved on this phone yet'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Trips' })).toHaveAttribute(
@@ -1098,9 +1096,7 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(
-      await screen.findByText(
-        "This trip hasn't been opened on this device yet. Connect to load it.",
-      ),
+      await screen.findByText('Not saved on this phone yet'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument();
   });
@@ -1151,7 +1147,7 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1', tripsApis({ getTrip }));
 
     expect(
-      await screen.findByText("Couldn't load this trip."),
+      await screen.findByText("This trip won't load right now"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/status code/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Trips' })).toHaveAttribute(
@@ -1165,7 +1161,9 @@ describe('Trips integration', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled(),
     );
-    expect(screen.getByText("Couldn't load this trip.")).toBeInTheDocument();
+    expect(
+      screen.getByText("This trip won't load right now"),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
@@ -1482,7 +1480,9 @@ describe('Trips integration', () => {
           saveName(sheet, 'Fall trip');
 
           expect(
-            await screen.findByText('This trip changed on another device'),
+            await screen.findByText(
+              'This trip changed on another device. Review the latest, then try again.',
+            ),
           ).toBeInTheDocument();
           expect(nameField(sheet)).toHaveValue('Fall trip');
           await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
@@ -1546,7 +1546,9 @@ describe('Trips integration', () => {
 
           fireEvent.click(screen.getByText('Save changes'));
           expect(
-            await screen.findByText('This trip changed on another device'),
+            await screen.findByText(
+              'This trip changed on another device. Review the latest, then try again.',
+            ),
           ).toBeInTheDocument();
           await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
           fireEvent.click(screen.getByText('Save changes'));
@@ -1575,7 +1577,9 @@ describe('Trips integration', () => {
             await screen.findByText("Couldn't save your trip. Try again."),
           ).toBeInTheDocument();
           expect(
-            screen.queryByText('This trip changed on another device'),
+            screen.queryByText(
+              'This trip changed on another device. Review the latest, then try again.',
+            ),
           ).not.toBeInTheDocument();
           fireEvent.click(screen.getByText('Save changes'));
           await waitFor(() => expect(updateTrip).toHaveBeenCalledTimes(2));

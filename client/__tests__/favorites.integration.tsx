@@ -272,7 +272,7 @@ describe('Favourites on Explore', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Failed to load saved parks',
+      "Your saved parks won't load right now",
     );
     expect(screen.queryByText('No saved parks yet')).not.toBeInTheDocument();
   });

@@ -332,7 +332,7 @@ describe('Explore Page Integration', () => {
     const getParks = jest.fn().mockRejectedValue(new Error('Network Error'));
     renderExplorePage({ apis: { getParks } });
 
-    expect(await screen.findByText(/Failed to load parks/)).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load parks")).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /to trip$/ }),
     ).not.toBeInTheDocument();
@@ -406,7 +406,7 @@ describe('Explore Page Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
-      await screen.findByText('Failed to create trip. Please try again.'),
+      await screen.findByText("Couldn't create the trip."),
     ).toBeInTheDocument();
     expect(console.error).toHaveBeenCalledWith(
       'Error saving trip:',
@@ -441,7 +441,7 @@ describe('Explore Page Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
-      await screen.findByText('Failed to create trip. Please try again.'),
+      await screen.findByText("Couldn't create the trip."),
     ).toBeInTheDocument();
   });
 
@@ -785,7 +785,7 @@ describe('Explore Page Integration', () => {
       path: '/?view=map',
     });
 
-    expect(await screen.findByText(/Failed to load parks/)).toBeVisible();
+    expect(await screen.findByText("Couldn't load parks")).toBeVisible();
   });
 
   test('the filters sheet is drawn straight under the body, above the tab bar', async () => {
@@ -951,10 +951,10 @@ describe('Explore Page Integration', () => {
     });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Failed to load saved parks',
+      "Couldn't load your saved parks",
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText(/No saved parks yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(

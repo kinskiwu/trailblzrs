@@ -216,6 +216,10 @@
   height: 16px;
 }
 
+.offline-note {
+  margin-bottom: var(--space-3);
+}
+
 .stats {
   display: grid;
   grid-auto-flow: column;
@@ -330,7 +334,8 @@
     border-radius: 0;
   }
 
-  .note {
+  .note,
+  .offline-note {
     grid-column: 1 / -1;
     margin-bottom: 0;
   }

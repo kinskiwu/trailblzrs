@@ -4,21 +4,7 @@
 }
 
 .offline {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
   margin: var(--space-2) var(--gutter) 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
-.offline svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
 }
 
 /* The tab bar floats over the top edge from this width. */

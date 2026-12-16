@@ -8,12 +8,9 @@ import { isServerError } from '../lib/isServerError';
 import { useIsOnline } from '../lib/useIsOnline';
 import SignIn from '../pages/SignIn';
 import { clearUserData, useSession } from '../queries/auth';
-import { IconCloudOff } from './icons';
+import OfflineNotice from './OfflineNotice';
 import styles from './AuthGate.module.css';
 
-const OFFLINE_NOTE = 'Offline: showing the last copy loaded on this device';
-const SERVER_NOTE =
-  'Server unavailable: showing the last copy loaded on this device';
 // These routes show the offline note themselves.
 const ROUTES_WITH_OWN_OFFLINE_NOTE = '/trips';
 
@@ -83,20 +80,15 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
 
   const serverDown = isServerError(error);
   const pageShowsOwnNote =
-    !serverDown &&
-    !online &&
-    pathname.startsWith(ROUTES_WITH_OWN_OFFLINE_NOTE);
+    !serverDown && !online && pathname.startsWith(ROUTES_WITH_OWN_OFFLINE_NOTE);
 
   return (
     <>
       {!pageShowsOwnNote && (
-        <p
-          role='status'
+        <OfflineNotice
+          reason={serverDown ? 'server' : 'offline'}
           className={styles.offline}
-        >
-          <IconCloudOff />
-          {serverDown ? SERVER_NOTE : OFFLINE_NOTE}
-        </p>
+        />
       )}
       {children}
     </>

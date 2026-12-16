@@ -136,7 +136,9 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
             models.isError ||
             trims.isError ||
             selectVehicle.isError) && (
-            <p role='alert'>Could not load car data. Try again later.</p>
+            <p role='alert'>
+              Couldn&apos;t load car data. Try again in a minute.
+            </p>
           )}
         </div>
       )}
