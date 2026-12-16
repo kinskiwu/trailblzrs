@@ -697,7 +697,7 @@ NPS gas amenity names are unverified. `fuelInside` returns `unknown` unless the 
 | `PickedTag` (new) | Orange tag with a paw icon and the short date, plus visually hidden full text | Where the date comes from |
 | `PhotoCard` (restyled) | Credit, `srcSet` from `npsImageSrcSet`, a `priority` prop | Trip state |
 | `TabBar` (restyled) | A paw icon for Home; mint marks the active tab | Routing |
-| App icons | The owner's trailblzrs icon in palette C colours in `client/public/icons/`: home-screen icons with their own background, and a light and a dark favicon | Page content |
+| App icons | The owner's trailblzrs icon in its own colours in `client/public/icons/`: home-screen icons with their own background, and a light and a dark favicon | Page content |
 | Choice patterns | Two instead of five: `RadioGroup` and one segmented control | Feature logic |
 
 **Tokens.** Role names replace look names, through the aliases already in `tokens.css`. Scales cover weight (400, 700, 800), radius, motion (120 and 240 ms) and layers. Plus Jakarta Sans stays the only font.
