@@ -82,4 +82,39 @@ describe('Sheet', () => {
 
     expect(container).not.toHaveAttribute('inert');
   });
+
+  test('the title, close button and action sit outside the scrolling body', () => {
+    render(
+      <Sheet
+        title='Filters'
+        onClose={() => {}}
+        action={<button>Apply</button>}
+      >
+        <p>Long content</p>
+      </Sheet>,
+    );
+
+    const body = screen.getByText('Long content').closest('.body');
+    expect(body).not.toBeNull();
+    expect(body).not.toContainElement(screen.getByRole('heading'));
+    expect(body).not.toContainElement(
+      screen.getByRole('button', { name: 'Done' }),
+    );
+    expect(body).not.toContainElement(
+      screen.getByRole('button', { name: 'Apply' }),
+    );
+  });
+
+  test('without an action there is no footer', () => {
+    render(
+      <Sheet
+        title='Filters'
+        onClose={() => {}}
+      >
+        <p>Long content</p>
+      </Sheet>,
+    );
+
+    expect(document.querySelector('.footer')).toBeNull();
+  });
 });

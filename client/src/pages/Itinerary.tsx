@@ -497,6 +497,15 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           }
           closeLabel='Cancel'
           onClose={() => setReplacePromptOpen(false)}
+          action={
+            <button
+              type='button'
+              className={sheetStyles.primaryAction}
+              onClick={() => editParks(data)}
+            >
+              Replace
+            </button>
+          }
         >
           <p className={styles.replaceText}>
             Editing {title} replaces{' '}
@@ -504,13 +513,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               ? 'the parks you picked on Explore.'
               : 'your unsaved changes.'}
           </p>
-          <button
-            type='button'
-            className={sheetStyles.primaryAction}
-            onClick={() => editParks(data)}
-          >
-            Replace
-          </button>
         </Sheet>
       )}
       {editSheetOpen && data && (
