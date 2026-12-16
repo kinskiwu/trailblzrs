@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
+import { SessionUnreachableContext } from '../contexts/SessionUnreachableContext';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { clearOfflineCachesQuietly } from '../lib/clearOfflineCachesQuietly';
 import { isNetworkError } from '../lib/isNetworkError';
@@ -90,7 +91,9 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
           className={styles.offline}
         />
       )}
-      {children}
+      <SessionUnreachableContext value={true}>
+        {children}
+      </SessionUnreachableContext>
     </>
   );
 };
