@@ -752,7 +752,7 @@ The pick and highlight fills keep dark text in both modes. Their `--on-pick` and
 | Precache total | 716.1 KiB | ≤ 700 KiB |
 | Precached fonts | 60.5 KB | ≤ 37 KB; three weights are 36.0 KB |
 | CSS gzip | 19.8 KB | ≤ 22 KB |
-| Main JS gzip | 179.7 KB | no growth from visual work |
+| Main JS gzip | 179.7 KB | small growth from new visual components accepted (owner, 2026-12-16); won back by route code-splitting |
 | First-viewport images at 390 px | 1000 px hero and shelf | ≤ 500 KB (owner decision, 2026-12-15) |
 
 - Shelf cards in `client/src/components/ParksList.tsx` are 160 px wide below 1024 px. They offer a `srcSet` of 480w and 800w with matching `sizes`. The 480w photo is about 1.7x after the `object-fit: cover` crop.
