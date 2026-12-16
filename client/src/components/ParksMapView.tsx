@@ -41,7 +41,7 @@ const ParksMapView = ({
     );
   if (isPending || !data)
     return (
-      <div className={styles.placeholder}>
+      <div className={styles.loading}>
         <LoadingSkeleton
           variant='map'
           label='Loading the map'
@@ -68,7 +68,7 @@ const ParksMapView = ({
       >
         <Suspense
           fallback={
-            <div className={styles.placeholder}>
+            <div className={styles.loading}>
               <LoadingSkeleton
                 variant='map'
                 label='Loading the map'

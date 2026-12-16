@@ -1,5 +1,6 @@
 .skeleton {
   display: grid;
+  width: 100%;
   gap: var(--space-3);
   align-content: start;
 }
