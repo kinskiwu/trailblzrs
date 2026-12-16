@@ -271,12 +271,18 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   if (error && !data) {
     return (
       <div className={styles.notice}>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={styles.errorTitle}
+        >
+          {title}
+        </h1>
         <ErrorNotice
           subject='this trip'
           error={error}
           onRetry={() => void refetch()}
           retryDisabled={isFetching}
-          titleRef={headingRef}
         >
           <BackToTrips />
         </ErrorNotice>

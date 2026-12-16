@@ -136,16 +136,16 @@ const TripList = () => {
 
   if (error && !data) {
     return (
-      <>
+      <div className={styles.screen}>
+        <TripsHeader headingRef={headingRef} />
         {undoBar}
         <ErrorNotice
           subject='your trips'
           error={error}
           onRetry={() => void refetch()}
-          titleRef={headingRef}
           className={styles.errorNotice}
         />
-      </>
+      </div>
     );
   }
   if (isPending)

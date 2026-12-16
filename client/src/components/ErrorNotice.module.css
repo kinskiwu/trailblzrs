@@ -24,10 +24,6 @@
   color: var(--primary-text);
 }
 
-.title:focus-visible {
-  outline: none;
-}
-
 .body {
   color: var(--secondary-text);
 }

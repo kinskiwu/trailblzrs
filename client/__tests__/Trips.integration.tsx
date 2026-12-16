@@ -1159,6 +1159,51 @@ describe('Trips integration', () => {
     ).not.toBeInTheDocument();
   });
 
+  describe.each([
+    [
+      'server',
+      axiosFailure('Request failed with status code 500', { status: 500 }),
+    ],
+    ['offline', axiosFailure('Network Error')],
+  ])('a %s failure', (_kind, failure) => {
+    test('on My trips keeps the page heading, header and account button', async () => {
+      const listTrips = jest.fn().mockRejectedValue(failure);
+      renderAt('/trips', tripsApis({ listTrips }));
+
+      await screen.findByRole('heading', { level: 2 });
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'My trips' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Account' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'New trip' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Try again' }),
+      ).toBeInTheDocument();
+    });
+
+    test('on a trip keeps the page heading, retry and way back', async () => {
+      const getTrip = jest.fn().mockRejectedValue(failure);
+      renderAt('/trips/trip-1', tripsApis({ getTrip }));
+
+      await screen.findByRole('heading', { level: 2 });
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Your itinerary' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Try again' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Back to Trips' }),
+      ).toBeInTheDocument();
+    });
+  });
+
   test('a trip the server failed to send offers a retry until it loads', async () => {
     const serverError = axiosFailure('Request failed with status code 500', {
       status: 500,
