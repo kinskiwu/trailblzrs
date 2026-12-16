@@ -385,7 +385,7 @@ describe('AuthGate', () => {
     ).toBeInTheDocument();
     expect(apis.auth.signOut).toHaveBeenCalledTimes(1);
     expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
-      ['nps-images', 'park-facilities', 'trips'],
+      ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
     );
     expect(draftText()).toBe('0 parks');
   });
@@ -577,7 +577,7 @@ describe('AuthGate', () => {
 
     await screen.findByRole('heading', { name: 'My trips' });
     expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
-      ['nps-images', 'park-facilities', 'trips'],
+      ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
     );
   });
 
@@ -601,7 +601,7 @@ describe('AuthGate', () => {
       ),
     );
     expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
-      ['nps-images', 'park-facilities', 'trips'],
+      ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
     );
     expect(screen.queryByText(OFFLINE_NOTE)).toBeNull();
   });
@@ -621,7 +621,7 @@ describe('AuthGate', () => {
     await waitFor(() =>
       expect(
         cacheStorage.delete.mock.calls.map(([name]) => name).sort(),
-      ).toEqual(['nps-images', 'park-facilities', 'trips']),
+      ).toEqual(['export-calendar', 'nps-images', 'park-facilities', 'trips']),
     );
     expect(draftText()).toBe('2 parks');
   });
@@ -638,7 +638,7 @@ describe('AuthGate', () => {
 
     await screen.findByRole('heading', { name: 'My trips' });
     expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
-      ['nps-images', 'park-facilities', 'trips'],
+      ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
     );
   });
 
