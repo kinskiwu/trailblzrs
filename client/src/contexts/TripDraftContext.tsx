@@ -28,9 +28,16 @@ import {
 const pickKeys = (picks: ParkSelection[]): string[] =>
   picks.map(({ parkId, visitDate }) => `${parkId}@${visitDate}`).sort();
 
-// The visit date only steers which date the next added park gets; it is not trip data.
-const withoutVisitDate = (draft: TripDraft) =>
-  hashKey([{ ...draft, visitDate: EMPTY_DRAFT.visitDate, unsaved: false }]);
+// Not trip data: the visit date steers the next added park, and a cancelled or saved edit leaves its vehicle behind.
+const withoutCarriedOver = (draft: TripDraft) =>
+  hashKey([
+    {
+      ...draft,
+      visitDate: EMPTY_DRAFT.visitDate,
+      details: { ...draft.details, vehicle: null },
+      unsaved: false,
+    },
+  ]);
 
 /** True when replacing the draft would discard something the user changed. */
 export const draftWouldBeLost = (draft: TripDraft): boolean =>
@@ -38,7 +45,7 @@ export const draftWouldBeLost = (draft: TripDraft): boolean =>
     ? draft.unsaved
     : draft.picks.length > 0 ||
       (draft.unsaved &&
-        withoutVisitDate(draft) !== withoutVisitDate(EMPTY_DRAFT));
+        withoutCarriedOver(draft) !== withoutCarriedOver(EMPTY_DRAFT));
 
 export type DraftLoss = 'picks' | 'changes' | null;
 
