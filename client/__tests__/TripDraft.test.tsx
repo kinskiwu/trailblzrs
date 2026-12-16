@@ -228,7 +228,7 @@ describe('draftWouldBeLost', () => {
 
   const cases: [string, TripDraft, boolean, TripRoute?][] = [
     ['an empty draft, not editing', draftAfter(), false],
-    ['a name typed, not editing', draftAfter(retyped), true],
+    ['a leftover vehicle, no picks, not editing', draftAfter(rechosen), false],
     ['picks, not editing', draftAfter(addArches), true],
     [
       'every park removed from another trip',

@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import {
   createContext,
   use,
@@ -16,7 +17,6 @@ import type {
 import {
   EMPTY_DRAFT,
   savedRouteOf,
-  selectionsOf,
   tripDraftReducer,
   type PlanForm,
   type TripDraft,
@@ -24,19 +24,43 @@ import {
   type VisitDateEntry,
 } from './tripDraftReducer';
 
-const pickKeys = (picks: ParkSelection[]): string =>
-  picks
-    .map(({ parkId, visitDate }) => `${parkId}@${visitDate}`)
-    .sort()
-    .join();
+const pickKeys = (picks: ParkSelection[]): string[] =>
+  picks.map(({ parkId, visitDate }) => `${parkId}@${visitDate}`).sort();
 
-/** True when starting to edit `trip` would discard picks that are not already that trip's saved parks. */
-export const draftWouldBeLost = (draft: TripDraft, trip: Trip): boolean =>
-  draft.picks.length > 0 &&
-  !(
-    draft.editing?.tripId === trip.tripId &&
-    pickKeys(draft.picks) === pickKeys(selectionsOf(trip))
-  );
+const userEditsOf = ({ picks, details, planForm, route }: TripDraft) => ({
+  picks: pickKeys(picks),
+  details,
+  planForm,
+  plannedRoute: route.planned,
+});
+
+export type DraftLoss = 'picks' | 'changes' | null;
+
+/** What starting to edit `trip` would discard: the picks, other unsaved changes, or nothing. */
+const draftLossOf = (
+  draft: TripDraft,
+  trip: Trip,
+  liveRoute?: TripRoute,
+): DraftLoss => {
+  // A vehicle left from a saved trip is not a draft; with no picks and no edit there is nothing to lose.
+  if (!draft.editing && draft.picks.length === 0) return null;
+  // The edit of this trip, unchanged, is what `editStarted` would produce; anything else is compared with a blank draft.
+  const untouched =
+    draft.editing?.tripId === trip.tripId
+      ? tripDraftReducer(draft, { type: 'editStarted', trip, liveRoute })
+      : EMPTY_DRAFT;
+  if (hashKey([userEditsOf(draft)]) === hashKey([userEditsOf(untouched)]))
+    return null;
+  const picksChanged =
+    hashKey(pickKeys(draft.picks)) !== hashKey(pickKeys(untouched.picks));
+  return draft.picks.length > 0 && picksChanged ? 'picks' : 'changes';
+};
+
+export const draftWouldBeLost = (
+  draft: TripDraft,
+  trip: Trip,
+  liveRoute?: TripRoute,
+): boolean => draftLossOf(draft, trip, liveRoute) !== null;
 
 export interface TripDraftValue {
   parkSelections: ParkSelection[];
@@ -60,7 +84,7 @@ export interface TripDraftValue {
   editingRouteSettings: RouteSettings | null;
   planForm: PlanForm;
   updatePlanForm: (changes: PlanForm) => void;
-  wouldLoseDraftTo: (trip: Trip) => boolean;
+  draftLossTo: (trip: Trip, liveRoute?: TripRoute) => DraftLoss;
   startEditing: (trip: Trip, liveRoute?: TripRoute) => void;
   stopEditing: () => void;
   resetDraft: () => void;
@@ -137,7 +161,7 @@ export const TripDraftProvider = ({
         planForm: draft.planForm,
         updatePlanForm: (changes) =>
           dispatch({ type: 'planFormEdited', changes }),
-        wouldLoseDraftTo: (trip) => draftWouldBeLost(draft, trip),
+        draftLossTo: (trip, liveRoute) => draftLossOf(draft, trip, liveRoute),
         startEditing: (trip, liveRoute) =>
           dispatch({ type: 'editStarted', trip, liveRoute }),
         stopEditing: () => dispatch({ type: 'editCancelled' }),
