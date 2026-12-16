@@ -17,7 +17,7 @@ const OTHER_PHOTO = 'https://example.org/b.jpg';
 const FEATURED_SIZES =
   '(min-width: 1200px) 1160px, (max-width: 767px) 333px, calc(100vw - 40px)';
 const SHELF_SIZES =
-  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 100px';
+  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 160px';
 
 const parkWith = (parkId: string, image: string): Park => ({
   parkId,
@@ -171,7 +171,7 @@ describe('park photos', () => {
     [
       'parks list card',
       NPS_PHOTO,
-      `${NPS_PHOTO}?width=320 320w, ${NPS_PHOTO}?width=480 480w, ${NPS_PHOTO}?width=800 800w`,
+      `${NPS_PHOTO}?width=480 480w, ${NPS_PHOTO}?width=800 800w`,
       SHELF_SIZES,
     ],
     ['parks list featured card', OTHER_PHOTO, null, FEATURED_SIZES],
