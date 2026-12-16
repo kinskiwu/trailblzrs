@@ -132,7 +132,35 @@ const contrast = (foreground: string, background: string, mode: Mode) => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
+const colourToken = (
+  css: string,
+  selector: string,
+  property: string,
+): string | undefined =>
+  css.match(
+    new RegExp(
+      `${selector}\\s*\\{[^}]*?${property}:[^;}]*var\\((--[\\w-]+)\\)`,
+    ),
+  )?.[1];
+
+const sourceOf = (file: string) =>
+  readFileSync(join(process.cwd(), 'src', file), 'utf8');
+
 describe('tokens.css', () => {
+  test.each(MODES)('the tab bar focus ring meets 3:1 in %s mode', (mode) => {
+    const tabBar = sourceOf('components/TabBar.module.css');
+    const ring =
+      colourToken(tabBar, '\\.tab:focus-visible', 'outline(?:-color)?') ??
+      colourToken(
+        sourceOf('styles/base.css'),
+        ':focus-visible',
+        'outline(?:-color)?',
+      );
+    const bar = colourToken(tabBar, '\\.bar', 'background');
+
+    expect(contrast(ring!, bar!, mode)).toBeGreaterThanOrEqual(STATE);
+  });
+
   test.each(
     MODES.flatMap((mode) => PAIRS.map((pair) => [...pair, mode] as const)),
   )(

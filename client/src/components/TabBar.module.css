@@ -23,6 +23,10 @@
   color: var(--on-dark-muted);
 }
 
+.tab:focus-visible {
+  outline-color: var(--on-inverse);
+}
+
 .caption {
   font-size: var(--text-caption-sm);
   font-weight: var(--weight-bold);
