@@ -11,5 +11,6 @@ export default {
     '^supercluster$': '<rootDir>/node_modules/supercluster/dist/supercluster.js', // Jest cannot load supercluster's ESM-only entry
     '\\.(css|less)$': 'identity-obj-proxy', // Mock CSS imports
     '\\.svg$': '<rootDir>/__mocks__/svgStub.ts', // Mock image imports
+    '\\.png$': '<rootDir>/__mocks__/pngStub.ts', // Mock image imports
   },
 };

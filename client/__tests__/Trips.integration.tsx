@@ -843,6 +843,11 @@ describe('Trips integration', () => {
     expect(
       screen.getByRole('link', { name: 'Pick some parks' }),
     ).toHaveAttribute('href', '/parks');
+    expect(
+      screen
+        .getByText('No trips yet')
+        .parentElement?.querySelector('[aria-hidden="true"] img'),
+    ).not.toBeNull();
   });
 
   test('a park with null forecast shows "No forecast yet. NWS forecasts cover about the next 7 days."', async () => {
