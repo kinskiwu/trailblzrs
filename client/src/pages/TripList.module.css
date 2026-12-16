@@ -5,7 +5,7 @@
 }
 
 .error-notice {
-  margin: var(--space-6) var(--gutter);
+  margin-top: var(--space-4);
 }
 
 .header {
