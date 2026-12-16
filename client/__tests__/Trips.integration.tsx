@@ -1370,6 +1370,20 @@ describe('Trips integration', () => {
         expect(await findItineraryTitle()).toBeInTheDocument();
         expect(apis.trips.restoreTrip).toHaveBeenCalledWith('trip-1');
       },
+      'a failed Restore says so on its own line under the notice': async () => {
+        const apis = goneApis('restorable');
+        apis.trips.restoreTrip = jest.fn().mockRejectedValue(goneFailure(500));
+        renderAt('/trips/trip-1', apis);
+        await screen.findByText('This trip was deleted.');
+        fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+
+        expect(
+          await screen.findByText("Couldn't restore. Try again."),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText('Restore it to get it back.'),
+        ).toHaveTextContent(/^Restore it to get it back\.$/);
+      },
       'a 410 read offers no Restore to anyone else': async () => {
         renderAt('/trips/trip-1', goneApis(null));
         await screen.findByText('This trip was deleted');
