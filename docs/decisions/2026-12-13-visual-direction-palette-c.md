@@ -10,9 +10,9 @@ In palette C, cobalt `#2747f5` marks the main action and the original orange `#f
 
 The app icon is the owner's own trailblzrs icon, a cat-eared van in a circle. It replaces the Flaticon hiking icon, whose licence was never cleared. The owner supplied light and dark versions on 2026-12-15, and the licence question is closed.
 
-The owner asked for the icon colours to fit palette C. Outlines and the ring are navy `#0b1020`, the van is mint `#7be3c3`, the windscreen is cobalt `#2747f5`, the headlights are orange `#ff6b2c`, and the ground is `#f4f6fa`.
+The owner decided to keep the icon's own colours: a green van with a light-blue windscreen on a cream ground. The icon is not recoloured to palette C, and the windscreen is not cobalt.
 
-The icon brings its own background, so home screens show it with no cobalt tile. The maskable icon keeps the whole ring inside the 80% safe zone on a `#f4f6fa` background. The browser tab shows a navy ring in light mode and a pale ring in dark mode, so the ring stays visible on either tab strip. The app header shows no icon, and adding one is left to a later Phase 5 step.
+The icon brings its own background, so home screens show it with no cobalt tile. The maskable icon keeps the whole ring inside the 80% safe zone on a cream `#fceecf` background. The browser tab shows a dark-green ring in light mode and a cream ring in dark mode, so the ring stays visible on either tab strip. The app header shows no icon, and adding one is left to a later Phase 5 step.
 
 ## Mocks the owner chose from
 
