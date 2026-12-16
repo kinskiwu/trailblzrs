@@ -62,7 +62,9 @@ const ParksList = ({
     catalog.isSuccess &&
     !catalog.isPlaceholderData &&
     page > lastPage;
-  const { isSelected, visitDateOf, toggle } = useParkToggle({ onNeedVisitDate });
+  const { isSelected, visitDateOf, toggle } = useParkToggle({
+    onNeedVisitDate,
+  });
   const [detailParkId, setDetailParkId] = useState<string>();
 
   useEffect(() => {
