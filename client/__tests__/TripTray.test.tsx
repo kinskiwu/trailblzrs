@@ -60,6 +60,13 @@ const openPicks = (count: number) => {
   return countButton;
 };
 
+describe('TripTray dock', () => {
+  test('marks itself so the page clears the tray and chip', () => {
+    const { container } = renderTray(['arches']);
+    expect(container.querySelector('[data-trip-tray]')).toBeInTheDocument();
+  });
+});
+
 describe('TripTray picks list', () => {
   test('the count opens the picks in visit order, and removing one updates the draft', () => {
     renderTray(['zion', 'arches', 'bryce']);
