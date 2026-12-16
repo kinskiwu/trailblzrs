@@ -12,6 +12,7 @@ import { PlanController } from './controllers/planController.js';
 import { TripRouteController } from './controllers/tripRouteController.js';
 import { TripsController } from './controllers/tripsController.js';
 import { VehiclesController } from './controllers/vehiclesController.js';
+import type { Campground } from './models/campgroundModel.js';
 import type { Favorite } from './models/favoriteModel.js';
 import type { ParkFacilities } from './models/parkFacilitiesModel.js';
 import type { Park } from './models/parkModel.js';
@@ -50,6 +51,7 @@ export interface RouterDeps {
       | 'aggregate'
     >;
     parkFacilities: Pick<typeof ParkFacilities, 'findOne' | 'updateOne'>;
+    campground: Pick<typeof Campground, 'find'>;
     trip: Pick<typeof Trip, 'findOneAndUpdate' | 'find' | 'findOne'>;
     favorite: Pick<typeof Favorite, 'find' | 'updateOne' | 'deleteOne'>;
   };
@@ -98,6 +100,7 @@ export const buildRouters = ({
           config.npsApiKey,
           models.parkFacilities,
           models.park,
+          models.campground,
           now,
         ),
       ),

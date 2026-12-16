@@ -52,9 +52,22 @@ export type FuelNote =
   | { fuelInside: 'no'; nearestTown: string }
   | { fuelInside: 'unknown' };
 
+export interface CampgroundSummary {
+  id: string;
+  name: string;
+  sites: number | null;
+  toilets: string[];
+  showers: string[];
+  water: string[];
+  cell: string | null;
+  reservationUrl?: string;
+}
+
 export type ParkFacilities = {
   restrooms: FacilityPlace[];
   visitorCenters: VisitorCenter[];
+  campgrounds: CampgroundSummary[];
+  campgroundsSyncedAt: Date | null;
   checkedAt: Date;
   stale: boolean;
 } & FuelNote;
