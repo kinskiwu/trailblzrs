@@ -209,7 +209,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
   const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
-  const lostToEdit = data ? draftLossTo(data, liveRoute) : null;
+  const lostToEdit = data ? draftLossTo(data) : null;
   const editParks = (trip: Trip) => {
     startEditing(trip, liveRoute);
     navigate('/parks');
