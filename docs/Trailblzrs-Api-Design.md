@@ -106,17 +106,17 @@ It also takes the [park filters](#park-filters).
 
 `GET /api/parks`, `GET /api/parks/pins` and `GET /api/parks/filters` take the same filters and share one match. A park must satisfy every filter that is present.
 
-| Query    | Type          | Notes                                                                                                                         |
-| -------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `q`      | string        | A case-insensitive match on the park name, over the whole catalog.                                                            |
-| `state`  | list          | Up to 10 two-letter codes, such as `UT,AZ`. Matches a park in any listed state, including states it spans.                    |
-| `type`   | list          | Designation groups, matching any listed group. See the values below.                                                          |
-| `act`    | list          | Up to 8 NPS activity names, such as `Hiking,Stargazing`. A park must offer all of them.                                       |
-| `scene`  | list          | Up to 5 scenery groups, matching a park with any NPS topic in any listed group. See the values below.                         |
-| `free`   | `1`           | Parks whose NPS fee list charges nothing. The list is a signal, so the park's fee page is the source.                         |
-| `camp`   | `any` or `rv` | Parks with at least one NPS campground (`any`), or at least one RV-capable campground (`rv`).                                 |
-| `pets`   | `1`           | Parks where most things to do allow pets, over at least 5 entries. Parks without pet data never match.                        |
-| `winter` | `1`           | Parks offering a snow activity such as snowshoeing or skiing, or with at least half of 3 or more things to do open in winter. |
+| Query    | Type          | Notes                                                                                                                                            |
+| -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `q`      | string        | A case-insensitive match on the park name, over the whole catalog.                                                                               |
+| `state`  | list          | Up to 10 two-letter codes, such as `UT,AZ`. Matches a park in any listed state, including states it spans.                                       |
+| `type`   | list          | Designation groups, matching any listed group. See the values below.                                                                             |
+| `act`    | list          | Up to 8 NPS activity names, such as `Hiking,Stargazing`. A park must offer all of them.                                                          |
+| `scene`  | list          | Up to 5 scenery groups, matching a park with any NPS topic in any listed group. See the values below.                                            |
+| `free`   | `1`           | Parks whose NPS fee list charges nothing. The list is a signal, so the park's fee page is the source.                                            |
+| `camp`   | `any` or `rv` | Parks with at least one NPS campground (`any`), or at least one RV-capable campground (`rv`).                                                    |
+| `pets`   | `1`           | Parks where at least half of 5 or more things to do allow pets. Parks without pet data never match.                                              |
+| `winter` | `1`           | Parks with winter data that offer a snow activity such as snowshoeing or skiing, or have at least half of 3 or more things to do open in winter. |
 
 - `type` values: `national-park`, `national-monument`, `river-trail`, `memorial-battlefield`, `historic`, `shore-recreation`, `other`. The server derives the group from the NPS designation. Blank or unknown designations are `other`.
 - `scene` values: `coast`, `lakes`, `rivers`, `mountains`, `canyons`, `forests`, `caves`, `volcanoes`, `night-sky`.
