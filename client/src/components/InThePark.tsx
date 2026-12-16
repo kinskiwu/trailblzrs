@@ -62,31 +62,34 @@ const InThePark = ({
 
   const [nearest] = data.visitorCenters;
   const fuel = fuelNote(data);
-  if (!nearest && !data.restrooms.length && !fuel) return null;
+  const hasPlaces = nearest || data.restrooms.length > 0;
+  if (!hasPlaces && !fuel) return null;
 
   return (
     <section className={styles.section}>
       <h3 className={styles.heading}>In the park</h3>
-      <dl className={styles.list}>
-        {nearest && (
-          <>
-            <dt>Visitor center</dt>
-            <dd>
-              <Place place={nearest} />
-            </dd>
-          </>
-        )}
-        {data.restrooms.length > 0 && (
-          <>
-            <dt>Restrooms</dt>
-            {data.restrooms.map((restroom) => (
-              <dd key={restroom.id}>
-                <Place place={restroom} />
+      {hasPlaces && (
+        <dl className={styles.list}>
+          {nearest && (
+            <>
+              <dt>Visitor center</dt>
+              <dd>
+                <Place place={nearest} />
               </dd>
-            ))}
-          </>
-        )}
-      </dl>
+            </>
+          )}
+          {data.restrooms.length > 0 && (
+            <>
+              <dt>Restrooms</dt>
+              {data.restrooms.map((restroom) => (
+                <dd key={restroom.id}>
+                  <Place place={restroom} />
+                </dd>
+              ))}
+            </>
+          )}
+        </dl>
+      )}
       {fuel && (
         <p className={styles.fuel}>
           <Linked url={npsLink}>{fuel}</Linked>
