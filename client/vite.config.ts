@@ -30,6 +30,8 @@ export default defineConfig(({ command }) => ({
       registerType: 'prompt',
       includeAssets: [
         'icons/apple-touch-icon.png',
+        'icons/favicon-dark-32.png',
+        'icons/favicon-light-32.png',
         'icons/logo-light-96.png',
         'icons/logo-dark-96.png',
       ],
