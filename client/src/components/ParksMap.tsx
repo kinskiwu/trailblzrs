@@ -263,7 +263,9 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
                     : void storedParksQuery.refetch()
                 }
               >
-                {openPark || !storedParksQuery.isError ? 'Details' : 'Retry'}
+                {openPark || !storedParksQuery.isError
+                  ? 'Details'
+                  : 'Try again'}
               </button>
               <HeartButton
                 parkId={openPin.parkId}

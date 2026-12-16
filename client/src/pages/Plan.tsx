@@ -57,7 +57,7 @@ const SAVED_PLACE_UNAVAILABLE =
   "Couldn't load this trip's start or end. Pick it again.";
 
 const ROUTING_UNAVAILABLE =
-  'Route planning is unavailable right now. You can still pick dates by hand.';
+  'Route planning is down for now. You can still pick dates by hand.';
 
 const GAS_PRICE_PROMPT = 'Enter a gas price to estimate fuel cost';
 const GAS_PRICE_UNAVAILABLE = `Gas prices are unavailable. ${GAS_PRICE_PROMPT}`;
@@ -523,7 +523,7 @@ const Plan = () => {
               >
                 {planTrip.error instanceof RoutePlanningUnavailableError
                   ? ROUTING_UNAVAILABLE
-                  : 'Could not plan the route. Try again.'}
+                  : "Couldn't plan the route. Try again."}
               </p>
               {planTrip.error instanceof RoutePlanningUnavailableError && (
                 <Link to='/parks'>Pick dates by hand</Link>

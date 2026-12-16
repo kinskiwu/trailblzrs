@@ -34,7 +34,9 @@ const useIsKeyRejected = () =>
   useSyncExternalStore(subscribeToKeyRejected, () => isKeyRejected);
 
 const MapUnavailable = ({ className = '' }: { className?: string }) => (
-  <p className={`${styles.unavailable} ${className}`}>Map unavailable</p>
+  <p className={`${styles.unavailable} ${className}`}>
+    The map can&apos;t load right now. Your parks and dates still work.
+  </p>
 );
 
 const LoadedMap = ({

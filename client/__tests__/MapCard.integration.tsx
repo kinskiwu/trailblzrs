@@ -236,7 +236,7 @@ describe('map card', () => {
       },
     },
     {
-      name: 'a failed record keeps the name and Details reads Retry',
+      name: 'a failed record keeps the name and Details reads Try again',
       options: {
         getParksByIds: jest
           .fn()
@@ -245,11 +245,11 @@ describe('map card', () => {
       },
       run: async () => {
         const card = await openCard('Yosemite');
-        await screen.findByRole('button', { name: 'Retry' });
+        await screen.findByRole('button', { name: 'Try again' });
         expect(
           within(card).getByRole('heading', { name: 'Yosemite' }),
         ).toBeInTheDocument();
-        press('Retry');
+        press('Try again');
         fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
         expect(
           screen.getByRole('dialog', { name: 'Yosemite' }),

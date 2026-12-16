@@ -15,6 +15,7 @@ import { sortParks, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import HeartButton from './HeartButton';
+import ErrorNotice from './ErrorNotice';
 import { IconPin } from './icons';
 import PhotoCard from './PhotoCard';
 import PickedTag from './PickedTag';
@@ -52,7 +53,7 @@ const ParksList = ({
     { enabled: isSearchSettled && !saved },
   );
   const savedParks = useSavedParks(saved);
-  const { isPending, isError } = saved ? savedParks : catalog;
+  const { isPending, isError, error } = saved ? savedParks : catalog;
   const data = saved ? savedParks.data : catalog.data?.parks;
   const isPlaceholderData = !saved && catalog.isPlaceholderData;
   const pageCount = catalog.data?.pageCount ?? 0;
@@ -71,16 +72,14 @@ const ParksList = ({
     if (isPastLastPage) setPage(lastPage, { replace: true });
   }, [isPastLastPage, lastPage, setPage]);
 
-  if (saved && isError && !data)
-    return <SavedParksNotice onRetry={savedParks.retry} />;
   if (isError && !data)
     return (
-      <div
-        className={styles.message}
-        role='alert'
-      >
-        Failed to load parks. Please try again.
-      </div>
+      <ErrorNotice
+        subject={saved ? 'your saved parks' : 'parks'}
+        error={error}
+        onRetry={saved ? savedParks.retry : () => void catalog.refetch()}
+        className={styles.errorNotice}
+      />
     );
   if (isPending || !data)
     return <div className={styles.message}>Loading...</div>;

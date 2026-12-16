@@ -16,7 +16,7 @@ jest.mock('@vis.gl/react-google-maps', () => {
 });
 
 // Its own file: a rejected key stays rejected for the life of the module.
-test('says "Map unavailable" over the Google map once Google rejects the key', () => {
+test('says the map is unavailable over the Google map once Google rejects the key', () => {
   render(
     <GoogleMapsProvider
       apiKey='test-key'
@@ -31,6 +31,8 @@ test('says "Map unavailable" over the Google map once Google rejects the key', (
   act(() => window.gm_authFailure?.());
 
   expect(screen.getByTestId('map')).toContainElement(
-    screen.getByText('Map unavailable'),
+    screen.getByText(
+      "The map can't load right now. Your parks and dates still work.",
+    ),
   );
 });

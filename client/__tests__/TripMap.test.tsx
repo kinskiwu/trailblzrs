@@ -178,7 +178,7 @@ describe('TripMap', () => {
     );
   });
 
-  test('says "Map unavailable" with no browser key', () => {
+  test('says the map is unavailable with no browser key', () => {
     render(
       <GoogleMapsProvider>
         <TripMap
@@ -188,7 +188,11 @@ describe('TripMap', () => {
       </GoogleMapsProvider>,
     );
 
-    expect(screen.getByText('Map unavailable')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The map can't load right now. Your parks and dates still work.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('marker')).not.toBeInTheDocument();
   });
 });

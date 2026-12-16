@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type FormEvent } from 'react';
 import { httpStatusOf } from '../lib/httpStatusOf';
+import { isNetworkError } from '../lib/isNetworkError';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSignIn } from '../queries/auth';
 import styles from './SignIn.module.css';
@@ -13,9 +14,12 @@ const FAILURE_BY_STATUS: Partial<Record<number, string>> = {
   429: 'Too many tries. Wait a few seconds, then try again.',
 };
 const UNAVAILABLE = "Couldn't sign in. Try again in a moment.";
+const UNREACHABLE =
+  "Couldn't reach Trailblzrs. Check your connection and try again.";
 
 const failureMessage = (error: unknown) =>
-  FAILURE_BY_STATUS[httpStatusOf(error) ?? 0] ?? UNAVAILABLE;
+  FAILURE_BY_STATUS[httpStatusOf(error) ?? 0] ??
+  (isNetworkError(error) ? UNREACHABLE : UNAVAILABLE);
 
 const SignIn = () => {
   const signIn = useSignIn();

@@ -311,10 +311,14 @@ describe('ParksMap pins', () => {
     expect(screen.getByRole('button', { name: 'Olympic' })).toBeVisible();
   });
 
-  test('draws no pins and says "Map unavailable" with no browser key', () => {
+  test('draws no pins and says the map is unavailable with no browser key', () => {
     renderMap({ hasKey: false });
 
-    expect(screen.getByText('Map unavailable')).toBeVisible();
+    expect(
+      screen.getByText(
+        "The map can't load right now. Your parks and dates still work.",
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Arches' })).toBeNull();
   });
 

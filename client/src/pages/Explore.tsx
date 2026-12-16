@@ -22,7 +22,7 @@ import { useIsOnline } from '../lib/useIsOnline';
 import { useDeleteTrip, useSaveTrip } from '../queries/trips';
 import styles from './Explore.module.css';
 
-const CREATE_ERROR = 'Failed to create trip. Please try again.';
+const CREATE_ERROR = "Couldn't create the trip.";
 const EDIT_ERROR = "Couldn't save your trip. Try again.";
 
 const PAGE_TITLES: Record<ParksView, string> = {
@@ -154,7 +154,7 @@ const Explore = () => {
             type='button'
             onClick={handleSaveTrip}
           >
-            Retry
+            Try again
           </button>
         </div>
       )}

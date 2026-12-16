@@ -12,7 +12,9 @@ import {
 import type { TripSummary } from '../types';
 import AccountSheet from '../components/AccountSheet';
 import EmptyStateArt from '../components/EmptyStateArt';
-import { IconCloudOff, IconPlus } from '../components/icons';
+import ErrorNotice from '../components/ErrorNotice';
+import { IconPlus } from '../components/icons';
+import OfflineNotice from '../components/OfflineNotice';
 import RadioGroup from '../components/RadioGroup';
 import TripCard from '../components/TripCard';
 import styles from './TripList.module.css';
@@ -78,7 +80,7 @@ const UndoBar = ({ tripId, name }: { tripId: string; name?: string }) => {
 };
 
 const TripList = () => {
-  const { data, isPending, error } = useTripList();
+  const { data, isPending, error, refetch } = useTripList();
   const online = useIsOnline();
   const deletedTrip = deletedTripOf(useLocation().state);
   const [filter, setFilter] = useState<Filter>('upcoming');
@@ -96,13 +98,13 @@ const TripList = () => {
     return (
       <>
         {undoBar}
-        <p
-          ref={headingRef}
-          tabIndex={-1}
-          className={`${styles.message} ${styles.error}`}
-        >
-          Failed to load trips: {error.message}
-        </p>
+        <ErrorNotice
+          subject='your trips'
+          error={error}
+          onRetry={() => void refetch()}
+          titleRef={headingRef}
+          className={styles.errorNotice}
+        />
       </>
     );
   }
@@ -184,15 +186,7 @@ const TripList = () => {
           </li>
         ))}
       </ul>
-      {!online && (
-        <p
-          role='status'
-          className={styles.offline}
-        >
-          <IconCloudOff />
-          Offline: showing the last copy loaded on this device
-        </p>
-      )}
+      {!online && <OfflineNotice className={styles.offline} />}
     </div>
   );
 };

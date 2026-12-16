@@ -5,6 +5,7 @@ import { useParksFilters } from '../hooks/useParksFilters';
 import { savedPins } from '../lib/savedPins';
 import { useSavedParks } from '../queries/favorites';
 import { useParkPins } from '../queries/parks';
+import ErrorNotice from './ErrorNotice';
 import MapLoadBoundary from './MapLoadBoundary';
 import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksMapView.module.css';
@@ -19,26 +20,22 @@ const ParksMapView = ({
   const { filters, saved } = useParksFilters();
   const catalog = useParkPins(filters, { enabled: !saved });
   const savedParks = useSavedParks(saved);
-  const { isPending, isError } = saved ? savedParks : catalog;
+  const { isPending, isError, error } = saved ? savedParks : catalog;
   const data = saved
     ? savedParks.data && savedPins(savedParks.data)
     : catalog.data;
   const { parkSelections } = useTripDraft();
   const { toggle } = useParkToggle({ onNeedVisitDate });
 
-  if (saved && isError && !data)
-    return (
-      <div className={styles.placeholder}>
-        <SavedParksNotice onRetry={savedParks.retry} />
-      </div>
-    );
   if (isError && !data)
     return (
-      <div
-        className={styles.placeholder}
-        role='alert'
-      >
-        Failed to load parks. Please try again.
+      <div className={styles.placeholder}>
+        <ErrorNotice
+          subject={saved ? 'your saved parks' : 'parks'}
+          error={error}
+          onRetry={saved ? savedParks.retry : () => void catalog.refetch()}
+          className={styles.errorNotice}
+        />
       </div>
     );
   if (isPending || !data)
@@ -56,7 +53,9 @@ const ParksMapView = ({
     <>
       <MapLoadBoundary
         fallback={
-          <div className={styles.placeholder}>The map failed to load</div>
+          <div className={styles.placeholder}>
+            The map didn&apos;t load. Check your connection and reload.
+          </div>
         }
       >
         <Suspense

@@ -9,6 +9,10 @@
   color: var(--muted);
 }
 
+.error-notice {
+  margin-top: var(--space-6);
+}
+
 .shelf {
   display: flex;
   gap: var(--space-3);
