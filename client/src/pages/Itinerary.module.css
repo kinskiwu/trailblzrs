@@ -69,17 +69,6 @@
   line-height: 1.4;
 }
 
-.replace-button {
-  width: 100%;
-  min-height: 48px;
-  margin-top: var(--space-4);
-  border-radius: var(--r-md);
-  background: var(--action-strong);
-  color: var(--on-action-strong);
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
-}
-
 .rename-form {
   display: grid;
   gap: var(--space-2);
