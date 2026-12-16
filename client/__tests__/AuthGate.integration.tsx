@@ -522,21 +522,29 @@ describe('AuthGate', () => {
     },
   );
 
-  test('starting offline with nothing saved says why once and does not claim a failure', async () => {
-    onlineManager.setOnline(false);
-    const apis = authApis({
-      getSession: jest.fn().mockRejectedValue(networkError()),
-    });
-    apis.parks.getParks = jest.fn().mockRejectedValue(networkError());
-    renderAt('/', apis);
+  test.each([
+    ['offline', true, networkError, OFFLINE_NOTE],
+    ['a 503 on the session and on parks', false, serverError, SERVER_NOTE],
+  ])(
+    'with nothing saved and %s, the banner says why once and the page says nothing is saved',
+    async (_label, goOffline, failure, note) => {
+      if (goOffline) onlineManager.setOnline(false);
+      const apis = authApis({
+        getSession: jest.fn().mockRejectedValue(failure()),
+      });
+      apis.parks.getParks = jest.fn().mockRejectedValue(failure());
+      renderAt('/', apis);
 
-    expect(
-      await screen.findByText('Not saved on this phone yet'),
-    ).toBeVisible();
-    expect(screen.getByText('Connect to load parks.')).toBeVisible();
-    expect(screen.getAllByText(OFFLINE_NOTE)).toHaveLength(1);
-    expect(screen.queryByText(/failed to load/i)).toBeNull();
-  });
+      expect(
+        await screen.findByText('Not saved on this phone yet'),
+      ).toBeVisible();
+      expect(screen.getByText('Connect to load parks.')).toBeVisible();
+      expect(screen.getAllByText(note)).toHaveLength(1);
+      expect(
+        screen.queryByText(/won't load right now|failed to load/i),
+      ).toBeNull();
+    },
+  );
 
   test('starting offline on /trips shows the offline note once', async () => {
     onlineManager.setOnline(false);

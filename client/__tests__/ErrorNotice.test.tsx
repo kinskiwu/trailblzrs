@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import ErrorNotice from '../src/components/ErrorNotice';
 
 const axiosFailure = (message: string, response?: { status: number }) =>
@@ -38,5 +38,16 @@ describe('ErrorNotice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
+
+    const { container } = render(
+      <ErrorNotice
+        subject='your trips'
+        error={error}
+        onRetry={onRetry}
+        titleRef={() => {}}
+      />,
+    );
+
+    expect(within(container).queryByRole('alert')).toBeNull();
   });
 });
