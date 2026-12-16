@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router';
 import FilterChipRow from '../components/FilterChipRow';
 import { IconBag } from '../components/icons';
@@ -60,6 +60,10 @@ const Explore = () => {
   } = useTripDraft();
   const online = useIsOnline();
   const deleteTrip = useDeleteTrip();
+  const { reset: resetDeleteTrip } = deleteTrip;
+  useEffect(() => {
+    if (parkSelections.length > 0 || !editingTripId) resetDeleteTrip();
+  }, [parkSelections.length, editingTripId, resetDeleteTrip]);
   const { mutateAsync: saveTrip, isPending: isSavingTrip } = useSaveTrip();
   const { data: pickedParks = [] } = useParksByIds(
     parkSelections.map(({ parkId }) => parkId),
