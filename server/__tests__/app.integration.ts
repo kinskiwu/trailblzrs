@@ -1,6 +1,7 @@
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Router } from 'express';
 import request from 'supertest';
 import { buildTestApp } from './support/buildTestApp.js';
 
@@ -10,6 +11,9 @@ describe('app client serving', () => {
   beforeAll(() => {
     clientDist = mkdtempSync(join(tmpdir(), 'client-dist-'));
     writeFileSync(join(clientDist, 'index.html'), '<p>app</p>');
+    writeFileSync(join(clientDist, 'sw.js'), 'self.skipWaiting();');
+    mkdirSync(join(clientDist, 'assets'));
+    writeFileSync(join(clientDist, 'assets', 'index-abc123.js'), 'export {};');
   });
 
   afterAll(() => {
@@ -33,6 +37,28 @@ describe('app client serving', () => {
     expect(response.status).toBe(404);
     expect(response.text).not.toContain('<p>app</p>');
   });
+
+  test('GET a hashed asset is cached for a year as immutable', async () => {
+    const response = await request(buildTestApp({}, { clientDist })).get(
+      '/assets/index-abc123.js',
+    );
+
+    expect(response.headers['cache-control']).toBe(
+      'public, max-age=31536000, immutable',
+    );
+  });
+
+  test.each(['/', '/sw.js'])(
+    'GET %s is never cached as immutable',
+    async (path) => {
+      const response = await request(buildTestApp({}, { clientDist })).get(
+        path,
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).not.toContain('immutable');
+    },
+  );
 
   test.each(['/api', '/api/unknown'])(
     'GET %s still returns the JSON 404',
@@ -82,5 +108,19 @@ describe('app cors', () => {
       .set('Origin', allowedOrigin);
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('app compression', () => {
+  test('gzips a text response when the client accepts gzip', async () => {
+    const parks = Router().get('/', (_, res) => {
+      res.json({ parks: 'Yosemite '.repeat(500) });
+    });
+
+    const response = await request(buildTestApp({ parks }))
+      .get('/api/parks')
+      .set('Accept-Encoding', 'gzip');
+
+    expect(response.headers['content-encoding']).toBe('gzip');
   });
 });
