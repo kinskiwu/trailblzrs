@@ -238,9 +238,24 @@ const Explore = () => {
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>Plan your next road trip</p>
-          <Greeting headingRef={headingRef} />
+        <div className={styles.brand}>
+          <picture>
+            <source
+              media='(prefers-color-scheme: dark)'
+              srcSet='/icons/logo-dark-96.png'
+            />
+            <img
+              className={styles.logo}
+              src='/icons/logo-light-96.png'
+              width={48}
+              height={48}
+              alt='Trailblzrs'
+            />
+          </picture>
+          <div>
+            <p className={styles.eyebrow}>Plan your next road trip</p>
+            <Greeting headingRef={headingRef} />
+          </div>
         </div>
         <nav
           className={styles.shortcuts}
