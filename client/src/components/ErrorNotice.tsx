@@ -50,8 +50,9 @@ const ErrorNotice = ({
   className,
   children,
 }: ErrorNoticeProps) => {
-  const reachable = useIsOnline() && !useSessionUnreachable();
-  const kind = loadFailureKind(error, reachable);
+  const online = useIsOnline();
+  const sessionUnreachable = useSessionUnreachable();
+  const kind = loadFailureKind(error, online && !sessionUnreachable);
   const { title, body } = COPY[kind](subject);
 
   return (
