@@ -205,7 +205,7 @@ flowchart LR
   SYNC -->|sole writer| PARKS[("parks<br/>filter fields, enrichedAt")]
   SYNC -->|sole writer| CAMPS[("campgrounds<br/>one row per NPS campground")]
   NPSB["NPS /amenities/parksplaces, /visitorcenters<br/>paged by fetchNpsPages"] --> FAC["ParkFacilitiesService<br/>read-through, 7-day freshness"]
-  FAC -->|sole writer| PF[("parkfacilities<br/>restrooms, visitor centres, fuelInside")]
+  FAC -->|sole writer| PF[("parkfacilities<br/>parkCode, restrooms, visitor centres")]
   CAMPS -->|reads| FAC
   PARKS --> MATCH["toParkMatch<br/>list, pins and counts"]
   FAC --> CARD["GET /api/parks/:parkId/facilities<br/>park card and itinerary"]
@@ -633,10 +633,11 @@ It calls `http` directly, as `ParksService` does. An NPS client class would add 
 | Collection | Writer | Shape | Index | Size |
 | --- | --- | --- | --- | --- |
 | `campgrounds` | `CatalogEnrichment` | `npsId`, `parkId`, `parkCode`, `name`, `lat`, `lon`, site counts, amenities, `reservationUrl`, `syncedAt` | unique `npsId`; `parkId` | about 665 rows, size not measured |
-| `parkfacilities` | `ParkFacilitiesService` | `parkId`, `checkedAt`, `fuelInside`, `nearestTown?`, `restrooms[]`, `visitorCenters[]` | unique `parkId` | 5 to 50 KB per park (estimate) |
+| `parkfacilities` | `ParkFacilitiesService` | `parkId`, `parkCode`, `checkedAt`, `restrooms[]`, `visitorCenters[]` | unique `parkId` | 5 to 50 KB per park (estimate) |
 
 - The sync maps each campground's `parkCode` to a `parkId` from the `/parks` response it just fetched.
 - After a complete run, `deleteMany({ npsId: { $nin: idsSeenThisRun } })` removes dropped rows. A partial run removes nothing.
+- `fuelInside` and `nearestTown` are not stored. The service computes them from the stored `parkCode` when it serves a copy.
 - Facilities rows exist only for opened parks. All units together stay far under 0.5 GB (estimate).
 
 **API and status codes**
