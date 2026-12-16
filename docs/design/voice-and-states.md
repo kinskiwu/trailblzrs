@@ -51,7 +51,7 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | E5 | `components/ParksList.tsx:181` | `No parks found.` | `No parks match these filters.` `Clear a filter to see more.` |
 | E6 | `pages/Plan.tsx:276` | `No parks selected. Pick parks first.` | `Pick a park to plan a route.` Link `Pick parks` |
 | E7 | `components/TripTray.tsx:61` | `No parks left. Delete this trip?` | `No parks left in this trip. Delete it, or add a park.` |
-| E8 | `components/ItineraryTimeline.tsx:230` | `No trip details available.` | `No itinerary yet. Plan the route to see each day.` Confirm the meaning when building: it shows when `tripDetails` is empty |
+| E8 | `components/ItineraryTimeline.tsx:230` | `No trip details available.` | `No itinerary yet. Plan the route to see each day.` It shows when `tripDetails` is empty, which the server allows for a trip whose last park was removed |
 | E9 | `components/ItineraryTimeline.tsx:45` | `No forecast yet. NWS forecasts cover about the next 7 days.` | `No forecast yet. Forecasts reach about 7 days ahead.` |
 
 ### Errors (12 sites)
@@ -101,7 +101,7 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 | --- | --- | --- | --- |
 | **N1** | `pages/NotFound.tsx:19,24` | Heading `Page not found`. `The page you are looking for does not exist.` Link `Back to Home` | Heading `We can't find that page.` `The link may be old or mistyped.` Button `Go home`. The document title stays `Page not found` |
 | N2 | `pages/Itinerary.tsx:251` (404) | `This trip doesn't exist or isn't shared with you.` | `We can't find this trip.` `It may have been deleted, or it isn't shared with you.` Button `Go to My trips` |
-| N3 | `pages/Itinerary.tsx:268` (410) | `This trip was deleted` | `This trip was deleted.` `Restore it to get it back.` Button `Restore` |
+| N3 | `pages/Itinerary.tsx:268` (410) | `This trip was deleted` | `This trip was deleted.` `Restore it to get it back.` Button `Restore`. The body and button show only when the viewer can restore. The `Back to Trips` link stays, because the tab bar is hidden on trip pages |
 | N4 | `pages/Itinerary.tsx:269` | `Couldn't restore. Try again.` run on after the line above | Its own line under the notice, same words |
 
 ### Sign-in (1 site)
@@ -156,7 +156,7 @@ New components go in `client/src/components/` with CSS Modules (`docs/decisions/
 - **Raw errors.** `error.message` never renders.
 - **Tokens.** Surface `--surface`. Server and unknown kinds: edge `--alert`, title `--alert-text`. Offline kind: edge `--line`, title `--primary-text`, because nothing is broken. Body `--secondary-text`. Button `--selected-bg` on `--on-selected`.
 - **Inline size.** A pill strip for save and delete failures, using `--alert-soft` with `--alert-text`.
-- **Replaces.** `LoadNotice` in `Itinerary.tsx`, the error half of `SavedParksNotice`, and the `role='alert'` blocks in `ParksList.tsx` and `ParksMapView.tsx`. The 404 and 410 notices reuse the shell with a neutral edge and one action.
+- **Replaces.** The error half of `SavedParksNotice`, and the `role='alert'` blocks in `ParksList.tsx` and `ParksMapView.tsx`. The trip 404 and 410 notices are not errors: they use the compact `EmptyState`, which has the same card with a neutral edge.
 
 ### Offline: `OfflineNotice`
 
