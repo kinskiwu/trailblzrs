@@ -9,6 +9,7 @@ export const FACE_IMAGE_WIDTH = 96;
 // The map peek photo is 84 px wide; 168 px covers it at 2x.
 export const PEEK_IMAGE_WIDTH = 168;
 
+// 1000 px matches trip cards, so 2x phones reuse their cached photo.
 export const COVER_IMAGE_WIDTHS = [CARD_IMAGE_WIDTH, 1600, 2400];
 
 const isNpsImage = (image: string) => image.startsWith(NPS_ORIGIN);

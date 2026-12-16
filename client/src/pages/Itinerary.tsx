@@ -45,7 +45,7 @@ import {
 import type { Trip, TripDay } from '../types';
 import styles from './Itinerary.module.css';
 
-// The cover is at most 1200 px wide (`.screen`); 1000 px matches trip cards, so 2x phones reuse their cached photo.
+// The cover is at most 1200 px wide (`.screen`).
 const COVER_SIZES = '(min-width: 1200px) 1200px, 100vw';
 
 const uniqueParkIds = (tripDetails: TripDay[]) => [
