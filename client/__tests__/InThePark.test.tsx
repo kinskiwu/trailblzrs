@@ -121,11 +121,20 @@ describe('InThePark', () => {
       note: 'Fuel inside the park',
     },
     {
+      fuel: {
+        fuelInside: 'yes' as const,
+        restrooms: [],
+        visitorCenters: [],
+      },
+      note: 'Fuel inside the park',
+      list: false,
+    },
+    {
       fuel: { fuelInside: 'no' as const, nearestTown: 'Springdale' },
       note: 'No fuel inside the park. Fill up in Springdale.',
     },
     { fuel: { fuelInside: 'unknown' as const }, note: undefined },
-  ])('fuel $fuel shows $note', async ({ fuel, note }) => {
+  ])('fuel $fuel shows $note', async ({ fuel, note, list = true }) => {
     renderSection(jest.fn().mockResolvedValue(facilities(fuel)));
 
     await screen.findByRole('heading', { name: 'In the park' });
@@ -139,6 +148,7 @@ describe('InThePark', () => {
       expect(screen.queryByText(/fuel/i)).toBeNull();
     }
     expect(screen.queryByText(/Gas available/i)).toBeNull();
+    expect(!!document.querySelector('dl')).toBe(list);
   });
 
   test.each([
