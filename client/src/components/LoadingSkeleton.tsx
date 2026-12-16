@@ -1,15 +1,18 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
+import {
+  COMPACT_CARD_HEIGHT,
+  FULL_CARD_COUNT,
+  FULL_CARD_HEIGHT,
+} from '../lib/tripCardSize';
 import styles from './LoadingSkeleton.module.css';
 
 export type SkeletonVariant =
   'app' | 'trip-card' | 'park-card' | 'map' | 'itinerary';
 
-// The heights of the two full cards and the compact card on My trips.
-const TRIP_CARDS = [
-  { id: 'first', height: 210 },
-  { id: 'second', height: 210 },
-  { id: 'compact', height: 150 },
-];
+const TRIP_CARDS = Array.from({ length: FULL_CARD_COUNT + 1 }, (_, index) => ({
+  id: index,
+  height: index < FULL_CARD_COUNT ? FULL_CARD_HEIGHT : COMPACT_CARD_HEIGHT,
+}));
 
 const Block = ({
   className,
@@ -65,19 +68,21 @@ interface LoadingSkeletonProps {
   variant: SkeletonVariant;
   label: string;
   focusRef?: Ref<HTMLDivElement>;
+  className?: string;
 }
 
 const LoadingSkeleton = ({
   variant,
   label,
   focusRef,
+  className,
 }: LoadingSkeletonProps) => (
   <div
     ref={focusRef}
     tabIndex={focusRef ? -1 : undefined}
     role='status'
     aria-label={label}
-    className={styles.skeleton}
+    className={className ? `${styles.skeleton} ${className}` : styles.skeleton}
   >
     {VARIANTS[variant]}
   </div>

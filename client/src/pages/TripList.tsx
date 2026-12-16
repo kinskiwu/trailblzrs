@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
@@ -15,6 +15,11 @@ import EmptyStateArt from '../components/EmptyStateArt';
 import ErrorNotice from '../components/ErrorNotice';
 import { IconPlus } from '../components/icons';
 import LoadingSkeleton from '../components/LoadingSkeleton';
+import {
+  COMPACT_CARD_HEIGHT,
+  FULL_CARD_COUNT,
+  FULL_CARD_HEIGHT,
+} from '../lib/tripCardSize';
 import OfflineNotice from '../components/OfflineNotice';
 import RadioGroup from '../components/RadioGroup';
 import TripCard from '../components/TripCard';
@@ -26,10 +31,6 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'past', label: 'Past' },
 ];
-
-const FULL_CARD_COUNT = 2;
-const FULL_CARD_HEIGHT = 210;
-const COMPACT_CARD_HEIGHT = 150;
 
 const byStartDate = (a: TripSummary, b: TripSummary) =>
   a.startDate.localeCompare(b.startDate);
@@ -80,6 +81,37 @@ const UndoBar = ({ tripId, name }: { tripId: string; name?: string }) => {
   );
 };
 
+const TripsHeader = ({
+  eyebrow = '\u00A0',
+  headingRef,
+}: {
+  eyebrow?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
+}) => (
+  <header className={styles.header}>
+    <div>
+      <p className={styles.eyebrow}>{eyebrow}</p>
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className={styles.title}
+      >
+        My trips
+      </h1>
+    </div>
+    <div className={styles.actions}>
+      <AccountSheet />
+      <Link
+        to='/'
+        className={styles.add}
+        aria-label='New trip'
+      >
+        <IconPlus />
+      </Link>
+    </div>
+  </header>
+);
+
 const TripList = () => {
   const { data, isPending, error, refetch } = useTripList();
   const online = useIsOnline();
@@ -112,10 +144,13 @@ const TripList = () => {
   if (isPending)
     return (
       <div className={styles.screen}>
+        <TripsHeader />
+        <div className={styles.chipsPlaceholder} />
         <LoadingSkeleton
           variant='trip-card'
           label='Loading your trips'
           focusRef={headingRef}
+          className={styles.list}
         />
       </div>
     );
@@ -127,30 +162,10 @@ const TripList = () => {
 
   return (
     <div className={styles.screen}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>
-            {shown.length} {shown.length === 1 ? 'trip' : 'trips'}
-          </p>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className={styles.title}
-          >
-            My trips
-          </h1>
-        </div>
-        <div className={styles.actions}>
-          <AccountSheet />
-          <Link
-            to='/'
-            className={styles.add}
-            aria-label='New trip'
-          >
-            <IconPlus />
-          </Link>
-        </div>
-      </header>
+      <TripsHeader
+        eyebrow={`${shown.length} ${shown.length === 1 ? 'trip' : 'trips'}`}
+        headingRef={headingRef}
+      />
 
       {undoBar}
 
