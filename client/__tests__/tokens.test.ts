@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 type Mode = 'light' | 'dark';
@@ -45,6 +45,12 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--selected-bg', '--bg', STATE],
   ['--selected-bg', '--surface', STATE],
   ['--selected-bg', '--track', STATE],
+  ['--on-action', '--action', BODY_TEXT],
+  ['--action-text', '--track', STATE],
+  ['--on-pick', '--pick', BODY_TEXT],
+  ['--pick-text', '--bg', BODY_TEXT],
+  ['--pick-text', '--surface', BODY_TEXT],
+  ['--on-highlight', '--highlight', BODY_TEXT],
 ];
 
 const MODES: Mode[] = ['light', 'dark'];
@@ -153,5 +159,40 @@ describe('tokens.css', () => {
       (name) => name in ROLE_OF_ALIAS,
     );
     expect(aliasesInDark).toEqual([]);
+  });
+
+  test.each(MODES)('theme-color for %s mode matches --bg', (mode) => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    const metas = [
+      ...html.matchAll(
+        /name="theme-color"\s+media="\(prefers-color-scheme: (\w+)\)"\s+content="(#[\da-f]{6})"/g,
+      ),
+    ];
+    const metaColor = metas.find(([, metaMode]) => metaMode === mode)?.[2];
+    expect(metaColor).toBe(resolve('--bg', mode));
+
+    const config = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+    const themeColor = config.match(/THEME_COLOR = '(#[\da-f]{6})'/)?.[1];
+    expect(themeColor).toBe(resolve('--bg', 'light'));
+  });
+
+  test.each([
+    ['--palette-*', /var\(--palette-/],
+    [
+      'the 500 and 600 weights',
+      /--weight-(medium|semibold)|font-weight:\s*[56]00/,
+    ],
+    ['the 500 and 600 font files', /plus-jakarta-sans\/[56]00/],
+  ])('no file outside tokens.css uses %s', (_name, pattern) => {
+    const offenders = readdirSync(join(process.cwd(), 'src'), {
+      recursive: true,
+      encoding: 'utf8',
+    })
+      .filter((file) => /\.(css|tsx?)$/.test(file))
+      .filter((file) => file !== join('styles', 'tokens.css'))
+      .filter((file) =>
+        pattern.test(readFileSync(join(process.cwd(), 'src', file), 'utf8')),
+      );
+    expect(offenders).toEqual([]);
   });
 });
