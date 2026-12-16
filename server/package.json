@@ -28,6 +28,7 @@
     "@inquirer/password": "^7.0.0",
     "axios": "^1.22.0",
     "better-auth": "^1.7.30",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^18.0.0",
     "escape-string-regexp": "^5.0.0",
@@ -39,6 +40,7 @@
     "uuid": "^14.0.0"
   },
   "devDependencies": {
+    "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
