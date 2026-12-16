@@ -15,16 +15,16 @@ const TABS: { to: string; label: string; Icon: ComponentType }[] = [
 const ALWAYS_DOCKED = /^\/(plan|trips\/[^/]+)\/?$/;
 const EXPLORE = /^\/(parks)?\/?$/;
 
-const hasBottomAction = (pathname: string, pickCount: number) =>
-  ALWAYS_DOCKED.test(pathname) || (EXPLORE.test(pathname) && pickCount > 0);
+const hasBottomAction = (pathname: string, hasTray: boolean) =>
+  ALWAYS_DOCKED.test(pathname) || (EXPLORE.test(pathname) && hasTray);
 
 const TabBar = () => {
   const { pathname, search } = useLocation();
-  const { parkSelections } = useTripDraft();
+  const { parkSelections, editingTripId } = useTripDraft();
   return (
     <nav
       className={
-        hasBottomAction(pathname, parkSelections.length)
+        hasBottomAction(pathname, parkSelections.length > 0 || !!editingTripId)
           ? `${styles.bar} ${styles.phoneHidden}`
           : styles.bar
       }
