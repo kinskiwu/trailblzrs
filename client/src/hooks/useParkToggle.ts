@@ -23,6 +23,8 @@ export const useParkToggle = ({
     useTripDraft();
   const isSelected = (parkId: string) =>
     parkSelections.some((pick) => pick.parkId === parkId);
+  const visitDateOf = (parkId: string) =>
+    parkSelections.find((pick) => pick.parkId === parkId)?.visitDate;
 
   const toggle = (parkId: string) => {
     const decision = decideToggle({
@@ -36,5 +38,5 @@ export const useParkToggle = ({
     else onNeedVisitDate(parkId);
   };
 
-  return { isSelected, toggle };
+  return { isSelected, visitDateOf, toggle };
 };
