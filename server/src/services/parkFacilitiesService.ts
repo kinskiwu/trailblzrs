@@ -104,7 +104,10 @@ export class ParkFacilitiesService {
       console.warn(
         `NPS facilities unavailable for ${parkId}: ${errorMessage(error)}`,
       );
-      return view(stored, true);
+      return view(
+        { ...stored, parkCode: stored.parkCode ?? parkCodeOf(park) },
+        true,
+      );
     }
 
     try {
