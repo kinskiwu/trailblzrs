@@ -16,7 +16,7 @@ const page = new DOMParser().parseFromString(
 );
 const manifestIcons = [
   ...readFileSync(join(ROOT, 'vite.config.ts'), 'utf8').matchAll(
-    /src: '(icons\/[^']+)', sizes: '(\d+x\d+)'/g,
+    /src: '(icons\/[^']+)',\s*sizes: '(\d+x\d+)'/g,
   ),
 ].map(([, href, sizes]) => ({ href, sizes }));
 const homeLogos = [
