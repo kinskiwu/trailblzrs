@@ -2028,7 +2028,7 @@ describe('Trips integration', () => {
     expect(cover).toHaveAttribute('sizes', '(min-width: 1200px) 1200px, 100vw');
   });
 
-  test('an NPS cover photo that fails to load falls back to the trip card width, which offline readers may have cached', async () => {
+  test('an NPS cover photo that fails to load falls back to the trip card widths, largest first, which offline readers may have cached', async () => {
     const photo = 'https://www.nps.gov/common/uploads/a.jpg';
     const parks = [
       { ...mockParks[0], parkId: 'a', name: 'Park a', image: photo },
@@ -2042,7 +2042,11 @@ describe('Trips integration', () => {
     fireEvent.error(cover);
 
     expect(cover).not.toHaveAttribute('srcset');
-    expect(cover).toHaveAttribute('src', `${photo}?width=1000`);
+    expect(cover).toHaveAttribute('src', `${photo}?width=720`);
+
+    fireEvent.error(cover);
+
+    expect(cover).toHaveAttribute('src', `${photo}?width=480`);
   });
 
   test('the stats strip shows miles, driving time and fuel cost from the stored vehicle', async () => {
