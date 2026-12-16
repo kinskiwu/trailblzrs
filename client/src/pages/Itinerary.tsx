@@ -181,7 +181,7 @@ const RenameForm = ({
 
 const Itinerary = ({ tripId }: { tripId: string }) => {
   const navigate = useNavigate();
-  const { startEditing, parkSelections, wouldLoseDraftTo } = useTripDraft();
+  const { startEditing, parkSelections, draftLossTo } = useTripDraft();
   const online = useIsOnline();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [replacePromptOpen, setReplacePromptOpen] = useState(false);
@@ -209,6 +209,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
   const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
+  const lostToEdit = data ? draftLossTo(data, liveRoute) : null;
   const editParks = (trip: Trip) => {
     startEditing(trip, liveRoute);
     navigate('/parks');
@@ -492,11 +493,20 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       </div>
       {replacePromptOpen && data && (
         <Sheet
-          title={`Replace your ${parkSelections.length} ${parkSelections.length === 1 ? 'pick' : 'picks'}?`}
+          title={
+            lostToEdit === 'picks'
+              ? `Replace your ${parkSelections.length} ${parkSelections.length === 1 ? 'pick' : 'picks'}?`
+              : 'Replace your unsaved changes?'
+          }
           closeLabel='Cancel'
           onClose={() => setReplacePromptOpen(false)}
         >
-          <p>Editing {title} replaces the parks you picked on Explore.</p>
+          <p>
+            Editing {title} replaces{' '}
+            {lostToEdit === 'picks'
+              ? 'the parks you picked on Explore.'
+              : 'your unsaved changes.'}
+          </p>
           <button
             type='button'
             className={styles.editRow}
@@ -530,7 +540,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               type='button'
               className={styles.editRow}
               onClick={() => {
-                if (!wouldLoseDraftTo(data)) return editParks(data);
+                if (!lostToEdit) return editParks(data);
                 setEditSheetOpen(false);
                 setReplacePromptOpen(true);
               }}
