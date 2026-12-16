@@ -707,6 +707,7 @@ describe('Plan screen', () => {
         target: { value: '25' },
       },
     );
+    expect(screen.getByText('City and highway')).toBeInTheDocument();
     await planRoute();
 
     expect(await screen.findByText('12.0 gal')).toBeInTheDocument();
