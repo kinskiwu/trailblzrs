@@ -39,7 +39,7 @@
 }
 
 .picked {
-  border-color: var(--accent);
+  border-color: var(--pick);
 }
 
 .bubble-image {
@@ -59,8 +59,8 @@
   height: 22px;
   border: 2px solid white;
   border-radius: var(--r-pill);
-  background: var(--accent-ink);
-  color: white;
+  background: var(--pick);
+  color: var(--on-pick);
   font-size: var(--text-caption-sm);
   font-weight: var(--weight-heavy);
 }
@@ -80,8 +80,8 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  background: var(--accent-ink);
-  color: white;
+  background: var(--pick);
+  color: var(--on-pick);
   font-size: var(--text-caption-sm);
   font-weight: var(--weight-heavy);
 }

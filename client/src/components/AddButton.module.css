@@ -28,8 +28,8 @@
 }
 
 .on {
-  background: var(--accent-ink);
-  color: white;
+  background: var(--pick);
+  color: var(--on-pick);
 }
 
 .add:disabled {
