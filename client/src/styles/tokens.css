@@ -114,8 +114,8 @@
     var(--space-4) + var(--bar-height) + var(--space-2)
   );
   --bar-clearance-bottom: calc(
-    var(--space-6) + var(--tray-height) + var(--space-2) + var(--chip-height) +
-      var(--space-6)
+    var(--space-6) + var(--dock-height) + var(--space-6) +
+      var(--tray-extra, 0px)
   );
   --font: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
   --text-title-lg: 30px;

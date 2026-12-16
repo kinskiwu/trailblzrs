@@ -183,11 +183,21 @@ describe('tokens.css', () => {
     expect(resolve(alias, mode)).toBe(resolve(role, mode));
   });
 
-  test('the bottom clearance covers the tray and the date chip above it', () => {
+  test('the global bottom clearance leaves out the tray and chip', () => {
     const clearance = lightDeclarations['--bar-clearance-bottom'];
-    expect(clearance).toContain('var(--tray-height)');
-    expect(clearance).toContain('var(--chip-height)');
-    expect(lightDeclarations['--chip-height']).toBe('52px');
+    expect(clearance).toContain('var(--tray-extra, 0px)');
+    expect(clearance).not.toContain('var(--chip-height)');
+  });
+
+  test('the tray and chip clearance applies only where the trip tray shows', () => {
+    const base = readFileSync(
+      join(process.cwd(), 'src/styles/base.css'),
+      'utf8',
+    );
+    const rule = base.match(/:root:has\(\[data-trip-tray\]\)\s*\{([^}]*)\}/);
+    expect(rule?.[1]).toContain('--tray-extra:');
+    expect(rule?.[1]).toContain('var(--tray-height)');
+    expect(rule?.[1]).toContain('var(--chip-height)');
   });
 
   test('dark mode overrides role tokens only', () => {
