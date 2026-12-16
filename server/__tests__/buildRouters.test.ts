@@ -20,6 +20,7 @@ const stubDeps = (): RouterDeps => ({
   models: {
     park: {} as RouterDeps['models']['park'],
     parkFacilities: {} as RouterDeps['models']['parkFacilities'],
+    campground: {} as RouterDeps['models']['campground'],
     trip: {} as RouterDeps['models']['trip'],
     favorite: {} as RouterDeps['models']['favorite'],
   },

@@ -3,6 +3,7 @@ import type axios from 'axios';
 import { TripRouteController } from '../../src/controllers/tripRouteController.js';
 import type { TripsController } from '../../src/controllers/tripsController.js';
 import { createRateLimits } from '../../src/middleware/rateLimits.js';
+import type { Campground } from '../../src/models/campgroundModel.js';
 import type { ParkFacilities } from '../../src/models/parkFacilitiesModel.js';
 import type { Park } from '../../src/models/parkModel.js';
 import type { ForecastService } from '../../src/services/forecastService.js';
@@ -77,6 +78,14 @@ export const stubParkFacilitiesModel = (stored: unknown = null) => {
       typeof ParkFacilities,
       'findOne' | 'updateOne'
     >,
+  };
+};
+
+export const stubCampgroundModel = (stored: unknown[] = []) => {
+  const find = jest.fn<() => Promise<unknown>>(async () => stored);
+  return {
+    find,
+    model: { find } as unknown as Pick<typeof Campground, 'find'>,
   };
 };
 

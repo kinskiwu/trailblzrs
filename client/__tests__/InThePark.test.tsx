@@ -31,6 +31,8 @@ const facilities = (
   checkedAt: '2026-12-10T08:00:00.000Z',
   stale: false,
   fuelInside: 'unknown',
+  campgrounds: [],
+  campgroundsSyncedAt: '2026-12-09T08:00:00.000Z',
   ...overrides,
 });
 
@@ -173,4 +175,80 @@ describe('InThePark', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
   });
+
+  test.each([
+    {
+      state: 'an untrusted booking link renders no button',
+      campgrounds: [
+        {
+          id: 'c1',
+          name: 'Upper Pines',
+          sites: 238,
+          toilets: ['Flush Toilets - year round'],
+          showers: ['None'],
+          water: ['Yes - year round'],
+          cell: 'No',
+          reservationUrl: 'https://www.recreation.gov.evil.example/book',
+        },
+      ],
+      campgroundsSyncedAt: '2026-12-09T08:00:00.000Z',
+      shown: ['Upper Pines', '238', 'Flush Toilets - year round', 'None'],
+      hidden: [
+        /Book on Recreation\.gov/,
+        /not loaded yet/,
+        /no nps campgrounds/i,
+      ],
+    },
+    {
+      state: 'a park never synced is not shown as having no campgrounds',
+      campgrounds: [],
+      campgroundsSyncedAt: null,
+      shown: ['Campsite info not loaded yet'],
+      hidden: [/no nps campgrounds/i],
+    },
+    {
+      state: 'a trusted Recreation.gov link renders the booking button',
+      campgrounds: [
+        {
+          id: 'c1',
+          name: 'Upper Pines',
+          sites: null,
+          toilets: [],
+          showers: [],
+          water: [],
+          cell: null,
+          reservationUrl:
+            'https://www.recreation.gov/camping/campgrounds/232447',
+        },
+      ],
+      campgroundsSyncedAt: '2026-12-09T08:00:00.000Z',
+      shown: ['Upper Pines'],
+      hidden: [],
+      link: 'https://www.recreation.gov/camping/campgrounds/232447',
+    },
+  ])(
+    '$state',
+    async ({ campgrounds, campgroundsSyncedAt, shown, hidden, link }) => {
+      renderSection(
+        jest
+          .fn()
+          .mockResolvedValue(facilities({ campgrounds, campgroundsSyncedAt })),
+      );
+
+      await screen.findByRole('heading', { name: 'Camp here' });
+
+      shown.forEach((text) =>
+        expect(screen.getByText(text, { exact: false })).toBeInTheDocument(),
+      );
+      hidden.forEach((text) => expect(screen.queryByText(text)).toBeNull());
+      const button = screen.queryByRole('link', {
+        name: 'Book on Recreation.gov',
+      });
+      if (link) {
+        expect(button).toHaveAttribute('href', link);
+      } else {
+        expect(button).toBeNull();
+      }
+    },
+  );
 });
