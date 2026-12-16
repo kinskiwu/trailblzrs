@@ -4,8 +4,8 @@ import {
   routeGoogleMapsUrls,
   toExportStops,
   toGpx,
-  toIcs,
 } from '../src/lib/exportTrip';
+import { toIcs } from '../src/lib/exportIcs';
 import type { LatLon, TripDay, TripRoute } from '../src/types';
 
 const stop = (parkId: string, name: string, lat: number, lon: number) => ({

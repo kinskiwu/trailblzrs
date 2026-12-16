@@ -1,6 +1,14 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import ExportMenu from '../src/components/ExportMenu';
-import { toGpx, toIcs } from '../src/lib/exportTrip';
+import { toIcs } from '../src/lib/exportIcs';
+import { toGpx } from '../src/lib/exportTrip';
 import type { TripDay, TripRoute } from '../src/types';
 
 const stops = [{ parkId: 'yose', name: 'Yosemite', lat: 37.86, lon: -119.53 }];
@@ -181,12 +189,13 @@ describe('ExportMenu', () => {
     },
   ])(
     'downloads for $trip are named for it and carry its title',
-    ({ name, title, prefix }) => {
+    async ({ name, title, prefix }) => {
       const { download } = setup({ name });
       const sheet = openShareSheet();
 
       fireEvent.click(sheet.getByRole('button', { name: 'Download GPX' }));
       fireEvent.click(sheet.getByRole('button', { name: 'Add to calendar' }));
+      await waitFor(() => expect(download).toHaveBeenCalledTimes(2));
 
       expect(download.mock.calls).toEqual([
         [
@@ -206,6 +215,35 @@ describe('ExportMenu', () => {
       ]);
     },
   );
+
+  test('Add to calendar loads the calendar code only when picked', async () => {
+    const loadIcs = jest.fn(() => import('../src/lib/exportIcs'));
+    const { download } = setup({ loadIcs });
+    const sheet = openShareSheet();
+
+    expect(loadIcs).not.toHaveBeenCalled();
+
+    fireEvent.click(sheet.getByRole('button', { name: 'Add to calendar' }));
+
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    expect(loadIcs).toHaveBeenCalledTimes(1);
+  });
+
+  test('a calendar code that will not load shows a plain message', async () => {
+    const loadIcs = jest
+      .fn()
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+    const { download } = setup({ loadIcs });
+
+    fireEvent.click(
+      openShareSheet().getByRole('button', { name: 'Add to calendar' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't export offline. Connect once, then try again.",
+    );
+    expect(download).not.toHaveBeenCalled();
+  });
 
   test('Share link shares the trip under its name', async () => {
     const { share } = setup({ name: 'Yosemite loop' });
