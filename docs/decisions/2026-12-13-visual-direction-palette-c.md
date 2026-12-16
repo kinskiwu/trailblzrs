@@ -12,7 +12,7 @@ The app icon is the owner's own trailblzrs icon, a cat-eared van in a circle. It
 
 The owner decided to keep the icon's own colours: a green van with a light-blue windscreen on a cream ground. The icon is not recoloured to palette C, and the windscreen is not cobalt.
 
-The icon brings its own background, so home screens show it with no cobalt tile. The maskable icon keeps the whole ring inside the 80% safe zone on a cream `#fceecf` background. The browser tab shows a dark-green ring in light mode and a cream ring in dark mode, so the ring stays visible on either tab strip. The app header shows no icon, and adding one is left to a later Phase 5 step.
+The icon brings its own background, so home screens show it with no cobalt tile. The maskable icon keeps the whole ring inside the 80% safe zone on a cream `#fceecf` background. The browser tab shows a dark-green ring in light mode and a cream ring in dark mode, so the ring stays visible on either tab strip. The Home page shows the clear-background icon, 48 px tall, beside its heading. It follows the colour scheme, with a dark-green ring in light mode and a cream ring in dark mode.
 
 ## Mocks the owner chose from
 
