@@ -3,7 +3,7 @@ import { useTripDraft } from '../contexts/TripDraftContext';
 import { isInVisitWindow } from '../lib/visitDate';
 import Sheet from './Sheet';
 import VisitDateField from './VisitDateField';
-import styles from './VisitDateSheet.module.css';
+import sheetStyles from './Sheet.module.css';
 
 interface VisitDateSheetProps {
   onDone: () => void;
@@ -30,7 +30,7 @@ const VisitDateSheet = ({ onDone, onCancel }: VisitDateSheetProps) => {
       <VisitDateField label='Visit date' />
       <button
         type='button'
-        className={styles.done}
+        className={sheetStyles.primaryAction}
         disabled={!isReady}
         onClick={onDone}
       >
