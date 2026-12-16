@@ -760,7 +760,7 @@ The pick and highlight fills keep dark text in both modes. Their `--on-pick` and
 - The paw and tags are inline SVG and CSS, with no asset bytes.
 - A separate back-end PR serves hashed `assets/` with `maxAge: '1y', immutable: true`. Today `express.static` sets no `maxAge` (`server/src/app.ts:73`). It depends on the deployment.
 
-"Today" is `main` at `d44fb24`, and the precache figure is the one Workbox prints. That figure leaves out the six icon files and the manifest, about 37 KB. Dropping the 500 and 600 files saves 24,500 bytes, about 23.9 KiB. That brings the precache to about 692 KiB.
+"Today" is `main` at `d44fb24`, and the precache figure is the one Workbox prints. That figure leaves out the four icons and the manifest, about 35 KB. Dropping the 500 and 600 files saves 24,500 bytes, about 23.9 KiB. That brings the precache to about 692 KiB.
 
 The budget starts as a PR checklist line. Automating it touches `.github/workflows/`, a gate file, so it needs its own PR.
 
