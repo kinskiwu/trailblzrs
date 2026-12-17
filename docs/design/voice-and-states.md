@@ -124,7 +124,7 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 
 These obey every rule and stay as they are:
 
-- `Trip saved`, `Changes saved` (`lib/saveNotice.ts:1`), `Link copied` (`components/ExportMenu.tsx:60`), `Deleted "{name}".` (`pages/TripList.tsx:61`) and `Renamed to "{name}".`.
+- `Link copied` (`components/ExportMenu.tsx:60`) and `Deleted "{name}".` (`pages/TripList.tsx:61`).
 - `That email and password don't match.`, `Too many tries. Wait a few seconds, then try again.` and the admin line (`components/SignInForm.tsx`).
 - `Couldn't sign out. Try again when you're online.` (`components/AccountSheet.tsx:6`) and `Too many saves. Wait a minute and try again.` (`queries/favorites.ts:10`).
 - `Couldn't delete. Try again.` and `Where to, Dev?` (`pages/Explore.tsx:43`).
