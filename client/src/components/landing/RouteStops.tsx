@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import CatPortrait, { type CatName } from './CatPortrait';
 import styles from './RouteStops.module.css';
 
@@ -19,9 +20,11 @@ const STOPS: readonly { title: string; text: string; cat: CatName }[] = [
   },
 ];
 
-const RouteStops = () => (
+type Props = { firstStopExtra?: ReactNode };
+
+const RouteStops = ({ firstStopExtra }: Props) => (
   <ol className={styles.route}>
-    {STOPS.map(({ title, text, cat }) => (
+    {STOPS.map(({ title, text, cat }, index) => (
       <li
         key={title}
         className={styles.stop}
@@ -35,6 +38,7 @@ const RouteStops = () => (
         </span>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>
+        {index === 0 && firstStopExtra}
       </li>
     ))}
   </ol>

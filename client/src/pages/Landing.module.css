@@ -88,3 +88,27 @@
     padding: 0 clamp(28px, 6vw, 72px);
   }
 }
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.primary,
+.ghost {
+  flex: 1;
+  height: 48px;
+  border-radius: var(--r-md);
+  font-weight: var(--weight-bold);
+}
+
+.primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.ghost {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
