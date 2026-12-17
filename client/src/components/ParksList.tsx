@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
 import { useParksFilters } from '../hooks/useParksFilters';
 import {
@@ -79,7 +80,11 @@ const ParksList = ({
   const { isSelected, visitDateOf, toggle } = useParkToggle({
     onNeedVisitDate,
   });
-  const [detailParkId, setDetailParkId] = useState<string>();
+  const {
+    parkId: detailParkId,
+    openPark: openDetail,
+    closePark: closeDetail,
+  } = useExploreView();
 
   useEffect(() => {
     if (isPastLastPage) setPage(lastPage, { replace: true });
@@ -157,7 +162,7 @@ const ParksList = ({
               />
             }
             height={360}
-            onOpen={() => setDetailParkId(featured.parkId)}
+            onOpen={() => openDetail(featured.parkId)}
           />
           {more.length > 0 && (
             <>
@@ -174,7 +179,7 @@ const ParksList = ({
                       aria-label={[nameOf(park), statesOf(park), 'details']
                         .filter(Boolean)
                         .join(' ')}
-                      onClick={() => setDetailParkId(park.parkId)}
+                      onClick={() => openDetail(park.parkId)}
                     >
                       {park.image ? (
                         <img
@@ -240,9 +245,9 @@ const ParksList = ({
           selected={isSelected(detailPark.parkId)}
           onToggle={() => {
             toggle(detailPark.parkId);
-            setDetailParkId(undefined);
+            closeDetail();
           }}
-          onClose={() => setDetailParkId(undefined)}
+          onClose={closeDetail}
         />
       )}
     </>
