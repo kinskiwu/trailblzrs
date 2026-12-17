@@ -1,9 +1,5 @@
 export type DemoParkId =
-  | 'zion'
-  | 'bryce'
-  | 'capitol-reef'
-  | 'arches'
-  | 'canyonlands';
+  'zion' | 'bryce' | 'capitol-reef' | 'arches' | 'canyonlands';
 
 export const DEMO_PARKS: readonly { id: DemoParkId; name: string }[] = [
   { id: 'zion', name: 'Zion' },
