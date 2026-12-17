@@ -13,7 +13,7 @@ Trailblzrs runs as one free Render web service, defined in [`render.yaml`](../..
 
 ## Rejected
 
-- **`autoDeployTrigger: checksPass`.** Render skips a commit that has no checks. Rebase merges give `main` new commits, and only the integration tests run on them, for `client/` and `server/` changes only. A commit that changes only `render.yaml` or the root `package.json` would never deploy. The repo's workflow rules also keep workflows on `pull_request`, which would leave no checks on `main` at all.
+- **`autoDeployTrigger: checksPass`.** Render skips a commit that has no checks. The required `check` job runs on `pull_request` only, and rebase merges give `main` new commits, so commits on `main` carry no checks. Render would never deploy.
 - **A GitHub Actions job that calls a Render deploy hook.** It needs a repository secret and a workflow that runs on `push`, which the repo's workflow rules exclude.
 
 Because every commit on `main` deploys, the checks a pull request must pass are the deploy gate. They should include the tests, the typechecks and the build.
