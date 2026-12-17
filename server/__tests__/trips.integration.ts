@@ -122,11 +122,23 @@ describe('Trips API', () => {
   test('POST /api/trips validates input', async () => {
     const response = await request(app)
       .post('/api/trips')
-      .send({ parkSelections: [], revision: 0 });
+      .send({ revision: 0 });
 
     expect(response.status).toBe(400);
     expect(response.body.success).toBe(false);
-    expect(response.body.message).toBe('Add at least one park');
+    expect(response.body.message).toBe('parkSelections must be an array');
+  });
+
+  test('POST /api/trips saves a trip with no parks and no dates', async () => {
+    const createTrip = trips.createTrip.mockResolvedValue({ tripId: 't' });
+
+    const response = await request(app)
+      .post('/api/trips')
+      .send({ parkSelections: [] });
+
+    expect(response.status).toBe(201);
+    expect(createTrip.mock.calls[0]?.[1]).toEqual([]);
+    expect(forecast.getForecastByParkId).not.toHaveBeenCalled();
   });
 
   test('POST /api/trips still saves when a park forecast fails', async () => {
@@ -236,17 +248,18 @@ describe('Trips API', () => {
     });
   });
 
-  test('PUT /api/trips/:tripId returns 400 for an empty park list', async () => {
-    const updateTrip = trips.updateTrip;
+  test('PUT /api/trips/:tripId saves a trip with its parks removed', async () => {
+    const updateTrip = trips.updateTrip.mockResolvedValue({
+      tripId: 'trip-1',
+      revision: 3,
+    });
 
     const response = await request(app)
       .put('/api/trips/trip-1')
-      .send({ parkSelections: [] });
+      .send({ parkSelections: [], revision: 2 });
 
-    expect(response.status).toBe(400);
-    expect(response.body.success).toBe(false);
-    expect(response.body.message).toBe('Add at least one park');
-    expect(updateTrip).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(updateTrip.mock.calls[0]?.[3]).toEqual([]);
   });
 
   test('PUT /api/trips/:tripId accepts a past date and stores null forecast', async () => {

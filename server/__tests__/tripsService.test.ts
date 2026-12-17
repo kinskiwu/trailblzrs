@@ -196,6 +196,23 @@ describe('TripsService.listTrips', () => {
   });
 });
 
+describe('TripsService.listTrips for a trip with no dates', () => {
+  test('counts its parks and gives no start or end date', async () => {
+    const { tripModel, service } = buildService();
+    tripModel.query.lean.mockResolvedValue([
+      {
+        tripId: 'trip-1',
+        updatedAt: new Date('2026-12-05T10:00:00.000Z'),
+        tripDetails: [{ parkDetails: [{ parkId: 'a' }, { parkId: 'b' }] }],
+      },
+    ]);
+
+    const [trip] = await service.listTrips('u1', 20);
+
+    expect(trip).toMatchObject({ startDate: '', endDate: '', parkCount: 2 });
+  });
+});
+
 describe('TripsService.getTripById', () => {
   const stored = {
     tripId: 'trip-1',

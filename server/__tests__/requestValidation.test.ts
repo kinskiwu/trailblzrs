@@ -54,6 +54,20 @@ describe('validatePlanRequest', () => {
     });
   });
 
+  test.each([true, false])('keeps keepOrder %s', (keepOrder) => {
+    expect(validatePlanRequest({ ...planBody, keepOrder })).toMatchObject({
+      ok: true,
+      value: { keepOrder },
+    });
+  });
+
+  test('rejects a keepOrder that is not true or false', () => {
+    expect(validatePlanRequest({ ...planBody, keepOrder: 'yes' })).toEqual({
+      ok: false,
+      message: 'keepOrder must be true or false',
+    });
+  });
+
   test('keeps the placeId on start', () => {
     const result = validatePlanRequest(planBody);
 
@@ -262,6 +276,13 @@ describe('validateTripBody', () => {
     });
   });
 
+  test.each([
+    ['no parks', { parkSelections: [] }],
+    ['parks with no visit date', { parkSelections: [{ parkId: 'park-0' }] }],
+  ])('accepts a trip with %s and no route', (_label, input) => {
+    expect(validateTripBody(input)).toEqual({ ok: true, value: input });
+  });
+
   test('accepts exactly MAX_TRIP_PARKS selections', () => {
     const result = validateTripBody({
       parkSelections: selections(MAX_TRIP_PARKS),
@@ -273,7 +294,6 @@ describe('validateTripBody', () => {
 
   test.each([
     ['a missing parkSelections', {}, 'parkSelections must be an array'],
-    ['no selections', { parkSelections: [] }, 'Add at least one park'],
     [
       'a visitDate that does not exist',
       { parkSelections: [selection(0, '2027-02-30')] },

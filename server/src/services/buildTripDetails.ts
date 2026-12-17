@@ -37,6 +37,7 @@ export async function buildTripDetails(
     logger,
   }: TripBuilderDeps,
 ): Promise<TripDay[]> {
+  if (selections.length === 0) return [];
   const parks = await parksService.getParksByIds(
     selections.map(({ parkId }) => parkId),
   );
@@ -50,11 +51,13 @@ export async function buildTripDetails(
   const limit = pLimit(forecastConcurrency);
   const forecasts = await Promise.allSettled(
     selections.map(({ parkId, visitDate }) =>
-      limit(() => forecastService.getForecastByParkId(parkId, visitDate)),
+      visitDate === undefined
+        ? Promise.resolve(undefined)
+        : limit(() => forecastService.getForecastByParkId(parkId, visitDate)),
     ),
   );
 
-  const daysByDate = new Map<string, TripDay>();
+  const daysByDate = new Map<string | undefined, TripDay>();
   for (const [index, { parkId, visitDate }] of selections.entries()) {
     const park = parksById.get(parkId)!;
     const forecast = forecasts[index]!;
@@ -64,7 +67,7 @@ export async function buildTripDetails(
         errorMessage(forecast.reason),
       );
     const day = daysByDate.get(visitDate) ?? {
-      date: visitDate,
+      ...(visitDate !== undefined && { date: visitDate }),
       parkDetails: [],
       forecastDetails: [],
     };
@@ -76,12 +79,18 @@ export async function buildTripDetails(
       npsLink: park.npsLink ?? '',
       directions: park.directions ?? '',
     });
-    day.forecastDetails.push({
-      parkId,
-      ...(forecast.status === 'fulfilled' ? forecast.value : EMPTY_FORECAST),
-    });
+    if (visitDate !== undefined) {
+      day.forecastDetails.push({
+        parkId,
+        ...(forecast.status === 'fulfilled' && forecast.value
+          ? forecast.value
+          : EMPTY_FORECAST),
+      });
+    }
     daysByDate.set(visitDate, day);
   }
 
-  return [...daysByDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return [...daysByDate.values()].sort((a, b) =>
+    (a.date ?? '').localeCompare(b.date ?? ''),
+  );
 }

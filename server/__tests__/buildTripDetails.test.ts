@@ -84,6 +84,30 @@ describe('buildTripDetails', () => {
     ]);
   });
 
+  test('puts parks with no visit date in one day with no date and no forecast', async () => {
+    const { deps, getForecastByParkId } = stubDeps();
+
+    const days = await buildTripDetails(
+      [{ parkId: 'park-1' }, { parkId: 'park-0' }],
+      deps,
+    );
+
+    expect(getForecastByParkId).not.toHaveBeenCalled();
+    expect(days).toHaveLength(1);
+    expect(days[0]?.date).toBeUndefined();
+    expect(days[0]?.parkDetails.map((park) => park.parkId)).toEqual([
+      'park-1',
+      'park-0',
+    ]);
+    expect(days[0]?.forecastDetails).toEqual([]);
+  });
+
+  test('builds no days for no parks', async () => {
+    const { deps } = stubDeps();
+
+    expect(await buildTripDetails([], deps)).toEqual([]);
+  });
+
   test('a failed forecast logs its park ID, stores EMPTY_FORECAST for that park and the trip still builds', async () => {
     const { deps, warn } = stubDeps(async (parkId) => {
       if (parkId === 'park-2') throw new Error('NWS down');

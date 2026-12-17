@@ -37,7 +37,7 @@ const KEEP_UPDATED_AT = { timestamps: false };
 interface TripSummaryRow extends TripLabels {
   tripId: string;
   updatedAt: Date;
-  tripDetails: { date: string; parkDetails: unknown[] }[];
+  tripDetails: { date?: string; parkDetails: unknown[] }[];
   vehicle?: Pick<VehicleSettings, 'label'>;
 }
 
@@ -63,7 +63,7 @@ const summarizeTrip = ({
   coverImage,
   vehicle,
 }: TripSummaryRow): TripSummary => {
-  const dates = tripDetails.map(({ date }) => date).sort();
+  const dates = tripDetails.flatMap(({ date }) => date ?? []).sort();
   return {
     tripId,
     startDate: dates[0] ?? '',

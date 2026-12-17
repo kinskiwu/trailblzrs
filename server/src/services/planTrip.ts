@@ -1,4 +1,9 @@
-import type { PlanRequest, PlanResult, RouteWaypoint } from '../types.js';
+import type {
+  OptimizedRoute,
+  PlanRequest,
+  PlanResult,
+  RouteWaypoint,
+} from '../types.js';
 import { planDays } from './planDays.js';
 import type { ParksService } from './parksService.js';
 import { parkWaypoint, type ParkPlaceFinder } from './parkWaypoints.js';
@@ -11,7 +16,7 @@ const DAY_MINUTES = 720;
 const MINUTES_PER_HOUR = 60;
 
 export interface TripPlannerDeps {
-  routingService: Pick<RoutingService, 'optimize'>;
+  routingService: Pick<RoutingService, 'optimize' | 'directions'>;
   parksService: Pick<ParksService, 'getParksByIds'>;
   geocodingService: ParkPlaceFinder;
 }
@@ -43,16 +48,34 @@ async function loadParkWaypoints(
   );
 }
 
+async function routeInGivenOrder(
+  points: RouteWaypoint[],
+  roundTrip: boolean,
+  routingService: TripPlannerDeps['routingService'],
+): Promise<OptimizedRoute> {
+  const waypoints = roundTrip ? [...points, points[0]!] : points;
+  const { legs, geometry } = await routingService.directions(waypoints);
+  return { order: points.map((_, index) => index), legs, geometry };
+}
+
 /** Routing input is `[start, ...parks, end?]`, so park `i` sits at index `i + 1`. */
 export async function planTrip(
-  { start, end, roundTrip, parkIds, startDate, maxDriveHours }: PlanRequest,
+  {
+    start,
+    end,
+    roundTrip,
+    parkIds,
+    startDate,
+    maxDriveHours,
+    keepOrder,
+  }: PlanRequest,
   deps: TripPlannerDeps,
 ): Promise<PlanResult> {
   const parkWaypoints = await loadParkWaypoints(parkIds, deps);
   const points = [start, ...parkWaypoints, ...(end ? [end] : [])];
-  const { order, legs, geometry } = await deps.routingService.optimize(points, {
-    roundTrip,
-  });
+  const { order, legs, geometry } = keepOrder
+    ? await routeInGivenOrder(points, roundTrip, deps.routingService)
+    : await deps.routingService.optimize(points, { roundTrip });
 
   const visitOrder = order
     .filter((index) => index >= 1 && index <= parkIds.length)
