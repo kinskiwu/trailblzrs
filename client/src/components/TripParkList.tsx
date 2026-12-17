@@ -56,7 +56,7 @@ const TripParkList = ({ parkIds, onMove, onRemove }: TripParkListProps) => {
               aria-label={`Remove ${name}`}
               onClick={() => onRemove(parkId)}
             >
-              Remove
+              &times;
             </button>
           </li>
         );
