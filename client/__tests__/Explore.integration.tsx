@@ -256,6 +256,20 @@ describe('Explore Page Integration', () => {
     ).toBeInTheDocument();
   });
 
+  test('a park=<id> link opens the sheet for a park that is not on the page', async () => {
+    const getParksByIds = jest
+      .fn()
+      .mockResolvedValue([
+        { parkId: 'far', name: 'Far Park', activities: [], topics: [] },
+      ]);
+    renderExplorePage({ apis: { getParksByIds }, path: '/?park=far' });
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Far Park' }),
+    ).toBeInTheDocument();
+    expect(getParksByIds).toHaveBeenCalledWith(['far']);
+  });
+
   test('renders parks and handles selection successfully', async () => {
     renderExplorePage({ apis: {} });
 
