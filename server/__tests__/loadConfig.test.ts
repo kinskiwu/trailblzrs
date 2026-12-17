@@ -69,6 +69,23 @@ describe('loadConfig', () => {
     });
   });
 
+  test.each([
+    [undefined, 'https://trailblzrs.onrender.com'],
+    ['', 'https://trailblzrs.onrender.com'],
+    ['https://trips.example', 'https://trips.example'],
+  ])(
+    'with BETTER_AUTH_URL=%s on Render, uses %s',
+    (betterAuthUrl, expected) => {
+      const config = loadConfig({
+        ...required,
+        BETTER_AUTH_URL: betterAuthUrl,
+        RENDER_EXTERNAL_URL: 'https://trailblzrs.onrender.com',
+      });
+
+      expect(config.betterAuthUrl).toBe(expected);
+    },
+  );
+
   test('reads the Google Maps server key', () => {
     expect(
       loadConfig({ ...required, GOOGLE_MAPS_SERVER_KEY: 'g' })
