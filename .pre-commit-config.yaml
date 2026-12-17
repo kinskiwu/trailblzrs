@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/kinskiwu/agent-safeguards
-    rev: 887a9b54e6e8f1d4614f53a468a8976ca4defaa9  # frozen: v0.15.0
+    rev: 43fea7a80a171aa8db4990fe025a78c1ff33c7c8  # frozen: v0.16.0
     hooks:
       - id: sync-claude-md
       - id: agentic-check-fast
