@@ -1,6 +1,6 @@
 # Changelog
 
-Each release of Trailblzrs is listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Each release of Trailblzrs is listed here, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0] - 2026-12-16
 
@@ -9,8 +9,9 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 ### Find parks
 
 - Browse every National Park Service site as a list or on a map.
-- Filter parks by state, camping, dogs and winter visits, and sort them by name or activities.
-- Open a park to see its photos, alerts, visitor centres, restrooms and campgrounds.
+- Search and filter parks by state, type, activities, scenery, camping, dogs, winter visits and free entry.
+- Sort parks by name or by number of activities.
+- Open a park to see its photos, alerts, visitor centers, restrooms and campgrounds.
 - Book a campground through its link on the park page.
 - Heart the parks you like and find them again under Saved.
 
@@ -18,21 +19,21 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 
 - Pick parks, choose a start, an end and dates, and get a day-by-day route.
 - Set a daily driving limit, and long drives split across days.
-- Plan trips of up to 14 days.
+- Start a trip within the next 7 days, and plan up to 14 days.
 - Open each day's drive in Google Maps or Apple Maps.
-- On a wide screen, the Plan form sits centred until your route appears.
+- On a wide screen, the Plan form sits centered until your route appears.
 
 ### Weather and alerts
 
 - See the forecast for each park stop, with a great, okay or rough rating.
-- Forecasts reach about 7 days ahead, so later stops show theirs as the date nears.
+- Forecasts reach about 7 days ahead, so later stops get theirs as the date nears.
 - Read the current park alerts for every stop on your trip.
 
 ### Fuel cost
 
 - Pick your vehicle, or type in your own car's miles per gallon.
 - See the trip's fuel cost from the current national gas price, which you can change.
-- Read a fuel note for parks with few gas stations nearby.
+- See whether a park sells fuel, or which nearby town to fill up in.
 
 ### Saved and shared trips
 
@@ -42,7 +43,7 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 
 ### Offline reading
 
-- Read trips and park details you have opened before, even without a connection.
+- Read trips you have opened before, with their park details, even without a connection.
 
 ### GPX and calendar export
 
