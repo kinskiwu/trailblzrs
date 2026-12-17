@@ -84,11 +84,13 @@ The Explore photos also fell, from 737 to 304 KiB on mobile. That comes from the
 
 ### Budgets
 
-| Measure            | Value now                                            | Budget   | Headroom |
-| ------------------ | ---------------------------------------------------- | -------- | -------- |
-| Precache (Workbox) | 635.15 KiB                                           | 700 KiB  | 64.9 KiB |
-| Main JS gzip       | 165.74 kB                                            | 179.7 kB | 14.0 kB  |
-| CSS gzip           | about 11.8 kB: 10.40 kB main plus 1.4 kB route files | 22 kB    | 10.2 kB  |
+| Measure                         | Value now                                            | Budget                               | Headroom |
+| ------------------------------- | ---------------------------------------------------- | ------------------------------------ | -------- |
+| Precache (Workbox)              | 635.15 KiB                                           | 700 KiB                              | 64.9 KiB |
+| Main JS gzip                    | 165.74 kB                                            | 179.7 kB                             | 14.0 kB  |
+| CSS gzip                        | about 11.8 kB: 10.40 kB main plus 1.4 kB route files | 22 kB                                | 10.2 kB  |
+| Precached fonts                 | 36.0 KB, three Latin weights                         | 37 KB                                | 1.0 KB   |
+| First-viewport images at 390 px | not measured                                         | 500 KB, owner decision of 2026-12-15 | unknown  |
 
 ### Server checks
 

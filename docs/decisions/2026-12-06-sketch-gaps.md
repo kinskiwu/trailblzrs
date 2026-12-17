@@ -11,8 +11,6 @@ The approved UI sketch showed six things the app has no data for. The owner's wo
 5. Trip names and car pill: My trips shows each trip's date range instead of a name. The car pill uses the vehicle stored on the trip.
 6. "Where to, Alex?": becomes "Where to?". There are no accounts, so there is no name.
 
-The sketch carries the same changes.
-
 Two follow-on calls by the builder, open to the owner's change: the itinerary title is also the date range, since it has no name either, and Explore's second shelf is titled "More parks" because "Near your route" would need the distance the owner dropped.
 
 ## Map peek card
@@ -27,7 +25,7 @@ The sketch's third spec tile reads "Gas · US avg". The Plan screen's tile reads
 
 ## Amendments
 
+- 2026-12-08: family accounts replace item 6. Explore greets a signed-in user with "Where to, <first name>?" and falls back to "Where to?". See `docs/decisions/2026-12-06-family-accounts.md`.
+- 2026-12-08: trips have names, which replaces item 5. A trip shows its name, or its date range when it has none (`client/src/lib/tripLabel.ts`).
 - 2026-12-13: the owner accepted the next-features design's recommendations, in their words "Accept all five". The tab bar has three tabs instead of the sketch's four, because the map becomes a view of Explore. The map peek card adds park details and a heart, so item 4's dropped heart returns on that card.
-- 2026-12-08: family accounts replace item 6. Explore greets a signed-in user with "Where to, <name>?" and falls back to "Where to?". See `docs/decisions/2026-12-06-family-accounts.md`.
-- 2026-12-13: trips have names, which replaces item 5. A trip shows its name, or its date range when it has none (`client/src/lib/tripLabel.ts`).
 - 2026-12-17: `docs/decisions/2026-12-17-trip-first-navigation.md` replaces the tab set.
