@@ -40,10 +40,7 @@ const Landing = () => {
   return (
     <main className={styles.page}>
       {phone ? (
-        <PhoneHero
-          title={title}
-          onSignIn={openSheet}
-        />
+        <PhoneHero title={title} />
       ) : (
         <>
           {title}

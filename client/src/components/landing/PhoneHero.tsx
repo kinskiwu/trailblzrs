@@ -5,9 +5,7 @@ import stickerSun from '../../assets/landing/sticker-sun.webp';
 import CatPortrait from './CatPortrait';
 import styles from './PhoneHero.module.css';
 
-type Props = { title: ReactNode; onSignIn: () => void };
-
-const PhoneHero = ({ title, onSignIn }: Props) => (
+const PhoneHero = ({ title }: { title: ReactNode }) => (
   <>
     <div className={styles.bar}>
       <picture>
@@ -24,13 +22,6 @@ const PhoneHero = ({ title, onSignIn }: Props) => (
         />
       </picture>
       {title}
-      <button
-        type='button'
-        className={styles.opener}
-        onClick={onSignIn}
-      >
-        Sign in
-      </button>
     </div>
     <div className={styles.stage}>
       <img
