@@ -21,6 +21,7 @@ import { createQueryClient } from '../src/queries/createQueryClient';
 import { useSession } from '../src/queries/auth';
 import { useSaveTrip } from '../src/queries/trips';
 import type { Trip } from '../src/types';
+import { PHONE_QUERY } from '../src/lib/useMediaQuery';
 import { mockParks } from '../__mocks__/mockParks';
 import { stubApis } from './support/stubApis';
 
@@ -162,14 +163,18 @@ const renderAt = (path: string, apis: Apis, insideGate: ReactNode = null) => {
   return queryClient;
 };
 
-const signInAs = (email: string) => {
-  fireEvent.change(screen.getByLabelText('Email'), {
+// jsdom keeps inert content in the accessibility tree, so a sheet scopes the queries to itself.
+const signInAs = (
+  email: string,
+  scope: Pick<typeof screen, 'getByLabelText' | 'getByRole'> = screen,
+) => {
+  fireEvent.change(scope.getByLabelText('Email'), {
     target: { value: email },
   });
-  fireEvent.change(screen.getByLabelText('Password'), {
+  fireEvent.change(scope.getByLabelText('Password'), {
     target: { value: 'not-a-real-password' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  fireEvent.click(scope.getByRole('button', { name: 'Sign in' }));
 };
 
 const signOut = async () => {
@@ -188,7 +193,27 @@ const stubCacheStorage = () => {
   return cacheStorage;
 };
 
+const wideMatchMedia = window.matchMedia;
+
+const stubPhone = () => {
+  let phone = true;
+  const listeners = new Set<() => void>();
+  window.matchMedia = ((query: string) => ({
+    matches: query === PHONE_QUERY && phone,
+    media: query,
+    addEventListener: (_: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) =>
+      listeners.delete(listener),
+  })) as unknown as typeof window.matchMedia;
+  return (matches: boolean) => {
+    phone = matches;
+    act(() => listeners.forEach((listener) => listener()));
+  };
+};
+
 afterEach(() => {
+  window.matchMedia = wideMatchMedia;
   onlineManager.setOnline(true);
   Reflect.deleteProperty(globalThis, 'caches');
 });
@@ -741,5 +766,78 @@ describe('AuthGate', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('on a phone', () => {
+    const signedOut = (signIn?: jest.Mock) =>
+      authApis({
+        getSession: jest.fn().mockResolvedValue(null),
+        ...(signIn && { signIn }),
+      });
+
+    test('the bar opens the sign-in sheet, and Escape closes it and returns focus', async () => {
+      stubPhone();
+      renderAt('/', signedOut());
+      const [opener, heroOpener] = await screen.findAllByRole('button', {
+        name: 'Sign in',
+      });
+      expect(heroOpener).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      opener.focus();
+
+      fireEvent.click(opener);
+
+      const sheet = screen.getByRole('dialog', { name: 'Welcome back' });
+      expect(within(sheet).getByLabelText('Email')).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(opener).toHaveFocus();
+    });
+
+    test('a shared trip link opens the sheet at once and signing in shows the trip', async () => {
+      stubPhone();
+      const apis = signedOut();
+      renderAt('/trips/abc', apis);
+
+      const sheet = await screen.findByRole('dialog', {
+        name: 'Welcome back',
+      });
+      signInAs('ana@example.com', within(sheet));
+
+      expect(await screen.findByText('Park a')).toBeInTheDocument();
+      expect(apis.trips.getTrip).toHaveBeenCalledWith('abc');
+    });
+
+    test('a refused sign-in shows the error inside the sheet, which stays open', async () => {
+      stubPhone();
+      renderAt(
+        '/trips/abc',
+        signedOut(jest.fn().mockRejectedValue(unauthorized())),
+      );
+      const sheet = await screen.findByRole('dialog', {
+        name: 'Welcome back',
+      });
+
+      signInAs('ana@example.com', within(sheet));
+
+      expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+        "That email and password don't match.",
+      );
+      expect(screen.getByRole('dialog')).toBe(sheet);
+    });
+
+    test('widening past a phone closes the sheet and shows the card form', async () => {
+      const setPhone = stubPhone();
+      renderAt('/trips/abc', signedOut());
+      await screen.findByRole('dialog', { name: 'Welcome back' });
+
+      setPhone(false);
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getAllByLabelText('Email')).toHaveLength(1);
+      expect(
+        screen.getByRole('heading', { name: 'Welcome back' }),
+      ).toBeVisible();
+    });
   });
 });
