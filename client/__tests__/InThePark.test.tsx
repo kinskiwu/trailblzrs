@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   QueryClientProvider,
   onlineManager,
@@ -59,7 +59,7 @@ const settle = async (queryClient: QueryClient, getFacilities: jest.Mock) => {
 afterEach(() => onlineManager.setOnline(true));
 
 describe('InThePark', () => {
-  test('shows the nearest visitor center and the restrooms, linked when they have a URL', async () => {
+  test('shows the nearest visitor center, and the restrooms as a closed group that opens on tap', async () => {
     renderSection(jest.fn().mockResolvedValue(facilities()));
 
     expect(
@@ -68,10 +68,15 @@ describe('InThePark', () => {
     expect(
       screen.getByRole('link', { name: 'Valley Visitor Center' }),
     ).toHaveAttribute('href', 'https://www.nps.gov/v1');
+    expect(screen.getByText('Restrooms (2)')).toBeInTheDocument();
+    expect(screen.getByText('Valley Restroom')).not.toBeVisible();
+
+    fireEvent.click(screen.getByText('Restrooms (2)'));
+
     expect(
       screen.getByRole('link', { name: 'Valley Restroom' }),
     ).toHaveAttribute('href', 'https://www.nps.gov/r1');
-    expect(screen.getByText('Meadow Restroom')).toBeInTheDocument();
+    expect(screen.getByText('Meadow Restroom')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Meadow Restroom' })).toBeNull();
     expect(screen.queryByText('Far Visitor Center')).toBeNull();
     expect(screen.queryByText(/Checked/)).toBeNull();
@@ -267,9 +272,7 @@ describe('InThePark', () => {
       );
       hidden.forEach((text) => expect(screen.queryByText(text)).toBeNull());
       campgrounds.forEach(({ name }) =>
-        expect(
-          screen.getByRole('heading', { level: 5, name }),
-        ).toBeInTheDocument(),
+        expect(screen.getByText(name, { exact: false })).toBeInTheDocument(),
       );
       const links = screen
         .queryAllByRole('link')
@@ -283,4 +286,32 @@ describe('InThePark', () => {
       }
     },
   );
+
+  test('shows the first three campgrounds as one row each, then Show all', async () => {
+    const campground = (id: string) => ({
+      id,
+      name: `Camp ${id}`,
+      sites: 10,
+      toilets: [],
+      showers: [],
+      water: [],
+      cell: null,
+    });
+    renderSection(
+      jest.fn().mockResolvedValue(
+        facilities({
+          campgrounds: ['1', '2', '3', '4', '5'].map(campground),
+        }),
+      ),
+    );
+
+    await screen.findByRole('heading', { name: 'Camp here' });
+    expect(screen.getByText('Camp 3', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('Camp 4', { exact: false })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all (5)' }));
+
+    expect(screen.getByText('Camp 5', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
+  });
 });
