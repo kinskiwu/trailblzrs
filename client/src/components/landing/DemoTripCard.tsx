@@ -5,6 +5,7 @@ import {
   demoTrip,
   type DemoParkId,
 } from '../../lib/demoTrip';
+import { IconPaw } from '../icons';
 import styles from './DemoTripCard.module.css';
 
 const TITLE = 'Sample Utah loop from Las Vegas';
@@ -45,6 +46,13 @@ const DemoTripCard = () => {
               aria-pressed={picked.has(id)}
               onClick={() => setPicked((prev) => toggled(prev, id))}
             >
+              {picked.has(id) && (
+                <IconPaw
+                  width={14}
+                  height={14}
+                  aria-hidden='true'
+                />
+              )}
               {name}
             </button>
           </li>
@@ -57,6 +65,7 @@ const DemoTripCard = () => {
               key={id}
               className={styles.figure}
             >
+              <dt className={styles.label}>{label}</dt>
               <dd
                 key={value}
                 className={styles.value}
@@ -64,7 +73,6 @@ const DemoTripCard = () => {
               >
                 {value}
               </dd>
-              <dt className={styles.label}>{label}</dt>
             </div>
           ))}
         </dl>
