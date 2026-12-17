@@ -4,21 +4,34 @@ import { isNetworkError } from '../lib/isNetworkError';
 import { useChangePassword } from '../queries/auth';
 import styles from './AccountSheet.module.css';
 
-// Matches MIN_PASSWORD_LENGTH in server/src/auth.ts.
+// Match MIN_PASSWORD_LENGTH and MAX_PASSWORD_LENGTH in server/src/auth.ts.
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
 const MISMATCH = "The new passwords don't match.";
 const SAVED = 'Password changed.';
-const FAILURE_BY_STATUS: Partial<Record<number, string>> = {
-  400: "That isn't your current password.",
-  429: 'Too many tries. Wait a few seconds, then try again.',
+// Better Auth answers every password failure with 400 and a code (checked in server/__tests__/auth.integration.ts).
+const FAILURE_BY_CODE: Partial<Record<string, string>> = {
+  INVALID_PASSWORD: "That isn't your current password.",
+  PASSWORD_TOO_SHORT: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
+  PASSWORD_TOO_LONG: `Use at most ${MAX_PASSWORD_LENGTH} characters.`,
 };
+const TOO_MANY_TRIES = 'Too many tries. Wait a few seconds, then try again.';
+const TOO_MANY_REQUESTS = 429;
 const UNAVAILABLE = "Couldn't change the password. Try again in a moment.";
 const UNREACHABLE =
   "Couldn't reach Trailblzrs. Check your connection and try again.";
 
-const failureMessage = (error: unknown) =>
-  FAILURE_BY_STATUS[httpStatusOf(error) ?? 0] ??
-  (isNetworkError(error) ? UNREACHABLE : UNAVAILABLE);
+const codeOf = (error: unknown): string =>
+  (error as { response?: { data?: { code?: string } } } | null)?.response?.data
+    ?.code ?? '';
+
+const failureMessage = (error: unknown) => {
+  if (httpStatusOf(error) === TOO_MANY_REQUESTS) return TOO_MANY_TRIES;
+  return (
+    FAILURE_BY_CODE[codeOf(error)] ??
+    (isNetworkError(error) ? UNREACHABLE : UNAVAILABLE)
+  );
+};
 
 const NO_PASSWORDS = { current: '', next: '', confirmation: '' };
 
@@ -67,6 +80,7 @@ const ChangePasswordForm = ({ onBack }: { onBack: () => void }) => {
           name='new-password'
           autoComplete='new-password'
           minLength={MIN_PASSWORD_LENGTH}
+          maxLength={MAX_PASSWORD_LENGTH}
           required
           {...field('next')}
         />
@@ -77,6 +91,7 @@ const ChangePasswordForm = ({ onBack }: { onBack: () => void }) => {
           type='password'
           name='confirm-password'
           autoComplete='new-password'
+          maxLength={MAX_PASSWORD_LENGTH}
           required
           {...field('confirmation')}
         />

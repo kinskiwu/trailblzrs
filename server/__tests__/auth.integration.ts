@@ -3,8 +3,12 @@ import { Router } from 'express';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
-import { createAuth } from '../src/auth.js';
-import { addUser, resetPassword, seedDevUser } from '../src/commands/userCommands.js';
+import { MAX_PASSWORD_LENGTH, createAuth } from '../src/auth.js';
+import {
+  addUser,
+  resetPassword,
+  seedDevUser,
+} from '../src/commands/userCommands.js';
 import { buildTestApp } from './support/buildTestApp.js';
 import { listenOnLoopback } from './support/loopback.js';
 
@@ -123,11 +127,8 @@ describe('real Better Auth against MongoDB', () => {
       );
     };
     const sessionUser = async (cookie: string[]) =>
-      (
-        await request(server)
-          .get('/api/auth/get-session')
-          .set('Cookie', cookie)
-      ).body?.user;
+      (await request(server).get('/api/auth/get-session').set('Cookie', cookie))
+        .body?.user;
     const post = (path: string, cookie: string[], body: object) =>
       request(server).post(path).set('Cookie', cookie).send(body);
 
@@ -181,6 +182,28 @@ describe('real Better Auth against MongoDB', () => {
       expect((await signIn('ben@example.com', PASSWORD)).status).toBe(200);
     });
 
+    test.each([
+      ['a wrong current password', PASSWORD, 'not it', 'INVALID_PASSWORD'],
+      [
+        'a new password over the maximum',
+        'x'.repeat(MAX_PASSWORD_LENGTH + 1),
+        PASSWORD,
+        'PASSWORD_TOO_LONG',
+      ],
+    ])(
+      'change-password answers 400 with a code for %s',
+      async (_case, newPassword, currentPassword, code) => {
+        const response = await post(
+          '/api/auth/change-password',
+          await cookieFor(),
+          { currentPassword, newPassword },
+        );
+
+        expect(response.status).toBe(400);
+        expect(response.body.code).toBe(code);
+      },
+    );
+
     test('change-password replaces the password and ends the other sessions', async () => {
       const otherDevice = await cookieFor();
       const thisDevice = await cookieFor();
@@ -193,14 +216,14 @@ describe('real Better Auth against MongoDB', () => {
 
       expect(response.status).toBe(200);
       expect(await sessionUser(otherDevice)).toBeFalsy();
-      const renewed = (response.headers['set-cookie'] as unknown as string[]).map(
-        (value) => value.split(';')[0],
-      );
+      const renewed = (
+        response.headers['set-cookie'] as unknown as string[]
+      ).map((value) => value.split(';')[0]);
       expect(await sessionUser(renewed)).toBeTruthy();
       expect((await signIn('ben@example.com', PASSWORD)).status).toBe(401);
-      expect(
-        (await signIn('ben@example.com', 'another password')).status,
-      ).toBe(200);
+      expect((await signIn('ben@example.com', 'another password')).status).toBe(
+        200,
+      );
     });
   });
 });
