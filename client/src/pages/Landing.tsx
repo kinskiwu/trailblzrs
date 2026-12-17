@@ -31,7 +31,7 @@ const Landing = () => {
         className={styles.banner}
         src={banner1440}
         srcSet={`${banner1440} 1440w, ${banner2172} 2172w`}
-        sizes='(width > 1440px) 1440px, 100vw'
+        sizes='(min-width: 1440px) 1440px, 100vw'
         alt='A family loads a van while their three cats pick the route.'
         width={2172}
         height={724}
