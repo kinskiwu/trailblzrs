@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
 import banner1440 from '../assets/landing/banner-1440.webp';
 import banner2172 from '../assets/landing/banner-2172.webp';
 import Sheet from '../components/Sheet';
@@ -18,18 +17,8 @@ const LEDE =
 
 const Landing = () => {
   const headingRef = usePageHeading(NAME);
-  const { pathname } = useLocation();
   const phone = useMediaQuery(PHONE_QUERY);
-  const [sheetOpen, setSheetOpen] = useState(
-    () =>
-      pathname !== '/' ||
-      window.matchMedia('(display-mode: standalone)').matches,
-  );
-  const [seenPathname, setSeenPathname] = useState(pathname);
-  if (pathname !== seenPathname) {
-    setSeenPathname(pathname);
-    if (pathname === '/') setSheetOpen(false);
-  }
+  const [sheetOpen, setSheetOpen] = useState(false);
   if (!phone && sheetOpen) setSheetOpen(false);
   const stopsRef = useRef<HTMLDivElement>(null);
   const openSheet = () => setSheetOpen(true);
