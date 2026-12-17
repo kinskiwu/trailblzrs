@@ -252,8 +252,10 @@ describe('AuthGate', () => {
       'Keep every trip',
     ])
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
-    for (const cat of ['Tamagotchi', 'Nami', 'Maki'])
-      expect(screen.getByText(cat)).toBeInTheDocument();
+    for (const name of ['Tamagotchi', 'Nami', 'Maki']) {
+      expect(screen.getByRole('img', { name })).toBeInTheDocument();
+      expect(screen.queryByText(name)).not.toBeInTheDocument();
+    }
     expect(screen.getByRole('link', { name: 'Kinski Wu' })).toHaveAttribute(
       'href',
       'https://github.com/kinskiwu',
