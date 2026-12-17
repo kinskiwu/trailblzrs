@@ -108,7 +108,7 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 
 | # | File:line | Today | Proposed |
 | --- | --- | --- | --- |
-| S1 | `pages/SignIn.tsx:15` | `Couldn't sign in. Try again in a moment.` for every failure except 401 and 429 | Network failure: `Couldn't reach Trailblzrs. Check your connection and try again.` Other: unchanged |
+| S1 | `components/SignInForm.tsx` | `Couldn't sign in. Try again in a moment.` for every failure except 401 and 429 | Network failure: `Couldn't reach Trailblzrs. Check your connection and try again.` Other: unchanged |
 
 ### Success notices and labels (5 sites)
 
@@ -125,7 +125,7 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 These obey every rule and stay as they are:
 
 - `Trip saved`, `Changes saved` (`lib/saveNotice.ts:1`), `Link copied` (`components/ExportMenu.tsx:60`), `Deleted "{name}".` (`pages/TripList.tsx:61`) and `Renamed to "{name}".`.
-- `That email and password don't match.`, `Too many tries. Wait a few seconds, then try again.` and the admin line (`pages/SignIn.tsx:8-14`).
+- `That email and password don't match.`, `Too many tries. Wait a few seconds, then try again.` and the admin line (`components/SignInForm.tsx`).
 - `Couldn't sign out. Try again when you're online.` (`components/AccountSheet.tsx:6`) and `Too many saves. Wait a minute and try again.` (`queries/favorites.ts:10`).
 - `Couldn't delete. Try again.` and `Where to, Dev?` (`pages/Explore.tsx:43`).
 
