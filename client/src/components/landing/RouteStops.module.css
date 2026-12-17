@@ -30,6 +30,12 @@
   left: -64px;
 }
 
+.cat {
+  color: var(--pick-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}
+
 .title {
   margin-bottom: var(--space-1);
   font-size: var(--text-section);
