@@ -10,6 +10,9 @@ interface SheetProps {
   children: ReactNode;
 }
 
+// Overlapping sheets each make the page inert; the page wakes only when the last one closes.
+const inertHolds = new Map<Element, number>();
+
 const Sheet = ({
   title,
   closeLabel = 'Done',
@@ -29,9 +32,13 @@ const Sheet = ({
     const opener = document.activeElement;
     const pageBehind = [...document.body.children].filter(
       (element) =>
-        element !== overlayRef.current && !element.hasAttribute('inert'),
+        element !== overlayRef.current &&
+        (inertHolds.has(element) || !element.hasAttribute('inert')),
     );
-    pageBehind.forEach((element) => element.setAttribute('inert', ''));
+    pageBehind.forEach((element) => {
+      inertHolds.set(element, (inertHolds.get(element) ?? 0) + 1);
+      element.setAttribute('inert', '');
+    });
     sheetRef.current?.focus();
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onCloseRef.current();
@@ -39,7 +46,12 @@ const Sheet = ({
     document.addEventListener('keydown', closeOnEscape);
     return () => {
       document.removeEventListener('keydown', closeOnEscape);
-      pageBehind.forEach((element) => element.removeAttribute('inert'));
+      pageBehind.forEach((element) => {
+        const holds = (inertHolds.get(element) ?? 1) - 1;
+        if (holds > 0) return inertHolds.set(element, holds);
+        inertHolds.delete(element);
+        element.removeAttribute('inert');
+      });
       if (opener instanceof HTMLElement) opener.focus();
     };
   }, []);
