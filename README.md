@@ -6,6 +6,13 @@
 
 A road trip planner for US National Parks. Pick parks, set a daily driving limit, and get a day-by-day route with weather and fuel cost.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/images/readme-trip-devices-dark.webp">
+  <img src="docs/design/images/readme-trip-devices-light.webp" alt="One Utah trip on three screens. A desktop browser shows Explore with Arches, Capitol Reef and Bryce Canyon picked. A tablet shows the Plan form starting in Las Vegas. A phone shows day 1 at Bryce Canyon with the weather." width="100%">
+</picture>
+
+<p align="center">Pick parks on any screen, set the start and dates, then read the trip day by day.</p>
+
 ## Features
 
 - Builds multi-park routes around a daily driving limit.
@@ -14,14 +21,20 @@ A road trip planner for US National Parks. Pick parks, set a daily driving limit
 - Saves trips for editing, offline reading and sharing.
 - Exports trips to GPX and calendar files.
 
-<img src="docs/design/images/readme-planning.gif" alt="Picking parks, planning a five-day California trip and scrolling the itinerary" width="32%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/images/readme-phones-dark.webp">
+  <img src="docs/design/images/readme-phones-light.webp" alt="Three phone screens: the filters sheet, the Arches National Park detail, and My trips with two saved trips." width="100%">
+</picture>
+
+<p align="center">Filter the parks · Read a park before you pick it · Keep every trip</p>
 
 <details>
-<summary><strong>Screenshots</strong></summary>
+<summary><strong>More screens</strong></summary>
 
-<img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
-
-<img src="docs/design/images/readme-more.jpg" alt="Three phone screens: Map, Park detail and Trip" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/images/readme-more-phones-dark.webp">
+  <img src="docs/design/images/readme-more-phones-light.webp" alt="Three phone screens: Explore with three parks picked, the trip summary with miles, drive time and fuel cost, and the empty My trips screen with the cat-van." width="100%">
+</picture>
 
 </details>
 
