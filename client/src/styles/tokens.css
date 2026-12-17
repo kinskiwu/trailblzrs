@@ -146,6 +146,12 @@
   --layer-sheet: 30;
 }
 
+@media (width >= 1024px) {
+  :root {
+    --bar-lift: 0px;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --primary-text: var(--palette-frost);

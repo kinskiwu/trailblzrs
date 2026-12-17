@@ -208,6 +208,17 @@ describe('tokens.css', () => {
     expect(rule?.[1]).toContain('var(--chip-height)');
   });
 
+  test('the desktop bar lift is zeroed in tokens.css, which an unlayered rule would otherwise override', () => {
+    const tokens = readFileSync(
+      join(process.cwd(), 'src/styles/tokens.css'),
+      'utf8',
+    );
+    const desktop = tokens.match(
+      /@media \(width >= 1024px\)\s*\{\s*:root\s*\{([^}]*)\}/,
+    );
+    expect(desktop?.[1]).toMatch(/--bar-lift:\s*0px/);
+  });
+
   test('choosing Dark overrides the same tokens as the system dark scheme', () => {
     expect(chosenDarkOverrides).toEqual(darkOverrides);
   });
