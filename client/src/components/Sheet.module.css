@@ -17,7 +17,7 @@
   position: relative;
   width: 100%;
   max-width: 560px;
-  max-height: 85vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -26,11 +26,21 @@
   outline: none;
 }
 
+.grabber {
+  align-self: center;
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin-top: var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--muted);
+}
+
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-5) var(--gutter) var(--space-3);
+  padding: var(--space-3) var(--gutter);
 }
 
 .body {
