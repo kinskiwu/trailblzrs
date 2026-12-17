@@ -783,13 +783,10 @@ describe('AuthGate', () => {
         ...(signIn && { signIn }),
       });
 
-    test('the bar opens the sign-in sheet, and Escape closes it and returns focus', async () => {
+    test('the one sign-in button opens the sheet, and Escape closes it and returns focus', async () => {
       stubPhone();
       renderAt('/', signedOut());
-      const [opener, heroOpener] = await screen.findAllByRole('button', {
-        name: 'Sign in',
-      });
-      expect(heroOpener).toBeInTheDocument();
+      const opener = await screen.findByRole('button', { name: 'Sign in' });
       expect(screen.queryByRole('dialog')).toBeNull();
       opener.focus();
 
@@ -803,10 +800,7 @@ describe('AuthGate', () => {
     });
 
     const tapSignIn = async () => {
-      const [opener] = await screen.findAllByRole('button', {
-        name: 'Sign in',
-      });
-      fireEvent.click(opener);
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
       return screen.getByRole('dialog', { name: 'Welcome back' });
     };
 
@@ -814,7 +808,7 @@ describe('AuthGate', () => {
       stubPhone();
       const apis = signedOut();
       renderAt('/trips/abc', apis);
-      await screen.findAllByRole('button', { name: 'Sign in' });
+      await screen.findByRole('button', { name: 'Sign in' });
       expect(screen.queryByRole('dialog')).toBeNull();
 
       const sheet = await tapSignIn();
@@ -828,7 +822,7 @@ describe('AuthGate', () => {
       stubPhone({ standalone: true });
       renderAt('/', signedOut());
 
-      await screen.findAllByRole('button', { name: 'Sign in' });
+      await screen.findByRole('button', { name: 'Sign in' });
 
       expect(screen.queryByRole('dialog')).toBeNull();
     });
@@ -840,7 +834,7 @@ describe('AuthGate', () => {
 
       await signOut();
 
-      await screen.findAllByRole('button', { name: 'Sign in' });
+      await screen.findByRole('button', { name: 'Sign in' });
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
