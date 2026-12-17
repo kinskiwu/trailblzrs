@@ -18,6 +18,21 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
   <Sheet
     title={park.name ?? 'Park'}
     onClose={onClose}
+    action={
+      <div className={styles.actions}>
+        <HeartButton
+          parkId={park.parkId}
+          parkName={park.name ?? park.parkId}
+        />
+        <button
+          type='button'
+          className={styles.toggle}
+          onClick={onToggle}
+        >
+          {selected ? 'Remove from trip' : 'Add to trip'}
+        </button>
+      </div>
+    }
   >
     {park.image && (
       <figure className={styles.figure}>
@@ -53,19 +68,6 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
         NPS website
       </a>
     )}
-    <div className={styles.actions}>
-      <HeartButton
-        parkId={park.parkId}
-        parkName={park.name ?? park.parkId}
-      />
-      <button
-        type='button'
-        className={styles.toggle}
-        onClick={onToggle}
-      >
-        {selected ? 'Remove from trip' : 'Add to trip'}
-      </button>
-    </div>
   </Sheet>
 );
 
