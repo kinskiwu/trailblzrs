@@ -430,10 +430,6 @@
     padding-bottom: var(--space-8);
   }
 
-  .page:not(.planned) {
-    max-width: calc(480px + 2 * var(--gutter));
-  }
-
   .planned .layout {
     grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
     gap: var(--space-8);
