@@ -2,7 +2,7 @@
 
 ## Requirements
 
-You need Node.js 22, a MongoDB Atlas account, an NPS API key and a Google Cloud billing account. The Google account needs a server key, a browser key and a Map ID.
+You need Node.js 22 or later. CI and Render run Node.js 26. You also need a MongoDB Atlas account, an NPS API key and a Google Cloud billing account. The Google account needs a server key, a browser key and a Map ID.
 
 ## Install
 
@@ -79,7 +79,7 @@ Trailblzrs is sign-in only. The sign-in screen has no sign-up link, and the serv
 
 ## User commands
 
-Run these from `server/`. Each one reads `server/.env` and asks for a password where it needs one.
+Run these from `server/`. Each one reads `server/.env` and asks for a password where it needs one. Variables already set in the shell win over `server/.env`. The [README](../README.md#deploy-your-own) shows how to run them against production.
 
 | Command                                              | What it does                                                                                        |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |

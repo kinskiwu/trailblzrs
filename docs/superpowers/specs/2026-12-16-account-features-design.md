@@ -1,6 +1,6 @@
 # Account features: theme, invites, profile, sharing
 
-Date: 2026-12-16. Status: approved by the owner, not yet planned.
+Date: 2026-12-16. Status: approved by the owner. The build plan is [`docs/plans/account-features.md`](../../plans/account-features.md).
 
 ## Intent
 
