@@ -79,7 +79,7 @@ The button runs a free Render web service from [`render.yaml`](render.yaml). A c
 3. Get an API key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm).
 4. Optionally, create the Google Maps keys described in the [setup guide](docs/setup.md). Leave them blank to skip routing and the map. Add your `onrender.com` address to the browser key's allowed referrers.
 5. Press the button. Paste the Atlas connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
-6. After the first deploy, add your first account from `server/`. Copy the four values from your service's **Environment** page:
+6. After the first deploy, add your first account from `server/`. Copy the first three values from your service's **Environment** page, and use its `onrender.com` address:
 
    ```bash
    MONGODB_URI='…' NPS_API_KEY='…' BETTER_AUTH_SECRET='…' BETTER_AUTH_URL='https://….onrender.com' npm run users:add -- --email <email> --name <name>
