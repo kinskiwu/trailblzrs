@@ -14,14 +14,14 @@ A road trip planner for US National Parks. Pick parks, set a daily driving limit
 - Saves trips for editing, offline reading and sharing.
 - Exports trips to GPX and calendar files.
 
-<img src="docs/design/images/readme-explore-plan-itinerary.jpg" alt="Three phone screens in light mode. Explore with three parks picked and orange date tags, Plan with a Las Vegas start and a six-hour daily driving limit, and a three-day California itinerary with weather and drive times" width="100%">
+<img src="docs/design/images/readme-planning.gif" alt="Picking parks, planning a five-day California trip and scrolling the itinerary" width="32%">
 
 <details>
 <summary><strong>Screenshots</strong></summary>
 
-<img src="docs/design/images/readme-filters-detail-empty-dark.jpg" alt="Three phone screens in dark mode. The filters sheet with things to do and scenery counts, Arches park detail with In the park and Camp here, and an empty My trips screen with the cat-van and a Pick parks button" width="100%">
+<img src="docs/design/images/readme-hero.jpg" alt="Three phone screens: Explore, Plan and Itinerary" width="100%">
 
-The screens use illustrated sample parks, not National Park Service photos.
+<img src="docs/design/images/readme-more.jpg" alt="Three phone screens: Map, Park detail and Trip" width="100%">
 
 </details>
 
