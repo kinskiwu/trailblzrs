@@ -12,7 +12,7 @@ import {
 } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { useSavedParks } from '../queries/favorites';
-import { sortParks, useParksPage } from '../queries/parks';
+import { sortParks, useParksByIds, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import HeartButton from './HeartButton';
@@ -86,6 +86,11 @@ const ParksList = ({
     closePark: closeDetail,
   } = useExploreView();
 
+  const isDetailOnPage = data?.some(({ parkId }) => parkId === detailParkId);
+  const detailById = useParksByIds(
+    detailParkId && !isDetailOnPage ? [detailParkId] : [],
+  );
+
   useEffect(() => {
     if (isPastLastPage) setPage(lastPage, { replace: true });
   }, [isPastLastPage, lastPage, setPage]);
@@ -112,7 +117,9 @@ const ParksList = ({
   const parks = saved ? sortParks(data, sortBy) : data;
   if (saved && parks.length === 0) return <SavedParksNotice />;
   const [featured, ...more] = parks;
-  const detailPark = parks.find(({ parkId }) => parkId === detailParkId);
+  const detailPark =
+    parks.find(({ parkId }) => parkId === detailParkId) ??
+    detailById.data?.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
   const pickTag = (parkId: string) => {
     const visitDate = visitDateOf(parkId);
