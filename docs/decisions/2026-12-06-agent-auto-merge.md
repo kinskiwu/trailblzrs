@@ -8,7 +8,7 @@ Agent PRs merge without the owner's per-PR approval when every condition below h
 
 All of these, on the PR's latest commit:
 
-1. Every required check is green: the agent-safeguards `agentic` `check` job and the integration test workflow (client and server tests plus `tsc --noEmit`).
+1. Every required check is green: the agent-safeguards `agentic` `check` job, which runs lint, client and server typecheck and tests, and the production build.
 2. Unless the PR is docs-only (see "Docs-only PRs"), two fresh reviewer agents, started after the PR opened and given only the PR and its issue, each report no blocking finding:
    - a correctness review (`/code-review high <PR> --comment`);
    - a conformance review: does the diff meet its issue's acceptance criteria and stay inside the scope the issue and PR state?
@@ -36,6 +36,7 @@ These wait for the owner:
 - 2026-12-06: the owner removed the limit on open agent PRs, in their words: "There should be no limit of how many PRs can be open".
 - 2026-12-10: Renovate PRs merge under the same checks as agent PRs. Asked whether to review and merge Renovate PRs under the same rules as agent PRs, the owner said "Yes, same rules". A Renovate PR has no issue, so its conformance review checks the diff against the PR's title and body.
 - 2026-12-13: docs-only PRs need no reviewer agents. The owner said: "For the documentation, no need to review".
+- 2026-12-16: the integration test workflow was removed, and the `check` job took over its typecheck. `check` also runs the production build.
 
 ## Undo
 
