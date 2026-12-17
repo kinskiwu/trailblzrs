@@ -21,7 +21,6 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 - Set a daily driving limit, and long drives split across days.
 - Start a trip within the next 7 days, and plan up to 14 days.
 - Open each day's drive in Google Maps or Apple Maps.
-- On a wide screen, the Plan form sits centered until your route appears.
 
 ### Weather and alerts
 
