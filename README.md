@@ -108,7 +108,7 @@ The service uses its `onrender.com` address for sign-in. For a custom domain, se
 ## Documentation
 
 - [Setup, scripts and account commands](docs/setup.md)
-- [API design](docs/Trailblzrs-Api-Design.md)
+- [API design](docs/api-design.md)
 - [Architecture decision records](docs/decisions/)
 
 ## Credits

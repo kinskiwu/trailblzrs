@@ -109,4 +109,4 @@ The app asks before it updates to a new version.
 
 ## API
 
-Endpoints, request and response shapes, status codes and rate limits are in the [API design](Trailblzrs-Api-Design.md).
+Endpoints, request and response shapes, status codes and rate limits are in the [API design](api-design.md).
