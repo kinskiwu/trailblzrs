@@ -21,7 +21,10 @@ import {
 } from './support/stubs.js';
 
 let app: Express;
-let routing: { optimize: jest.Mock<RoutingService['optimize']> };
+let routing: {
+  optimize: jest.Mock<RoutingService['optimize']>;
+  directions: jest.Mock<RoutingService['directions']>;
+};
 let geocoding: {
   search: jest.Mock<GeocodingService['search']>;
   resolve: jest.Mock<GeocodingService['resolve']>;
@@ -33,7 +36,10 @@ let forecast: ReturnType<typeof fakeForecastService>;
 let trips: ReturnType<typeof fakeTripsService>;
 
 beforeEach(() => {
-  routing = { optimize: jest.fn<RoutingService['optimize']>() };
+  routing = {
+    optimize: jest.fn<RoutingService['optimize']>(),
+    directions: jest.fn<RoutingService['directions']>(),
+  };
   geocoding = {
     search: jest.fn<GeocodingService['search']>(),
     resolve: jest.fn<GeocodingService['resolve']>(),
@@ -143,6 +149,32 @@ describe('POST /api/plan', () => {
         daysNeeded: 1,
       },
     });
+  });
+
+  test('POST /api/plan with keepOrder routes the parks in the given order with one directions call', async () => {
+    stubParks();
+    routing.directions.mockResolvedValue({
+      legs: [hour, hour, hour],
+      geometry,
+    });
+
+    const response = await request(app)
+      .post('/api/plan')
+      .send({ ...validPlan, keepOrder: true });
+
+    expect(response.status).toBe(200);
+    expect(routing.optimize).not.toHaveBeenCalled();
+    expect(routing.directions).toHaveBeenCalledTimes(1);
+    expect(routing.directions).toHaveBeenCalledWith([
+      start,
+      parkPlace(0),
+      parkPlace(1),
+      start,
+    ]);
+    expect(response.body.data.parkSelections).toEqual([
+      { parkId: 'romo', visitDate: '2026-12-30' },
+      { parkId: 'grsa', visitDate: '2026-12-30' },
+    ]);
   });
 
   test.each([

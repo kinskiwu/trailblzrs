@@ -122,6 +122,10 @@ export function validatePlanRequest(input: unknown): Validation<PlanRequest> {
     );
   }
 
+  if (body.keepOrder !== undefined && typeof body.keepOrder !== 'boolean') {
+    return fail('keepOrder must be true or false');
+  }
+
   return pass({
     start: start.value,
     ...(end && { end }),
@@ -129,6 +133,7 @@ export function validatePlanRequest(input: unknown): Validation<PlanRequest> {
     parkIds: parkIds.value,
     startDate: body.startDate,
     maxDriveHours: body.maxDriveHours,
+    ...(body.keepOrder !== undefined && { keepOrder: body.keepOrder }),
   });
 }
 
@@ -224,6 +229,7 @@ function validateParkSelection(
   if (!isNonEmptyString(parkId)) {
     return fail(`${label}.parkId must be a non-empty string`);
   }
+  if (visitDate === undefined) return pass({ parkId });
   if (!isCalendarDate(visitDate)) {
     return fail(`${label}.visitDate must be a valid YYYY-MM-DD date`);
   }
@@ -232,7 +238,6 @@ function validateParkSelection(
 
 function validateParkSelections(input: unknown): Validation<ParkSelection[]> {
   if (!Array.isArray(input)) return fail('parkSelections must be an array');
-  if (input.length === 0) return fail('Add at least one park');
   if (input.length > MAX_TRIP_PARKS) {
     return fail(`Save up to ${MAX_TRIP_PARKS} parks at a time`);
   }

@@ -1,6 +1,6 @@
 export interface ParkSelection {
   parkId: string;
-  visitDate: string;
+  visitDate?: string;
 }
 
 export interface Forecast {
@@ -22,7 +22,7 @@ export interface ParkDetails {
 }
 
 export interface TripDay {
-  date: string;
+  date?: string;
   parkDetails: ParkDetails[];
   forecastDetails: (Forecast & { parkId: string })[];
 }
@@ -224,6 +224,8 @@ export interface PlanRequest {
   parkIds: string[];
   startDate: string;
   maxDriveHours: number;
+  /** Visit the parks in the given order instead of the shortest one. */
+  keepOrder?: boolean;
 }
 
 export interface PlanResult {
