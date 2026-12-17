@@ -114,4 +114,93 @@ describe('real Better Auth against MongoDB', () => {
 
     expect(response.status).toBe(200);
   });
+  describe('account changes by a signed-in user', () => {
+    const PASSWORD = 'ben password';
+    const cookieFor = async () => {
+      const response = await signIn('ben@example.com', PASSWORD);
+      return (response.headers['set-cookie'] as unknown as string[]).map(
+        (value) => value.split(';')[0],
+      );
+    };
+    const sessionUser = async (cookie: string[]) =>
+      (
+        await request(server)
+          .get('/api/auth/get-session')
+          .set('Cookie', cookie)
+      ).body?.user;
+    const post = (path: string, cookie: string[], body: object) =>
+      request(server).post(path).set('Cookie', cookie).send(body);
+
+    beforeAll(async () => {
+      await addUser(await auth.$context, {
+        email: 'ben@example.com',
+        name: 'Ben Wu',
+        password: PASSWORD,
+      });
+    });
+
+    test('a new user has the system theme', async () => {
+      expect((await sessionUser(await cookieFor())).theme).toBe('system');
+    });
+
+    test('update-user stores the theme and the name on the account', async () => {
+      const cookie = await cookieFor();
+
+      const response = await post('/api/auth/update-user', cookie, {
+        theme: 'dark',
+        name: 'Ben W',
+      });
+
+      expect(response.status).toBe(200);
+      expect(await sessionUser(cookie)).toMatchObject({
+        theme: 'dark',
+        name: 'Ben W',
+      });
+    });
+
+    test('update-user rejects a theme outside the three values', async () => {
+      const cookie = await cookieFor();
+
+      const response = await post('/api/auth/update-user', cookie, {
+        theme: 'purple',
+      });
+
+      expect(response.status).toBe(400);
+      expect((await sessionUser(cookie)).theme).not.toBe('purple');
+    });
+
+    test('change-password needs the current password', async () => {
+      const cookie = await cookieFor();
+
+      const response = await post('/api/auth/change-password', cookie, {
+        currentPassword: 'not it',
+        newPassword: 'another password',
+      });
+
+      expect(response.status).toBe(400);
+      expect((await signIn('ben@example.com', PASSWORD)).status).toBe(200);
+    });
+
+    test('change-password replaces the password and ends the other sessions', async () => {
+      const otherDevice = await cookieFor();
+      const thisDevice = await cookieFor();
+
+      const response = await post('/api/auth/change-password', thisDevice, {
+        currentPassword: PASSWORD,
+        newPassword: 'another password',
+        revokeOtherSessions: true,
+      });
+
+      expect(response.status).toBe(200);
+      expect(await sessionUser(otherDevice)).toBeFalsy();
+      const renewed = (response.headers['set-cookie'] as unknown as string[]).map(
+        (value) => value.split(';')[0],
+      );
+      expect(await sessionUser(renewed)).toBeTruthy();
+      expect((await signIn('ben@example.com', PASSWORD)).status).toBe(401);
+      expect(
+        (await signIn('ben@example.com', 'another password')).status,
+      ).toBe(200);
+    });
+  });
 });
