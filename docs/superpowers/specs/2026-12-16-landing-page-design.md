@@ -55,7 +55,7 @@ The content and its order are the same at every size:
    - Phone: "Sign in" and "Take the tour" buttons. "Sign in" opens a sheet. "Take the tour" scrolls to the first stop.
    - iPad and laptop: the sign-in card sits beside the headline, below the art, and covers none of it.
    - The card and the sheet hold the same content: the three cat portraits in a row, "Welcome back", the line "Invite only. Reach out to your family's admin.", Email, Password and a cobalt "Sign in" button. That line is the same on every screen, and the page says nothing else about access.
-5. **Three stops** on a dashed orange route drawn in CSS, which echoes the dashed route painted in the banner. Each stop is marked by one cat portrait, with the cat's name above the stop title:
+5. **Three stops** on a dashed orange route drawn in CSS, which echoes the dashed route painted in the banner. Each stop is marked by one cat portrait whose alt text is the cat's name:
    - "Try a Utah loop" (Tamagotchi, the grey tabby driving): "Tap parks and watch days, miles and fuel change. Sample data, no account."
    - "Read a park before you pick it" (Nami, the brown tabby on the map): "Photos, alerts and the forecast for your day."
    - "Keep every trip" (Maki, the tuxedo in the bed): "Offline reading, sharing, GPX and calendar export."
