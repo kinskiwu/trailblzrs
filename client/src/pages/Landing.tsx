@@ -82,9 +82,7 @@ const Landing = () => {
             <button
               type='button'
               className={styles.ghost}
-              onClick={() =>
-                stopsRef.current?.scrollIntoView({ behavior: 'smooth' })
-              }
+              onClick={() => stopsRef.current?.scrollIntoView()}
             >
               Take the tour
             </button>

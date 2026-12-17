@@ -75,3 +75,17 @@
 .bed {
   right: -8px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sticker {
+    animation: settle 500ms ease-out both;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.9;
+  }
+}
