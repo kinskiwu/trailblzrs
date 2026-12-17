@@ -211,7 +211,7 @@ it('rejects a theme outside the three values', async () => {
 
 **Files:**
 - Create: `client/src/api/InvitesApi.ts`, `client/src/queries/invites.ts`, `client/src/pages/Join.tsx`
-- Modify: `client/src/lib/shareTrip.ts`, `client/src/api/AuthApi.ts`, `client/src/api/ApiProvider.tsx`, `client/src/main.tsx`, `client/src/components/AuthGate.tsx`, `client/src/components/SignIn.tsx`, `client/src/components/AccountSheet.tsx`, `client/src/App.tsx`, `client/__tests__/support/stubApis.ts`
+- Modify: `client/src/lib/shareTrip.ts`, `client/src/api/AuthApi.ts`, `client/src/api/ApiProvider.tsx`, `client/src/main.tsx`, `client/src/components/AuthGate.tsx`, `client/src/components/SignInForm.tsx`, `client/src/components/landing/SignInPanel.tsx`, `client/src/components/AccountSheet.tsx`, `client/src/App.tsx`, `client/__tests__/support/stubApis.ts`
 - Test: `client/__tests__/Join.integration.tsx`, `client/__tests__/AccountSheet.test.tsx`, `client/__tests__/shareTrip.test.ts`
 
 **Interfaces:**
@@ -232,9 +232,9 @@ it('rejects a theme outside the three values', async () => {
   - `shareTrip.test.ts` keeps passing against `shareLink`.
 - [ ] **Step 2: Run** `npm test -- Join AccountSheet shareTrip`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-  - Signed out on a `/join` path, `AuthGate` renders `Join` instead of `SignIn`.
+  - Signed out on a `/join` path, `AuthGate` renders `Join` instead of `Landing`.
   - Signed in on a `/join` path, `App` shows "You're already signed in" with a link to `/trips`.
-  - `SignIn` shows "Set up this deployment" (to `/join`) only when `firstUserOpen()` is true.
+  - `SignInPanel` shows "Set up this deployment" (to `/join`) only when `firstUserOpen()` is true.
   - After sign-up, set `SESSION_KEY` data.
 - [ ] **Step 4: Run** `npm test` and `npm run typecheck` in `client/`. Expected: PASS.
 - [ ] **Step 5: Capture screenshots, then commit** `feat: invite people and join from a link`.
