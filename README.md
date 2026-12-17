@@ -42,9 +42,9 @@ A road trip planner for US National Parks. Pick parks, set a daily driving limit
 
 | Layer    | Tools                                                                                  |
 | -------- | -------------------------------------------------------------------------------------- |
-| Client   | TypeScript, React 19, Vite 6, React Router 7, TanStack Query, CSS Modules              |
+| Client   | TypeScript, React 19, Vite 8, React Router 8, TanStack Query, CSS Modules              |
 | Server   | TypeScript, Node.js, Express 5, Better Auth                                            |
-| Database | MongoDB with Mongoose 8                                                                |
+| Database | MongoDB with Mongoose 9                                                                |
 | Data     | National Park Service, National Weather Service, fueleconomy.gov, Google Maps Platform |
 | Tests    | Jest, Testing Library, supertest                                                       |
 

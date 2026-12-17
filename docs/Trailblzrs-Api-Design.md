@@ -74,13 +74,15 @@ In production the server serves the built client and sets no CORS headers. In de
 
 The server does not create accounts over HTTP. `POST /api/auth/sign-up/email` answers `400` with the code `EMAIL_PASSWORD_SIGN_UP_DISABLED`. An admin adds accounts with `npm run users:add` (see the README).
 
-| Method | Path                      | Body                  | Result                                                                                |
-| ------ | ------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/sign-in/email` | `{ email, password }` | `200` with `{ user, ... }` and a session cookie. `401` for a wrong email or password. |
-| GET    | `/api/auth/get-session`   | none                  | `200` with `{ session, user }`, or `null` when signed out.                            |
-| POST   | `/api/auth/sign-out`      | none                  | `200`, and the server clears the session cookie.                                      |
+| Method | Path                        | Body                                                    | Result                                                                                |
+| ------ | --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/sign-in/email`   | `{ email, password }`                                   | `200` with `{ user, ... }` and a session cookie. `401` for a wrong email or password. |
+| GET    | `/api/auth/get-session`     | none                                                    | `200` with `{ session, user }`, or `null` when signed out.                            |
+| POST   | `/api/auth/sign-out`        | none                                                    | `200`, and the server clears the session cookie.                                      |
+| POST   | `/api/auth/update-user`     | `{ name }` or `{ theme }`                               | `200`. `theme` is `system`, `light` or `dark`.                                        |
+| POST   | `/api/auth/change-password` | `{ currentPassword, newPassword, revokeOtherSessions }` | `200`. The client sends `revokeOtherSessions: true`.                                  |
 
-Better Auth answers with its own JSON, not the `success` wrapper. It serves its other endpoints under the same prefix; the app uses these three. See the [Better Auth docs](https://www.better-auth.com/docs/authentication/email-password).
+Better Auth answers with its own JSON, not the `success` wrapper. It serves its other endpoints under the same prefix; the app uses these five. See the [Better Auth docs](https://www.better-auth.com/docs/authentication/email-password).
 
 Passwords are 8 to 128 characters. A session lasts 30 days.
 

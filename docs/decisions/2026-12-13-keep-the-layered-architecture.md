@@ -40,5 +40,3 @@ Two rules hold for every new or renamed file:
 
 - A file is named after what it exports, such as `planTrip.ts` for `planTrip`.
 - A file lives in the folder for its kind: route targets in `pages/`, pure functions in `lib/`, and I/O on the server in `services/`.
-
-Automated checks for these rules land in their own change.
