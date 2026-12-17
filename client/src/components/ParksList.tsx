@@ -37,7 +37,7 @@ const NO_PARKS_COPY = {
 };
 
 // Card width: `.screen` in Explore.module.css caps at 1200 px with a 20 px `--gutter` each side.
-// Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 500 KB first-viewport target.
+// Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 500 KB first-viewport budget in docs/performance/2026-12-benchmark.md.
 const FEATURED_SIZES =
   '(min-width: 1200px) 1160px, (max-width: 767px) 333px, calc(100vw - 40px)';
 
