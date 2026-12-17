@@ -16,4 +16,7 @@ jobs:
     name: check
     runs-on: ubuntu-26.04
     steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
       - uses: kinskiwu/agent-safeguards@887a9b54e6e8f1d4614f53a468a8976ca4defaa9 # v0.15.0
