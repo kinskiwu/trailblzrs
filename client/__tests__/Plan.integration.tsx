@@ -623,6 +623,25 @@ describe('Plan screen', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('the page switches to the planned layout on the first plan and keeps it while the plan is edited', async () => {
+    renderPlan();
+    await screen.findByText('36 mpg');
+    const page = screen
+      .getByRole('heading', { name: 'Road trip' })
+      .closest('.page');
+    expect(page).not.toHaveClass('planned');
+
+    await planRoute();
+    await screen.findByTestId('trip-map');
+    fireEvent.change(
+      screen.getByRole('slider', { name: 'Max driving per day' }),
+      { target: { value: '9' } },
+    );
+
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+    expect(page).toHaveClass('planned');
+  });
+
   test('Plan shows the trip map for the planned route', async () => {
     const apis = planApis();
     renderPlan(apis);
