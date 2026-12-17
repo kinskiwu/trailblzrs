@@ -1,5 +1,5 @@
-import { useEffect, useState, type Ref } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useState, type Ref } from 'react';
+import { Link } from 'react-router';
 import FilterChipRow from '../components/FilterChipRow';
 import { IconBag } from '../components/icons';
 import ParksList from '../components/ParksList';
@@ -8,23 +8,13 @@ import ParksSearch from '../components/ParksSearch';
 import AccountSheet from '../components/AccountSheet';
 import ParksViewToggle from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
-import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useExploreView, type ParksView } from '../hooks/useExploreView';
 import { firstName } from '../lib/firstName';
-import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useIsDark } from '../lib/useIsDark';
 import { useSession } from '../queries/auth';
-import { useParksByIds } from '../queries/parks';
-import { httpStatusOf } from '../lib/httpStatusOf';
-import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
-import { useIsOnline } from '../lib/useIsOnline';
-import { useDeleteTrip, useSaveTrip } from '../queries/trips';
 import styles from './Explore.module.css';
-
-const CREATE_ERROR = "Couldn't create the trip.";
-const EDIT_ERROR = "Couldn't save your trip. Try again.";
 
 const PAGE_TITLES: Record<ParksView, string> = {
   list: 'Explore parks',
@@ -49,74 +39,9 @@ const Greeting = ({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) => {
 const Explore = () => {
   const isDark = useIsDark();
   const { view } = useExploreView();
-  const {
-    parkSelections,
-    addParkSelection,
-    visitDate,
-    clearParkSelections,
-    routeForSave,
-    vehicle,
-    editingTripId,
-    name: tripName,
-    stopEditing,
-  } = useTripDraft();
-  const online = useIsOnline();
-  const deleteTrip = useDeleteTrip();
-  const { reset: resetDeleteTrip, isError: deleteFailed } = deleteTrip;
-  // Only a failed delete resets; resetting a running one detaches its onSuccess.
-  useEffect(() => {
-    if (deleteFailed && (parkSelections.length > 0 || !editingTripId))
-      resetDeleteTrip();
-  }, [deleteFailed, parkSelections.length, editingTripId, resetDeleteTrip]);
-  const { mutateAsync: saveTrip, isPending: isSavingTrip } = useSaveTrip();
-  const { data: pickedParks = [] } = useParksByIds(
-    parkSelections.map(({ parkId }) => parkId),
-  );
-  const [tripError, setTripError] = useState<string | null>(null);
+  const { pickedParkIds } = useTripDraft();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [dateSheetOpen, setDateSheetOpen] = useState(false);
-  const [pendingParkId, setPendingParkId] = useState<string | null>(null);
-  const navigate = useNavigate();
   const headingRef = usePageHeading(PAGE_TITLES[view]);
-
-  const handleSaveTrip = async () => {
-    setTripError(null);
-    try {
-      const tripId = await saveTrip({
-        parkSelections,
-        ...(routeForSave && { route: routeForSave }),
-        ...(routeForSave && vehicle && { vehicle }),
-      });
-      const saveNotice: SaveNotice = editingTripId
-        ? 'Changes saved'
-        : 'Trip saved';
-      stopEditing();
-      clearParkSelections();
-      navigate(`/trips/${tripId}`, { state: { saveNotice } });
-    } catch (err) {
-      setTripError(
-        httpStatusOf(err) === 412
-          ? STALE_TRIP_MESSAGE
-          : editingTripId
-            ? EDIT_ERROR
-            : CREATE_ERROR,
-      );
-      console.error('Error saving trip:', (err as Error).message);
-    }
-  };
-
-  const askForVisitDate = (parkId: string | null) => {
-    setPendingParkId(parkId);
-    setDateSheetOpen(true);
-  };
-  const closeDateSheet = () => {
-    setPendingParkId(null);
-    setDateSheetOpen(false);
-  };
-  const addPendingPark = () => {
-    if (pendingParkId && visitDate) addParkSelection(pendingParkId, visitDate);
-    closeDateSheet();
-  };
 
   const search = (
     <ParksSearch
@@ -125,104 +50,11 @@ const Explore = () => {
     />
   );
 
-  const banners = (
-    <>
-      {editingTripId && (
-        <div
-          className={styles.banner}
-          role='status'
-        >
-          <span>Editing a saved trip</span>
-          <button
-            type='button'
-            onClick={() => {
-              stopEditing();
-              clearParkSelections();
-              setTripError(null);
-            }}
-          >
-            Cancel editing
-          </button>
-        </div>
-      )}
-      {tripError && (
-        <div
-          className={`${styles.banner} ${styles.error}`}
-          role='alert'
-        >
-          <span>{tripError}</span>
-          <button
-            type='button'
-            onClick={handleSaveTrip}
-          >
-            Try again
-          </button>
-        </div>
-      )}
-    </>
-  );
-
-  const tray = (
-    <>
-      <TripTray
-        selected={parkSelections}
-        visitDate={visitDate}
-        onChangeDate={() => askForVisitDate(null)}
-        parks={pickedParks}
-        onPlan={editingTripId ? () => navigate('/plan') : undefined}
-        actionLabel={
-          isSavingTrip
-            ? 'Packing the van'
-            : editingTripId
-              ? 'Save changes'
-              : 'Create trip'
-        }
-        onAction={
-          editingTripId || routeForSave
-            ? handleSaveTrip
-            : () => navigate('/plan')
-        }
-        isBusy={isSavingTrip}
-        deleteTrip={
-          editingTripId
-            ? {
-                onDelete: () =>
-                  deleteTrip.mutate(editingTripId, {
-                    onSuccess: () =>
-                      navigate('/trips', {
-                        state: {
-                          deletedTrip: {
-                            tripId: editingTripId,
-                            name: tripName,
-                          },
-                        },
-                      }),
-                  }),
-                disabled: !online || deleteTrip.isPending,
-                failed: deleteFailed,
-              }
-            : undefined
-        }
-      />
-      {dateSheetOpen && (
-        <VisitDateSheet
-          onDone={addPendingPark}
-          onCancel={closeDateSheet}
-        />
-      )}
-    </>
-  );
-
-  const trayClass =
-    parkSelections.length || editingTripId
-      ? styles.withTray
-      : visitDate
-        ? styles.withDate
-        : '';
-
   if (view === 'map')
     return (
-      <div className={`${styles.mapScreen} ${trayClass}`}>
+      <div
+        className={`${styles.mapScreen} ${pickedParkIds.length ? styles.withTray : ''}`}
+      >
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -230,16 +62,15 @@ const Explore = () => {
         >
           {PAGE_TITLES.map}
         </h1>
-        <ParksMapView onNeedVisitDate={askForVisitDate} />
+        <ParksMapView />
         <div className={styles.overlay}>
           <div className={styles.searchRow}>
             {search}
             <AccountSheet />
           </div>
           <ParksViewToggle />
-          {banners}
         </div>
-        {tray}
+        <TripTray />
       </div>
     );
 
@@ -275,9 +106,8 @@ const Explore = () => {
       {search}
       <ParksViewToggle />
       <FilterChipRow />
-      {banners}
-      <ParksList onNeedVisitDate={askForVisitDate} />
-      {tray}
+      <ParksList />
+      <TripTray />
     </div>
   );
 };

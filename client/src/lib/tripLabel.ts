@@ -1,4 +1,5 @@
 const LOCALE = 'en-US';
+export const UNTITLED_TRIP = 'New trip';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const parseDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
@@ -26,7 +27,7 @@ export const tripTitle = ({
   name?: string;
   startDate: string;
   endDate: string;
-}) => name || formatDateRange(startDate, endDate);
+}) => name || (startDate ? formatDateRange(startDate, endDate) : UNTITLED_TRIP);
 
 export const formatWeekday = (isoDate: string) =>
   format(isoDate, { weekday: 'short' });
@@ -51,7 +52,7 @@ export const startsInLabel = (
   end: string,
   today: Date = new Date(),
 ) => {
-  if (isPastTrip(end, today)) return undefined;
+  if (!start || isPastTrip(end, today)) return undefined;
   const days = daysUntil(start, today);
   if (days < 0) return 'In progress';
   if (days === 0) return 'Today';

@@ -41,13 +41,7 @@ const renderWithApis = (
           },
         })}
       >
-        <TripDraftProvider
-          initialSelections={pickedParkIds.map((parkId) => ({
-            parkId,
-            visitDate: '2026-12-20',
-          }))}
-          initialVisitDate={null}
-        >
+        <TripDraftProvider initialPicks={pickedParkIds}>
           <MemoryRouter>{ui}</MemoryRouter>
         </TripDraftProvider>
       </ApiProvider>
@@ -56,13 +50,11 @@ const renderWithApis = (
 
 const views = {
   'parks list featured card': async (image) => {
-    renderWithApis(<ParksList onNeedVisitDate={jest.fn()} />, [
-      parkWith('featured', image),
-    ]);
+    renderWithApis(<ParksList />, [parkWith('featured', image)]);
     return screen.findByAltText('featured photo');
   },
   'parks list card': async (image) => {
-    renderWithApis(<ParksList onNeedVisitDate={jest.fn()} />, [
+    renderWithApis(<ParksList />, [
       parkWith('featured', image),
       parkWith('more', image),
     ]);

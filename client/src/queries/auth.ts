@@ -59,7 +59,7 @@ export const useSignIn = () => {
 export const useSignOut = () => {
   const { auth } = useApi();
   const queryClient = useQueryClient();
-  const { resetDraft } = useTripDraft();
+  const { clearPicks } = useTripDraft();
   const navigate = useNavigate();
   return useMutation({
     mutationFn: () => auth.signOut(),
@@ -67,7 +67,7 @@ export const useSignOut = () => {
     onSuccess: async () => {
       navigate('/', { replace: true });
       endSession(queryClient);
-      resetDraft();
+      clearPicks();
       await clearOfflineCachesQuietly();
     },
   });

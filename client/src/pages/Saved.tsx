@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import AccountSheet from '../components/AccountSheet';
 import AddButton from '../components/AddButton';
 import ErrorNotice from '../components/ErrorNotice';
@@ -8,39 +6,20 @@ import LoadingSkeleton from '../components/LoadingSkeleton';
 import ParkDetail from '../components/ParkDetail';
 import SavedParksNotice from '../components/SavedParksNotice';
 import TripTray from '../components/TripTray';
-import VisitDateSheet from '../components/VisitDateSheet';
-import { useTripDraft } from '../contexts/TripDraftContext';
 import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
 import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSavedParks } from '../queries/favorites';
-import { sortParks, useParksByIds } from '../queries/parks';
+import { sortParks } from '../queries/parks';
 import styles from './Saved.module.css';
 
 const Saved = () => {
   const savedParks = useSavedParks(true);
-  const { parkSelections, addParkSelection, visitDate } = useTripDraft();
-  const { data: pickedParks = [] } = useParksByIds(
-    parkSelections.map(({ parkId }) => parkId),
-  );
-  const [pendingParkId, setPendingParkId] = useState<string | null>(null);
-  const [dateSheetOpen, setDateSheetOpen] = useState(false);
-  const { isSelected, toggle } = useParkToggle({
-    onNeedVisitDate: (parkId) => {
-      setPendingParkId(parkId);
-      setDateSheetOpen(true);
-    },
-  });
+  const { isSelected, toggle } = useParkToggle();
   const { parkId: detailParkId, openPark, closePark } = useExploreView();
-  const navigate = useNavigate();
   const headingRef = usePageHeading('Saved');
-
-  const closeDateSheet = () => {
-    setPendingParkId(null);
-    setDateSheetOpen(false);
-  };
 
   const parks = savedParks.data && sortParks(savedParks.data, 'name');
   const detailPark = parks?.find(({ parkId }) => parkId === detailParkId);
@@ -126,25 +105,7 @@ const Saved = () => {
           onClose={closePark}
         />
       )}
-      <TripTray
-        selected={parkSelections}
-        parks={pickedParks}
-        visitDate={visitDate}
-        onChangeDate={() => setDateSheetOpen(true)}
-        actionLabel='Create trip'
-        onAction={() => navigate('/plan')}
-        isBusy={false}
-      />
-      {dateSheetOpen && (
-        <VisitDateSheet
-          onDone={() => {
-            if (pendingParkId && visitDate)
-              addParkSelection(pendingParkId, visitDate);
-            closeDateSheet();
-          }}
-          onCancel={closeDateSheet}
-        />
-      )}
+      <TripTray />
     </div>
   );
 };

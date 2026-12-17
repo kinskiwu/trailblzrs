@@ -6,7 +6,7 @@ import {
   toGpx,
 } from '../src/lib/exportTrip';
 import { toIcs } from '../src/lib/exportIcs';
-import type { LatLon, TripDay, TripRoute } from '../src/types';
+import type { LatLon, DatedTripDay, TripRoute } from '../src/types';
 
 const stop = (parkId: string, name: string, lat: number, lon: number) => ({
   parkId,
@@ -15,7 +15,7 @@ const stop = (parkId: string, name: string, lat: number, lon: number) => ({
   lon,
 });
 
-const tripDay = (date: string, parkNames: string[]): TripDay => ({
+const tripDay = (date: string, parkNames: string[]): DatedTripDay => ({
   date,
   parkDetails: parkNames.map((parkName, i) => ({
     parkId: `p${i}`,

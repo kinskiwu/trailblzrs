@@ -10,12 +10,12 @@ import {
 import ExportMenu from '../src/components/ExportMenu';
 import { toIcs } from '../src/lib/exportIcs';
 import { toGpx } from '../src/lib/exportTrip';
-import type { TripDay, TripRoute } from '../src/types';
+import type { DatedTripDay, TripRoute } from '../src/types';
 import { freezeClockAt } from './support/freezeClockAt';
 
 const stops = [{ parkId: 'yose', name: 'Yosemite', lat: 37.86, lon: -119.53 }];
 
-const trip: TripDay[] = [
+const trip: DatedTripDay[] = [
   {
     date: '2026-12-11',
     parkDetails: [

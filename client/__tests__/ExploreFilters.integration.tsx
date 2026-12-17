@@ -113,7 +113,7 @@ const renderExplore = ({
           },
         })}
       >
-        <TripDraftProvider initialVisitDate='2025-03-10'>
+        <TripDraftProvider>
           <MemoryRouter initialEntries={[path]}>
             <BackButton />
             <Routes>

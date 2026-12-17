@@ -1,5 +1,5 @@
 import { createEvents, type DateArray, type EventAttributes } from 'ics';
-import type { TripDay, TripRoute } from '../types';
+import type { DatedTripDay, TripRoute } from '../types';
 
 const toDateArray = (isoDate: string): DateArray => {
   const [year, month, day] = isoDate.split('-').map(Number);
@@ -34,7 +34,10 @@ const finalDriveLabel = ({
   roundTrip ? 'Drive home' : `Drive to ${end.label}`;
 
 // The live route ends with a park-free day when the final drive does not fit after the last park.
-const finalDriveDay = (days: TripDay[], route?: Pick<TripRoute, 'days'>) => {
+const finalDriveDay = (
+  days: DatedTripDay[],
+  route?: Pick<TripRoute, 'days'>,
+) => {
   const lastRouteDay = route?.days.at(-1)?.date;
   const lastParkDay = days
     .map((day) => day.date)
@@ -53,7 +56,7 @@ export function toIcs({
 }: {
   tripId: string;
   title: string;
-  days: TripDay[];
+  days: DatedTripDay[];
   route?: Pick<TripRoute, 'roundTrip' | 'end' | 'days'>;
 }): string {
   const parkEvents = days.map((day) => {

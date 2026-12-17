@@ -15,6 +15,14 @@ describe('tripLabel', () => {
     expect(formatDateRange('2026-12-07', '2026-12-07')).toBe('Dec 7');
   });
 
+  test('a trip with no dates is titled "New trip" and never starts in a number of days', () => {
+    expect(tripTitle({ startDate: '', endDate: '' })).toBe('New trip');
+    expect(tripTitle({ name: 'Fall', startDate: '', endDate: '' })).toBe(
+      'Fall',
+    );
+    expect(startsInLabel('', '', new Date(2026, 11, 6))).toBeUndefined();
+  });
+
   test('daysUntil counts whole days from today and is negative for past trips', () => {
     const lateEvening = new Date(2026, 11, 6, 23, 30);
     const earlyMorning = new Date(2026, 11, 6, 0, 15);

@@ -3,9 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi, type Apis } from '../api/ApiProvider';
 import type { TripBody } from '../api/TripsApi';
 import { whenServiceWorkerControlsPage } from '../lib/serviceWorkerControl';
-import { useTripDraft } from '../contexts/TripDraftContext';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
-import { httpStatusOf } from '../lib/httpStatusOf';
 import { useIsOnline } from '../lib/useIsOnline';
 
 export const tripKeys = {
@@ -85,68 +83,48 @@ export const useTripList = () => {
   });
 };
 
-export const useSaveTrip = () => {
+export const useCreateTrip = () => {
   const { trips } = useApi();
-  const { editingTripId, editingRevision, rebaseEditRevision, name } =
-    useTripDraft();
   const queryClient = useQueryClient();
-
-  // A stale save re-bases the draft, so the next save can go through; a failed refetch surfaces instead of the 412.
-  const rebaseOn412 = async (tripId: string, saveError: unknown) => {
-    if (httpStatusOf(saveError) !== 412) throw saveError;
-    const fresh = await queryClient.fetchQuery({
-      ...tripQueryOptions(trips, tripId),
-      staleTime: 0,
-    });
-    rebaseEditRevision(fresh.revision);
-    throw saveError;
-  };
-
   return useMutation({
-    mutationFn: async (body: TripBody) => {
-      const named = name.trim() ? { ...body, name: name.trim() } : body;
-      if (!editingTripId) return trips.createTrip(named);
-      try {
-        return await trips.updateTrip(editingTripId, named, editingRevision);
-      } catch (error) {
-        return rebaseOn412(editingTripId, error);
-      }
-    },
+    mutationFn: (parkIds: string[]) =>
+      trips.createTrip({
+        parkSelections: parkIds.map((parkId) => ({ parkId })),
+      }),
     networkMode: 'offlineFirst',
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
   });
 };
 
-export const useRenameTrip = (tripId: string) => {
+// The detail is only marked stale: the page that saved it already holds the newer state, and a refetch would cost a route call.
+export const useUpdateTrip = (tripId: string) => {
   const { trips } = useApi();
   const queryClient = useQueryClient();
-  // The detail match is exact so the trip's route query does not refetch its billed Google calls.
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: tripKeys.detail(tripId),
-        exact: true,
-      }),
-      queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
-    ]);
   return useMutation({
-    mutationFn: ({ name, revision }: { name: string; revision: number }) =>
-      trips.renameTrip(tripId, name, revision),
-    onSuccess: refresh,
-    onError: (error) => (httpStatusOf(error) === 412 ? refresh() : undefined),
+    mutationFn: ({ body, revision }: { body: TripBody; revision: number }) =>
+      trips.updateTrip(tripId, body, revision),
+    networkMode: 'offlineFirst',
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: tripKeys.detail(tripId),
+          exact: true,
+          refetchType: 'none',
+        }),
+        queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+      ]),
   });
 };
 
 export const useDeleteTrip = () => {
   const { trips } = useApi();
-  const { editingTripId, resetDraft } = useTripDraft();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (tripId: string) => trips.deleteTrip(tripId),
     onSuccess: (_data, tripId) => {
       queryClient.removeQueries({ queryKey: tripKeys.detail(tripId) });
       void queryClient.invalidateQueries({ queryKey: tripKeys.list() });
-      if (editingTripId === tripId) resetDraft();
       void evictOfflineTrip(tripId);
     },
   });

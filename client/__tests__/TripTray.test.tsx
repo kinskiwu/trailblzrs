@@ -1,58 +1,68 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { ApiProvider } from '../src/api/ApiProvider';
 import TripTray from '../src/components/TripTray';
 import {
   TripDraftProvider,
   useTripDraft,
 } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
-
-const VISIT_DATE = '2025-03-10';
+import {
+  newQueryClient,
+  stubApis,
+  type ApiOverrides,
+} from './support/stubApis';
 
 const PARKS: Park[] = [
   { parkId: 'arches', name: 'Arches', activities: [], topics: [] },
   { parkId: 'zion', name: 'Zion', activities: [], topics: [] },
-  {
-    parkId: 'bryce',
-    name: 'Bryce Canyon',
-    activities: [],
-    topics: [],
-  },
+  { parkId: 'bryce', name: 'Bryce Canyon', activities: [], topics: [] },
 ];
 
-const onAction = jest.fn();
-
-beforeEach(() => onAction.mockClear());
-
 const TrayFromDraft = () => {
-  const { parkSelections } = useTripDraft();
+  const { pickedParkIds } = useTripDraft();
   return (
     <>
-      <p data-testid='draft'>
-        {parkSelections.map(({ parkId }) => parkId).join(',')}
-      </p>
-      <TripTray
-        selected={parkSelections}
-        parks={PARKS}
-        visitDate={VISIT_DATE}
-        onChangeDate={jest.fn()}
-        actionLabel='Create trip'
-        onAction={onAction}
-        isBusy={false}
-      />
+      <p data-testid='draft'>{pickedParkIds.join(',')}</p>
+      <TripTray />
     </>
   );
 };
 
-const renderTray = (parkIds: string[]) =>
+const TripPage = () => {
+  const { pathname, state } = useLocation();
+  return <p data-testid='opened'>{`${pathname} ${JSON.stringify(state)}`}</p>;
+};
+
+const renderTray = (
+  parkIds: string[],
+  { url = '/', apis = {} }: { url?: string; apis?: ApiOverrides } = {},
+) =>
   render(
-    <TripDraftProvider
-      initialSelections={parkIds.map((parkId) => ({
-        parkId,
-        visitDate: VISIT_DATE,
-      }))}
-    >
-      <TrayFromDraft />
-    </TripDraftProvider>,
+    <QueryClientProvider client={newQueryClient()}>
+      <ApiProvider
+        apis={stubApis({
+          parks: { getParksByIds: jest.fn().mockResolvedValue(PARKS) },
+          ...apis,
+        })}
+      >
+        <TripDraftProvider initialPicks={parkIds}>
+          <MemoryRouter initialEntries={[url]}>
+            <Routes>
+              <Route
+                path='/'
+                element={<TrayFromDraft />}
+              />
+              <Route
+                path='/trips/:tripId/edit'
+                element={<TripPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>,
   );
 
 const openPicks = (count: number) => {
@@ -63,19 +73,18 @@ const openPicks = (count: number) => {
   return countButton;
 };
 
-describe('TripTray dock', () => {
-  test('marks itself so the page clears the tray and chip', () => {
-    const { container } = renderTray(['arches']);
-    expect(container.querySelector('[data-trip-tray]')).toBeInTheDocument();
-  });
-});
-
 describe('TripTray row', () => {
-  test('shows the picked names in visit order beside one action that runs once', () => {
-    renderTray(['zion', 'arches', 'bryce']);
+  test('shows the picked names beside one Create trip button that saves the trip and opens its page', async () => {
+    const createTrip = jest.fn().mockResolvedValue('trip-1');
+    const { container } = renderTray(['zion', 'arches', 'bryce'], {
+      apis: { trips: { createTrip } },
+    });
 
+    expect(container.querySelector('[data-trip-tray]')).toBeInTheDocument();
     const tray = within(screen.getByRole('region', { name: 'Your trip' }));
-    expect(tray.getByText('Zion, Arches, Bryce Canyon')).toBeInTheDocument();
+    expect(
+      await tray.findByText('Zion, Arches, Bryce Canyon'),
+    ).toBeInTheDocument();
     expect(tray.getAllByRole('button').map((b) => b.textContent)).toEqual([
       '3 parks picked',
       'Create trip',
@@ -83,13 +92,60 @@ describe('TripTray row', () => {
 
     fireEvent.click(tray.getByRole('button', { name: 'Create trip' }));
 
-    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('opened')).toHaveTextContent(
+      '/trips/trip-1/edit',
+    );
+    expect(createTrip).toHaveBeenCalledTimes(1);
+    expect(createTrip).toHaveBeenCalledWith({
+      parkSelections: [
+        { parkId: 'zion' },
+        { parkId: 'arches' },
+        { parkId: 'bryce' },
+      ],
+    });
+  });
+
+  test('a failed save keeps the picks, says so and lets the user try again', async () => {
+    const createTrip = jest.fn().mockRejectedValue(new Error('offline'));
+    renderTray(['zion'], { apis: { trips: { createTrip } } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't create the trip. Try again.",
+    );
+    expect(screen.getByTestId('draft')).toHaveTextContent('zion');
+    expect(screen.getByRole('button', { name: 'Create trip' })).toBeEnabled();
+  });
+
+  test('with addTo in the address the button hands the picks to that trip and makes no new trip', async () => {
+    const createTrip = jest.fn();
+    renderTray(['zion', 'arches'], {
+      url: '/?addTo=trip-9',
+      apis: { trips: { createTrip } },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to trip' }));
+
+    expect(await screen.findByTestId('opened')).toHaveTextContent(
+      '/trips/trip-9/edit {"addedParkIds":["zion","arches"]}',
+    );
+    expect(createTrip).not.toHaveBeenCalled();
+  });
+
+  test('shows nothing when no park is picked', () => {
+    renderTray([]);
+
+    expect(
+      screen.queryByRole('region', { name: 'Your trip' }),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe('TripTray picks list', () => {
-  test('the count opens the picks in visit order, and removing one updates the draft', () => {
+  test('the count opens the picks in order, and removing one updates the draft', async () => {
     renderTray(['zion', 'arches', 'bryce']);
+    await screen.findByText('Zion, Arches, Bryce Canyon');
 
     openPicks(3);
 
@@ -128,7 +184,9 @@ describe('TripTray picks list', () => {
   });
 
   test('removing the last pick, named by its id before its details load, closes the list with the tray', () => {
-    renderTray(['yosemite']);
+    renderTray(['yosemite'], {
+      apis: { parks: { getParksByIds: jest.fn(() => new Promise(() => {})) } },
+    });
     fireEvent.click(screen.getByRole('button', { name: '1 park picked' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove yosemite' }));

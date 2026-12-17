@@ -14,7 +14,6 @@ import { MemoryRouter, useLocation } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
-import { freezeClockAt } from './support/freezeClockAt';
 import type {
   Forecast,
   ParkAlert,
@@ -32,8 +31,6 @@ import {
   stubApis,
   type ApiOverrides,
 } from './support/stubApis';
-import type { TripBody } from '../src/api/TripsApi';
-import { tripKeys } from '../src/queries/trips';
 
 jest.mock('../src/lib/sessionToken', () => ({
   newSessionToken: jest.fn(() => 't1'),
@@ -185,7 +182,6 @@ const tripsApis = (
     },
     trips: {
       getTrip: jest.fn().mockResolvedValue(savedTrip),
-      updateTrip: jest.fn().mockResolvedValue('trip-1'),
       getTripRoute: jest.fn().mockResolvedValue(liveRoute),
       ...trips,
     },
@@ -199,15 +195,11 @@ const renderAt = (
   path: string,
   apis: Apis,
   queryClient: QueryClient = newQueryClient(),
-  initialSelections: ParkSelection[] = [],
 ) =>
   render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
-        <TripDraftProvider
-          initialSelections={initialSelections}
-          initialVisitDate={new Date().toLocaleDateString('en-CA')}
-        >
+        <TripDraftProvider>
           <MemoryRouter initialEntries={[path]}>
             <App />
             <LocationStateProbe />
@@ -218,12 +210,6 @@ const renderAt = (
   );
 
 const TRIP_TITLE = 'Dec 10 – 11';
-
-// Editing starts with no visit date, and the field accepts only the next 7 days.
-const TODAY = '2026-12-13';
-const freezeClockAtToday = () => freezeClockAt(new Date(2026, 11, 13, 12));
-const setVisitDate = (label: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value: TODAY } });
 
 const findItineraryTitle = () =>
   screen.findByRole('heading', { name: TRIP_TITLE });
@@ -256,38 +242,6 @@ const readBlob = (blob: Blob) =>
     reader.readAsText(blob);
   });
 
-const openEditSheet = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-  return within(await screen.findByRole('dialog', { name: 'Edit trip' }));
-};
-
-const startEditing = async () => {
-  const sheet = await openEditSheet();
-  fireEvent.click(sheet.getByRole('button', { name: 'Parks and dates' }));
-  await screen.findByText('5 parks picked');
-};
-
-const namedTrip: Trip = { ...savedTrip, name: 'Desert loop' };
-
-const deleteFromEditSheet = async () => {
-  const sheet = await openEditSheet();
-  fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
-  await screen.findByRole('heading', { name: 'My trips' });
-};
-
-const goneFailure = (status: number, data?: unknown) =>
-  axiosFailure(`Request failed with status code ${status}`, { status, data });
-
-const stubCacheStorage = () => {
-  const cache = { delete: jest.fn().mockResolvedValue(true) };
-  const cacheStorage = { open: jest.fn().mockResolvedValue(cache) };
-  Object.defineProperty(globalThis, 'caches', {
-    value: cacheStorage,
-    configurable: true,
-  });
-  return { cache, cacheStorage };
-};
-
 const openShareSheet = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Share trip' }));
   return within(await screen.findByRole('dialog', { name: 'Share trip' }));
@@ -302,350 +256,6 @@ describe('Trips integration', () => {
     onlineManager.setOnline(true);
     jest.useRealTimers();
     jest.restoreAllMocks();
-  });
-
-  test('edit trip: Edit loads selections, Save calls PUT with the stored form of the live route and returns to the itinerary', async () => {
-    const getTripRoute = jest
-      .fn()
-      .mockResolvedValue({ ...liveRoute, maxDriveHours: 7 });
-    const apis = tripsApis({ getTripRoute });
-    renderAt('/trips/trip-1', apis);
-    await screen.findByRole('group', { name: 'Trip totals' });
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-
-    expect(await findItineraryTitle()).toHaveFocus();
-    expect(document.title).toBe(`${TRIP_TITLE} · Trailblzrs`);
-    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
-      'trip-1',
-      {
-        parkSelections,
-        route: { ...storedRoute, maxDriveHours: 7 },
-        vehicle,
-      },
-      0,
-    );
-    expect(apis.trips.createTrip).not.toHaveBeenCalled();
-  });
-
-  test('edit trip: with the live route unavailable, Save sends the stored route unchanged', async () => {
-    const getTripRoute = jest
-      .fn()
-      .mockRejectedValue(axiosFailure('Unavailable', { status: 503 }));
-    const apis = tripsApis({
-      getTripRoute,
-      getTrip: jest.fn().mockResolvedValue({ ...savedTrip, revision: 7 }),
-    });
-    renderAt('/trips/trip-1', apis);
-    await screen.findByText('Map and drive times need a connection');
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-
-    expect(await findItineraryTitle()).toBeInTheDocument();
-    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
-      'trip-1',
-      { parkSelections, route: storedRoute, vehicle },
-      7,
-    );
-  });
-
-  test('edit trip: a trip saved before the migration is saved without a route', async () => {
-    const apis = tripsApis({
-      getTrip: jest.fn().mockResolvedValue(legacyTrip),
-    });
-    renderAt('/trips/trip-1', apis);
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-
-    await findItineraryTitle();
-    const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
-    expect(body).not.toHaveProperty('route');
-    expect(body.parkSelections).toEqual(parkSelections);
-  });
-
-  test('a hand-entered car saves with the trip and comes back in hand-entry mode on edit', async () => {
-    freezeClockAtToday();
-    let stored: Trip = { ...savedTrip, vehicle: undefined };
-    const apis = tripsApis(
-      {
-        getTrip: jest.fn(() => Promise.resolve(stored)),
-        updateTrip: jest.fn((_tripId: string, body: TripBody) => {
-          stored = { ...stored, vehicle: body.vehicle };
-          return Promise.resolve('trip-1');
-        }),
-      },
-      {},
-      {
-        plan: {
-          plan: jest.fn().mockResolvedValue({
-            route: liveRoute,
-            parkSelections,
-            daysNeeded: 2,
-          }),
-        },
-        vehicles: {
-          getVehicle: jest.fn().mockRejectedValue(new Error('down')),
-          getFuelPrices: jest.fn().mockResolvedValue({
-            regular: 3.64,
-            midgrade: 4.2,
-            premium: 4.8,
-            diesel: 4.1,
-          }),
-        },
-      },
-    );
-    const openPlanner = async () => {
-      await startEditing();
-      fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
-      return screen.findByLabelText('City and highway miles per gallon');
-    };
-    renderAt('/trips/trip-1', apis);
-    await screen.findByRole('group', { name: 'Trip totals' });
-
-    fireEvent.change(await openPlanner(), { target: { value: '31' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Fewer travelers' }));
-    setVisitDate('Leave on');
-    fireEvent.click(screen.getByRole('button', { name: 'Plan my route' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Use this plan' }),
-    );
-    fireEvent.click(await screen.findByText('Save changes'));
-
-    const handEnteredCar = {
-      label: 'Your car',
-      mpg: 31,
-      passengers: 5,
-      pricePerGallon: 3.64,
-    };
-    await findItineraryTitle();
-    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
-      'trip-1',
-      expect.objectContaining({ vehicle: handEnteredCar }),
-      0,
-    );
-    const stats = await screen.findByRole('group', { name: 'Trip totals' });
-    expect(await within(stats).findByText('$12')).toBeInTheDocument();
-
-    expect(await openPlanner()).toHaveValue(31);
-    expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(3.64);
-    expect(screen.getByLabelText('Travelers')).toHaveTextContent('5');
-    expect(
-      screen.queryByRole('button', { name: 'Change' }),
-    ).not.toBeInTheDocument();
-  });
-
-  test('editing a trip with a hand-entered car can switch to a looked-up car', async () => {
-    const handEnteredCar = {
-      label: 'Your car',
-      mpg: 31,
-      passengers: 5,
-      pricePerGallon: 3.64,
-    };
-    const apis = tripsApis(
-      {
-        getTrip: jest
-          .fn()
-          .mockResolvedValue({ ...savedTrip, vehicle: handEnteredCar }),
-      },
-      {},
-      {
-        vehicles: {
-          getVehicle: jest.fn().mockResolvedValue({
-            ...vehicle,
-            cityMpg: 36,
-            highwayMpg: 36,
-            vehicleClass: 'Minivan - 2WD',
-            bodyType: 'minivan',
-          }),
-          getFuelPrices: jest.fn().mockResolvedValue({
-            regular: 3.64,
-            midgrade: 4.2,
-            premium: 4.8,
-            diesel: 4.1,
-          }),
-        },
-      },
-    );
-    renderAt('/trips/trip-1', apis);
-    await startEditing();
-    fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Look up your car' }),
-    );
-
-    expect(await screen.findByText(vehicle.label)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Travelers')).toHaveTextContent('5');
-  });
-
-  test('save failure keeps the selections and shows an error with Try again', async () => {
-    const updateTrip = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('Request failed with status code 500'))
-      .mockResolvedValue('trip-1');
-    renderAt('/trips/trip-1', tripsApis({ updateTrip }));
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-
-    expect(
-      await screen.findByText("Couldn't save your trip. Try again."),
-    ).toBeInTheDocument();
-    expect(screen.getByText('5 parks picked')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText('Try again'));
-
-    expect(await findItineraryTitle()).toBeInTheDocument();
-    expect(updateTrip).toHaveBeenCalledTimes(2);
-  });
-
-  test('changing the parks of a routed trip saves the stored route fitted to them, keeps the totals, and says the changes were saved', async () => {
-    freezeClockAtToday();
-    let saved = savedTrip;
-    const apis = tripsApis({
-      getTrip: jest.fn(async () => saved),
-      updateTrip: jest.fn(async (_tripId: string, body: TripBody) => {
-        saved = { ...savedTrip, route: body.route };
-        return 'trip-1';
-      }),
-    });
-    renderAt('/trips/trip-1', apis);
-    await screen.findByRole('group', { name: 'Trip totals' });
-
-    await startEditing();
-    fireEvent.click(
-      (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
-    );
-    setVisitDate('Visit date');
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    fireEvent.click(screen.getByText('Save changes'));
-
-    await waitFor(() =>
-      expect(
-        screen.getByText('Changes saved').closest('[role="status"]'),
-      ).toBeInTheDocument(),
-    );
-    const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
-    expect(body.parkSelections).toHaveLength(6);
-    expect(body.route).toEqual({
-      ...storedRoute,
-      days: [
-        ...storedRoute.days,
-        { date: TODAY, parkIds: [mockParks[0].parkId] },
-      ],
-    });
-    expect(body.vehicle).toEqual(vehicle);
-    expect(
-      await screen.findByRole('group', { name: 'Trip totals' }),
-    ).toBeInTheDocument();
-    expect(apis.trips.getTrip).toHaveBeenCalledTimes(2);
-  });
-
-  test('editing over unsaved picks asks first: Cancel keeps them, Replace starts the edit', async () => {
-    const apis = tripsApis({
-      getTrip: jest.fn().mockResolvedValue(namedTrip),
-      listTrips: jest
-        .fn()
-        .mockResolvedValue([
-          summary('trip-1', inDays(1), inDays(2), 5, { name: 'Desert loop' }),
-        ]),
-    });
-    renderAt(
-      '/trips/trip-1',
-      apis,
-      newQueryClient(),
-      parkSelections.slice(0, 3),
-    );
-
-    let sheet = await openEditSheet();
-    fireEvent.click(sheet.getByRole('button', { name: 'Parks and dates' }));
-    const prompt = within(
-      await screen.findByRole('dialog', { name: 'Replace your 3 picks?' }),
-    );
-    expect(prompt.getByText(/Desert loop/)).toBeInTheDocument();
-    fireEvent.click(prompt.getByRole('button', { name: 'Cancel' }));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { name: 'Desert loop' }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'Explore' }));
-    expect(await screen.findByText('3 parks picked')).toBeInTheDocument();
-    expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
-    fireEvent.click(await screen.findByRole('link', { name: /Desert loop/ }));
-    sheet = await openEditSheet();
-    fireEvent.click(sheet.getByRole('button', { name: 'Parks and dates' }));
-    fireEvent.click(
-      within(
-        await screen.findByRole('dialog', { name: 'Replace your 3 picks?' }),
-      ).getByRole('button', { name: 'Replace' }),
-    );
-
-    expect(await screen.findByText('5 parks picked')).toBeInTheDocument();
-    expect(screen.getByText('Save changes')).toBeInTheDocument();
-  });
-
-  test('removing every park in edit mode offers to delete the trip, which lands on My trips with the Undo bar', async () => {
-    const deleteTrip = jest.fn().mockResolvedValue(undefined);
-    const apis = tripsApis({
-      getTrip: jest.fn().mockResolvedValue(namedTrip),
-      listTrips: jest.fn().mockResolvedValue([]),
-      deleteTrip,
-    });
-    renderAt('/trips/trip-1', apis);
-    await startEditing();
-    expect(screen.queryByText(/No parks left/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: '5 parks picked' }));
-    for (let left = 5; left > 0; left -= 1)
-      fireEvent.click(screen.getAllByRole('button', { name: /^Remove / })[0]);
-
-    expect(
-      await screen.findByText(
-        'No parks left in this trip. Delete it, or add a park.',
-      ),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
-
-    await screen.findByRole('heading', { name: 'My trips' });
-    expect(deleteTrip).toHaveBeenCalledWith('trip-1');
-    expect(await screen.findByText(/Deleted "Desert loop"\./)).toBeVisible();
-  });
-
-  test('Cancel editing returns the Parks page to creating a new trip', async () => {
-    const apis = tripsApis();
-    renderAt('/trips/trip-1', apis);
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Cancel editing'));
-
-    expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Create trip' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
-  });
-
-  test('Cancel editing clears a save error', async () => {
-    const updateTrip = jest.fn().mockRejectedValue(new Error('500'));
-    renderAt('/trips/trip-1', tripsApis({ updateTrip }));
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-    await screen.findByText("Couldn't save your trip. Try again.");
-    fireEvent.click(screen.getByText('Cancel editing'));
-
-    expect(
-      screen.queryByText("Couldn't save your trip. Try again."),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('Try again')).not.toBeInTheDocument();
   });
 
   test('bare /trips lists upcoming trips soonest first with the date range, and Past lists the rest', async () => {
@@ -936,25 +546,7 @@ describe('Trips integration', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
-  test('edit trip: a named trip keeps its name when saved', async () => {
-    const apis = tripsApis({
-      getTrip: jest.fn().mockResolvedValue({ ...savedTrip, name: 'Utah loop' }),
-    });
-    renderAt('/trips/trip-1', apis);
-    await screen.findByRole('group', { name: 'Trip totals' });
-
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-
-    await screen.findByRole('heading', { name: 'Utah loop' });
-    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
-      'trip-1',
-      expect.objectContaining({ name: 'Utah loop' }),
-      0,
-    );
-  });
-
-  test('the itinerary dock holds Edit and Share trip, and the exports sit in the Share sheet', async () => {
+  test('the itinerary dock holds an Edit link and Share trip, and the exports sit in the Share sheet', async () => {
     renderAt(
       '/trips/trip-1',
       tripsApis(
@@ -968,12 +560,15 @@ describe('Trips integration', () => {
     );
 
     const dock = await screen.findByRole('region', { name: 'Trip actions' });
+    expect(within(dock).getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/trips/trip-1/edit',
+    );
     expect(
       within(dock)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Edit', 'Share trip']);
-    expect(within(dock).queryByRole('link')).not.toBeInTheDocument();
+    ).toEqual(['Share trip']);
 
     const sheet = await openShareSheet();
     expect(
@@ -1168,7 +763,7 @@ describe('Trips integration', () => {
         screen.getByRole('button', { name: 'Account' }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: 'New trip' }),
+        screen.getByRole('button', { name: 'New trip' }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: 'Try again' }),
@@ -1243,458 +838,6 @@ describe('Trips integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await findItineraryTitle()).toBeInTheDocument();
-  });
-
-  describe('deleting and restoring a trip', () => {
-    afterEach(() => {
-      Object.defineProperty(globalThis, 'caches', {
-        value: undefined,
-        configurable: true,
-      });
-    });
-
-    test('Delete trip lands on My trips with an Undo bar, drops the offline copy and the edit draft, and Undo restores the trip', async () => {
-      const { cache } = stubCacheStorage();
-      const deleteTrip = jest.fn().mockResolvedValue(undefined);
-      const restoreTrip = jest.fn().mockResolvedValue(undefined);
-      const apis = tripsApis({
-        getTrip: jest.fn().mockResolvedValue(namedTrip),
-        listTrips: jest.fn().mockResolvedValue([
-          summary('trip-1', inDays(1), inDays(2), 5, {
-            name: 'Desert loop',
-          }),
-        ]),
-        deleteTrip,
-        restoreTrip,
-      });
-      const queryClient = newQueryClient();
-      const removeQueries = jest.spyOn(queryClient, 'removeQueries');
-      renderAt('/trips/trip-1', apis, queryClient);
-      await startEditing();
-      fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
-      fireEvent.click(await screen.findByRole('link', { name: /Desert loop/ }));
-
-      await deleteFromEditSheet();
-
-      expect(deleteTrip).toHaveBeenCalledWith('trip-1');
-      await waitFor(() =>
-        expect(cache.delete).toHaveBeenCalledWith('/api/trips/trip-1'),
-      );
-      const bar = await screen.findByText(/Deleted "Desert loop"\./);
-      expect(removeQueries).toHaveBeenCalledWith({
-        queryKey: tripKeys.detail('trip-1'),
-      });
-      expect(bar.closest('[role="status"]')).not.toBeNull();
-      fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-
-      await waitFor(() => expect(restoreTrip).toHaveBeenCalledWith('trip-1'));
-      await waitFor(() =>
-        expect(screen.queryByText(/Deleted "Desert loop"/)).toBeNull(),
-      );
-      fireEvent.click(screen.getByRole('link', { name: 'Explore' }));
-      await screen.findByRole('searchbox');
-      expect(screen.queryByText('5 parks picked')).not.toBeInTheDocument();
-    });
-
-    const failedUndo = () =>
-      tripsApis({
-        getTrip: jest.fn().mockResolvedValue(namedTrip),
-        deleteTrip: jest.fn().mockResolvedValue(undefined),
-        restoreTrip: jest.fn().mockRejectedValue(goneFailure(500)),
-      });
-    const goneApis = (details: unknown) =>
-      tripsApis({
-        getTrip: jest
-          .fn()
-          .mockRejectedValueOnce(goneFailure(410, { details }))
-          .mockResolvedValue(savedTrip),
-        restoreTrip: jest.fn().mockResolvedValue(undefined),
-      });
-
-    const scenarios: Record<string, () => Promise<void>> = {
-      'a failed Delete says so and keeps the sheet': async () => {
-        renderAt(
-          '/trips/trip-1',
-          tripsApis({
-            deleteTrip: jest.fn().mockRejectedValue(goneFailure(500)),
-          }),
-        );
-        const sheet = await openEditSheet();
-        fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
-
-        expect(
-          await screen.findByText("Couldn't delete. Try again."),
-        ).toBeInTheDocument();
-        expect(
-          sheet.getByRole('button', { name: 'Delete trip' }),
-        ).toBeEnabled();
-      },
-      'a failed Delete message clears when the sheet is closed and reopened':
-        async () => {
-          renderAt(
-            '/trips/trip-1',
-            tripsApis({
-              deleteTrip: jest.fn().mockRejectedValue(goneFailure(500)),
-            }),
-          );
-          const sheet = await openEditSheet();
-          fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
-          await screen.findByText("Couldn't delete. Try again.");
-          fireEvent.click(sheet.getByRole('button', { name: 'Done' }));
-          await openEditSheet();
-
-          expect(
-            screen.queryByText("Couldn't delete. Try again."),
-          ).not.toBeInTheDocument();
-        },
-      'closing the sheet while Delete is pending still lands on My trips':
-        async () => {
-          let finishDelete = () => {};
-          const deleteTrip = jest.fn(
-            () => new Promise<void>((resolve) => (finishDelete = resolve)),
-          );
-          renderAt('/trips/trip-1', tripsApis({ deleteTrip }));
-          const sheet = await openEditSheet();
-          fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
-          await waitFor(() => expect(deleteTrip).toHaveBeenCalled());
-          fireEvent.keyDown(document, { key: 'Escape' });
-          finishDelete();
-
-          expect(
-            await screen.findByRole('heading', { name: 'My trips' }),
-          ).toBeInTheDocument();
-          expect(await screen.findByText('Deleted trip.')).toBeInTheDocument();
-        },
-      'an unnamed trip says "Deleted trip."': async () => {
-        renderAt(
-          '/trips/trip-1',
-          tripsApis({ deleteTrip: jest.fn().mockResolvedValue(undefined) }),
-        );
-        await deleteFromEditSheet();
-
-        expect(await screen.findByText('Deleted trip.')).toBeInTheDocument();
-      },
-      'a failed Undo keeps the bar and says to try again': async () => {
-        renderAt('/trips/trip-1', failedUndo());
-        await deleteFromEditSheet();
-        fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-
-        expect(
-          await screen.findByText(/Couldn't restore\. Try again\./),
-        ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
-      },
-      'deleting another trip keeps the draft that edits this one': async () => {
-        const getTrip = jest.fn((tripId: string) =>
-          Promise.resolve({ ...namedTrip, tripId }),
-        );
-        renderAt(
-          '/trips/trip-1',
-          tripsApis({
-            getTrip,
-            listTrips: jest.fn().mockResolvedValue([
-              summary('trip-2', inDays(1), inDays(2), 5, {
-                name: 'Desert loop',
-              }),
-            ]),
-            deleteTrip: jest.fn().mockResolvedValue(undefined),
-          }),
-        );
-        await startEditing();
-        fireEvent.click(screen.getByRole('link', { name: 'Trips' }));
-        fireEvent.click(
-          await screen.findByRole('link', { name: /Desert loop/ }),
-        );
-        await deleteFromEditSheet();
-        fireEvent.click(screen.getByRole('link', { name: 'Explore' }));
-
-        expect(await screen.findByText('5 parks picked')).toBeInTheDocument();
-      },
-      'the Undo bar stays when the trip list fails to load': async () => {
-        renderAt(
-          '/trips/trip-1',
-          tripsApis({
-            deleteTrip: jest.fn().mockResolvedValue(undefined),
-            listTrips: jest.fn().mockRejectedValue(goneFailure(500)),
-          }),
-        );
-        const sheet = await openEditSheet();
-        fireEvent.click(sheet.getByRole('button', { name: 'Delete trip' }));
-
-        expect(
-          await screen.findByRole('button', { name: 'Undo' }),
-        ).toBeInTheDocument();
-      },
-      'a 410 read offers the owner Restore, which shows the trip': async () => {
-        const apis = goneApis('restorable');
-        renderAt('/trips/trip-1', apis);
-        await screen.findByText('This trip was deleted.');
-        fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
-
-        expect(await findItineraryTitle()).toBeInTheDocument();
-        expect(apis.trips.restoreTrip).toHaveBeenCalledWith('trip-1');
-      },
-      'a failed Restore says so on its own line under the notice': async () => {
-        const apis = goneApis('restorable');
-        apis.trips.restoreTrip = jest.fn().mockRejectedValue(goneFailure(500));
-        renderAt('/trips/trip-1', apis);
-        await screen.findByText('This trip was deleted.');
-        fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
-
-        expect(
-          await screen.findByText("Couldn't restore. Try again."),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByText('Restore it to get it back.'),
-        ).toHaveTextContent(/^Restore it to get it back\.$/);
-      },
-      'a 410 read offers no Restore to anyone else': async () => {
-        renderAt('/trips/trip-1', goneApis(null));
-        await screen.findByText('This trip was deleted.');
-
-        expect(
-          screen.queryByRole('button', { name: 'Restore' }),
-        ).not.toBeInTheDocument();
-      },
-      'Delete trip is disabled offline': async () => {
-        renderAt('/trips/trip-1', tripsApis());
-        onlineManager.setOnline(false);
-        const sheet = await openEditSheet();
-
-        expect(
-          sheet.getByRole('button', { name: 'Delete trip' }),
-        ).toBeDisabled();
-      },
-      'Restore is disabled offline': async () => {
-        renderAt('/trips/trip-1', goneApis('restorable'));
-        onlineManager.setOnline(false);
-        await screen.findByText('This trip was deleted.');
-
-        expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled();
-      },
-      'Undo is disabled offline': async () => {
-        renderAt(
-          '/trips/trip-1',
-          tripsApis({ deleteTrip: jest.fn().mockResolvedValue(undefined) }),
-        );
-        await deleteFromEditSheet();
-        await screen.findByRole('button', { name: 'Undo' });
-        onlineManager.setOnline(false);
-
-        expect(
-          await screen.findByRole('button', { name: 'Undo' }),
-        ).toBeDisabled();
-      },
-    };
-
-    test.each(Object.keys(scenarios))('%s', (name) => scenarios[name]());
-
-    test.each([
-      [404, "We can't find this trip."],
-      [410, 'This trip was deleted.'],
-    ])(
-      'a %i read evicts the offline copy and never shows the itinerary',
-      async (status, notice) => {
-        const { cache } = stubCacheStorage();
-        const queryClient = newQueryClient();
-        queryClient.setQueryData(tripKeys.detail('trip-1'), savedTrip, {
-          updatedAt: 0,
-        });
-        const getTrip = jest.fn().mockRejectedValue(goneFailure(status));
-        renderAt('/trips/trip-1', tripsApis({ getTrip }), queryClient);
-
-        expect(await screen.findByText(notice)).toBeInTheDocument();
-        await waitFor(() =>
-          expect(cache.delete).toHaveBeenCalledWith('/api/trips/trip-1'),
-        );
-        expect(
-          screen.queryByRole('heading', { name: TRIP_TITLE }),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByRole('group', { name: 'Trip totals' }),
-        ).not.toBeInTheDocument();
-      },
-    );
-  });
-
-  describe('renaming a trip', () => {
-    const renamed = (revision: number) =>
-      jest.fn().mockResolvedValue({ tripId: 'trip-1', revision });
-    const nameField = (sheet: ReturnType<typeof within>) =>
-      sheet.getByRole('textbox', { name: 'Name' });
-    const saveName = (sheet: ReturnType<typeof within>, name: string) => {
-      fireEvent.change(nameField(sheet), { target: { value: name } });
-      fireEvent.click(sheet.getByRole('button', { name: 'Save name' }));
-    };
-
-    test('Save name renames the trip at its revision, and Undo renames it back at the new one', async () => {
-      const renameTrip = renamed(1);
-      const apis = tripsApis({
-        getTrip: jest.fn().mockResolvedValue({ ...namedTrip, revision: 4 }),
-        renameTrip,
-      });
-      renderAt('/trips/trip-1', apis);
-      const sheet = await openEditSheet();
-      expect(nameField(sheet)).toHaveValue('Desert loop');
-
-      saveName(sheet, ' Fall trip ');
-
-      await waitFor(() =>
-        expect(renameTrip).toHaveBeenCalledWith('trip-1', 'Fall trip', 4),
-      );
-      expect(
-        await screen.findByText('Renamed to "Fall trip".'),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole('dialog', { name: 'Edit trip' }),
-      ).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-
-      await waitFor(() =>
-        expect(renameTrip).toHaveBeenLastCalledWith('trip-1', 'Desert loop', 1),
-      );
-      await waitFor(() =>
-        expect(screen.queryByText(/Renamed to/)).not.toBeInTheDocument(),
-      );
-    });
-
-    const scenarios: Record<string, () => Promise<void>> = {
-      'a stale name keeps what was typed, refetches the trip and says it changed':
-        async () => {
-          const getTrip = jest.fn().mockResolvedValue(namedTrip);
-          const renameTrip = jest.fn().mockRejectedValue(goneFailure(412));
-          renderAt('/trips/trip-1', tripsApis({ getTrip, renameTrip }));
-          const sheet = await openEditSheet();
-
-          saveName(sheet, 'Fall trip');
-
-          expect(
-            await screen.findByText(
-              'This trip changed on another device. Review the latest, then try again.',
-            ),
-          ).toBeInTheDocument();
-          expect(nameField(sheet)).toHaveValue('Fall trip');
-          await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
-        },
-      'another failure says the name was not saved and keeps the sheet':
-        async () => {
-          const renameTrip = jest.fn().mockRejectedValue(goneFailure(500));
-          renderAt('/trips/trip-1', tripsApis({ renameTrip }));
-          const sheet = await openEditSheet();
-
-          saveName(sheet, 'Fall trip');
-
-          expect(
-            await screen.findByText("Couldn't save the name. Try again."),
-          ).toBeInTheDocument();
-          expect(nameField(sheet)).toHaveValue('Fall trip');
-        },
-      'a failed Undo says so and keeps the note': async () => {
-        const renameTrip = jest
-          .fn()
-          .mockResolvedValueOnce({ tripId: 'trip-1', revision: 1 })
-          .mockRejectedValue(goneFailure(500));
-        renderAt('/trips/trip-1', tripsApis({ renameTrip }));
-        saveName(await openEditSheet(), 'Fall trip');
-        fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-
-        expect(
-          await screen.findByText(/Couldn't undo\. Try again\./),
-        ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
-      },
-      'Undo after another device changed the trip says so and drops Undo':
-        async () => {
-          const renameTrip = jest
-            .fn()
-            .mockResolvedValueOnce({ tripId: 'trip-1', revision: 1 })
-            .mockRejectedValue(goneFailure(412));
-          renderAt('/trips/trip-1', tripsApis({ renameTrip }));
-          saveName(await openEditSheet(), 'Fall trip');
-          fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-
-          expect(
-            await screen.findByText(/This trip changed on another device/),
-          ).toBeInTheDocument();
-          expect(
-            screen.queryByRole('button', { name: 'Undo' }),
-          ).not.toBeInTheDocument();
-        },
-      'a stale parks-and-dates save says so, then saves at the fresh revision':
-        async () => {
-          const updateTrip = jest
-            .fn()
-            .mockRejectedValueOnce(goneFailure(412))
-            .mockResolvedValue('trip-1');
-          const getTrip = jest
-            .fn()
-            .mockResolvedValueOnce(savedTrip)
-            .mockResolvedValue({ ...savedTrip, revision: 3 });
-          renderAt('/trips/trip-1', tripsApis({ getTrip, updateTrip }));
-          await startEditing();
-
-          fireEvent.click(screen.getByText('Save changes'));
-          expect(
-            await screen.findByText(
-              'This trip changed on another device. Review the latest, then try again.',
-            ),
-          ).toBeInTheDocument();
-          await waitFor(() => expect(getTrip).toHaveBeenCalledTimes(2));
-          fireEvent.click(screen.getByText('Save changes'));
-
-          await waitFor(() =>
-            expect(updateTrip).toHaveBeenLastCalledWith(
-              'trip-1',
-              expect.anything(),
-              3,
-            ),
-          );
-        },
-      'a stale save whose refetch fails shows the generic error and keeps the revision':
-        async () => {
-          const updateTrip = jest.fn().mockRejectedValue(goneFailure(412));
-          const getTrip = jest
-            .fn()
-            .mockResolvedValueOnce(savedTrip)
-            .mockRejectedValue(goneFailure(500));
-          renderAt('/trips/trip-1', tripsApis({ getTrip, updateTrip }));
-          await startEditing();
-
-          fireEvent.click(screen.getByText('Save changes'));
-
-          expect(
-            await screen.findByText("Couldn't save your trip. Try again."),
-          ).toBeInTheDocument();
-          expect(
-            screen.queryByText(
-              'This trip changed on another device. Review the latest, then try again.',
-            ),
-          ).not.toBeInTheDocument();
-          fireEvent.click(screen.getByText('Save changes'));
-          await waitFor(() => expect(updateTrip).toHaveBeenCalledTimes(2));
-          expect(updateTrip).toHaveBeenLastCalledWith(
-            'trip-1',
-            expect.anything(),
-            0,
-          );
-        },
-      'Save name is off until the name changes': async () => {
-        renderAt('/trips/trip-1', tripsApis());
-        const sheet = await openEditSheet();
-
-        expect(sheet.getByRole('button', { name: 'Save name' })).toBeDisabled();
-      },
-      'Save name is disabled offline': async () => {
-        renderAt('/trips/trip-1', tripsApis());
-        onlineManager.setOnline(false);
-        const sheet = await openEditSheet();
-        fireEvent.change(nameField(sheet), { target: { value: 'Fall trip' } });
-
-        expect(sheet.getByRole('button', { name: 'Save name' })).toBeDisabled();
-      },
-    };
-
-    test.each(Object.keys(scenarios))('%s', (name) => scenarios[name]());
   });
 
   describe('prefetching listed trips for offline reading', () => {
@@ -2233,14 +1376,50 @@ describe('Trips integration', () => {
     }
   });
 
-  test('client code never touches localStorage', async () => {
-    const spy = jest.spyOn(Storage.prototype, 'setItem');
-    renderAt('/trips/trip-1', tripsApis());
+  test('New trip saves a trip with no parks and opens its page', async () => {
+    const createTrip = jest.fn().mockResolvedValue('trip-9');
+    renderAt(
+      '/trips',
+      tripsApis({
+        createTrip,
+        getTrip: jest.fn().mockResolvedValue({
+          ...savedTrip,
+          tripId: 'trip-9',
+          tripDetails: [],
+          route: undefined,
+          vehicle: undefined,
+        }),
+      }),
+    );
 
-    await startEditing();
-    fireEvent.click(screen.getByText('Save changes'));
-    await findItineraryTitle();
+    fireEvent.click(await screen.findByRole('button', { name: 'New trip' }));
 
-    expect(spy).not.toHaveBeenCalled();
+    expect(await screen.findByLabelText('Back to trip')).toHaveAttribute(
+      'href',
+      '/trips/trip-9',
+    );
+    expect(createTrip).toHaveBeenCalledWith({ parkSelections: [] });
+  });
+
+  test('a trip with no dates and no parks says so, and still links to Edit', async () => {
+    renderAt(
+      '/trips/trip-1',
+      tripsApis({
+        getTrip: jest.fn().mockResolvedValue({
+          ...savedTrip,
+          tripDetails: [],
+          route: undefined,
+          vehicle: undefined,
+        }),
+      }),
+    );
+
+    expect(
+      await screen.findByText('This trip has no parks yet.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/trips/trip-1/edit',
+    );
   });
 });

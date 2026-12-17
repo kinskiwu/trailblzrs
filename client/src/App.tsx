@@ -1,13 +1,23 @@
 import MapRedirect from './components/MapRedirect';
 import TabBar from './components/TabBar';
 import Explore from './pages/Explore';
-import Plan from './pages/Plan';
+import EditTrip from './pages/EditTrip';
 import Saved from './pages/Saved';
 import Itinerary from './pages/Itinerary';
 import TripList from './pages/TripList';
 import NotFound from './pages/NotFound';
 import { useScrollToTopOnNewPage } from './lib/useScrollToTopOnNewPage';
 import { Routes, Route, useParams } from 'react-router';
+
+const EditTripRoute = () => {
+  const { tripId = '' } = useParams();
+  return (
+    <EditTrip
+      key={tripId}
+      tripId={tripId}
+    />
+  );
+};
 
 const ItineraryRoute = () => {
   const { tripId = '' } = useParams();
@@ -39,10 +49,6 @@ function App() {
             element={<MapRedirect />}
           />
           <Route
-            path='/plan'
-            element={<Plan />}
-          />
-          <Route
             path='/saved'
             element={<Saved />}
           />
@@ -53,6 +59,10 @@ function App() {
           <Route
             path='/trips/:tripId'
             element={<ItineraryRoute />}
+          />
+          <Route
+            path='/trips/:tripId/edit'
+            element={<EditTripRoute />}
           />
           <Route
             path='*'

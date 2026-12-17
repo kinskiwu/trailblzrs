@@ -53,11 +53,7 @@ const locationOf = (park: Park) => {
     : states;
 };
 
-const ParksList = ({
-  onNeedVisitDate,
-}: {
-  onNeedVisitDate: (parkId: string) => void;
-}) => {
+const ParksList = () => {
   const { page, setPage, filters, sortBy, searchText, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
@@ -71,9 +67,7 @@ const ParksList = ({
   const lastPage = Math.max(pageCount, 1);
   const isPastLastPage =
     catalog.isSuccess && !catalog.isPlaceholderData && page > lastPage;
-  const { isSelected, visitDateOf, toggle } = useParkToggle({
-    onNeedVisitDate,
-  });
+  const { isSelected, toggle } = useParkToggle();
   const {
     parkId: detailParkId,
     openPark: openDetail,
@@ -113,10 +107,7 @@ const ParksList = ({
     data.find(({ parkId }) => parkId === detailParkId) ??
     detailById.data?.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
-  const pickTag = (parkId: string) => {
-    const visitDate = visitDateOf(parkId);
-    return visitDate && <PickedTag visitDate={visitDate} />;
-  };
+  const pickTag = (parkId: string) => isSelected(parkId) && <PickedTag />;
 
   return (
     <>

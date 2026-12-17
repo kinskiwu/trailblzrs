@@ -230,9 +230,9 @@ describe('tokens.css', () => {
     expect(aliasesInDark).toEqual([]);
   });
 
-  test('disabled docked actions on the Plan screen fill solid', () => {
-    const css = sourceOf('pages/Plan.module.css');
-    const rule = css.match(/\.cta:disabled,\s*\.accept:disabled\s*\{([^}]*)\}/);
+  test('the disabled docked action on the trip page fills solid', () => {
+    const css = sourceOf('pages/EditTrip.module.css');
+    const rule = css.match(/\.cta:disabled\s*\{([^}]*)\}/);
     expect(rule?.[1]).toContain('background: var(--disabled-bg)');
     expect(rule?.[1]).toContain('color: var(--on-disabled)');
     expect(rule?.[1]).not.toContain('opacity');

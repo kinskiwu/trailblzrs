@@ -1,94 +1,44 @@
 import { useState } from 'react';
-import { formatVisitDate } from '../lib/visitDate';
-import type { Park, ParkSelection } from '../types';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ADDED_PARKS_STATE_KEY, ADD_TO_TRIP_PARAM } from '../lib/addToTrip';
+import { useTripDraft } from '../contexts/TripDraftContext';
+import { useParksByIds } from '../queries/parks';
+import { useCreateTrip } from '../queries/trips';
 import PickedParksSheet from './PickedParksSheet';
 import styles from './TripTray.module.css';
 
-interface TripTrayProps {
-  selected: ParkSelection[];
-  parks: Park[];
-  visitDate: string | null;
-  onChangeDate: () => void;
-  /** Offered only while editing a saved trip, which can save without planning. */
-  onPlan?: () => void;
-  actionLabel: string;
-  onAction: () => void;
-  isBusy: boolean;
-  /** Set in edit mode; offers to delete the trip once no parks are left. */
-  deleteTrip?: { onDelete: () => void; disabled: boolean; failed: boolean };
-}
+const CREATE_ERROR = "Couldn't create the trip. Try again.";
 
-const TripTray = ({
-  selected,
-  parks,
-  visitDate,
-  onChangeDate,
-  onPlan,
-  actionLabel,
-  onAction,
-  isBusy,
-  deleteTrip,
-}: TripTrayProps) => {
+const TripTray = () => {
+  const { pickedParkIds, clearPicks } = useTripDraft();
+  const { data: parks = [] } = useParksByIds(pickedParkIds);
+  const createTrip = useCreateTrip();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const addTo = params.get(ADD_TO_TRIP_PARAM);
   const [picksOpen, setPicksOpen] = useState(false);
-  const count = selected.length;
-  if (count === 0 && !visitDate && !deleteTrip) return null;
+  const count = pickedParkIds.length;
+  if (count === 0) return null;
 
-  const dateLine = (
-    <p className={styles.date}>
-      {visitDate ? `Adding for ${formatVisitDate(visitDate)}` : 'No date yet'}
-      {' · '}
-      <button
-        type='button'
-        className={styles.change}
-        onClick={onChangeDate}
-      >
-        {visitDate ? 'Change' : 'Set'}
-      </button>
-    </p>
-  );
-
-  if (count === 0)
-    return (
-      <div
-        className={styles.dock}
-        data-trip-tray
-      >
-        {visitDate && dateLine}
-        {deleteTrip && (
-          <section
-            className={`${styles.tray} ${styles.emptyTray}`}
-            aria-label='Empty trip'
-          >
-            <p className={styles.empty}>
-              No parks left in this trip. Delete it, or add a park.
-            </p>
-            <button
-              type='button'
-              className={styles.delete}
-              onClick={deleteTrip.onDelete}
-              disabled={deleteTrip.disabled}
-            >
-              Delete trip
-            </button>
-            {deleteTrip.failed && (
-              <p
-                role='alert'
-                className={styles.error}
-              >
-                Couldn&apos;t delete. Try again.
-              </p>
-            )}
-          </section>
-        )}
-      </div>
-    );
+  const addToTrip = (tripId: string) => {
+    navigate(`/trips/${tripId}/edit`, {
+      state: { [ADDED_PARKS_STATE_KEY]: pickedParkIds },
+    });
+    clearPicks();
+  };
+  const create = () =>
+    createTrip.mutate(pickedParkIds, {
+      onSuccess: (tripId) => {
+        navigate(`/trips/${tripId}/edit`);
+        clearPicks();
+      },
+    });
 
   return (
     <div
       className={styles.dock}
       data-trip-tray
     >
-      {dateLine}
       <section
         className={styles.tray}
         aria-label='Your trip'
@@ -107,31 +57,34 @@ const TripTray = ({
             {count} {count === 1 ? 'park' : 'parks'} picked
           </button>
           <span className={styles.names}>
-            {selected
+            {pickedParkIds
               .map(
-                ({ parkId }) =>
+                (parkId) =>
                   parks.find((park) => park.parkId === parkId)?.name ?? parkId,
               )
               .join(', ')}
           </span>
         </div>
-        {onPlan && (
-          <button
-            type='button'
-            className={styles.plan}
-            onClick={onPlan}
-          >
-            Plan trip
-          </button>
-        )}
         <button
           type='button'
           className={styles.action}
-          onClick={onAction}
-          disabled={isBusy}
+          onClick={addTo ? () => addToTrip(addTo) : create}
+          disabled={createTrip.isPending}
         >
-          {actionLabel}
+          {addTo
+            ? 'Add to trip'
+            : createTrip.isPending
+              ? 'Packing the van'
+              : 'Create trip'}
         </button>
+        {createTrip.isError && (
+          <p
+            role='alert'
+            className={styles.error}
+          >
+            {CREATE_ERROR}
+          </p>
+        )}
       </section>
       {picksOpen && (
         <PickedParksSheet

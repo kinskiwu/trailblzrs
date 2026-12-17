@@ -19,7 +19,7 @@ import {
 } from '../src/contexts/TripDraftContext';
 import { createQueryClient } from '../src/queries/createQueryClient';
 import { useSession } from '../src/queries/auth';
-import { useSaveTrip } from '../src/queries/trips';
+import { useCreateTrip } from '../src/queries/trips';
 import type { Trip } from '../src/types';
 import { PHONE_QUERY } from '../src/lib/useMediaQuery';
 import { mockParks } from '../__mocks__/mockParks';
@@ -113,22 +113,22 @@ const authApis = (
 
 const DraftProbe = () => {
   const draft = useTripDraft();
-  const save = useSaveTrip();
+  const create = useCreateTrip();
   return (
     <div>
-      <p data-testid='draft'>{draft.parkSelections.length} parks</p>
+      <p data-testid='draft'>{draft.pickedParkIds.length} parks</p>
       <button
         type='button'
         onClick={() => {
-          draft.addParkSelection('a', '2026-12-10');
-          draft.addParkSelection('b', '2026-12-10');
+          draft.addPick('a');
+          draft.addPick('b');
         }}
       >
         fill draft
       </button>
       <button
         type='button'
-        onClick={() => save.mutate({ parkSelections: draft.parkSelections })}
+        onClick={() => create.mutate(draft.pickedParkIds)}
       >
         save draft
       </button>
@@ -138,8 +138,8 @@ const DraftProbe = () => {
 
 const DraftRecorder = ({ renders }: { renders: string[] }) => {
   const { data: user } = useSession();
-  const { parkSelections } = useTripDraft();
-  renders.push(`${user?.userId}:${parkSelections.length}`);
+  const { pickedParkIds } = useTripDraft();
+  renders.push(`${user?.userId}:${pickedParkIds.length}`);
   return null;
 };
 
@@ -587,7 +587,7 @@ describe('AuthGate', () => {
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 
-  test.each(['/', '/plan'])(
+  test.each(['/', '/saved'])(
     'starting offline on %s shows the offline note',
     async (path) => {
       onlineManager.setOnline(false);

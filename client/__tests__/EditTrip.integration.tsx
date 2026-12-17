@@ -1,0 +1,487 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, useLocation } from 'react-router';
+import App from '../src/App';
+import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { TripDraftProvider } from '../src/contexts/TripDraftContext';
+import { SETTLE_MS } from '../src/hooks/useTripEditor';
+import { STALE_TRIP_MESSAGE } from '../src/lib/staleTrip';
+import type {
+  Place,
+  PlanResult,
+  StoredRoute,
+  Trip,
+  TripRoute,
+  VehicleSettings,
+} from '../src/types';
+import { newQueryClient, stubApis } from './support/stubApis';
+
+jest.mock('../src/lib/sessionToken', () => ({
+  newSessionToken: jest.fn(() => 't1'),
+}));
+
+jest.mock('../src/components/TripMap', () => {
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: () => createElement('div', { 'data-testid': 'trip-map' }),
+  };
+});
+
+const SETTLED = { timeout: SETTLE_MS * 4 };
+
+const today = () => new Date().toLocaleDateString('en-CA');
+
+const DENVER: Place = {
+  placeId: 'denver-id',
+  label: 'Denver, CO',
+  lat: 39.74,
+  lon: -104.99,
+};
+
+const SIENNA: VehicleSettings = {
+  vehicleId: 48904,
+  label: '2025 Toyota Sienna 2WD',
+  mpg: 36,
+  fuelType: 'Regular Gasoline',
+  passengers: 7,
+  pricePerGallon: 3.64,
+};
+
+const NULL_FORECAST = {
+  high: null,
+  low: null,
+  weather: null,
+  windSpeed: null,
+  humidity: null,
+  precipitationChance: null,
+  icon: null,
+};
+
+const parkNamed = (parkId: string, name: string) => ({
+  parkId,
+  name,
+  activities: [],
+  topics: [],
+});
+const PARKS = [
+  parkNamed('yose', 'Yosemite'),
+  parkNamed('zion', 'Zion'),
+  parkNamed('bryce', 'Bryce Canyon'),
+];
+
+const tripOf = (parkIds: string[], extras: Partial<Trip> = {}): Trip => ({
+  tripId: 'trip-1',
+  tripDetails: parkIds.length
+    ? [
+        {
+          ...(extras.route ? { date: today() } : {}),
+          parkDetails: parkIds.map((parkId) => ({
+            parkId,
+            parkName: parkId,
+            state: 'CA',
+            npsLink: '',
+            directions: '',
+          })),
+          forecastDetails: parkIds.map((parkId) => ({
+            parkId,
+            ...NULL_FORECAST,
+          })),
+        },
+      ]
+    : [],
+  isOwner: true,
+  ownerName: 'Ana Wu',
+  revision: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-02T00:00:00.000Z',
+  ...extras,
+});
+
+const STORED_ROUTE: StoredRoute = {
+  startPlaceId: DENVER.placeId,
+  endPlaceId: DENVER.placeId,
+  roundTrip: true,
+  maxDriveHours: 6,
+  days: [{ date: today(), parkIds: ['yose', 'zion'] }],
+};
+
+const liveRouteOf = (parkIds: string[], maxDriveHours = 6): TripRoute => ({
+  start: DENVER,
+  end: DENVER,
+  roundTrip: true,
+  maxDriveHours,
+  geometry: [],
+  days: [
+    {
+      date: today(),
+      parkIds,
+      driveMinutes: 120,
+      distanceMiles: 100,
+      longDrive: false,
+    },
+  ],
+});
+
+const planResultOf = (parkIds: string[], maxDriveHours = 6): PlanResult => ({
+  route: liveRouteOf(parkIds, maxDriveHours),
+  parkSelections: parkIds.map((parkId) => ({ parkId, visitDate: today() })),
+  daysNeeded: 1,
+});
+
+const routedTrip = () =>
+  tripOf(['yose', 'zion'], { route: STORED_ROUTE, vehicle: SIENNA });
+
+const failure = (status: number) =>
+  Object.assign(new Error(`Request failed with status code ${status}`), {
+    isAxiosError: true,
+    response: { status },
+  });
+
+const editApis = ({
+  trips = {},
+  plan = {},
+}: {
+  trips?: Partial<Apis['trips']>;
+  plan?: Partial<Apis['plan']>;
+} = {}) => {
+  let revision = 0;
+  return stubApis({
+    parks: { getParksByIds: jest.fn().mockResolvedValue(PARKS) },
+    plan: {
+      plan: jest.fn(({ parkIds, maxDriveHours }) =>
+        Promise.resolve(planResultOf(parkIds, maxDriveHours)),
+      ),
+      resolvePlace: jest.fn().mockResolvedValue(DENVER),
+      reversePlace: jest.fn().mockResolvedValue(DENVER),
+      ...plan,
+    },
+    trips: {
+      getTrip: jest.fn().mockResolvedValue(routedTrip()),
+      getTripRoute: jest.fn().mockResolvedValue(liveRouteOf(['yose', 'zion'])),
+      updateTrip: jest.fn(() =>
+        Promise.resolve({ tripId: 'trip-1', revision: ++revision }),
+      ),
+      ...trips,
+    },
+  });
+};
+
+const LocationProbe = () => {
+  const { pathname } = useLocation();
+  return <output data-testid='path'>{pathname}</output>;
+};
+
+const renderEditor = (
+  apis: Apis,
+  entry: string | object = '/trips/trip-1/edit',
+) =>
+  render(
+    <QueryClientProvider client={newQueryClient()}>
+      <ApiProvider apis={apis}>
+        <TripDraftProvider>
+          <MemoryRouter initialEntries={[entry]}>
+            <App />
+            <LocationProbe />
+          </MemoryRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+
+const waitUntilReady = async () => {
+  await screen.findByRole('heading', { name: 'Your trip' });
+  await waitFor(() => expect(doneButton()).toBeEnabled());
+};
+
+const doneButton = () => screen.getByRole('button', { name: 'Done' });
+
+const setDriveHours = (hours: number) =>
+  fireEvent.change(screen.getByLabelText('Max driving per day'), {
+    target: { value: String(hours) },
+  });
+
+const setGasPrice = (price: string) => {
+  fireEvent.click(
+    screen.getByRole('button', { name: /Car and gas|mpg|Change/ }),
+  );
+  fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+    target: { value: price },
+  });
+};
+
+const stubGeolocation = () =>
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: {
+      getCurrentPosition: (onSuccess: (position: unknown) => void) =>
+        onSuccess({ coords: { latitude: DENVER.lat, longitude: DENVER.lon } }),
+    },
+  });
+
+const stubCacheStorage = () => {
+  const cache = { delete: jest.fn().mockResolvedValue(true) };
+  Object.defineProperty(globalThis, 'caches', {
+    value: { open: jest.fn().mockResolvedValue(cache) },
+    configurable: true,
+  });
+  return cache;
+};
+
+describe('Edit trip page', () => {
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'caches', {
+      value: undefined,
+      configurable: true,
+    });
+  });
+
+  test('a new trip lists its parks, gets a route once the start is set, and saves it', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(tripOf(['yose', 'zion'])),
+        getTripRoute: jest.fn(),
+      },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+    expect(await screen.findByText('Yosemite')).toBeInTheDocument();
+    expect(screen.getByText('2 parks')).toBeInTheDocument();
+    expect(apis.plan.plan).not.toHaveBeenCalled();
+
+    stubGeolocation();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
+    expect(apis.plan.plan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        start: DENVER,
+        parkIds: ['yose', 'zion'],
+        startDate: today(),
+        keepOrder: false,
+      }),
+    );
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({
+        parkSelections: [
+          { parkId: 'yose', visitDate: today() },
+          { parkId: 'zion', visitDate: today() },
+        ],
+        route: expect.objectContaining({ startPlaceId: 'denver-id' }),
+      }),
+      0,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('status').map((line) => line.textContent),
+      ).toContain('Saved'),
+    );
+  });
+
+  test('several route changes in a row make one Routes call, and a car or gas change makes none', async () => {
+    const apis = editApis();
+    renderEditor(apis);
+    await waitUntilReady();
+
+    setDriveHours(7);
+    setDriveHours(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Zion up' }));
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
+    expect(apis.plan.plan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        parkIds: ['zion', 'yose'],
+        maxDriveHours: 8,
+        keepOrder: true,
+      }),
+    );
+
+    setGasPrice('4.25');
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(2),
+      SETTLED,
+    );
+    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
+    expect(apis.trips.updateTrip).toHaveBeenLastCalledWith(
+      'trip-1',
+      expect.objectContaining({
+        vehicle: expect.objectContaining({ pricePerGallon: 4.25 }),
+        route: expect.objectContaining({ maxDriveHours: 8 }),
+      }),
+      1,
+    );
+  });
+
+  test('removing a park plans the shorter route once and keeps the other parks in order', async () => {
+    const apis = editApis();
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Yosemite' }));
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
+    expect(apis.plan.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ parkIds: ['zion'] }),
+    );
+  });
+
+  test('leaving the page with a change still saves it', async () => {
+    const apis = editApis();
+    const { unmount } = renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+    unmount();
+
+    await waitFor(() => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1));
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({ name: 'Desert loop' }),
+      0,
+    );
+    expect(apis.plan.plan).not.toHaveBeenCalled();
+  });
+
+  test('Done saves a pending change at once and opens the trip', async () => {
+    const apis = editApis();
+    renderEditor(apis);
+    await waitUntilReady();
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+
+    fireEvent.click(doneButton());
+
+    await waitFor(() =>
+      expect(screen.getByTestId('path').textContent).toBe('/trips/trip-1'),
+    );
+    expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1);
+  });
+
+  test('parks added from Explore join the trip and save, and the address no longer carries them', async () => {
+    const apis = editApis();
+    renderEditor(apis, {
+      pathname: '/trips/trip-1/edit',
+      state: { addedParkIds: ['bryce', 'zion'] },
+    });
+    await waitUntilReady();
+
+    expect(await screen.findByText('Bryce Canyon')).toBeInTheDocument();
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.plan.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ parkIds: ['yose', 'zion', 'bryce'] }),
+    );
+  });
+
+  test.each([
+    ['says so and offers Try again', 500, 'Try again', /Couldn't save/],
+    [
+      'asks to reload when the trip changed elsewhere',
+      412,
+      'Reload',
+      new RegExp(STALE_TRIP_MESSAGE),
+    ],
+  ])('a failed save %s', async (_, status, action, message) => {
+    const apis = editApis({
+      trips: { updateTrip: jest.fn().mockRejectedValue(failure(status)) },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+
+    const statusLine = await screen.findByText(message, undefined, SETTLED);
+    expect(
+      within(statusLine).getByRole('button', { name: action }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Trip name')).toHaveValue('Desert loop');
+  });
+
+  test('Delete trip removes the trip and its offline copy, and lands on My trips with an Undo bar', async () => {
+    const cache = stubCacheStorage();
+    const deleteTrip = jest.fn().mockResolvedValue(undefined);
+    const apis = editApis({
+      trips: {
+        deleteTrip,
+        getTrip: jest
+          .fn()
+          .mockResolvedValue({ ...routedTrip(), name: 'Desert loop' }),
+      },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
+
+    expect(await screen.findByText(/Deleted "Desert loop"\./)).toBeVisible();
+    expect(deleteTrip).toHaveBeenCalledWith('trip-1');
+    await waitFor(() =>
+      expect(cache.delete).toHaveBeenCalledWith('/api/trips/trip-1'),
+    );
+  });
+
+  test('a trip that is not yours cannot be edited', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest
+          .fn()
+          .mockResolvedValue({ ...routedTrip(), isOwner: false }),
+      },
+    });
+    renderEditor(apis);
+
+    expect(
+      await screen.findByRole('heading', { name: "You can't edit this trip." }),
+    ).toBeInTheDocument();
+  });
+
+  test('client code never touches localStorage', async () => {
+    const spy = jest.spyOn(Storage.prototype, 'setItem');
+    const apis = editApis();
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalled(),
+      SETTLED,
+    );
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
