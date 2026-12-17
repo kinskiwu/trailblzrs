@@ -64,11 +64,8 @@
 ## Step 5: compact Explore list
 
 - Parks show as rows about 96 px tall, so about six fit on a phone screen.
+- The "Featured" photo card above the rows goes.
 - The pager shows a total, as "Page 1 of 20". Sort moves beside the filter chips.
 - A floating "Map" button replaces `client/src/components/ParksViewToggle.tsx`. The list stays the default, so Explore loads no map until the user taps it.
 - Files: `client/src/components/ParksList.tsx`, `Pagination.tsx`, `ParksMapView.tsx`, `ActionControls.tsx`, `client/src/pages/Explore.tsx`.
 - Done when: the first phone screen shows at least five parks, and Explore makes no Google Maps load until "Map" is tapped.
-
-## Open questions for the owner
-
-- Step 5: keep the "Featured" photo card above the rows, or drop it for density?
