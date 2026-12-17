@@ -38,6 +38,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   const userChanged =
     userId !== null && seenUser !== null && userId !== seenUser;
 
+  // shortcut: the saved theme arrives with the session, so each load shows System first; upgrade if the theme can ship in the page.
   useEffect(() => applyTheme(theme), [theme]);
 
   useEffect(() => {
