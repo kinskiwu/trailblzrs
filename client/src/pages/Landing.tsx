@@ -25,6 +25,12 @@ const Landing = () => {
       pathname !== '/' ||
       window.matchMedia('(display-mode: standalone)').matches,
   );
+  const [seenPathname, setSeenPathname] = useState(pathname);
+  if (pathname !== seenPathname) {
+    setSeenPathname(pathname);
+    if (pathname === '/') setSheetOpen(false);
+  }
+  if (!phone && sheetOpen) setSheetOpen(false);
   const stopsRef = useRef<HTMLDivElement>(null);
   const openSheet = () => setSheetOpen(true);
 

@@ -16,7 +16,7 @@ export const usePageHeading = (title: string) => {
   const focusedHeadingRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    document.title = `${title} · ${APP_NAME}`;
+    document.title = title === APP_NAME ? APP_NAME : `${title} · ${APP_NAME}`;
   }, [title]);
 
   return useCallback(

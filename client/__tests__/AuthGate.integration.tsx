@@ -646,7 +646,7 @@ describe('AuthGate', () => {
 
     signInAs('ben@example.com');
 
-    await screen.findByRole('heading', { name: 'My trips' });
+    await screen.findByRole('heading', { name: 'Where to, Ben?' });
     expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
       ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
     );
@@ -808,6 +808,17 @@ describe('AuthGate', () => {
       expect(apis.trips.getTrip).toHaveBeenCalledWith('abc');
     });
 
+    test('signing out from another path lands on the page with the sheet closed', async () => {
+      stubPhone();
+      renderAt('/trips', authApis({}));
+      await screen.findByRole('heading', { name: 'My trips' });
+
+      await signOut();
+
+      await screen.findAllByRole('button', { name: 'Sign in' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     test('a refused sign-in shows the error inside the sheet, which stays open', async () => {
       stubPhone();
       renderAt(
@@ -838,6 +849,11 @@ describe('AuthGate', () => {
       expect(
         screen.getByRole('heading', { name: 'Welcome back' }),
       ).toBeVisible();
+      expect(document.title).toBe('Trailblzrs');
+
+      setPhone(true);
+
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
 });

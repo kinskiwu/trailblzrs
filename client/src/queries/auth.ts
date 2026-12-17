@@ -4,6 +4,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import { useApi } from '../api/ApiProvider';
 import type { SessionUser } from '../api/AuthApi';
 import { useTripDraft } from '../contexts/TripDraftContext';
@@ -59,10 +60,12 @@ export const useSignOut = () => {
   const { auth } = useApi();
   const queryClient = useQueryClient();
   const { resetDraft } = useTripDraft();
+  const navigate = useNavigate();
   return useMutation({
     mutationFn: () => auth.signOut(),
     networkMode: 'always',
     onSuccess: async () => {
+      navigate('/', { replace: true });
       endSession(queryClient);
       resetDraft();
       await clearOfflineCachesQuietly();
