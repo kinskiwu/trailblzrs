@@ -237,6 +237,25 @@ describe('Explore Page Integration', () => {
 
   afterEach(() => onlineManager.setOnline(true));
 
+  test('Back closes the park sheet and stays on the same page', async () => {
+    renderExplorePage({ apis: {}, path: '/?page=2' });
+
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: / details$/ }))[0],
+    );
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('search')).toHaveTextContent('page=2&park=');
+
+    fireEvent.click(screen.getByRole('button', { name: 'back' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('search')).toHaveTextContent(/^\?page=2$/);
+    expect(
+      screen.getByRole('heading', { name: 'Where to, Ana?' }),
+    ).toBeInTheDocument();
+  });
+
   test('renders parks and handles selection successfully', async () => {
     renderExplorePage({ apis: {} });
 

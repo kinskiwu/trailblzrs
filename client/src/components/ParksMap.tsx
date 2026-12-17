@@ -107,8 +107,10 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
     parkId: openParkId,
     openPark: openCard,
     closePark,
+    detailsOpen,
+    openDetails,
+    closeDetails,
   } = useExploreView();
-  const [detailsParkId, setDetailsParkId] = useState<string>();
   const [zoom, setZoom] = useState(UNITED_STATES_VIEW.zoom);
 
   const openPin = pins.find(({ parkId }) => parkId === openParkId);
@@ -195,10 +197,7 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
               lon={lon}
               anchor={showsPhoto ? 'bottom' : 'center'}
               title={pickOrder ? `${name}, pick ${pickOrder}` : name}
-              onClick={() => {
-                openCard(parkId);
-                setDetailsParkId(undefined);
-              }}
+              onClick={() => openCard(parkId)}
             >
               <span className={styles.pin}>
                 {image && showsPhoto ? (
@@ -258,9 +257,7 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
                 className={styles.details}
                 disabled={!openPark && !storedParksQuery.isError}
                 onClick={() =>
-                  openPark
-                    ? setDetailsParkId(openPark.parkId)
-                    : void storedParksQuery.refetch()
+                  openPark ? openDetails() : void storedParksQuery.refetch()
                 }
               >
                 {openPark || !storedParksQuery.isError
@@ -289,15 +286,15 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
           </button>
         </section>
       )}
-      {openPark && detailsParkId === openPark.parkId && (
+      {openPark && detailsOpen && (
         <ParkDetail
           park={openPark}
           selected={isOpenParkSelected}
           onToggle={() => {
             onToggle(openPark.parkId);
-            setDetailsParkId(undefined);
+            closeDetails();
           }}
-          onClose={() => setDetailsParkId(undefined)}
+          onClose={closeDetails}
         />
       )}
     </div>

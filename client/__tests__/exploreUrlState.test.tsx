@@ -24,14 +24,11 @@ type Filters = ReturnType<typeof useParksFilters>;
 
 type ExploreView = ReturnType<typeof useExploreView>;
 
-const afterChange = (
-  url: string,
-  change: (filters: Filters, view: ExploreView) => void,
-) => {
+const renderView = (url: string) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
   );
-  const { result } = renderHook(
+  return renderHook(
     () => ({
       filters: useParksFilters(),
       view: useExploreView(),
@@ -39,7 +36,14 @@ const afterChange = (
       navigationType: useNavigationType(),
     }),
     { wrapper },
-  );
+  ).result;
+};
+
+const afterChange = (
+  url: string,
+  change: (filters: Filters, view: ExploreView) => void,
+) => {
+  const result = renderView(url);
   act(() => change(result.current.filters, result.current.view));
   return result.current;
 };
@@ -198,5 +202,39 @@ describe('Explore URL state', () => {
     ['Trips is current on /trips', () => activeTab('/trips'), '/trips'],
   ])('%s', (_name, run, expected) => {
     expect(run()).toBe(expected);
+  });
+
+  test.each<[string, string, (view: () => ExploreView) => void, string]>([
+    [
+      'closing a park the app opened goes back, so Close and Back agree',
+      '/?page=2',
+      (view) => {
+        act(() => view().openPark('yose'));
+        act(() => view().closePark());
+      },
+      'POP ?page=2',
+    ],
+    [
+      'closing a park opened by a link replaces the entry',
+      '/?page=2&park=yose',
+      (view) => act(() => view().closePark()),
+      'REPLACE ?page=2',
+    ],
+    [
+      'closing details goes back to the open card',
+      '/?page=2&park=yose',
+      (view) => {
+        act(() => view().openDetails());
+        act(() => view().closeDetails());
+      },
+      'POP ?page=2&park=yose',
+    ],
+  ])('%s', (_name, url, run, expected) => {
+    const result = renderView(url);
+
+    run(() => result.current.view);
+
+    const { navigationType, location } = result.current;
+    expect(`${navigationType} ${location.search}`).toBe(expected);
   });
 });
