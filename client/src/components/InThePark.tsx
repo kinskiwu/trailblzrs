@@ -53,7 +53,7 @@ const CampgroundItem = ({
     <li>
       <details className={styles.row}>
         <summary>
-          {name}
+          <h5 className={styles.campgroundName}>{name}</h5>
           <span className={styles.count}>
             {sites === null ? 'Sites not listed' : `${sites} sites`}
           </span>
