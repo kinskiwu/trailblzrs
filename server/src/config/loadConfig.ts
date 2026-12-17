@@ -35,7 +35,14 @@ const parsePort = (value: string | undefined): number => {
   return port;
 };
 
-export function loadConfig(env: Record<string, string | undefined>): Config {
+export function loadConfig(
+  givenEnv: Record<string, string | undefined>,
+): Config {
+  // Render sets RENDER_EXTERNAL_URL to the service's public URL.
+  const env: Record<string, string | undefined> = {
+    ...givenEnv,
+    BETTER_AUTH_URL: givenEnv.BETTER_AUTH_URL || givenEnv.RENDER_EXTERNAL_URL,
+  };
   const missing = REQUIRED_VARIABLES.filter((name) => !env[name]);
   if (missing.length > 0) throw new ConfigError(missing);
 
