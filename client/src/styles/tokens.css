@@ -30,6 +30,7 @@
   --muted-text: var(--palette-slate-500);
   --line: var(--palette-mist);
   --bg: var(--palette-snow);
+  --landing-ground: #fceecf;
   --surface: var(--palette-white);
   --track: var(--palette-mist);
   --disabled-bg: var(--track);
@@ -148,6 +149,7 @@
     --muted-text: var(--palette-fog);
     --line: var(--palette-steel);
     --bg: var(--palette-night);
+    --landing-ground: var(--palette-night);
     --surface: var(--palette-navy);
     --track: var(--palette-steel);
     --action-strong: var(--palette-cobalt-400);
