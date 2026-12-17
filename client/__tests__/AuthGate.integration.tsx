@@ -195,11 +195,15 @@ const stubCacheStorage = () => {
 
 const wideMatchMedia = window.matchMedia;
 
-const stubPhone = () => {
+const STANDALONE_QUERY = '(display-mode: standalone)';
+
+const stubPhone = ({ standalone = false } = {}) => {
   let phone = true;
   const listeners = new Set<() => void>();
   window.matchMedia = ((query: string) => ({
-    matches: query === PHONE_QUERY && phone,
+    matches:
+      (query === PHONE_QUERY && phone) ||
+      (query === STANDALONE_QUERY && standalone),
     media: query,
     addEventListener: (_: string, listener: () => void) =>
       listeners.add(listener),
@@ -796,18 +800,35 @@ describe('AuthGate', () => {
       expect(opener).toHaveFocus();
     });
 
-    test('a shared trip link opens the sheet at once and signing in shows the trip', async () => {
+    const tapSignIn = async () => {
+      const [opener] = await screen.findAllByRole('button', {
+        name: 'Sign in',
+      });
+      fireEvent.click(opener);
+      return screen.getByRole('dialog', { name: 'Welcome back' });
+    };
+
+    test('a shared trip link loads with the sheet closed, and signing in shows the trip', async () => {
       stubPhone();
       const apis = signedOut();
       renderAt('/trips/abc', apis);
+      await screen.findAllByRole('button', { name: 'Sign in' });
+      expect(screen.queryByRole('dialog')).toBeNull();
 
-      const sheet = await screen.findByRole('dialog', {
-        name: 'Welcome back',
-      });
+      const sheet = await tapSignIn();
       signInAs('ana@example.com', within(sheet));
 
       expect(await screen.findByText('Park a')).toBeInTheDocument();
       expect(apis.trips.getTrip).toHaveBeenCalledWith('abc');
+    });
+
+    test('the installed app loads with the sheet closed', async () => {
+      stubPhone({ standalone: true });
+      renderAt('/', signedOut());
+
+      await screen.findAllByRole('button', { name: 'Sign in' });
+
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     test('signing out from another path lands on the page with the sheet closed', async () => {
@@ -827,9 +848,7 @@ describe('AuthGate', () => {
         '/trips/abc',
         signedOut(jest.fn().mockRejectedValue(unauthorized())),
       );
-      const sheet = await screen.findByRole('dialog', {
-        name: 'Welcome back',
-      });
+      const sheet = await tapSignIn();
 
       signInAs('ana@example.com', within(sheet));
 
@@ -842,7 +861,7 @@ describe('AuthGate', () => {
     test('widening past a phone closes the sheet and shows the card form', async () => {
       const setPhone = stubPhone();
       renderAt('/trips/abc', signedOut());
-      await screen.findByRole('dialog', { name: 'Welcome back' });
+      await tapSignIn();
 
       setPhone(false);
 
