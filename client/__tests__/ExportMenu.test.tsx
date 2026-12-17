@@ -11,6 +11,7 @@ import ExportMenu from '../src/components/ExportMenu';
 import { toIcs } from '../src/lib/exportIcs';
 import { toGpx } from '../src/lib/exportTrip';
 import type { TripDay, TripRoute } from '../src/types';
+import { freezeClockAt } from './support/freezeClockAt';
 
 const stops = [{ parkId: 'yose', name: 'Yosemite', lat: 37.86, lon: -119.53 }];
 
@@ -80,6 +81,8 @@ const openShareSheet = () => {
 };
 
 describe('ExportMenu', () => {
+  afterEach(() => jest.useRealTimers());
+
   const copies = { writeText: jest.fn().mockResolvedValue(undefined) };
   const refuses = {
     writeText: jest
@@ -194,6 +197,7 @@ describe('ExportMenu', () => {
   ])(
     'downloads for $trip are named for it and carry its title',
     async ({ name, title, prefix }) => {
+      freezeClockAt(new Date(2026, 11, 13, 12));
       const { download } = setup({ name });
       const sheet = openShareSheet();
 
