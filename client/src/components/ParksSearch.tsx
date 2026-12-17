@@ -3,6 +3,7 @@ import { useParkFilterOptions } from '../queries/parks';
 import ActionControls from './ActionControls';
 import { IconSearch, IconSliders } from './icons';
 import Sheet from './Sheet';
+import sheetStyles from './Sheet.module.css';
 import styles from './ParksSearch.module.css';
 
 interface ParksSearchProps {
@@ -22,7 +23,7 @@ const ParksSearch = ({
     },
   );
 
-  const closeLabel =
+  const applyLabel =
     filterOptions?.total === undefined || isPlaceholderData
       ? 'Show parks'
       : `Show ${filterOptions.total} ${filterOptions.total === 1 ? 'park' : 'parks'}`;
@@ -52,8 +53,16 @@ const ParksSearch = ({
       {filtersOpen && (
         <Sheet
           title='Filters'
-          closeLabel={closeLabel}
           onClose={() => onFiltersOpenChange(false)}
+          action={
+            <button
+              type='button'
+              className={sheetStyles.primaryAction}
+              onClick={() => onFiltersOpenChange(false)}
+            >
+              {applyLabel}
+            </button>
+          }
         >
           <ActionControls
             options={filterOptions?.options}

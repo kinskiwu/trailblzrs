@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import { loadFailureKind, type LoadFailureKind } from '../lib/loadFailureKind';
 import { useSessionUnreachable } from '../contexts/SessionUnreachableContext';
 import { useIsOnline } from '../lib/useIsOnline';
@@ -25,18 +25,14 @@ const COPY: Record<
   }),
 };
 
-// A notice whose title takes focus is announced by the focus, so a live-region role would read it twice.
-const announceRole = (kind: LoadFailureKind, titleTakesFocus: boolean) => {
-  if (titleTakesFocus) return undefined;
-  return kind === 'offline' ? 'status' : 'alert';
-};
+const announceRole = (kind: LoadFailureKind) =>
+  kind === 'offline' ? 'status' : 'alert';
 
 interface ErrorNoticeProps {
   subject: string;
   error: unknown;
   onRetry: () => void;
   retryDisabled?: boolean;
-  titleRef?: Ref<HTMLHeadingElement>;
   className?: string;
   children?: ReactNode;
 }
@@ -46,7 +42,6 @@ const ErrorNotice = ({
   error,
   onRetry,
   retryDisabled,
-  titleRef,
   className,
   children,
 }: ErrorNoticeProps) => {
@@ -57,7 +52,7 @@ const ErrorNotice = ({
 
   return (
     <div
-      role={announceRole(kind, titleRef !== undefined)}
+      role={announceRole(kind)}
       className={[
         styles.notice,
         kind === 'offline' && styles.offline,
@@ -66,13 +61,7 @@ const ErrorNotice = ({
         .filter(Boolean)
         .join(' ')}
     >
-      <h2
-        ref={titleRef}
-        tabIndex={-1}
-        className={styles.title}
-      >
-        {title}
-      </h2>
+      <h2 className={styles.title}>{title}</h2>
       <p className={styles.body}>{body}</p>
       <div className={styles.actions}>
         <button

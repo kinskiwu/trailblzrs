@@ -642,6 +642,9 @@ describe('Explore Page Integration', () => {
     expect(
       await screen.findByText('No parks match that search.'),
     ).toBeVisible();
+    expect(
+      screen.queryByRole('navigation', { name: 'Pages' }),
+    ).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'dayton' },
@@ -851,6 +854,9 @@ describe('Explore Page Integration', () => {
     ).toBeVisible();
     expect(
       screen.queryByText('No parks match that search.'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'Pages' }),
     ).not.toBeInTheDocument();
   });
 

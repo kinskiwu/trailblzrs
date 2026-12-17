@@ -271,12 +271,18 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   if (error && !data) {
     return (
       <div className={styles.notice}>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={styles.errorTitle}
+        >
+          {title}
+        </h1>
         <ErrorNotice
           subject='this trip'
           error={error}
           onRetry={() => void refetch()}
           retryDisabled={isFetching}
-          titleRef={headingRef}
         >
           <BackToTrips />
         </ErrorNotice>
@@ -497,6 +503,15 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           }
           closeLabel='Cancel'
           onClose={() => setReplacePromptOpen(false)}
+          action={
+            <button
+              type='button'
+              className={sheetStyles.primaryAction}
+              onClick={() => editParks(data)}
+            >
+              Replace
+            </button>
+          }
         >
           <p className={styles.replaceText}>
             Editing {title} replaces{' '}
@@ -504,13 +519,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               ? 'the parks you picked on Explore.'
               : 'your unsaved changes.'}
           </p>
-          <button
-            type='button'
-            className={sheetStyles.primaryAction}
-            onClick={() => editParks(data)}
-          >
-            Replace
-          </button>
         </Sheet>
       )}
       {editSheetOpen && data && (

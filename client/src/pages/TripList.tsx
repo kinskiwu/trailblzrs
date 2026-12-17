@@ -134,18 +134,22 @@ const TripList = () => {
     />
   );
 
+  // The key remounts the heading, so usePageHeading refocuses it once a retry succeeds.
   if (error && !data) {
     return (
-      <>
+      <div
+        key='load-error'
+        className={styles.screen}
+      >
+        <TripsHeader headingRef={headingRef} />
         {undoBar}
         <ErrorNotice
           subject='your trips'
           error={error}
           onRetry={() => void refetch()}
-          titleRef={headingRef}
           className={styles.errorNotice}
         />
-      </>
+      </div>
     );
   }
   if (isPending)

@@ -52,6 +52,7 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--pick-text', '--surface', BODY_TEXT],
   ['--on-highlight', '--highlight', BODY_TEXT],
   ['--highlight', '--inverse-bg', STATE],
+  ['--on-disabled', '--disabled-bg', BODY_TEXT],
 ];
 
 const MODES: Mode[] = ['light', 'dark'];
@@ -132,7 +133,35 @@ const contrast = (foreground: string, background: string, mode: Mode) => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
+const colourToken = (
+  css: string,
+  selector: string,
+  property: string,
+): string | undefined =>
+  css.match(
+    new RegExp(
+      `${selector}\\s*\\{[^}]*?${property}:[^;}]*var\\((--[\\w-]+)\\)`,
+    ),
+  )?.[1];
+
+const sourceOf = (file: string) =>
+  readFileSync(join(process.cwd(), 'src', file), 'utf8');
+
 describe('tokens.css', () => {
+  test.each(MODES)('the tab bar focus ring meets 3:1 in %s mode', (mode) => {
+    const tabBar = sourceOf('components/TabBar.module.css');
+    const ring =
+      colourToken(tabBar, '\\.tab:focus-visible', 'outline(?:-color)?') ??
+      colourToken(
+        sourceOf('styles/base.css'),
+        ':focus-visible',
+        'outline(?:-color)?',
+      );
+    const bar = colourToken(tabBar, '\\.bar', 'background');
+
+    expect(contrast(ring!, bar!, mode)).toBeGreaterThanOrEqual(STATE);
+  });
+
   test.each(
     MODES.flatMap((mode) => PAIRS.map((pair) => [...pair, mode] as const)),
   )(
@@ -155,11 +184,36 @@ describe('tokens.css', () => {
     expect(resolve(alias, mode)).toBe(resolve(role, mode));
   });
 
+  test('the global bottom clearance leaves out the tray and chip', () => {
+    const clearance = lightDeclarations['--bar-clearance-bottom'];
+    expect(clearance).toContain('var(--tray-extra, 0px)');
+    expect(clearance).not.toContain('var(--chip-height)');
+  });
+
+  test('the tray and chip clearance applies only where the trip tray shows', () => {
+    const base = readFileSync(
+      join(process.cwd(), 'src/styles/base.css'),
+      'utf8',
+    );
+    const rule = base.match(/:root:has\(\[data-trip-tray\]\)\s*\{([^}]*)\}/);
+    expect(rule?.[1]).toContain('--tray-extra:');
+    expect(rule?.[1]).toContain('var(--tray-height)');
+    expect(rule?.[1]).toContain('var(--chip-height)');
+  });
+
   test('dark mode overrides role tokens only', () => {
     const aliasesInDark = Object.keys(darkOverrides).filter(
       (name) => name in ROLE_OF_ALIAS,
     );
     expect(aliasesInDark).toEqual([]);
+  });
+
+  test('disabled docked actions on the Plan screen fill solid', () => {
+    const css = sourceOf('pages/Plan.module.css');
+    const rule = css.match(/\.cta:disabled,\s*\.accept:disabled\s*\{([^}]*)\}/);
+    expect(rule?.[1]).toContain('background: var(--disabled-bg)');
+    expect(rule?.[1]).toContain('color: var(--on-disabled)');
+    expect(rule?.[1]).not.toContain('opacity');
   });
 
   test.each(MODES)('theme-color for %s mode matches --bg', (mode) => {

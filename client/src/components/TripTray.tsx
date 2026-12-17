@@ -51,7 +51,10 @@ const TripTray = ({
 
   if (count === 0)
     return (
-      <div className={styles.dock}>
+      <div
+        className={styles.dock}
+        data-trip-tray
+      >
         {visitDate && dateLine}
         {deleteTrip && (
           <section
@@ -83,7 +86,10 @@ const TripTray = ({
     );
 
   return (
-    <div className={styles.dock}>
+    <div
+      className={styles.dock}
+      data-trip-tray
+    >
       {dateLine}
       <section
         className={styles.tray}

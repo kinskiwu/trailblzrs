@@ -16,6 +16,14 @@
     );
   }
 
+  /* Where the trip tray shows, clear its picks row and the chip above it as well. */
+  :root:has([data-trip-tray]) {
+    --tray-extra: calc(
+      var(--tray-height) - var(--dock-height) + var(--space-2) +
+        var(--chip-height)
+    );
+  }
+
   @media (width >= 1024px) {
     html {
       scroll-padding-top: calc(
