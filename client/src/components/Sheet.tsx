@@ -62,6 +62,11 @@ const Sheet = ({
         aria-label={title}
         tabIndex={-1}
       >
+        <span
+          className={styles.grabber}
+          data-grabber
+          aria-hidden='true'
+        />
         <div className={styles.header}>
           <h2 className={styles.title}>{title}</h2>
           <button

@@ -27,6 +27,15 @@ const openSheet = () => {
 };
 
 describe('Sheet', () => {
+  test('shows a grabber above the title', () => {
+    render(<SheetWithOpener />);
+    openSheet();
+
+    expect(
+      screen.getByRole('dialog').querySelector('[data-grabber]'),
+    ).toBeInTheDocument();
+  });
+
   test('Escape closes it', () => {
     render(<SheetWithOpener />);
     openSheet();
