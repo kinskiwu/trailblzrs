@@ -35,10 +35,10 @@ const trip: Trip = {
   updatedAt: '2026-12-02T00:00:00.000Z',
 };
 
-const axiosFailure = (status: number) =>
+const axiosFailure = (status: number, code?: string) =>
   Object.assign(new Error('failed'), {
     isAxiosError: true,
-    response: { status },
+    response: { status, data: { code } },
   });
 
 const renderAt = (path: string, auth: Partial<Apis['auth']> = {}) => {
@@ -147,6 +147,36 @@ describe('account menu', () => {
     );
   });
 
+  test('a theme that fails to save rolls back and says so', async () => {
+    renderAt('/', {
+      updateTheme: jest.fn().mockRejectedValue(axiosFailure(500)),
+    });
+    await openMenu();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the appearance. Try again.",
+    );
+    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  test.each([
+    ['light', 'logo-light-96.png'],
+    ['dark', 'logo-dark-96.png'],
+  ] as const)('the Explore logo follows the %s theme', async (theme, file) => {
+    renderAt('/', {
+      getSession: jest.fn().mockResolvedValue({ ...ana, theme }),
+    });
+
+    expect(await screen.findByAltText('Trailblzrs')).toHaveAttribute(
+      'src',
+      `/icons/${file}`,
+    );
+    expect(screen.getAllByRole('img', { name: 'Trailblzrs' })).toHaveLength(1);
+  });
+
   test('a saved theme applies when the session loads', async () => {
     renderAt('/', {
       getSession: jest.fn().mockResolvedValue({ ...ana, theme: 'light' }),
@@ -188,8 +218,15 @@ describe('account menu', () => {
     {
       name: 'a wrong current password',
       confirmation: 'new-password',
-      failure: axiosFailure(400),
+      failure: axiosFailure(400, 'INVALID_PASSWORD'),
       message: "That isn't your current password.",
+      calls: 1,
+    },
+    {
+      name: 'a new password the server finds too long',
+      confirmation: 'new-password',
+      failure: axiosFailure(400, 'PASSWORD_TOO_LONG'),
+      message: 'Use at most 128 characters.',
       calls: 1,
     },
   ])('change password shows an error for $name', async (scenario) => {

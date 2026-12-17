@@ -94,7 +94,21 @@ export const useUpdateTheme = () => {
   return useMutation({
     mutationFn: (theme: Theme) => auth.updateTheme(theme),
     networkMode: 'always',
-    onSuccess: (_, theme) => patchSession(queryClient, { theme }),
+    onMutate: (theme) => {
+      const previous = queryClient.getQueryData<SessionUser | null>(
+        SESSION_KEY,
+      )?.theme;
+      patchSession(queryClient, { theme });
+      return { previous };
+    },
+    // A later tap has already replaced this theme, so only the failed one rolls back.
+    onError: (_error, theme, context) => {
+      const previous = context?.previous;
+      if (!previous) return;
+      queryClient.setQueryData<SessionUser | null>(SESSION_KEY, (user) =>
+        user?.theme === theme ? { ...user, theme: previous } : user,
+      );
+    },
   });
 };
 
