@@ -13,10 +13,10 @@ Trailblzrs runs as one free Render web service, defined in [`render.yaml`](../..
 
 ## Rejected
 
-- **`autoDeployTrigger: checksPass`.** Render skips a commit that has no checks. Rebase merges give `main` new commits. Today only the integration tests run on them, and only for `client/` and `server/` changes. The agent-safeguards conventions keep workflows on `pull_request`, and PR 330 removes that push workflow. After that, `main` commits carry no checks, so Render would never deploy.
+- **`autoDeployTrigger: checksPass`.** Render skips a commit that has no checks. Rebase merges give `main` new commits. The agent-safeguards conventions keep workflows on `pull_request`, so `main` commits carry no checks. Render would never deploy.
 - **A GitHub Actions job that calls a Render deploy hook.** It needs a repository secret and a workflow that runs on `push`. The agent-safeguards conventions keep workflows on `pull_request`.
 
-Because every commit on `main` deploys, the checks a pull request must pass are the deploy gate. They should include the tests, the typechecks and the build.
+Because every commit on `main` deploys, the checks a pull request must pass are the deploy gate. The required `check` runs the tests, the typechecks and the build on Node 26.
 
 ## Configuration
 
