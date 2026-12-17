@@ -50,6 +50,8 @@
 
 ### Task 2: Server theme field
 
+Done in [PR 360](https://github.com/kinskiwu/trailblzrs/pull/360).
+
 **Files:**
 - Modify: `server/src/auth.ts`
 - Test: `server/__tests__/auth.integration.ts`
@@ -57,7 +59,7 @@
 **Interfaces:**
 - Produces: the better-auth user has `theme: 'system' | 'light' | 'dark'`, returned by `GET /api/auth/get-session` and set by `POST /api/auth/update-user`.
 
-- [ ] **Step 1: Write the failing tests** in `auth.integration.ts`, reusing its signed-in cookie:
+- [x] **Step 1: Write the failing tests** in `auth.integration.ts`, reusing its signed-in cookie:
 
 ```ts
 it('stores the theme on the account', async () => {
@@ -72,12 +74,14 @@ it('rejects a theme outside the three values', async () => {
 });
 ```
 
-- [ ] **Step 2: Run** `npm test -- auth.integration` in `server/`. Expected: both FAIL.
-- [ ] **Step 3: Implement** `user.additionalFields.theme` in `createAuth`: `{ type: ['system', 'light', 'dark'], defaultValue: 'system', required: false, input: true }`. If the literal-array type does not reject `purple` in 1.7.30, add `validator: { input: z.enum([...]) }` (`@better-auth/core/dist/db/type.d.mts:94`).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: store a theme preference per account`.
+- [x] **Step 2: Run** `npm test -- auth.integration` in `server/`. Expected: both FAIL.
+- [x] **Step 3: Implement** `user.additionalFields.theme` in `createAuth`: `{ type: ['system', 'light', 'dark'], defaultValue: 'system', required: false, input: true }`. If the literal-array type does not reject `purple` in 1.7.30, add `validator: { input: z.enum([...]) }` (`@better-auth/core/dist/db/type.d.mts:94`).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat: store a theme preference per account`.
 
 ### Task 3: Client theme toggle
+
+Done in [PR 360](https://github.com/kinskiwu/trailblzrs/pull/360). The favicons stay on the OS colour scheme, and the toggle lives in the account sheet that PR 360 adds to every page.
 
 **Files:**
 - Create: `client/src/lib/applyTheme.ts`
@@ -87,22 +91,22 @@ it('rejects a theme outside the three values', async () => {
 **Interfaces:**
 - Produces: `type Theme = 'system' | 'light' | 'dark'` and `SessionUser.theme: Theme` in `AuthApi.ts`; `AuthApi.updateTheme(theme: Theme): Promise<void>`; `useUpdateTheme()` in `queries/auth.ts`; `applyTheme(theme: Theme, doc: Document = document): void`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `applyTheme.test.ts`, parametrized over the three values:
     - `dark` sets `data-theme="dark"` on `<html>` and both `theme-color` metas to `#0b1020`.
     - `light` sets `data-theme="light"` and both metas to `#f4f6fa`.
     - `system` removes `data-theme` and restores each meta to its own colour.
   - `AccountSheet.test.tsx`: choosing "Dark" in the Theme radio group calls `auth.updateTheme('dark')` and leaves `document.documentElement.dataset.theme === 'dark'`.
-- [ ] **Step 2: Run** `npm test -- applyTheme AccountSheet` in `client/`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npm test -- applyTheme AccountSheet` in `client/`. Expected: FAIL.
+- [x] **Step 3: Implement.**
   - `toSessionUser` maps `theme ?? 'system'`. `updateTheme` posts `{ theme }` to `/api/auth/update-user`.
   - `useUpdateTheme` sets `SESSION_KEY` data on success, because the session query never refetches.
   - `AuthGate` calls `applyTheme(user.theme)` in an effect while signed in, and `applyTheme('system')` when signed out.
   - `tokens.css` gives the dark overrides two selectors with identical declarations: `:root[data-theme='dark']`, and `:root:not([data-theme='light'])` inside the existing media query. Check `client/__tests__/tokens.test.ts` still passes.
   - `AccountSheet` gains a Theme radio group: System, Light, Dark.
   - Add `updateTheme` to both places in `stubApis.ts`.
-- [ ] **Step 4: Run** `npm test` and `npm run typecheck` in `client/`. Expected: PASS.
-- [ ] **Step 5: Capture screenshots, then commit** `feat: add a theme toggle to the account sheet`.
+- [x] **Step 4: Run** `npm test` and `npm run typecheck` in `client/`. Expected: PASS.
+- [x] **Step 5: Capture screenshots, then commit** `feat: add a theme toggle to the account sheet`.
 
 ## PR 3: Invites and first-user sign-up
 
