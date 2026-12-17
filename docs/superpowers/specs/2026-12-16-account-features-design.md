@@ -94,9 +94,9 @@ A design fails, even if it works, when it:
 - A member can cancel any of their pending invites. A cancelled invite stops working at once.
 - `/join/<token>` shows the sign-up form: name, email and password, with the length limits in `server/src/auth.ts`.
 - An expired, used or cancelled token shows a plain message and no form.
-- better-auth's `emailAndPassword.disableSignUp` becomes `false`. Two guards keep sign-up invite-only:
-  - `hooks.before` on `/sign-up/email` rejects a request without a valid, unused, unexpired token (https://www.better-auth.com/docs/concepts/hooks).
-  - `databaseHooks.user.create.before` rejects any request-driven user creation without a valid invite (https://www.better-auth.com/docs/concepts/database).
+- better-auth's `emailAndPassword.disableSignUp` becomes `false`.
+- One guard keeps sign-up invite-only: `databaseHooks.user.create.before` (https://www.better-auth.com/docs/concepts/database).
+- It rejects any request-driven user creation without a valid invite, so it covers `/sign-up/email` and every other path.
 - In better-auth 1.7.30, `internalAdapter.createUser` runs the same database hooks (`server/node_modules/better-auth/dist/db/internal-adapter.mjs`).
 - So the guard lets through creations that come from no request, or `users:add` and `seedDevUser` break. Tests cover both cases.
 - A token creates at most one user, even when two people use it at once.
@@ -135,7 +135,7 @@ Each step is its own PR.
 
 1. **Decision record** in `docs/decisions/`. It supersedes two parts of `2026-12-06-family-accounts.md`: sign-up being off, and My trips being the only list.
 2. **Theme preference**: the user field, its validation, the client override and the toggle.
-3. **Invites and first-user sign-up**: the Invite collection with create, list and cancel endpoints, and both guards.
+3. **Invites and first-user sign-up**: the Invite collection with create, list and cancel endpoints, and the sign-up guard.
    It also adds `OWNER_EMAIL`, the Invites section and the `/join/<token>` page. `OWNER_EMAIL` goes into the deploy config and README setup steps.
 4. **Profile**: the Account page, name change with `ownerName` update, email change with password check, the initials avatar.
 5. **Sharing**: `sharedWith`, share and unshare, the member directory, the picker and the "Shared with me" tab.
