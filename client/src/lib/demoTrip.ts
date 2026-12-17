@@ -22,7 +22,6 @@ export const DEMO_START_PICKS: DemoParkId[] = [
 const MILES_PER_DAY = 300;
 const SAMPLE_MPG = 25;
 const SAMPLE_GAS_PRICE = 3.1;
-const DRIVE_FREE_DAYS = 3;
 
 type Stop = DemoParkId | 'vegas';
 
@@ -60,7 +59,7 @@ export function demoTrip(
     .slice(1)
     .reduce((sum, stop, i) => sum + legMiles(stops[i], stop), 0);
   return {
-    days: DRIVE_FREE_DAYS + Math.ceil(miles / MILES_PER_DAY),
+    days: picked.size + Math.ceil(miles / MILES_PER_DAY),
     miles,
     fuelDollars: Math.round((miles / SAMPLE_MPG) * SAMPLE_GAS_PRICE),
   };

@@ -9,15 +9,25 @@ describe('demoTrip', () => {
     const trip = demoTrip(new Set(DEMO_START_PICKS));
     expect(trip).not.toBeNull();
     const { days, miles, fuelDollars } = trip!;
-    expect(days).toBe(3 + Math.ceil(miles / 300));
+    expect(days).toBe(DEMO_START_PICKS.length + Math.ceil(miles / 300));
     expect(fuelDollars).toBe(Math.round((miles / 25) * 3.1));
     expect(demoTrip(new Set([...DEMO_START_PICKS].reverse()))).toEqual(trip);
   });
 
-  test.each<[string, DemoParkId[], number | null]>([
+  test.each<[string, DemoParkId[], { miles: number; days: number } | null]>([
     ['no picks', [], null],
-    ['one park is its Las Vegas leg there and back', ['zion'], 320],
-  ])('%s', (_name, picks, miles) => {
-    expect(demoTrip(new Set(picks))?.miles ?? null).toBe(miles);
+    [
+      'one park is its Las Vegas leg there and back',
+      ['zion'],
+      { miles: 320, days: 3 },
+    ],
+    [
+      'all five parks',
+      ['zion', 'bryce', 'capitol-reef', 'arches', 'canyonlands'],
+      { miles: 955, days: 9 },
+    ],
+  ])('%s', (_name, picks, expected) => {
+    const trip = demoTrip(new Set(picks));
+    expect(trip && { miles: trip.miles, days: trip.days }).toEqual(expected);
   });
 });
