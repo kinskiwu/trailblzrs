@@ -2,7 +2,7 @@
 
 # Trailblzrs
 
-> **Project status: active development.** Trailblzrs is being actively developed and has not yet been deployed. Features and documentation may change.
+> **Live at [trailblzrs.onrender.com](https://trailblzrs.onrender.com).** Sign-in only: the owner adds each account. The free host sleeps when idle, so a first visit takes about a minute.
 
 A road trip planner for US National Parks. Pick parks, set a daily driving limit, and get a day-by-day route with weather and fuel cost.
 
@@ -79,13 +79,28 @@ The button runs a free Render web service from [`render.yaml`](render.yaml). A c
 3. Get an API key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm).
 4. Optionally, create the Google Maps keys described in the [setup guide](docs/setup.md). Leave them blank to skip routing and the map. Add your `onrender.com` address to the browser key's allowed referrers.
 5. Press the button. Paste the Atlas connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
-6. After the first deploy, add your first account from `server/`. Copy `MONGODB_URI`, `NPS_API_KEY` and `BETTER_AUTH_SECRET` from your service's **Environment** page, and use its `onrender.com` address:
+6. After the first deploy, add your first account from `server/`. Copy `MONGODB_URI`, `NPS_API_KEY` and `BETTER_AUTH_SECRET` from your service's **Environment** page. Put them in a temporary file outside the repository, such as `~/trailblzrs-prod.env`, with your `onrender.com` address:
 
    ```bash
-   MONGODB_URI='…' NPS_API_KEY='…' BETTER_AUTH_SECRET='…' BETTER_AUTH_URL='https://….onrender.com' npm run users:add -- --email <email> --name <name>
+   MONGODB_URI='…'
+   NPS_API_KEY='…'
+   BETTER_AUTH_SECRET='…'
+   BETTER_AUTH_URL='https://….onrender.com'
    ```
 
-   Keep `server/.env` on your development database.
+   Load the file in a subshell and add the account:
+
+   ```bash
+   (set -a && . ~/trailblzrs-prod.env && set +a && npm run users:add -- --email <email> --name <name>)
+   ```
+
+   Then delete the file:
+
+   ```bash
+   rm ~/trailblzrs-prod.env
+   ```
+
+   The values stay out of your shell history and win over `server/.env`. Keep `server/.env` on your development database.
 
 The service uses its `onrender.com` address for sign-in. For a custom domain, set `BETTER_AUTH_URL` to that address. A free service sleeps after 15 minutes idle and takes about a minute to wake.
 
