@@ -15,6 +15,7 @@ import { useParksFilters } from '../hooks/useParksFilters';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
+import { useIsDark } from '../lib/useIsDark';
 import { useSession } from '../queries/auth';
 import { useParksByIds } from '../queries/parks';
 import { httpStatusOf } from '../lib/httpStatusOf';
@@ -47,6 +48,7 @@ const Greeting = ({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) => {
 };
 
 const Explore = () => {
+  const isDark = useIsDark();
   const { view } = useExploreView();
   const {
     parkSelections,
@@ -244,18 +246,13 @@ const Explore = () => {
       <header className={styles.header}>
         <div className={styles.brand}>
           <img
-            className={`${styles.logo} ${styles.logoLight}`}
-            src='/icons/logo-light-96.png'
+            className={styles.logo}
+            src={
+              isDark ? '/icons/logo-dark-96.png' : '/icons/logo-light-96.png'
+            }
             width={48}
             height={48}
             alt='Trailblzrs'
-          />
-          <img
-            className={`${styles.logo} ${styles.logoDark}`}
-            src='/icons/logo-dark-96.png'
-            width={48}
-            height={48}
-            alt=''
           />
           <Greeting headingRef={headingRef} />
         </div>
