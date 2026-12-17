@@ -35,3 +35,40 @@ test('labels the park topics as History', () => {
   expect(screen.getByText('History')).toBeInTheDocument();
   expect(screen.queryByText('Historical relevance')).not.toBeInTheDocument();
 });
+
+test('keeps Save and Add to trip outside the scrolling body', () => {
+  render(
+    <QueryClientProvider client={newQueryClient()}>
+      <ApiProvider apis={stubApis()}>
+        <TripDraftProvider
+          initialSelections={[]}
+          initialVisitDate={null}
+        >
+          <MemoryRouter>
+            <ParkDetail
+              park={{
+                parkId: 'zion',
+                name: 'Zion',
+                description: 'About Zion',
+                activities: [],
+                topics: [],
+              }}
+              selected={false}
+              onToggle={jest.fn()}
+              onClose={jest.fn()}
+            />
+          </MemoryRouter>
+        </TripDraftProvider>
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+
+  const body = screen.getByText('About Zion').parentElement!;
+
+  expect(body).not.toContainElement(
+    screen.getByRole('button', { name: 'Add to trip' }),
+  );
+  expect(body).not.toContainElement(
+    screen.getByRole('button', { name: /^Save Zion/ }),
+  );
+});
