@@ -4,7 +4,7 @@ Audit of `origin/main` at `92380fe`, after the photo budget, the paw tab, the pi
 
 ## Verdict
 
-The app is consistent across every screen at 390 and 1280 px, in light and dark mode. Measured contrast, tap targets and keyboard order pass nearly everywhere. The audit found 4 `issue` findings, 4 `suggestion` findings and 2 `thought` findings. None blocks a release. Each finding that needs code is a proposed issue in the last section.
+The app is consistent across every screen at 390 and 1280 px, in light and dark mode. Measured contrast, tap targets and keyboard order pass nearly everywhere. The audit found 4 `issue` findings, 4 `suggestion` findings and 2 `thought` findings. None blocks a release. F1 to F6 are fixed on `main`. F7 and F8 remain proposed work.
 
 ## Method
 
@@ -36,23 +36,29 @@ The app is consistent across every screen at 390 and 1280 px, in light and dark 
 ### Issues
 
 **F1. `issue (non-blocking)`: the tab bar focus ring measures 2.84:1 in light mode.**
+Fixed in PR 317.
 The design requires 3:1 for state: "Body text needs 4.5:1; large text and state need 3:1" (`docs/design/2026-12-13-next-features.md`, Phase 5 tests). `base.css:83` draws `2px solid var(--accent-text)`, which is `#2747f5`. The tab bar is `#0f1626`. The ratio is 2.84:1. Dark mode passes at 6.31:1. Evidence: ![Light tab bar, Explore focused](images/tabbar-focus-ring-390-light.png)
 
 **F2. `issue (non-blocking)`: a sheet's title, close button and apply button scroll out of view.**
+Fixed in PR 322.
 `Sheet.module.css` has no `position: sticky`, and `Sheet.tsx` puts the header inside the scrolling dialog. The filters sheet is 2,903 px tall in a 717 px window. "Show 24 parks" sits only at the top. After a scroll to the Practical section, no apply or close control is on screen. Escape and a tap on the backdrop still close it. Evidence: ![Filters sheet scrolled to the end](images/filters-bottom-no-apply-390-dark.png)
 
 **F3. `issue (non-blocking)`: an empty search result still shows pagination.**
+Fixed in PR 320.
 A search for `zzzz` shows "No parks match that search." and then "Page 1" with previous and next buttons. `voice-and-states.md` E4 and E5 describe an inline message only. Evidence: ![Empty search with pagination](images/empty-search-pagination-390-light.png)
 
 **F4. `issue (non-blocking)`: the "Adding for" chip covers the Previous page button at the end of Explore.**
+Fixed in PR 320.
 With a park picked, the chip is 44 px tall at y 656, and "Previous page" is a 44 x 44 px button at x 115, y 668. The page scroll stops with the two overlapping. `--bar-clearance-bottom` clears the 84 px tray and not the chip. Evidence: ![Previous page hidden by the chip](images/pagination-under-chip-390-light.png)
 
 ### Suggestions
 
 **F5. `suggestion`: the disabled "Plan my route" button is see-through.**
+Fixed in PR 319.
 It uses 0.45 opacity, so the car card's "Sienna 2WD" and "Change" show through it. Disabled controls are exempt from contrast rules. The overlap still reads as a rendering error. A solid disabled fill would avoid it. Evidence: ![Plan with docked button](images/plan-docked-cta-390-light.png)
 
 **F6. `suggestion`: the error states drop the page heading.**
+Fixed in PR 318.
 `/trips` and `/trips/:id` with a 500 show only the error card. The page has no `h1`, and "My trips" and the account buttons disappear. The script measured `h1: []` on both. A screen reader user hears no page title. Evidence: ![My trips after a 500](images/trips-error-no-heading-390-light.png)
 
 **F7. `suggestion`: finish the Phase 5 token migration.**
@@ -99,17 +105,17 @@ Each item rechecked against `origin/main` at `92380fe`.
 
 ## Proposed issues
 
-Findings that need code. None is fixed in this PR.
+Findings that need code, with their status on `main`.
 
-| # | Title | From |
-| --- | --- | --- |
-| P1 | Raise the tab bar focus ring to 3:1 in light mode | F1 |
-| P2 | Pin the sheet header, and the filters apply button, while the sheet scrolls | F2 |
-| P3 | Hide pagination when a list has no results | F3 |
-| P4 | Clear the "Adding for" chip above the last page's pagination | F4 |
-| P5 | Give disabled docked actions a solid fill | F5 |
-| P6 | Keep the page heading on load-error states | F6 |
-| P7 | Delete the legacy token aliases and ban them in Stylelint | F7 |
-| P8 | Write `docs/design/DESIGN.md` and refresh the design doc's "Current state" | F8 and parked item 6 |
+| # | Title | From | Status |
+| --- | --- | --- | --- |
+| P1 | Raise the tab bar focus ring to 3:1 in light mode | F1 | Fixed in PR 317 (issue 312) |
+| P2 | Pin the sheet header, and the filters apply button, while the sheet scrolls | F2 | Fixed in PR 322 (issue 314) |
+| P3 | Hide pagination when a list has no results | F3 | Fixed in PR 320 (issue 316) |
+| P4 | Clear the "Adding for" chip above the last page's pagination | F4 | Fixed in PR 320 (issue 316) |
+| P5 | Give disabled docked actions a solid fill | F5 | Fixed in PR 319 (issue 315) |
+| P6 | Keep the page heading on load-error states | F6 | Fixed in PR 318 (issue 313) |
+| P7 | Delete the legacy token aliases and ban them in Stylelint | F7 | Open |
+| P8 | Write `docs/design/DESIGN.md` and refresh the design doc's "Current state" | F8 and parked item 6 | Open |
 
-TL;DR: the finished app passes contrast, tap-target and keyboard checks nearly everywhere. Four small defects (F1 to F4) and two doc gaps (F7, F8) are proposed issues. The map views and real-photo text need a Google key and real photos to check.
+TL;DR: the finished app passes contrast, tap-target and keyboard checks nearly everywhere. F1 to F6 are fixed; the token migration and `DESIGN.md` (F7, F8) remain open. The map views and real-photo text need a Google key and real photos to check.
