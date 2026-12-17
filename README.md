@@ -68,6 +68,21 @@ npm run dev
 
 The client runs at [http://localhost:5173](http://localhost:5173). The API runs at [http://localhost:3000](http://localhost:3000).
 
+## Deploy your own
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kinskiwu/trailblzrs)
+
+The button runs a free Render web service from [`render.yaml`](render.yaml). A copy made from this repository redeploys whenever its `main` changes. To control your own updates, fork the repository and open `https://render.com/deploy?repo=` followed by your fork's URL.
+
+1. Create a free [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database) cluster and a database user with a strong password.
+2. In Atlas **Network Access**, allow `0.0.0.0/0`. Free Render services have no fixed outbound IP.
+3. Get an API key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm).
+4. Optionally, create the Google Maps keys described in the [setup guide](docs/setup.md). Leave them blank to skip routing and the map.
+5. Press the button. Paste the Atlas connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
+6. After the first deploy, add your first account from `server/` with `npm run users:add`. Point its `server/.env` at the same `MONGODB_URI`.
+
+The service uses its `onrender.com` address for sign-in. For a custom domain, set `BETTER_AUTH_URL` to that address. A free service sleeps after 15 minutes idle and takes about a minute to wake.
+
 ## Documentation
 
 - [Setup, scripts and account commands](docs/setup.md)
