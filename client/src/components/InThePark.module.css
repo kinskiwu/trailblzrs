@@ -140,3 +140,8 @@
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
+
+.campground-name {
+  margin: 0;
+  font: inherit;
+}

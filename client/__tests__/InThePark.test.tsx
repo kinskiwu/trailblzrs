@@ -272,7 +272,9 @@ describe('InThePark', () => {
       );
       hidden.forEach((text) => expect(screen.queryByText(text)).toBeNull());
       campgrounds.forEach(({ name }) =>
-        expect(screen.getByText(name, { exact: false })).toBeInTheDocument(),
+        expect(
+          screen.getByRole('heading', { level: 5, name }),
+        ).toBeInTheDocument(),
       );
       const links = screen
         .queryAllByRole('link')
