@@ -22,16 +22,16 @@ Copy the environment template, then fill in the values below:
 cp server/env.example server/.env
 ```
 
-| Variable                 | Required | Where to get it                                                                                                                                   |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`            | Yes      | The connection string from [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database). Allow your IP address under Network Access. |
-| `NPS_API_KEY`            | Yes      | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
-| `BETTER_AUTH_SECRET`     | Yes      | A random string of 32 or more characters. Better Auth signs sessions with it. Generate one with `openssl rand -base64 32`.                        |
-| `BETTER_AUTH_URL`        | Yes      | The address the browser uses to reach the server, such as `http://localhost:3000` in development. On Render it defaults to the service's URL.     |
-| `CLIENT_ORIGIN`          | No       | The Vite dev origin, such as `http://localhost:5173`. It is the only origin the server allows in development. Production ignores it.              |
-| `DEV_USER_PASSWORD`      | No       | The password `npm run seed:dev` gives the dev user. Without it, that command stops.                                                               |
-| `GOOGLE_MAPS_SERVER_KEY` | No       | Google Maps Platform key for routing and place search. Without it, both answer 503.                                                               |
-| `PORT`                   | No       | The port the server listens on. The default is 3000.                                                                                              |
+| Variable                 | Required            | Where to get it                                                                                                                                   |
+| ------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`            | Yes                 | The connection string from [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database). Allow your IP address under Network Access. |
+| `NPS_API_KEY`            | Yes                 | The [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm). The server fetches parks and alerts with it.                    |
+| `BETTER_AUTH_SECRET`     | Yes                 | A random string of 32 or more characters. Better Auth signs sessions with it. Generate one with `openssl rand -base64 32`.                        |
+| `BETTER_AUTH_URL`        | Yes, outside Render | The address the browser uses to reach the server, such as `http://localhost:3000` in development. On Render it defaults to the service's URL.     |
+| `CLIENT_ORIGIN`          | No                  | The Vite dev origin, such as `http://localhost:5173`. It is the only origin the server allows in development. Production ignores it.              |
+| `DEV_USER_PASSWORD`      | No                  | The password `npm run seed:dev` gives the dev user. Without it, that command stops.                                                               |
+| `GOOGLE_MAPS_SERVER_KEY` | No                  | Google Maps Platform key for routing and place search. Without it, both answer 503.                                                               |
+| `PORT`                   | No                  | The port the server listens on. The default is 3000.                                                                                              |
 
 Put the client values in `client/.env.local`, which git ignores:
 

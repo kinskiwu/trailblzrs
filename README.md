@@ -77,9 +77,15 @@ The button runs a free Render web service from [`render.yaml`](render.yaml). A c
 1. Create a free [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database) cluster and a database user with a strong password.
 2. In Atlas **Network Access**, allow `0.0.0.0/0`. Free Render services have no fixed outbound IP.
 3. Get an API key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm).
-4. Optionally, create the Google Maps keys described in the [setup guide](docs/setup.md). Leave them blank to skip routing and the map.
+4. Optionally, create the Google Maps keys described in the [setup guide](docs/setup.md). Leave them blank to skip routing and the map. Add your `onrender.com` address to the browser key's allowed referrers.
 5. Press the button. Paste the Atlas connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
-6. After the first deploy, add your first account from `server/` with `npm run users:add`. Point its `server/.env` at the same `MONGODB_URI`.
+6. After the first deploy, add your first account from `server/`. Copy the four values from your service's **Environment** page:
+
+   ```bash
+   MONGODB_URI='…' NPS_API_KEY='…' BETTER_AUTH_SECRET='…' BETTER_AUTH_URL='https://….onrender.com' npm run users:add -- --email <email> --name <name>
+   ```
+
+   Keep `server/.env` on your development database.
 
 The service uses its `onrender.com` address for sign-in. For a custom domain, set `BETTER_AUTH_URL` to that address. A free service sleeps after 15 minutes idle and takes about a minute to wake.
 
