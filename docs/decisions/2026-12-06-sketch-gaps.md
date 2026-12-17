@@ -2,7 +2,7 @@
 
 Date: 2026-12-06. Decided by: repo owner.
 
-The approved sketch (`docs/design/ui-sketch.html`) shows six things the app has no data for. The owner's words on all six: "Approve all six".
+The approved UI sketch showed six things the app has no data for. The owner's words on all six: "Approve all six".
 
 1. "Sunny this week" chip: dropped from the sketch and the Explore screen. No task produces forecasts for a list of parks, so Explore shows no weather.
 2. Tray photos for picked parks: kept. The tray reads the picked parks through `useParksByIds`, so a park picked on another page or filter still has its photo.
@@ -28,3 +28,6 @@ The sketch's third spec tile reads "Gas · US avg". The Plan screen's tile reads
 ## Amendments
 
 - 2026-12-13: the owner accepted the next-features design's recommendations, in their words "Accept all five". The tab bar has three tabs instead of the sketch's four, because the map becomes a view of Explore. The map peek card adds park details and a heart, so item 4's dropped heart returns on that card.
+- 2026-12-08: family accounts replace item 6. Explore greets a signed-in user with "Where to, <name>?" and falls back to "Where to?". See `docs/decisions/2026-12-06-family-accounts.md`.
+- 2026-12-13: trips have names, which replaces item 5. A trip shows its name, or its date range when it has none (`client/src/lib/tripLabel.ts`).
+- 2026-12-17: `docs/decisions/2026-12-17-trip-first-navigation.md` replaces the tab set.

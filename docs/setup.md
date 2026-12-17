@@ -87,6 +87,7 @@ Run these from `server/`. Each one reads `server/.env` and asks for a password w
 | `npm run users:reset-password -- --email <email>`    | Sets a new password for an existing account.                                                        |
 | `npm run seed:dev`                                   | Creates or resets the dev user `dev@trailblzrs.test`. It refuses to run when `NODE_ENV=production`. |
 | `npm run trips:assign-owner -- --email <email>`      | Gives every trip that has no owner to that account and sets each trip's cover photo.                |
+| `npm run catalog:sync`                               | Fetches parks and campgrounds from the NPS API into MongoDB.                                        |
 
 ## Install as an app
 
