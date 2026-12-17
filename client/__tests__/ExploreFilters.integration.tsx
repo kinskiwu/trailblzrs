@@ -177,24 +177,6 @@ describe('Explore filter chips and sheet', () => {
 
   test.each<[string, string, () => Promise<void>, FilterOptionsSource?]>([
     [
-      'Saved mode hides search and Filters, counts parks and Clear restores them',
-      '/?saved=1',
-      async () => {
-        expect(await screen.findByText('Saved · 2 parks')).toBeInTheDocument();
-        expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-        expect(await screen.findByRole('searchbox')).toBeInTheDocument();
-      },
-    ],
-    [
-      'the map keeps its search in Saved mode',
-      '/?view=map&saved=1',
-      async () => {
-        expect(await screen.findByRole('searchbox')).toBeInTheDocument();
-      },
-    ],
-    [
       'removing the last chip moves focus to the one before it',
       '/?act=a%22b,c',
       async () => {

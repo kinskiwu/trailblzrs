@@ -211,8 +211,7 @@ describe('map card', () => {
   });
 
   test('details, add with no date, tray date change, and Plan share one visit date', async () => {
-    const createTrip = jest.fn().mockResolvedValue('trip-1');
-    renderMap({ createTrip });
+    renderMap();
 
     await openCard('Yosemite');
     await screen.findByText('CA');
@@ -232,18 +231,10 @@ describe('map card', () => {
     press('Add Zion to trip');
     expect(await screen.findByText('2 parks picked')).toBeInTheDocument();
 
-    press('Plan trip');
+    press('Create trip');
     expect(await screen.findByLabelText('Leave on')).toHaveValue('2026-06-15');
     press('Back');
-    press('Create trip');
-    await waitFor(() =>
-      expect(createTrip).toHaveBeenCalledWith({
-        parkSelections: [
-          { parkId: 'yose', visitDate: '2026-06-14' },
-          { parkId: 'zion', visitDate: '2026-06-15' },
-        ],
-      }),
-    );
+    expect(await screen.findByText('2 parks picked')).toBeInTheDocument();
   });
 
   test.each([

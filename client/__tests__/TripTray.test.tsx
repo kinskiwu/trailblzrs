@@ -19,6 +19,10 @@ const PARKS: Park[] = [
   },
 ];
 
+const onAction = jest.fn();
+
+beforeEach(() => onAction.mockClear());
+
 const TrayFromDraft = () => {
   const { parkSelections } = useTripDraft();
   return (
@@ -31,10 +35,9 @@ const TrayFromDraft = () => {
         parks={PARKS}
         visitDate={VISIT_DATE}
         onChangeDate={jest.fn()}
-        onPlan={jest.fn()}
-        onSave={jest.fn()}
-        saveLabel='Create trip'
-        isSaving={false}
+        actionLabel='Create trip'
+        onAction={onAction}
+        isBusy={false}
       />
     </>
   );
@@ -64,6 +67,23 @@ describe('TripTray dock', () => {
   test('marks itself so the page clears the tray and chip', () => {
     const { container } = renderTray(['arches']);
     expect(container.querySelector('[data-trip-tray]')).toBeInTheDocument();
+  });
+});
+
+describe('TripTray row', () => {
+  test('shows the picked names in visit order beside one action that runs once', () => {
+    renderTray(['zion', 'arches', 'bryce']);
+
+    const tray = within(screen.getByRole('region', { name: 'Your trip' }));
+    expect(tray.getByText('Zion, Arches, Bryce Canyon')).toBeInTheDocument();
+    expect(tray.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '3 parks picked',
+      'Create trip',
+    ]);
+
+    fireEvent.click(tray.getByRole('button', { name: 'Create trip' }));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
   });
 });
 

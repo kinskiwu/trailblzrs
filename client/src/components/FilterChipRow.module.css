@@ -40,10 +40,3 @@
   background: none;
   color: var(--action-text);
 }
-
-.status {
-  flex: none;
-  color: var(--primary-text);
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
-}

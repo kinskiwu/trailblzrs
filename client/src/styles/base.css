@@ -25,6 +25,10 @@
   }
 
   @media (width >= 1024px) {
+    :root {
+      --bar-lift: 0px;
+    }
+
     html {
       scroll-padding-top: calc(
         var(--bar-clearance-top) + env(safe-area-inset-top)

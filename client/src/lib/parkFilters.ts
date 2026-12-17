@@ -59,18 +59,6 @@ export const SCENERY = [
 // Mirrors MAX_ACTIVITY_LENGTH in server/src/services/parkVocabulary.ts.
 const MAX_ACTIVITY_LENGTH = 80;
 
-export const FILTER_KEYS = [
-  'q',
-  'state',
-  'type',
-  'act',
-  'scene',
-  'free',
-  'camp',
-  'pets',
-  'winter',
-];
-
 export type ListKey = 'state' | 'type' | 'act' | 'scene';
 
 const toLower = (value: string) => value.toLowerCase();
@@ -110,14 +98,11 @@ const cleanList = (key: ListKey, values: string[]) => {
   return cap ? kept.slice(0, cap) : kept;
 };
 
-const isSaved = (params: URLSearchParams) => params.get('saved') === '1';
-
 const readCamp = (value: string | null): ParkFilters['camp'] =>
   value === 'any' || value === 'rv' ? value : null;
 
-/** Sorts, dedupes and drops unknown values, so equal filters read equal. Saved shows no filters. */
+/** Sorts, dedupes and drops unknown values, so equal filters read equal. */
 export const readParkFilters = (params: URLSearchParams): ParkFilters => {
-  if (isSaved(params)) return NO_PARK_FILTERS;
   const list = (key: ListKey) =>
     cleanList(key, (params.get(key) ?? '').split(','));
   return {
@@ -133,7 +118,7 @@ export const readParkFilters = (params: URLSearchParams): ParkFilters => {
   };
 };
 
-/** Returns the params with `changes` applied; under Saved every filter is dropped. */
+/** Returns the params with `changes` applied. */
 export const writeParkFilters = (
   params: URLSearchParams,
   changes: Partial<ParkFilters>,
@@ -149,7 +134,6 @@ export const writeParkFilters = (
   if (changes.camp !== undefined) set('camp', changes.camp ?? '');
   if (changes.pets !== undefined) set('pets', changes.pets ? '1' : '');
   if (changes.winter !== undefined) set('winter', changes.winter ? '1' : '');
-  if (isSaved(next)) FILTER_KEYS.forEach((key) => next.delete(key));
   return next;
 };
 

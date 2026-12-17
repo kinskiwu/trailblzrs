@@ -75,17 +75,6 @@ const PINS: ParkPin[] = [
   { parkId: 'bryce', name: 'Bryce Canyon', lat: 37.6, lon: -112.2 },
 ];
 
-const savedPark = (parkId: string, name: string, latitude?: number) => ({
-  ...mockParks[0],
-  parkId,
-  name,
-  geolocation:
-    latitude === undefined ? undefined : { latitude, longitude: -112 },
-});
-const ZION = savedPark('zion', 'Zion', 37.3);
-const GRAND_CANYON = savedPark('grca', 'Grand Canyon', 36.1);
-const NO_COORDINATES = savedPark('office', 'Visitor Office');
-
 const VISIT_DATE = '2025-03-10';
 
 const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
@@ -96,9 +85,12 @@ const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
 const TripPage = () => {
   const { tripId } = useParams();
   const { parkSelections } = useTripDraft();
+  const saveNotice = (useLocation().state as { saveNotice?: string } | null)
+    ?.saveNotice;
   return (
     <div>
       trip {tripId} with {parkSelections.length} selections
+      <output data-testid='save-notice'>{saveNotice}</output>
     </div>
   );
 };
@@ -159,7 +151,7 @@ const SeedPlan = () => {
 };
 
 const renderExplorePage = ({
-  apis: { createTrip, listFavorites, ...parks },
+  apis: { createTrip, ...parks },
   initialSelections = [],
   initialVisitDate = new Date().toLocaleDateString('en-CA'),
   path = '/',
@@ -169,7 +161,6 @@ const renderExplorePage = ({
     getParksByIds: Apis['parks']['getParksByIds'];
     getPins: Apis['parks']['getPins'];
     createTrip: Apis['trips']['createTrip'];
-    listFavorites: Apis['favorites']['list'];
   }>;
   initialSelections?: ParkSelection[];
   initialVisitDate?: string | null;
@@ -187,7 +178,6 @@ const renderExplorePage = ({
             ...parks,
           },
           trips: createTrip ? { createTrip } : {},
-          favorites: listFavorites ? { list: listFavorites } : {},
         })}
       >
         <TripDraftProvider
@@ -384,30 +374,13 @@ describe('Explore Page Integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('creates trip, clears the draft and navigates when "Create Trip" is clicked', async () => {
-    const createTrip = jest.fn().mockResolvedValue('new-trip-123');
-    renderExplorePage({
-      apis: { createTrip },
-      initialSelections: fiveSelections,
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
-
-    expect(
-      await screen.findByText('trip new-trip-123 with 0 selections'),
-    ).toBeInTheDocument();
-    expect(createTrip).toHaveBeenCalledWith({
-      parkSelections: fiveSelections,
-    });
-  });
-
-  test('"Plan trip" is enabled at one selected park and opens the planner', async () => {
+  test('"Create trip" with no plan is enabled at one selected park and opens the planner', async () => {
     renderExplorePage({
       apis: {},
       initialSelections: fiveSelections.slice(0, 1),
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Plan trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Road trip' }),
@@ -421,7 +394,8 @@ describe('Explore Page Integration', () => {
     fireEvent.click(screen.getByText('seed plan'));
     fireEvent.click(await screen.findByRole('button', { name: 'Create trip' }));
 
-    await screen.findByText('trip new-trip-123 with 0 selections');
+    await screen.findByText(/trip new-trip-123 with 0 selections/);
+    expect(screen.getByTestId('save-notice')).toHaveTextContent('Trip saved');
     expect(createTrip).toHaveBeenCalledWith({
       parkSelections: fiveSelections,
       route: {
@@ -449,6 +423,7 @@ describe('Explore Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
+    fireEvent.click(screen.getByText('seed plan'));
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
@@ -468,6 +443,7 @@ describe('Explore Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
+    fireEvent.click(screen.getByText('seed plan'));
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     const savingButton = await waitFor(() =>
@@ -484,6 +460,7 @@ describe('Explore Page Integration', () => {
       initialSelections: fiveSelections,
     });
 
+    fireEvent.click(screen.getByText('seed plan'));
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     expect(
@@ -552,9 +529,8 @@ describe('Explore Page Integration', () => {
       parks: [mockParks[0], { ...mockParks[0], parkId: 'zion', name: 'Zion' }],
       pageCount: 1,
     });
-    const createTrip = jest.fn().mockResolvedValue('new-trip-1');
     renderExplorePage({
-      apis: { getParks, createTrip },
+      apis: { getParks },
       initialSelections: [{ parkId: 'arches', visitDate: '2026-06-12' }],
       initialVisitDate: null,
     });
@@ -615,7 +591,7 @@ describe('Explore Page Integration', () => {
     fireEvent.click((await addButtons())[0]);
     expect(screen.getByText('2 parks picked')).toBeInTheDocument();
 
-    press('Plan trip');
+    press('Create trip');
     const leaveOn = await screen.findByLabelText('Leave on');
     expect(leaveOn).toHaveValue('2026-06-15');
     fireEvent.change(leaveOn, { target: { value: '2026-06-16' } });
@@ -624,18 +600,10 @@ describe('Explore Page Integration', () => {
       await screen.findByText(/Adding for Tue 16 Jun/),
     ).toBeInTheDocument();
 
-    press('Create trip');
-    await waitFor(() =>
-      expect(createTrip).toHaveBeenCalledWith({
-        parkSelections: [
-          { parkId: mockParks[0].parkId, visitDate: '2026-06-14' },
-          { parkId: 'zion', visitDate: '2026-06-15' },
-        ],
-      }),
-    );
+    expect(screen.getByText('2 parks picked')).toBeInTheDocument();
   });
 
-  test('the tray shows the photos of picked parks, fetched by id', async () => {
+  test('the tray names the picked parks, fetched by id', async () => {
     const getParksByIds = jest.fn().mockResolvedValue(mockParks);
     renderExplorePage({
       apis: { getParksByIds },
@@ -645,13 +613,9 @@ describe('Explore Page Integration', () => {
     });
 
     const tray = screen.getByRole('region', { name: 'Your trip' });
-    await waitFor(() =>
-      expect(tray.querySelector('img')).toHaveAttribute(
-        'src',
-        `${mockParks[0].image}?width=96`,
-      ),
-    );
-    expect(tray.querySelector('img')).toHaveAttribute('alt', mockParks[0].name);
+    expect(
+      await within(tray).findByText(mockParks[0].name!),
+    ).toBeInTheDocument();
     expect(getParksByIds).toHaveBeenCalledWith([mockParks[0].parkId]);
   });
 
@@ -937,96 +901,5 @@ describe('Explore Page Integration', () => {
     expect(getParks).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, sort: 'name' }),
     );
-  });
-  test('Saved keeps its place across List and Map and draws the saved parks as pins with no pins request', async () => {
-    const getPins = jest.fn().mockResolvedValue(PINS);
-    renderExplorePage({
-      apis: {
-        getPins,
-        listFavorites: jest.fn().mockResolvedValue(['zion', 'office']),
-        getParksByIds: jest.fn().mockResolvedValue([ZION, NO_COORDINATES]),
-      },
-      path: '/?state=UT&q=zion&sort=activities&page=2',
-    });
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Saved' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
-
-    expect(await screen.findByTestId('parks-map')).toHaveAttribute(
-      'data-pins',
-      'zion',
-    );
-    expect(screen.getByTestId('search')).toHaveTextContent(
-      '?sort=activities&saved=1',
-    );
-    expect(getPins).not.toHaveBeenCalled();
-  });
-
-  const ignoresStaleFilters = async (path: string) => {
-    const getParks = jest.fn();
-    const getPins = jest.fn();
-    const getParksByIds = jest.fn().mockResolvedValue([ZION, GRAND_CANYON]);
-    renderExplorePage({
-      apis: {
-        getParks,
-        getPins,
-        getParksByIds,
-        listFavorites: jest.fn().mockResolvedValue(['zion', 'grca']),
-      },
-      path: `${path}${path.includes('?') ? '&' : '?'}saved=1&state=UT&q=x`,
-    });
-
-    if (path === '/?view=map')
-      expect(await screen.findByTestId('parks-map')).toHaveAttribute(
-        'data-pins',
-        'zion,grca',
-      );
-    else {
-      expect(
-        await screen.findByRole('button', { name: /Zion.* details$/ }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /Grand Canyon.* details$/ }),
-      ).toBeInTheDocument();
-    }
-    expect(getParks).not.toHaveBeenCalled();
-    expect(getPins).not.toHaveBeenCalled();
-    expect(getParksByIds).toHaveBeenCalledWith(['zion', 'grca']);
-  };
-
-  const explainsFailureThenEmpty = async (path: string) => {
-    const listFavorites = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue([]);
-    renderExplorePage({
-      apis: { listFavorites },
-      path: `${path}${path.includes('?') ? '&' : '?'}saved=1`,
-    });
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't load your saved parks",
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-
-    expect(await screen.findByText(/Nothing saved yet\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(
-      'href',
-      '/',
-    );
-  };
-
-  test.each([
-    ['list ignores stale filters', '/', ignoresStaleFilters],
-    ['map ignores stale filters', '/?view=map', ignoresStaleFilters],
-    ['list fails with Retry, then reads empty', '/', explainsFailureThenEmpty],
-    [
-      'map fails with Retry, then reads empty',
-      '/?view=map',
-      explainsFailureThenEmpty,
-    ],
-  ])('Saved fails closed: the %s', async (_name, path, scenario) => {
-    await scenario(path);
   });
 });

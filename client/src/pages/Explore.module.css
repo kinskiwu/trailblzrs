@@ -84,7 +84,7 @@
 .map-screen {
   --tray-date-line: 40px;
   --above-tray: calc(
-    var(--bar-inset-bottom) + var(--tray-date-line) + var(--space-3)
+    var(--dock-bottom) + var(--tray-date-line) + var(--space-3)
   );
 
   position: fixed;
@@ -92,7 +92,7 @@
 }
 
 .with-tray {
-  --map-card-bottom: calc(var(--above-tray) + var(--dock-height));
+  --map-card-bottom: calc(var(--above-tray) + var(--tray-height));
 }
 
 @media (width >= 1024px) {

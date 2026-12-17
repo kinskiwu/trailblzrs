@@ -174,42 +174,6 @@ describe('Favourites on Explore', () => {
     },
   );
 
-  test('the Saved chip shows only favourited parks', async () => {
-    const { getParksByIds } = renderExplore({
-      list: jest.fn().mockResolvedValue(['zion']),
-    });
-    await screen.findByRole('heading', { name: 'Arches' });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Zion' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: 'Arches' }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText('Saved · 1 park')).toBeInTheDocument();
-    expect(getParksByIds).toHaveBeenCalledWith(['zion']);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Arches' }),
-    ).toBeInTheDocument();
-  });
-
-  test('?saved=1 opens on the Saved chip', async () => {
-    renderExplore({
-      path: '/?saved=1',
-      list: jest.fn().mockResolvedValue(['zion']),
-    });
-
-    expect(
-      await screen.findByRole('heading', { name: 'Zion' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Saved · 1 park')).toBeInTheDocument();
-  });
-
   test("park photos use the park's image alt text, and the detail sheet has a heart", async () => {
     renderExplore();
 
@@ -258,22 +222,5 @@ describe('Favourites on Explore', () => {
 
     expect(add).toHaveBeenCalledTimes(1);
     expect(heart).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  test('when the list never loaded, a failed save leaves the Saved chip showing the load error', async () => {
-    const down = httpError(503);
-    renderExplore({
-      list: jest.fn().mockRejectedValue(down),
-      add: jest.fn().mockRejectedValue(down),
-    });
-
-    fireEvent.click(await heartFor('Arches'));
-    await screen.findByText("Couldn't save this park. Try again.");
-    fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Your saved parks won't load right now",
-    );
-    expect(screen.queryByText('Nothing saved yet.')).not.toBeInTheDocument();
   });
 });

@@ -11,8 +11,7 @@ import {
   npsImageUrl,
 } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
-import { useSavedParks } from '../queries/favorites';
-import { sortParks, useParksByIds, useParksPage } from '../queries/parks';
+import { useParksByIds, useParksPage } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import HeartButton from './HeartButton';
@@ -24,7 +23,6 @@ import PhotoCard from './PhotoCard';
 import PickedTag from './PickedTag';
 import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
-import SavedParksNotice from './SavedParksNotice';
 import styles from './ParksList.module.css';
 
 const NO_PARKS_COPY = {
@@ -60,23 +58,19 @@ const ParksList = ({
 }: {
   onNeedVisitDate: (parkId: string) => void;
 }) => {
-  const { page, setPage, filters, saved, sortBy, searchText, isSearchSettled } =
+  const { page, setPage, filters, sortBy, searchText, isSearchSettled } =
     useParksFilters();
   const catalog = useParksPage(
     { ...filters, page, sort: sortBy },
-    { enabled: isSearchSettled && !saved },
+    { enabled: isSearchSettled },
   );
-  const savedParks = useSavedParks(saved);
-  const { isPending, isError, error } = saved ? savedParks : catalog;
-  const data = saved ? savedParks.data : catalog.data?.parks;
-  const isPlaceholderData = !saved && catalog.isPlaceholderData;
+  const { isPending, isError, error } = catalog;
+  const data = catalog.data?.parks;
+  const isPlaceholderData = catalog.isPlaceholderData;
   const pageCount = catalog.data?.pageCount ?? 0;
   const lastPage = Math.max(pageCount, 1);
   const isPastLastPage =
-    !saved &&
-    catalog.isSuccess &&
-    !catalog.isPlaceholderData &&
-    page > lastPage;
+    catalog.isSuccess && !catalog.isPlaceholderData && page > lastPage;
   const { isSelected, visitDateOf, toggle } = useParkToggle({
     onNeedVisitDate,
   });
@@ -98,9 +92,9 @@ const ParksList = ({
   if (isError && !data)
     return (
       <ErrorNotice
-        subject={saved ? 'your saved parks' : 'parks'}
+        subject='parks'
         error={error}
-        onRetry={saved ? savedParks.retry : () => void catalog.refetch()}
+        onRetry={() => void catalog.refetch()}
         className={styles.errorNotice}
       />
     );
@@ -114,11 +108,9 @@ const ParksList = ({
       </div>
     );
 
-  const parks = saved ? sortParks(data, sortBy) : data;
-  if (saved && parks.length === 0) return <SavedParksNotice />;
-  const [featured, ...more] = parks;
+  const [featured, ...more] = data;
   const detailPark =
-    parks.find(({ parkId }) => parkId === detailParkId) ??
+    data.find(({ parkId }) => parkId === detailParkId) ??
     detailById.data?.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
   const pickTag = (parkId: string) => {
@@ -245,7 +237,7 @@ const ParksList = ({
           />
         </div>
       )}
-      {!saved && featured && <Pagination pageCount={pageCount} />}
+      {featured && <Pagination pageCount={pageCount} />}
       {detailPark && (
         <ParkDetail
           park={detailPark}

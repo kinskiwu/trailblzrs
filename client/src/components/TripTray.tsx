@@ -1,21 +1,19 @@
 import { useState } from 'react';
-import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { formatVisitDate } from '../lib/visitDate';
 import type { Park, ParkSelection } from '../types';
 import PickedParksSheet from './PickedParksSheet';
 import styles from './TripTray.module.css';
-
-const MAX_FACES = 3;
 
 interface TripTrayProps {
   selected: ParkSelection[];
   parks: Park[];
   visitDate: string | null;
   onChangeDate: () => void;
-  onPlan: () => void;
-  onSave: () => void;
-  saveLabel: string;
-  isSaving: boolean;
+  /** Offered only while editing a saved trip, which can save without planning. */
+  onPlan?: () => void;
+  actionLabel: string;
+  onAction: () => void;
+  isBusy: boolean;
   /** Set in edit mode; offers to delete the trip once no parks are left. */
   deleteTrip?: { onDelete: () => void; disabled: boolean; failed: boolean };
 }
@@ -26,9 +24,9 @@ const TripTray = ({
   visitDate,
   onChangeDate,
   onPlan,
-  onSave,
-  saveLabel,
-  isSaving,
+  actionLabel,
+  onAction,
+  isBusy,
   deleteTrip,
 }: TripTrayProps) => {
   const [picksOpen, setPicksOpen] = useState(false);
@@ -95,24 +93,6 @@ const TripTray = ({
         className={styles.tray}
         aria-label='Your trip'
       >
-        <div className={styles.faces}>
-          {selected.slice(0, MAX_FACES).map(({ parkId }) => {
-            const park = parks.find((candidate) => candidate.parkId === parkId);
-            return park?.image ? (
-              <img
-                key={parkId}
-                src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
-                alt={park.name ?? ''}
-                className={styles.face}
-              />
-            ) : (
-              <span
-                key={parkId}
-                className={styles.face}
-              />
-            );
-          })}
-        </div>
         <div className={styles.text}>
           <button
             type='button'
@@ -126,21 +106,31 @@ const TripTray = ({
           >
             {count} {count === 1 ? 'park' : 'parks'} picked
           </button>
+          <span className={styles.names}>
+            {selected
+              .map(
+                ({ parkId }) =>
+                  parks.find((park) => park.parkId === parkId)?.name ?? parkId,
+              )
+              .join(', ')}
+          </span>
+        </div>
+        {onPlan && (
           <button
             type='button'
-            className={styles.save}
-            onClick={onSave}
-            disabled={isSaving}
+            className={styles.plan}
+            onClick={onPlan}
           >
-            {saveLabel}
+            Plan trip
           </button>
-        </div>
+        )}
         <button
           type='button'
-          className={styles.plan}
-          onClick={onPlan}
+          className={styles.action}
+          onClick={onAction}
+          disabled={isBusy}
         >
-          Plan trip
+          {actionLabel}
         </button>
       </section>
       {picksOpen && (

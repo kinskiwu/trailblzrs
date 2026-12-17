@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useParksFilters } from '../hooks/useParksFilters';
 import { labelOf, PARK_TYPES, SCENERY, type ListKey } from '../lib/parkFilters';
-import { useSavedParks } from '../queries/favorites';
 import styles from './FilterChipRow.module.css';
 
 const LIST_KEYS: ListKey[] = ['state', 'type', 'act', 'scene'];
@@ -12,7 +11,6 @@ const QUICK_VALUES: Partial<Record<ListKey, string>> = {
   scene: QUICK_SCENE,
 };
 const FIRST_CHIP = `type:${QUICK_TYPE}`;
-const SAVED_CLEAR = 'saved-clear';
 
 interface Removable {
   id: string;
@@ -28,9 +26,7 @@ const chipLabel = (key: ListKey, value: string) =>
       : value;
 
 const FilterChipRow = () => {
-  const { filters, saved, setFilters, toggleFilter, showSaved, leaveSaved } =
-    useParksFilters();
-  const savedParks = useSavedParks(saved);
+  const { filters, setFilters, toggleFilter } = useParksFilters();
   const rowRef = useRef<HTMLDivElement>(null);
   const focusChip = useRef<string | null>(null);
 
@@ -48,33 +44,6 @@ const FilterChipRow = () => {
     focusChip.current = focusTarget;
     change();
   };
-
-  if (saved) {
-    const count = savedParks.data?.length;
-    return (
-      <div
-        ref={rowRef}
-        className={styles.row}
-        role='group'
-        aria-label='Saved parks'
-      >
-        <span className={styles.status}>
-          {count === undefined
-            ? 'Saved'
-            : `Saved · ${count} ${count === 1 ? 'park' : 'parks'}`}
-          <span aria-hidden='true'> · </span>
-        </span>
-        <button
-          type='button'
-          data-chip={SAVED_CLEAR}
-          className={styles.clear}
-          onClick={() => act(FIRST_CHIP, leaveSaved)}
-        >
-          Clear
-        </button>
-      </div>
-    );
-  }
 
   const removable: Removable[] = [
     ...LIST_KEYS.flatMap((key) =>
@@ -200,14 +169,6 @@ const FilterChipRow = () => {
           Clear all
         </button>
       )}
-      <button
-        type='button'
-        className={styles.chip}
-        aria-pressed={false}
-        onClick={() => act(SAVED_CLEAR, showSaved)}
-      >
-        Saved
-      </button>
     </div>
   );
 };
