@@ -1,6 +1,6 @@
 # Voice, designed states and empty-state copy
 
-Phase 5, step 5 of `docs/design/2026-12-13-next-features.md`. Status: approved by the owner, 2026-12-16. The owner approved the seven voice rules, all 42 strings as written, `Packing the van` on the save button, no eyebrow above the Explore heading, and the `--motion-sweep: 1400ms` token. Line numbers are from `origin/main` at `0fede0b`.
+Status: approved by the owner, 2026-12-16. The owner approved the seven voice rules, all 42 strings as written, `Packing the van` on the save button, no eyebrow above the Explore heading, and the `--motion-sweep: 1400ms` token. Line numbers are from `origin/main` at `0fede0b`.
 
 The look is "modern, simple yet pop" (`docs/decisions/2026-12-13-visual-direction-palette-c.md`). The voice follows it: plain first, friendly second, one small cat touch where it fits.
 

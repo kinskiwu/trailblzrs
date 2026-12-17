@@ -2,7 +2,7 @@
 
 Date: 2026-12-17. Decided by: repo owner.
 
-This replaces the tab set in `docs/decisions/2026-12-06-sketch-gaps.md` and item 2 of `docs/design/2026-12-13-next-features.md`. `docs/plans/357-trip-first-navigation.md` plans the work.
+This replaces the tab set in `docs/decisions/2026-12-06-sketch-gaps.md` and the three-tab layout of the 2026-12-13 next-features design. `docs/plans/357-trip-first-navigation.md` plans the work.
 
 ## Why
 
