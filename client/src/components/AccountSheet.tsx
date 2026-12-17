@@ -55,6 +55,7 @@ const AccountSheet = () => {
               <div className={styles.section}>
                 <h3 className={styles.label}>Appearance</h3>
                 <RadioGroup
+                  className={styles.theme}
                   label='Appearance'
                   options={THEME_OPTIONS}
                   value={user.theme}
