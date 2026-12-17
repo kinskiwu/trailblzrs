@@ -39,8 +39,6 @@ Accounts are invite-only, so most visitors have none. The page therefore shows t
 
 `AuthGate` renders `Landing` everywhere it renders `SignIn` today: when signed out at any path, and when the session check fails with an error that is not a network or server error. Signing in keeps the URL. A signed-out visitor who opens a shared `/trips/:id` link lands on the page and reaches that trip after signing in. No route is added.
 
-On a phone, the sign-in sheet opens at once in two cases: the page was opened at a path other than `/`, or it was opened from the installed app (`display-mode: standalone`). Both visitors came to sign in.
-
 ## Layout
 
 The content and its order are the same at every size:
@@ -158,7 +156,6 @@ Each image has alt text, or `alt=""` where it sits beside text that says the sam
 - `AuthGate` renders the landing page when signed out and the app when signed in.
 - The sign-in form keeps today's behaviour: the error messages for 401, 429 and a network failure, and the autofill attributes.
 - The phone sheet opens from "Sign in", holds focus, closes on Escape and returns focus to the button.
-- The sheet opens at once when the page was opened at a path other than `/`.
 - `demoTrip` returns the expected days, miles and fuel for a few sets of picks, including none.
 - The footer links "Kinski Wu" to https://github.com/kinskiwu.
 
