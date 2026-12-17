@@ -1,10 +1,15 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Apis } from '../../src/api/ApiProvider';
+import type { SessionUser } from '../../src/api/AuthApi';
 import type { FuelPrices, VehicleSpec } from '../../src/types';
 
 export type ApiOverrides = { [Name in keyof Apis]?: Partial<Apis[Name]> };
 
-const SIGNED_IN_USER = { userId: 'u1', name: 'Ana Wu' };
+const SIGNED_IN_USER: SessionUser = {
+  userId: 'u1',
+  name: 'Ana Wu',
+  theme: 'system',
+};
 
 const DEFAULT_VEHICLE: VehicleSpec = {
   vehicleId: 1,
@@ -29,6 +34,9 @@ const defaultApis = (): Apis => ({
     getSession: jest.fn().mockResolvedValue(SIGNED_IN_USER),
     signIn: jest.fn(),
     signOut: jest.fn(),
+    updateName: jest.fn().mockResolvedValue(undefined),
+    updateTheme: jest.fn().mockResolvedValue(undefined),
+    changePassword: jest.fn().mockResolvedValue(undefined),
   },
   favorites: {
     list: jest.fn().mockResolvedValue([]),

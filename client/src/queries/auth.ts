@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { useApi } from '../api/ApiProvider';
-import type { SessionUser } from '../api/AuthApi';
+import type { SessionUser, Theme } from '../api/AuthApi';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { clearOfflineCachesQuietly } from '../lib/clearOfflineCachesQuietly';
 
@@ -70,5 +70,46 @@ export const useSignOut = () => {
       resetDraft();
       await clearOfflineCachesQuietly();
     },
+  });
+};
+
+const patchSession = (queryClient: QueryClient, patch: Partial<SessionUser>) =>
+  queryClient.setQueryData<SessionUser | null>(SESSION_KEY, (user) =>
+    user ? { ...user, ...patch } : user,
+  );
+
+export const useUpdateName = () => {
+  const { auth } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => auth.updateName(name),
+    networkMode: 'always',
+    onSuccess: (_, name) => patchSession(queryClient, { name }),
+  });
+};
+
+export const useUpdateTheme = () => {
+  const { auth } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (theme: Theme) => auth.updateTheme(theme),
+    networkMode: 'always',
+    onSuccess: (_, theme) => patchSession(queryClient, { theme }),
+  });
+};
+
+export const useChangePassword = () => {
+  const { auth } = useApi();
+  return useMutation({
+    mutationFn: ({
+      currentPassword,
+      newPassword,
+    }: {
+      currentPassword: string;
+      newPassword: string;
+    }) => auth.changePassword(currentPassword, newPassword),
+    networkMode: 'always',
+    // The variables hold both passwords.
+    gcTime: 0,
   });
 };

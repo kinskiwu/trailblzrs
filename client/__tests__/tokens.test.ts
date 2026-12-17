@@ -62,9 +62,15 @@ const stylesheet = readFileSync(
   'utf8',
 ).replace(/\/\*[\s\S]*?\*\//g, '');
 
-const [lightBlock, darkBlock] = stylesheet.split(
-  '@media (prefers-color-scheme: dark)',
-);
+const blockOf = (selector: string): string => {
+  const start = stylesheet.indexOf(`${selector} {`);
+  if (start === -1) throw new Error(`${selector} is not declared`);
+  return stylesheet.slice(start, stylesheet.indexOf('}', start));
+};
+
+const lightBlock = blockOf(':root');
+const darkBlock = blockOf(":root:not([data-theme='light'])");
+const chosenDarkBlock = blockOf(":root[data-theme='dark']");
 
 const declarationsIn = (block: string): Declarations =>
   Object.fromEntries(
@@ -76,6 +82,7 @@ const declarationsIn = (block: string): Declarations =>
 
 const lightDeclarations = declarationsIn(lightBlock);
 const darkOverrides = declarationsIn(darkBlock);
+const chosenDarkOverrides = declarationsIn(chosenDarkBlock);
 
 const declarationsFor = (mode: Mode): Declarations =>
   mode === 'light'
@@ -199,6 +206,10 @@ describe('tokens.css', () => {
     expect(rule?.[1]).toContain('--tray-extra:');
     expect(rule?.[1]).toContain('var(--tray-height)');
     expect(rule?.[1]).toContain('var(--chip-height)');
+  });
+
+  test('choosing Dark overrides the same tokens as the system dark scheme', () => {
+    expect(chosenDarkOverrides).toEqual(darkOverrides);
   });
 
   test('dark mode overrides role tokens only', () => {

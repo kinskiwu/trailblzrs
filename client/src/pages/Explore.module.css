@@ -24,6 +24,25 @@
   height: 48px;
 }
 
+.logo-light {
+  display: var(--logo-light-display);
+}
+
+.logo-dark {
+  display: var(--logo-dark-display);
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .title {
   font-size: var(--text-title);
 }

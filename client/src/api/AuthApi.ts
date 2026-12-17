@@ -1,20 +1,26 @@
 import axios from 'axios';
 
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
 export interface SessionUser {
   userId: string;
   name: string;
+  theme: Theme;
 }
 
 interface BetterAuthUser {
   id: string;
   name: string;
+  theme?: Theme;
 }
 
 const SESSION_TIMEOUT_MS = 4000;
 
-const toSessionUser = ({ id, name }: BetterAuthUser): SessionUser => ({
+const toSessionUser = ({ id, name, theme }: BetterAuthUser): SessionUser => ({
   userId: id,
   name,
+  theme: theme ?? 'system',
 });
 
 export class AuthApi {
@@ -38,5 +44,24 @@ export class AuthApi {
 
   async signOut(): Promise<void> {
     await this.http.post('/api/auth/sign-out');
+  }
+
+  async updateName(name: string): Promise<void> {
+    await this.http.post('/api/auth/update-user', { name });
+  }
+
+  async updateTheme(theme: Theme): Promise<void> {
+    await this.http.post('/api/auth/update-user', { theme });
+  }
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    await this.http.post('/api/auth/change-password', {
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
+    });
   }
 }

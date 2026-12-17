@@ -54,8 +54,8 @@ const NO_FORECAST = {
   icon: null,
 };
 
-const ana: SessionUser = { userId: 'u1', name: 'Ana Wu' };
-const ben: SessionUser = { userId: 'u2', name: 'Ben Wu' };
+const ana: SessionUser = { userId: 'u1', name: 'Ana Wu', theme: 'system' };
+const ben: SessionUser = { userId: 'u2', name: 'Ben Wu', theme: 'system' };
 
 const axiosFailure = (message: string, response?: { status: number }) =>
   Object.assign(new Error(message), { isAxiosError: true, response });

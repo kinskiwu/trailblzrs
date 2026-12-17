@@ -107,7 +107,6 @@ const TripsHeader = ({
       </h1>
     </div>
     <div className={styles.actions}>
-      <AccountSheet />
       <Link
         to='/'
         className={styles.add}
@@ -115,6 +114,7 @@ const TripsHeader = ({
       >
         <IconPlus />
       </Link>
+      <AccountSheet />
     </div>
   </header>
 );
