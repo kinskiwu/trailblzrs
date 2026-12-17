@@ -101,22 +101,22 @@ const merged = (previous: string, changes: Record<string, string | null>) =>
 describe('Explore URL state', () => {
   test.each<[string, () => string, string]>([
     [
-      'the list and map toggle keeps every filter and Saved',
-      () => afterToggleToMap('/?state=UT&q=x&page=2&saved=1'),
-      '/?state=UT&q=x&page=2&saved=1&view=map',
+      'the list and map toggle keeps every filter',
+      () => afterToggleToMap('/?state=UT&q=x&page=2'),
+      '/?state=UT&q=x&page=2&view=map',
     ],
     [
       '/map redirects to the map view and keeps its params',
-      () => redirectedFrom('/map?state=UT&saved=1'),
-      '/?state=UT&saved=1&view=map',
+      () => redirectedFrom('/map?state=UT&q=x'),
+      '/?state=UT&q=x&view=map',
     ],
     [
       'showing the list drops view and the open card',
       () =>
-        historyAfter('/?view=map&park=yose&saved=1', (_f, v) =>
+        historyAfter('/?view=map&park=yose&state=UT', (_f, v) =>
           v.showView('list'),
         ),
-      'PUSH ?saved=1',
+      'PUSH ?state=UT',
     ],
     [
       'showing the view already shown adds no history entry',
@@ -145,40 +145,6 @@ describe('Explore URL state', () => {
       '?state=AZ%2CUT',
     ],
     [
-      'entering Saved drops every filter and the page, and keeps sort and view',
-      () =>
-        searchAfter(
-          '/?state=UT&q=x&camp=rv&page=3&sort=activities&view=map',
-          (f) => f.showSaved(),
-        ),
-      '?sort=activities&view=map&saved=1',
-    ],
-    [
-      'a filter change leaves Saved',
-      () =>
-        searchAfter('/?saved=1&sort=activities', (f) =>
-          f.toggleFilter('state', 'UT'),
-        ),
-      '?sort=activities&state=UT',
-    ],
-    [
-      'leaving Saved by a filter drops the hidden filters',
-      () =>
-        searchAfter('/?saved=1&state=UT&q=x&page=2', (f) =>
-          f.toggleFilter('scene', 'coast'),
-        ),
-      '?scene=coast',
-    ],
-    [
-      'Clear leaves Saved with no hidden filters, and keeps sort and view',
-      () =>
-        searchAfter(
-          '/?saved=1&state=UT&q=x&type=historic&sort=activities&view=map',
-          (f) => f.leaveSaved(),
-        ),
-      '?sort=activities&view=map',
-    ],
-    [
       'a full list ignores another value and pushes no history',
       () =>
         historyAfter('/?scene=coast,lakes,rivers,mountains,canyons', (f) =>
@@ -187,18 +153,14 @@ describe('Explore URL state', () => {
       'POP ?scene=coast,lakes,rivers,mountains,canyons',
     ],
     [
-      'leaving Saved by a search drops the hidden filters and pushes history',
-      () => historyAfter('/?saved=1&state=UT', (f) => f.setQuery('yose')),
-      'PUSH ?q=yose',
-    ],
-    [
-      'a search outside Saved replaces history',
+      'a search replaces history',
       () => historyAfter('/?state=UT', (f) => f.setQuery('yose')),
       'REPLACE ?state=UT&q=yose',
     ],
     ['the Explore tab is current on /', () => activeTab('/'), '/'],
     ['the Explore tab is current on /parks', () => activeTab('/parks'), '/'],
-    ['Plan is current on /plan', () => activeTab('/plan'), '/plan'],
+    ['Saved is current on /saved', () => activeTab('/saved'), '/saved'],
+    ['Trips is current on a trip', () => activeTab('/trips/abc'), '/trips'],
     ['Trips is current on /trips', () => activeTab('/trips'), '/trips'],
   ])('%s', (_name, run, expected) => {
     expect(run()).toBe(expected);

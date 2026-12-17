@@ -25,12 +25,11 @@ export const useParksPage = (
   });
 };
 
-export const useParkPins = (filters: ParkFilters, { enabled = true } = {}) => {
+export const useParkPins = (filters: ParkFilters) => {
   const { parks } = useApi();
   return useQuery({
     queryKey: ['parks', 'pins', filters],
     queryFn: () => parks.getPins(filters),
-    enabled,
     placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
     networkMode: 'offlineFirst',

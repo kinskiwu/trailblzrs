@@ -11,7 +11,6 @@ import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useExploreView, type ParksView } from '../hooks/useExploreView';
-import { useParksFilters } from '../hooks/useParksFilters';
 import { firstName } from '../lib/firstName';
 import type { SaveNotice } from '../lib/saveNotice';
 import { usePageHeading } from '../lib/usePageHeading';
@@ -77,7 +76,6 @@ const Explore = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [dateSheetOpen, setDateSheetOpen] = useState(false);
   const [pendingParkId, setPendingParkId] = useState<string | null>(null);
-  const { saved } = useParksFilters();
   const navigate = useNavigate();
   const headingRef = usePageHeading(PAGE_TITLES[view]);
 
@@ -171,16 +169,20 @@ const Explore = () => {
         visitDate={visitDate}
         onChangeDate={() => askForVisitDate(null)}
         parks={pickedParks}
-        onPlan={() => navigate('/plan')}
-        onSave={handleSaveTrip}
-        saveLabel={
+        onPlan={editingTripId ? () => navigate('/plan') : undefined}
+        actionLabel={
           isSavingTrip
             ? 'Packing the van'
             : editingTripId
               ? 'Save changes'
               : 'Create trip'
         }
-        isSaving={isSavingTrip}
+        onAction={
+          editingTripId || routeForSave
+            ? handleSaveTrip
+            : () => navigate('/plan')
+        }
+        isBusy={isSavingTrip}
         deleteTrip={
           editingTripId
             ? {
@@ -270,7 +272,7 @@ const Explore = () => {
           <AccountSheet />
         </nav>
       </header>
-      {!saved && search}
+      {search}
       <ParksViewToggle />
       <FilterChipRow />
       {banners}

@@ -317,7 +317,7 @@
 
 .dock {
   position: fixed;
-  inset: auto var(--gutter) var(--bar-inset-bottom);
+  inset: auto var(--gutter) var(--dock-bottom);
   z-index: var(--layer-dock);
 }
 

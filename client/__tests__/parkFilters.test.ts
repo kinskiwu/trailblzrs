@@ -67,11 +67,6 @@ describe('readParkFilters', () => {
     ],
     ['unknown camp and flags dropped', 'camp=tent&pets=yes&winter=0', {}],
     ['the search text as typed', 'q=zion ', { q: 'zion ' }],
-    [
-      'no filters under saved',
-      'saved=1&state=UT&q=x&free=1&type=national-park',
-      {},
-    ],
   ])('reads %s', (_name, search, expected) => {
     expect(read(search)).toEqual({ ...NONE, ...expected });
   });
@@ -117,12 +112,6 @@ describe('writeParkFilters', () => {
       'view=map&page=3',
       { act: ['Hiking'] },
       { view: 'map', page: '3', act: 'Hiking' },
-    ],
-    [
-      'no filters under saved',
-      'saved=1',
-      { state: ['UT'], q: 'x' },
-      { saved: '1' },
     ],
   ])('writes %s', (_name, search, changes, expected) => {
     expect(written(search, changes)).toEqual(expected);

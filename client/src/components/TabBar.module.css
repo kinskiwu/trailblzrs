@@ -37,12 +37,6 @@
   color: var(--on-highlight);
 }
 
-@media (width < 1024px) {
-  .phone-hidden {
-    display: none;
-  }
-}
-
 @media (width >= 1024px) {
   .bar {
     inset: var(--bar-inset-top) auto auto 50%;

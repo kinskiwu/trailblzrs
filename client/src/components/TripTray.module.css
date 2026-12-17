@@ -1,6 +1,6 @@
 .dock {
   position: fixed;
-  inset: auto var(--gutter) var(--bar-inset-bottom);
+  inset: auto var(--gutter) var(--dock-bottom);
   z-index: var(--layer-dock);
 }
 
@@ -25,7 +25,7 @@
 
 .tray {
   display: flex;
-  min-height: var(--dock-height);
+  min-height: var(--tray-height);
   align-items: center;
   gap: var(--space-3);
   padding: 10px 10px 10px var(--space-4);
@@ -33,24 +33,6 @@
   background: var(--dark);
   box-shadow: var(--shadow-float);
   color: var(--on-dark);
-}
-
-.faces {
-  display: flex;
-}
-
-.face {
-  width: 30px;
-  height: 30px;
-  margin-left: -8px;
-  border: 2px solid var(--dark);
-  border-radius: var(--r-pill);
-  background: var(--on-dark-muted);
-  object-fit: cover;
-}
-
-.face:first-child {
-  margin-left: 0;
 }
 
 .text {
@@ -73,17 +55,24 @@
   text-underline-offset: 3px;
 }
 
-.save {
-  justify-self: start;
-  padding: 0;
-  background: none;
+.names {
+  overflow: hidden;
   color: var(--on-dark-muted);
   font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan {
+  padding: 0 var(--space-2);
+  background: none;
+  color: var(--on-dark);
+  font-size: var(--text-body);
   font-weight: var(--weight-bold);
   text-decoration: underline;
 }
 
-.plan {
+.action {
   height: 48px;
   padding: 0 var(--space-4);
   border-radius: var(--r-md);
@@ -121,8 +110,7 @@
   font-size: var(--text-caption);
 }
 
-.save:disabled,
-.plan:disabled,
+.action:disabled,
 .delete:disabled {
   opacity: 0.45;
   cursor: not-allowed;

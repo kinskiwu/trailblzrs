@@ -100,17 +100,21 @@
   --space-8: 32px;
   --gutter: var(--space-5);
 
-  /* The trip tray's minimum height. */
+  /* The height a docked action reserves above the page's bottom clearance. */
   --dock-height: 84px;
 
-  /* The tray with a pick: two 44px buttons stacked, plus padding. */
-  --tray-height: 108px;
+  /* The trip tray is one row: a 48px button plus padding. */
+  --tray-height: 64px;
 
   /* The "Adding for" chip above the tray: a 44px button plus padding. */
   --chip-height: 52px;
   --bar-height: 66px;
+
+  /* On phones the tab bar sits at the bottom, so docked actions rise above it. */
+  --bar-lift: calc(var(--bar-height) + var(--space-2));
   --bar-inset-top: calc(var(--space-4) + env(safe-area-inset-top));
   --bar-inset-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  --dock-bottom: calc(var(--bar-inset-bottom) + var(--bar-lift));
 
   /* Leave out the safe-area insets, which body already pads. */
   --bar-clearance-top: calc(
@@ -118,7 +122,7 @@
   );
   --bar-clearance-bottom: calc(
     var(--space-6) + var(--dock-height) + var(--space-6) +
-      var(--tray-extra, 0px)
+      var(--tray-extra, 0px) + var(--bar-lift)
   );
   --font: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
   --text-title-lg: 30px;

@@ -546,24 +546,6 @@ describe('Trips integration', () => {
     expect(apis.trips.getTrip).toHaveBeenCalledTimes(2);
   });
 
-  test('Create trip lands on the trip, which says it was saved and clears the notice from history', async () => {
-    const createTrip = jest.fn().mockResolvedValue('trip-1');
-    renderAt('/parks', tripsApis({ createTrip }));
-
-    fireEvent.click(
-      (await screen.findAllByRole('button', { name: /^Add .* to trip$/ }))[0],
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
-
-    await waitFor(() =>
-      expect(
-        screen.getByText('Trip saved').closest('[role="status"]'),
-      ).toBeInTheDocument(),
-    );
-    expect(await findItineraryTitle()).toHaveFocus();
-    expect(screen.getByTestId('location-state')).toHaveTextContent('null');
-  });
-
   test('editing over unsaved picks asks first: Cancel keeps them, Replace starts the edit', async () => {
     const apis = tripsApis({
       getTrip: jest.fn().mockResolvedValue(namedTrip),
