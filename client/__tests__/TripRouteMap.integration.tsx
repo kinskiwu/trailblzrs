@@ -107,7 +107,7 @@ describe('TripRouteMap', () => {
     const map = await screen.findByTestId('trip-map');
 
     expect(getParksByIds).toHaveBeenCalledWith(['yose', 'zion', 'nowhere']);
-    expect(map).toHaveAttribute('data-parks', 'yose,zion');
+    await waitFor(() => expect(map).toHaveAttribute('data-parks', 'yose,zion'));
   });
 
   test('the active day is highlighted on the map and cleared when it is unset', async () => {
