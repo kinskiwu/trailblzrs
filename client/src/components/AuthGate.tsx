@@ -7,7 +7,7 @@ import { clearOfflineCachesQuietly } from '../lib/clearOfflineCachesQuietly';
 import { isNetworkError } from '../lib/isNetworkError';
 import { isServerError } from '../lib/isServerError';
 import { useIsOnline } from '../lib/useIsOnline';
-import SignIn from '../pages/SignIn';
+import Landing from '../pages/Landing';
 import { clearUserData, useSession } from '../queries/auth';
 import LoadingSkeleton from './LoadingSkeleton';
 import OfflineNotice from './OfflineNotice';
@@ -68,7 +68,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   // Render nothing until the old user's data is gone, so the new user never sees it.
   if (userChanged) return null;
   if (user) return children;
-  if (user === null) return <SignIn />;
+  if (user === null) return <Landing />;
   if (isPending)
     return (
       <div className={styles.loading}>
@@ -78,7 +78,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
         />
       </div>
     );
-  if (!unreachable) return <SignIn />;
+  if (!unreachable) return <Landing />;
 
   const serverDown = isServerError(error);
   const pageShowsOwnNote =

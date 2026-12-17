@@ -1,0 +1,90 @@
+.page {
+  min-height: 100vh;
+  background: linear-gradient(var(--landing-ground) 40%, var(--bg));
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.banner {
+  display: block;
+  width: 100%;
+  max-width: 1440px;
+  height: auto;
+  margin: 0 auto;
+  mask-image: linear-gradient(black 70%, transparent);
+}
+
+@media (width > 1440px) {
+  .banner {
+    mask-image:
+      linear-gradient(black 70%, transparent),
+      linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+.hero,
+.stops {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1200px;
+  padding: 0 var(--gutter);
+  margin: 0 auto;
+}
+
+.stops {
+  margin-top: var(--space-8);
+}
+
+.headline {
+  font-size: clamp(30px, 4vw + 14px, 56px);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+}
+
+.headline em {
+  color: var(--pick-text);
+  font-style: normal;
+}
+
+.lede {
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+  font-size: clamp(16px, 1vw + 12px, 20px);
+  line-height: 1.5;
+}
+
+.card {
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+@media (width >= 744px) {
+  .hero {
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: clamp(28px, 6vw, 64px);
+    align-items: start;
+    padding: 0 clamp(28px, 6vw, 72px);
+    margin-top: calc(-1 * var(--space-8));
+  }
+
+  .stops {
+    padding: 0 clamp(28px, 6vw, 72px);
+  }
+}
+
+@media (width >= 1024px) {
+  .hero {
+    margin-top: calc(-1 * var(--space-8) * 2);
+  }
+}

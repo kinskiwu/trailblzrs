@@ -1,0 +1,36 @@
+.portrait {
+  display: block;
+  flex: none;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pick);
+  object-fit: cover;
+}
+
+.sm {
+  width: 44px;
+  height: 44px;
+}
+
+.md {
+  width: 56px;
+  height: 56px;
+}
+
+.lg {
+  width: 64px;
+  height: 64px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portrait {
+    animation: settle 500ms ease-out both;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
