@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import AccountSheet from '../components/AccountSheet';
 import ErrorNotice from '../components/ErrorNotice';
 import ExportMenu, { ShareNotice } from '../components/ExportMenu';
 import EmptyState from '../components/EmptyState';
@@ -340,19 +341,22 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               <IconBack />
             </GlassPill>
           </Link>
-          <button
-            type='button'
-            className={styles.coverAction}
-            aria-label='Share trip link'
-            onClick={async () => {
-              setShareResult(undefined);
-              setShareResult(await shareTrip(tripId, title));
-            }}
-          >
-            <GlassPill>
-              <IconShare />
-            </GlassPill>
-          </button>
+          <div className={styles.barActions}>
+            <button
+              type='button'
+              className={styles.coverAction}
+              aria-label='Share trip link'
+              onClick={async () => {
+                setShareResult(undefined);
+                setShareResult(await shareTrip(tripId, title));
+              }}
+            >
+              <GlassPill>
+                <IconShare />
+              </GlassPill>
+            </button>
+            <AccountSheet />
+          </div>
         </div>
         <div className={styles.title}>
           <h1

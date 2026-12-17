@@ -16,7 +16,7 @@ describe('AuthApi', () => {
     expect(http.get).toHaveBeenCalledWith('/api/auth/get-session', {
       timeout: 4000,
     });
-    expect(user).toEqual({ userId: 'u1', name: 'Ana Wu' });
+    expect(user).toEqual({ userId: 'u1', name: 'Ana Wu', theme: 'system' });
   });
 
   test('getSession returns null when Better Auth has no session', async () => {
@@ -42,7 +42,7 @@ describe('AuthApi', () => {
       email: 'ana@example.com',
       password: 'secret-pw',
     });
-    expect(user).toEqual({ userId: 'u1', name: 'Ana Wu' });
+    expect(user).toEqual({ userId: 'u1', name: 'Ana Wu', theme: 'system' });
   });
 
   test('signOut posts to the sign-out path', async () => {
@@ -54,5 +54,46 @@ describe('AuthApi', () => {
     await new AuthApi(http).signOut();
 
     expect(http.post).toHaveBeenCalledWith('/api/auth/sign-out');
+  });
+
+  test('getSession returns the stored theme', async () => {
+    const http = {
+      get: jest.fn().mockResolvedValue({
+        data: { user: { ...betterAuthUser, theme: 'dark' } },
+      }),
+      post: jest.fn(),
+    };
+
+    await expect(new AuthApi(http).getSession()).resolves.toMatchObject({
+      theme: 'dark',
+    });
+  });
+
+  test.each([
+    ['updateName', ['Ana W'], { name: 'Ana W' }],
+    ['updateTheme', ['dark'], { theme: 'dark' }],
+  ] as const)(
+    '%s posts the field to update-user',
+    async (method, args, body) => {
+      const http = { get: jest.fn(), post: jest.fn().mockResolvedValue({}) };
+
+      await (new AuthApi(http)[method] as (value: string) => Promise<void>)(
+        args[0],
+      );
+
+      expect(http.post).toHaveBeenCalledWith('/api/auth/update-user', body);
+    },
+  );
+
+  test('changePassword sends both passwords and signs out the other sessions', async () => {
+    const http = { get: jest.fn(), post: jest.fn().mockResolvedValue({}) };
+
+    await new AuthApi(http).changePassword('old-pw-123', 'new-pw-1234');
+
+    expect(http.post).toHaveBeenCalledWith('/api/auth/change-password', {
+      currentPassword: 'old-pw-123',
+      newPassword: 'new-pw-1234',
+      revokeOtherSessions: true,
+    });
   });
 });

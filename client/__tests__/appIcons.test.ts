@@ -57,9 +57,17 @@ describe('app icons', () => {
       '/icons/logo-light-96.png',
     ]);
     const home = readFileSync(join(ROOT, 'src/pages/Explore.tsx'), 'utf8');
-    expect(home).toMatch(
-      /media='\(prefers-color-scheme: dark\)'\s*srcSet='\/icons\/logo-dark-96\.png'/,
-    );
     expect(home).toMatch(/<img[^>]*src='\/icons\/logo-light-96\.png'/);
+    expect(home).toMatch(/<img[^>]*src='\/icons\/logo-dark-96\.png'/);
+    const styles = readFileSync(
+      join(ROOT, 'src/pages/Explore.module.css'),
+      'utf8',
+    );
+    expect(styles).toMatch(
+      /\.logo-light\s*\{\s*display: var\(--logo-light-display\)/,
+    );
+    expect(styles).toMatch(
+      /\.logo-dark\s*\{\s*display: var\(--logo-dark-display\)/,
+    );
   });
 });

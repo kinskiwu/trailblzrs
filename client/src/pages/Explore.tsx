@@ -5,6 +5,7 @@ import { IconBag } from '../components/icons';
 import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
 import ParksSearch from '../components/ParksSearch';
+import AccountSheet from '../components/AccountSheet';
 import ParksViewToggle from '../components/ParksViewToggle';
 import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
@@ -227,7 +228,10 @@ const Explore = () => {
         </h1>
         <ParksMapView onNeedVisitDate={askForVisitDate} />
         <div className={styles.overlay}>
-          {search}
+          <div className={styles.searchRow}>
+            {search}
+            <AccountSheet />
+          </div>
           <ParksViewToggle />
           {banners}
         </div>
@@ -239,19 +243,20 @@ const Explore = () => {
     <div className={styles.screen}>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <picture>
-            <source
-              media='(prefers-color-scheme: dark)'
-              srcSet='/icons/logo-dark-96.png'
-            />
-            <img
-              className={styles.logo}
-              src='/icons/logo-light-96.png'
-              width={48}
-              height={48}
-              alt='Trailblzrs'
-            />
-          </picture>
+          <img
+            className={`${styles.logo} ${styles.logoLight}`}
+            src='/icons/logo-light-96.png'
+            width={48}
+            height={48}
+            alt='Trailblzrs'
+          />
+          <img
+            className={`${styles.logo} ${styles.logoDark}`}
+            src='/icons/logo-dark-96.png'
+            width={48}
+            height={48}
+            alt=''
+          />
           <Greeting headingRef={headingRef} />
         </div>
         <nav
@@ -265,6 +270,7 @@ const Explore = () => {
           >
             <IconBag />
           </Link>
+          <AccountSheet />
         </nav>
       </header>
       {!saved && search}

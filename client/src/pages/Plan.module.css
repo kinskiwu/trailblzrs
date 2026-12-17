@@ -29,6 +29,10 @@
   font-size: var(--text-section);
 }
 
+.account {
+  margin-left: auto;
+}
+
 .no-parks {
   margin: var(--space-3) 0 var(--space-4);
 }

@@ -9,6 +9,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import CarPicker from '../components/CarPicker';
+import AccountSheet from '../components/AccountSheet';
 import EmptyState from '../components/EmptyState';
 import {
   IconBack,
@@ -274,6 +275,9 @@ const Plan = () => {
         >
           Road trip
         </h1>
+        <div className={styles.account}>
+          <AccountSheet />
+        </div>
       </header>
       {parkIds.length === 0 ? (
         <div className={styles.noParks}>

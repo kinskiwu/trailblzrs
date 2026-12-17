@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 import { SessionUnreachableContext } from '../contexts/SessionUnreachableContext';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { applyTheme } from '../lib/applyTheme';
 import { clearOfflineCachesQuietly } from '../lib/clearOfflineCachesQuietly';
 import { isNetworkError } from '../lib/isNetworkError';
 import { isServerError } from '../lib/isServerError';
@@ -28,6 +29,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   const [seenUser, setSeenUser] = useState<SeenUser>(null);
   const clearingForRef = useRef<string | null>(null);
   const userId = user?.userId ?? null;
+  const theme = user?.theme ?? 'system';
   const unreachable =
     !user &&
     user !== null &&
@@ -35,6 +37,8 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
     (isNetworkError(error) || isServerError(error));
   const userChanged =
     userId !== null && seenUser !== null && userId !== seenUser;
+
+  useEffect(() => applyTheme(theme), [theme]);
 
   useEffect(() => {
     if (unreachable) {
