@@ -19,7 +19,7 @@ const geocodeReverse = loadFixture<{ results: unknown[]; status: string }>(
 type ApiClient = ConstructorParameters<typeof GeocodingService>[0];
 
 const API_KEY = 'test-key';
-const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
+const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e'; // gitleaks:allow
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const DETAILS_URL = 'https://places.googleapis.com/v1/places';
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';

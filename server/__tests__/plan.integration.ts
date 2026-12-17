@@ -434,7 +434,7 @@ describe('trips with route and vehicle', () => {
   });
 });
 
-const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e';
+const SESSION_TOKEN = '3f1c1d0e-8a57-4d5e-9d0b-2f3c4b5a6d7e'; // gitleaks:allow
 const denver = start;
 const suggestion = { placeId: denver.placeId, label: denver.label };
 
@@ -455,7 +455,7 @@ describe('geocode endpoints', () => {
     ['a sessionToken that is not a uuid', { sessionToken: 'abc' }],
     [
       'a uuid that is not version 4',
-      { sessionToken: '6ba7b810-9dad-11d1-80b4-00c04fd430c8' },
+      { sessionToken: '6ba7b810-9dad-11d1-80b4-00c04fd430c8' }, // gitleaks:allow
     ],
   ])('GET /api/geocode rejects %s with 400', async (_, query) => {
     const response = await request(app)
