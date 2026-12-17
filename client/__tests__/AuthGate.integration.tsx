@@ -189,7 +189,10 @@ const stubCacheStorage = () => {
   return cacheStorage;
 };
 
-afterEach(() => onlineManager.setOnline(true));
+afterEach(() => {
+  onlineManager.setOnline(true);
+  Reflect.deleteProperty(globalThis, 'caches');
+});
 
 describe('AuthGate', () => {
   test('signed out shows the sign-in page with the admin copy and no sign-up link', async () => {
