@@ -57,10 +57,10 @@ The content and its order are the same at every size:
    - Phone: "Sign in" and "Take the tour" buttons. "Sign in" opens a sheet. "Take the tour" scrolls to the first stop.
    - iPad and laptop: the sign-in card sits beside the headline, below the art, and covers none of it.
    - The card and the sheet hold the same content: the three cat portraits in a row, "Welcome back", the line "Invite only. Reach out to your family's admin.", Email, Password and a cobalt "Sign in" button. That line is the same on every screen, and the page says nothing else about access.
-5. **Three stops** on a dashed orange route drawn in CSS, which echoes the dashed route painted in the banner. Each stop is marked by one cat portrait, with the cat's name above the stop title:
-   - "Try a Utah loop" (Tamagotchi, the grey tabby driving): "Tap parks and watch days, miles and fuel change. Sample data, no account."
-   - "Read a park before you pick it" (Nami, the brown tabby on the map): "Photos, alerts and the forecast for your day."
-   - "Keep every trip" (Maki, the tuxedo in the bed): "Offline reading, sharing, GPX and calendar export."
+5. **Three stops** on a dashed orange route drawn in CSS, which echoes the dashed route painted in the banner. Each stop is marked by one cat portrait:
+   - "Try a Utah loop" (the driving cat): "Tap parks and watch days, miles and fuel change. Sample data, no account."
+   - "Read a park before you pick it" (the map cat): "Photos, alerts and the forecast for your day."
+   - "Keep every trip" (the bed cat): "Offline reading, sharing, GPX and calendar export."
 
    On a phone the route runs down the page and the demo sits under the first stop. On iPad and laptop the route runs across the page and the demo sits below the row.
 
@@ -166,4 +166,8 @@ Each image has alt text, or `alt=""` where it sits beside text that says the sam
 
 - Exact `clamp()` values, shadows and the timing of the settle-in motion.
 - The sample miles table. The figures must look plausible for those parks and be labelled as samples.
-- Alt text wording. A cat portrait's alt text is the cat's name alone.
+- Alt text wording.
+
+## Open for the owner
+
+- The cats' names, for captions under the portraits. The page works without them.
