@@ -18,13 +18,20 @@
   max-width: 1440px;
   height: auto;
   margin: 0 auto;
-  mask-image: linear-gradient(black 70%, transparent);
+
+  --fade-bottom: linear-gradient(
+    black 52%,
+    color-mix(in srgb, black 55%, transparent) 75%,
+    transparent
+  );
+
+  mask-image: var(--fade-bottom);
 }
 
 @media (width > 1440px) {
   .banner {
     mask-image:
-      linear-gradient(black 70%, transparent),
+      var(--fade-bottom),
       linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
     mask-composite: intersect;
   }
@@ -81,4 +88,3 @@
     padding: 0 clamp(28px, 6vw, 72px);
   }
 }
-
