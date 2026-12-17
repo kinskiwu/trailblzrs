@@ -25,7 +25,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   const online = useIsOnline();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
-  const { resetDraft } = useTripDraft();
+  const { clearPicks } = useTripDraft();
   const [seenUser, setSeenUser] = useState<SeenUser>(null);
   const clearingForRef = useRef<string | null>(null);
   const userId = user?.userId ?? null;
@@ -55,7 +55,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
     }
     if (seenUser !== UNKNOWN_USER) {
       // Signing in has already cleared the caches.
-      resetDraft();
+      clearPicks();
       // eslint-disable-next-line @eslint-react/set-state-in-effect -- tracks the signed-in user across auth query results
       setSeenUser(userId);
       return;
@@ -68,7 +68,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
       clearingForRef.current = null;
       setSeenUser(userId);
     });
-  }, [unreachable, userId, userChanged, seenUser, queryClient, resetDraft]);
+  }, [unreachable, userId, userChanged, seenUser, queryClient, clearPicks]);
 
   // Render nothing until the old user's data is gone, so the new user never sees it.
   if (userChanged) return null;

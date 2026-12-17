@@ -16,16 +16,10 @@ import {
   useParams,
 } from 'react-router';
 import Explore from '../src/pages/Explore';
-import Plan from '../src/pages/Plan';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
-import {
-  TripDraftProvider,
-  useTripDraft,
-} from '../src/contexts/TripDraftContext';
-import type { ParkSelection, TripRoute, VehicleSettings } from '../src/types';
+import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
 import { mockParks } from '../__mocks__/mockParks';
-import { freezeClockAt } from './support/freezeClockAt';
 import { newQueryClient, stubApis } from './support/stubApis';
 import type { Park, ParkPin } from '../src/types';
 
@@ -75,54 +69,11 @@ const PINS: ParkPin[] = [
   { parkId: 'bryce', name: 'Bryce Canyon', lat: 37.6, lon: -112.2 },
 ];
 
-const VISIT_DATE = '2025-03-10';
-
-const fiveSelections: ParkSelection[] = Array.from({ length: 5 }, (_, i) => ({
-  parkId: `park-${i}`,
-  visitDate: VISIT_DATE,
-}));
+const fiveParkIds = Array.from({ length: 5 }, (_, i) => `park-${i}`);
 
 const TripPage = () => {
   const { tripId } = useParams();
-  const { parkSelections } = useTripDraft();
-  const saveNotice = (useLocation().state as { saveNotice?: string } | null)
-    ?.saveNotice;
-  return (
-    <div>
-      trip {tripId} with {parkSelections.length} selections
-      <output data-testid='save-notice'>{saveNotice}</output>
-    </div>
-  );
-};
-
-const route: TripRoute = {
-  start: {
-    placeId: 'denver-id',
-    label: 'Denver, CO',
-    lat: 39.74,
-    lon: -104.99,
-  },
-  end: { placeId: 'denver-id', label: 'Denver, CO', lat: 39.74, lon: -104.99 },
-  roundTrip: true,
-  maxDriveHours: 6,
-  days: [
-    {
-      date: VISIT_DATE,
-      parkIds: fiveSelections.map(({ parkId }) => parkId),
-      driveMinutes: 300,
-      distanceMiles: 250,
-      longDrive: false,
-    },
-  ],
-  geometry: [],
-};
-const vehicle: VehicleSettings = {
-  vehicleId: 48904,
-  label: '2025 Toyota Sienna 2WD',
-  mpg: 36,
-  fuelType: 'Regular Gasoline',
-  passengers: 7,
-  pricePerGallon: 3.64,
+  return <div>trip {tripId} opened</div>;
 };
 
 const LocationProbe = () => {
@@ -136,24 +87,9 @@ const LocationProbe = () => {
   );
 };
 
-const SeedPlan = () => {
-  const { applyPlan, setVehicle } = useTripDraft();
-  return (
-    <button
-      onClick={() => {
-        applyPlan(fiveSelections, route);
-        setVehicle(vehicle);
-      }}
-    >
-      seed plan
-    </button>
-  );
-};
-
 const renderExplorePage = ({
   apis: { createTrip, ...parks },
-  initialSelections = [],
-  initialVisitDate = new Date().toLocaleDateString('en-CA'),
+  initialPicks = [],
   path = '/',
 }: {
   apis: Partial<{
@@ -162,8 +98,7 @@ const renderExplorePage = ({
     getPins: Apis['parks']['getPins'];
     createTrip: Apis['trips']['createTrip'];
   }>;
-  initialSelections?: ParkSelection[];
-  initialVisitDate?: string | null;
+  initialPicks?: string[];
   path?: string;
 }) =>
   render(
@@ -180,10 +115,7 @@ const renderExplorePage = ({
           trips: createTrip ? { createTrip } : {},
         })}
       >
-        <TripDraftProvider
-          initialSelections={initialSelections}
-          initialVisitDate={initialVisitDate}
-        >
+        <TripDraftProvider initialPicks={initialPicks}>
           <MemoryRouter initialEntries={[path]}>
             <Routes>
               <Route
@@ -191,15 +123,10 @@ const renderExplorePage = ({
                 element={<Explore />}
               />
               <Route
-                path='/plan'
-                element={<Plan />}
-              />
-              <Route
-                path='/trips/:tripId'
+                path='/trips/:tripId/edit'
                 element={<TripPage />}
               />
             </Routes>
-            <SeedPlan />
             <LocationProbe />
           </MemoryRouter>
         </TripDraftProvider>
@@ -374,76 +301,45 @@ describe('Explore Page Integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('"Create trip" with no plan is enabled at one selected park and opens the planner', async () => {
-    renderExplorePage({
-      apis: {},
-      initialSelections: fiveSelections.slice(0, 1),
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Road trip' }),
-    ).toBeInTheDocument();
-  });
-
-  test('creating a planned trip sends the route and vehicle', async () => {
+  test('"Create trip" saves the picks without a date or route and opens the trip page', async () => {
     const createTrip = jest.fn().mockResolvedValue('new-trip-123');
-    renderExplorePage({ apis: { createTrip } });
+    renderExplorePage({ apis: { createTrip }, initialPicks: fiveParkIds });
 
-    fireEvent.click(screen.getByText('seed plan'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Create trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
-    await screen.findByText(/trip new-trip-123 with 0 selections/);
-    expect(screen.getByTestId('save-notice')).toHaveTextContent('Trip saved');
+    await screen.findByText('trip new-trip-123 opened');
+    expect(createTrip).toHaveBeenCalledTimes(1);
     expect(createTrip).toHaveBeenCalledWith({
-      parkSelections: fiveSelections,
-      route: {
-        startPlaceId: 'denver-id',
-        endPlaceId: 'denver-id',
-        roundTrip: true,
-        maxDriveHours: 6,
-        days: [
-          {
-            date: VISIT_DATE,
-            parkIds: fiveSelections.map(({ parkId }) => parkId),
-          },
-        ],
-      },
-      vehicle,
+      parkSelections: fiveParkIds.map((parkId) => ({ parkId })),
     });
   });
 
-  test('shows error when creating trip fails', async () => {
-    const createTrip = jest
-      .fn()
-      .mockRejectedValue(new Error('Failed to create trip'));
-    renderExplorePage({
-      apis: { createTrip },
-      initialSelections: fiveSelections,
-    });
+  test('"Create trip" is enabled at one picked park', () => {
+    renderExplorePage({ apis: {}, initialPicks: fiveParkIds.slice(0, 1) });
 
-    fireEvent.click(screen.getByText('seed plan'));
+    expect(screen.getByRole('button', { name: 'Create trip' })).toBeEnabled();
+  });
+
+  test.each([
+    ['the server refuses', () => new Error('Failed to create trip'), true],
+    ['the device is offline', () => new Error('Network Error'), false],
+  ])('keeps the picks and says so when %s', async (_, failure, online) => {
+    onlineManager.setOnline(online);
+    const createTrip = jest.fn().mockRejectedValue(failure());
+    renderExplorePage({ apis: { createTrip }, initialPicks: fiveParkIds });
+
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
-    expect(
-      await screen.findByText("Couldn't create the trip."),
-    ).toBeInTheDocument();
-    expect(console.error).toHaveBeenCalledWith(
-      'Error saving trip:',
-      'Failed to create trip',
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't create the trip. Try again.",
     );
     expect(screen.getByText('5 parks picked')).toBeInTheDocument();
   });
 
-  test('disables "Create Trip" button while the trip is saving', async () => {
+  test('disables "Create trip" while the trip is saving', async () => {
     const createTrip = jest.fn().mockReturnValue(new Promise(() => {}));
-    renderExplorePage({
-      apis: { createTrip },
-      initialSelections: fiveSelections,
-    });
+    renderExplorePage({ apis: { createTrip }, initialPicks: fiveParkIds });
 
-    fireEvent.click(screen.getByText('seed plan'));
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
 
     const savingButton = await waitFor(() =>
@@ -452,30 +348,11 @@ describe('Explore Page Integration', () => {
     expect(savingButton).toBeDisabled();
   });
 
-  test('shows the save error when the device is offline', async () => {
-    onlineManager.setOnline(false);
-    const createTrip = jest.fn().mockRejectedValue(new Error('Network Error'));
-    renderExplorePage({
-      apis: { createTrip },
-      initialSelections: fiveSelections,
-    });
-
-    fireEvent.click(screen.getByText('seed plan'));
-    fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));
-
-    expect(
-      await screen.findByText("Couldn't create the trip."),
-    ).toBeInTheDocument();
-  });
-
   test('the map view renders ParksMap with the matching pins and selected ids, and List returns to /', async () => {
     renderExplorePage({
       apis: {},
       path: '/?view=map&state=OH',
-      initialSelections: [
-        { parkId: 'second', visitDate: VISIT_DATE },
-        { parkId: 'first', visitDate: VISIT_DATE },
-      ],
+      initialPicks: ['second', 'first'],
     });
 
     const map = await screen.findByTestId('parks-map');
@@ -506,110 +383,20 @@ describe('Explore Page Integration', () => {
     expect(map).toHaveAttribute('data-selected', '');
   });
 
-  test('the map asks for a visit date before it adds, and the tray shows there', async () => {
-    freezeClockAt(new Date(2026, 5, 13, 12));
-    renderExplorePage({ apis: {}, path: '/?view=map', initialVisitDate: null });
+  test('removing a pick from the tray list leaves the other picks', async () => {
+    renderExplorePage({ apis: {}, initialPicks: ['arches', 'zion'] });
 
-    fireEvent.click(await screen.findByText(`toggle ${PINS[0].name}`));
-    fireEvent.change(screen.getByLabelText('Visit date'), {
-      target: { value: '2026-06-14' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: '2 parks picked' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove arches' }));
 
-    expect(screen.getByTestId('parks-map')).toHaveAttribute(
-      'data-selected',
-      PINS[0].parkId,
-    );
-    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
-  });
-
-  test('one visit date, set from the date sheet, the tray and Plan', async () => {
-    freezeClockAt(new Date(2026, 5, 13, 12));
-    const getParks = jest.fn().mockResolvedValue({
-      parks: [mockParks[0], { ...mockParks[0], parkId: 'zion', name: 'Zion' }],
-      pageCount: 1,
-    });
-    renderExplorePage({
-      apis: { getParks },
-      initialSelections: [{ parkId: 'arches', visitDate: '2026-06-12' }],
-      initialVisitDate: null,
-    });
-    const addButtons = () =>
-      screen.findAllByRole('button', { name: /^Add .* to trip$/ });
-    const typeDate = (value: string) =>
-      fireEvent.change(screen.getByLabelText('Visit date'), {
-        target: { value },
-      });
-    const sheet = () =>
-      screen.getByRole('dialog', { name: 'When are you going?' });
-    const press = (
-      name: string,
-      scope: Pick<typeof screen, 'getByRole'> = screen,
-    ) => fireEvent.click(scope.getByRole('button', { name }));
-
-    expect(screen.getByText(/No date yet/)).toBeInTheDocument();
-    press('Set');
-    expect(
-      within(sheet()).getByRole('button', { name: 'Done' }),
-    ).toBeDisabled();
-    press('Cancel', within(sheet()));
-    expect(screen.getByText(/No date yet/)).toBeInTheDocument();
-
-    fireEvent.click((await addButtons())[0]);
-    press('Cancel', within(sheet()));
     expect(screen.getByText('1 park picked')).toBeInTheDocument();
-
-    press('Set');
-    typeDate('2026-06-14');
-    press('Done', within(sheet()));
-    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
-
-    press('1 park picked');
-    press('Remove arches');
-    expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
-
-    fireEvent.click((await addButtons())[0]);
-    expect(screen.getByText('1 park picked')).toBeInTheDocument();
-
-    press('Change');
-    typeDate('2026-06-16');
-    press('Cancel', within(sheet()));
-    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
-
-    press('Change');
-    typeDate('2026-07-30');
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Visit date must be within the next 7 days',
-    );
-    press('Cancel', within(sheet()));
-    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
-
-    press('Change');
-    typeDate('2026-06-15');
-    press('Done', within(sheet()));
-    fireEvent.click((await addButtons())[0]);
-    expect(screen.getByText('2 parks picked')).toBeInTheDocument();
-
-    press('Create trip');
-    const leaveOn = await screen.findByLabelText('Leave on');
-    expect(leaveOn).toHaveValue('2026-06-15');
-    fireEvent.change(leaveOn, { target: { value: '2026-06-16' } });
-    press('Back');
-    expect(
-      await screen.findByText(/Adding for Tue 16 Jun/),
-    ).toBeInTheDocument();
-
-    expect(screen.getByText('2 parks picked')).toBeInTheDocument();
   });
 
   test('the tray names the picked parks, fetched by id', async () => {
     const getParksByIds = jest.fn().mockResolvedValue(mockParks);
     renderExplorePage({
       apis: { getParksByIds },
-      initialSelections: [
-        { parkId: mockParks[0].parkId, visitDate: VISIT_DATE },
-      ],
+      initialPicks: [mockParks[0].parkId],
     });
 
     const tray = screen.getByRole('region', { name: 'Your trip' });

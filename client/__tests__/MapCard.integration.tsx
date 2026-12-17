@@ -18,7 +18,6 @@ import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import Explore from '../src/pages/Explore';
-import Plan from '../src/pages/Plan';
 import type { Park, ParkPin } from '../src/types';
 import { freezeClockAt } from './support/freezeClockAt';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -94,7 +93,6 @@ const park = (parkId: string, name: string): Park => ({
 const RECORDS = [park('yose', 'Yosemite'), park('zion', 'Zion')];
 
 type RenderOptions = Partial<Apis['parks']> & {
-  initialVisitDate?: string | null;
   createTrip?: Apis['trips']['createTrip'];
   addFavorite?: Apis['favorites']['add'];
   path?: string;
@@ -111,7 +109,6 @@ const LocationProbe = () => {
 };
 
 const renderMap = ({
-  initialVisitDate = null,
   createTrip,
   addFavorite,
   path = '/?view=map&q=yose',
@@ -138,7 +135,7 @@ const renderMap = ({
           apiKey='test-key'
           mapId='map-1'
         >
-          <TripDraftProvider initialVisitDate={initialVisitDate}>
+          <TripDraftProvider>
             <MemoryRouter initialEntries={[path]}>
               <Routes>
                 <Route
@@ -146,8 +143,8 @@ const renderMap = ({
                   element={<Explore />}
                 />
                 <Route
-                  path='/plan'
-                  element={<Plan />}
+                  path='/trips/:tripId/edit'
+                  element={<p>Trip page</p>}
                 />
               </Routes>
               <LocationProbe />
@@ -166,12 +163,6 @@ const openCard = async (name: string) => {
   fireEvent.click(await screen.findByRole('button', { name }));
   return screen.getByRole('region', { name });
 };
-const dateSheet = () =>
-  screen.getByRole('dialog', { name: 'When are you going?' });
-const typeDate = (value: string) =>
-  fireEvent.change(screen.getByLabelText('Visit date'), {
-    target: { value },
-  });
 
 beforeEach(() => freezeClockAt(new Date(2026, 5, 13, 12)));
 afterEach(() => jest.useRealTimers());
@@ -210,8 +201,9 @@ describe('map card', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('park=yose');
   });
 
-  test('details, add with no date, tray date change, and Plan share one visit date', async () => {
-    renderMap();
+  test('details add a park at once, and Create trip saves it and opens the trip page', async () => {
+    const createTrip = jest.fn().mockResolvedValue('trip-1');
+    renderMap({ createTrip });
 
     await openCard('Yosemite');
     await screen.findByText('CA');
@@ -219,35 +211,20 @@ describe('map card', () => {
     const detail = screen.getByRole('dialog', { name: 'Yosemite' });
     expect(within(detail).getByText('About Yosemite')).toBeInTheDocument();
     press('Add to trip', within(detail));
-    typeDate('2026-06-14');
-    press('Done', within(dateSheet()));
     expect(await screen.findByText('1 park picked')).toBeInTheDocument();
-    expect(screen.getByText(/Adding for Sun 14 Jun/)).toBeInTheDocument();
-
-    press('Change');
-    typeDate('2026-06-15');
-    press('Done', within(dateSheet()));
     await openCard('Zion');
     press('Add Zion to trip');
     expect(await screen.findByText('2 parks picked')).toBeInTheDocument();
 
     press('Create trip');
-    expect(await screen.findByLabelText('Leave on')).toHaveValue('2026-06-15');
-    press('Back');
-    expect(await screen.findByText('2 parks picked')).toBeInTheDocument();
+
+    expect(await screen.findByText('Trip page')).toBeInTheDocument();
+    expect(createTrip).toHaveBeenCalledWith({
+      parkSelections: [{ parkId: 'yose' }, { parkId: 'zion' }],
+    });
   });
 
   test.each([
-    {
-      name: 'an expired date opens the sheet, and Cancel adds nothing',
-      options: { initialVisitDate: '2026-06-01' },
-      run: async () => {
-        await openCard('Yosemite');
-        press('Add Yosemite to trip');
-        press('Cancel', within(dateSheet()));
-        expect(screen.queryByText(/parks? picked/)).not.toBeInTheDocument();
-      },
-    },
     {
       name: 'the heart saves the open park',
       options: { addFavorite },

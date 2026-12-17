@@ -1,6 +1,6 @@
 export interface ParkSelection {
   parkId: string;
-  visitDate: string;
+  visitDate?: string;
 }
 
 export interface Forecast {
@@ -64,10 +64,13 @@ export interface ParkAlert {
 }
 
 export interface TripDay {
-  date: string;
+  date?: string;
   parkDetails: ParkDetails[];
   forecastDetails: (Forecast & { parkId: string })[];
 }
+
+/** A day of a trip that has a date; parks added before "Leave on" is set sit in a day with none. */
+export type DatedTripDay = TripDay & { date: string };
 
 export interface Trip {
   tripId: string;
@@ -234,6 +237,7 @@ export interface PlanRequest {
   parkIds: string[];
   startDate: string;
   maxDriveHours: number;
+  keepOrder?: boolean;
 }
 
 export interface PlanResult {

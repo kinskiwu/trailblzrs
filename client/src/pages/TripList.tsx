@@ -1,9 +1,10 @@
 import { useState, type Ref } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import {
+  useCreateTrip,
   usePrefetchTrips,
   useRestoreTrip,
   useTripList,
@@ -91,9 +92,11 @@ const UndoBar = ({ tripId, name }: { tripId: string; name?: string }) => {
 const TripsHeader = ({
   eyebrow = '\u00A0',
   headingRef,
+  onNewTrip,
 }: {
   eyebrow?: string;
   headingRef?: Ref<HTMLHeadingElement>;
+  onNewTrip: () => void;
 }) => (
   <header className={styles.header}>
     <div>
@@ -107,13 +110,14 @@ const TripsHeader = ({
       </h1>
     </div>
     <div className={styles.actions}>
-      <Link
-        to='/'
+      <button
+        type='button'
         className={styles.add}
         aria-label='New trip'
+        onClick={onNewTrip}
       >
         <IconPlus />
-      </Link>
+      </button>
       <AccountSheet />
     </div>
   </header>
@@ -122,6 +126,12 @@ const TripsHeader = ({
 const TripList = () => {
   const { data, isPending, error, refetch } = useTripList();
   const online = useIsOnline();
+  const navigate = useNavigate();
+  const createTrip = useCreateTrip();
+  const newTrip = () =>
+    createTrip.mutate([], {
+      onSuccess: (tripId) => navigate(`/trips/${tripId}/edit`),
+    });
   const deletedTrip = deletedTripOf(useLocation().state);
   const [filter, setFilter] = useState<Filter>('upcoming');
   usePrefetchTrips(data?.map((trip) => trip.tripId) ?? [], online);
@@ -141,7 +151,10 @@ const TripList = () => {
         key='load-error'
         className={styles.screen}
       >
-        <TripsHeader headingRef={headingRef} />
+        <TripsHeader
+          headingRef={headingRef}
+          onNewTrip={newTrip}
+        />
         {undoBar}
         <ErrorNotice
           subject='your trips'
@@ -155,7 +168,7 @@ const TripList = () => {
   if (isPending)
     return (
       <div className={styles.screen}>
-        <TripsHeader />
+        <TripsHeader onNewTrip={newTrip} />
         <div className={styles.chipsPlaceholder} />
         <LoadingSkeleton
           variant='trip-card'
@@ -173,9 +186,18 @@ const TripList = () => {
       <TripsHeader
         eyebrow={`${shown.length} ${shown.length === 1 ? 'trip' : 'trips'}`}
         headingRef={headingRef}
+        onNewTrip={newTrip}
       />
 
       {undoBar}
+      {createTrip.isError && (
+        <p
+          role='alert'
+          className={styles.createError}
+        >
+          Couldn&apos;t create the trip. Try again.
+        </p>
+      )}
 
       {data.length > 0 && (
         <RadioGroup

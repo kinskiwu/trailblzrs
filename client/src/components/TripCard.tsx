@@ -24,9 +24,10 @@ const TripCard = ({ summary, height }: TripCardProps) => {
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
   const title = tripTitle(summary);
-  const dates = summary.name
-    ? formatDateRange(summary.startDate, summary.endDate)
-    : undefined;
+  const dates =
+    summary.name && summary.startDate
+      ? formatDateRange(summary.startDate, summary.endDate)
+      : undefined;
   const subtitle = dates ? `${dates} · ${parkCount}` : parkCount;
   const accessibleName = [
     title,

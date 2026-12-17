@@ -12,7 +12,7 @@ import {
 } from '../lib/shareTrip';
 import { tripTitle } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
-import type { TripDay, TripRoute } from '../types';
+import type { DatedTripDay, TripRoute } from '../types';
 import { IconShare } from './icons';
 import Sheet from './Sheet';
 import styles from './ExportMenu.module.css';
@@ -26,7 +26,7 @@ export interface ExportFile {
 interface ExportMenuProps {
   tripId: string;
   name?: string;
-  trip: TripDay[];
+  trip: DatedTripDay[];
   route?: TripRoute;
   stops: ExportStop[];
   target?: ShareTarget;

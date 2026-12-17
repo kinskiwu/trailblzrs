@@ -1,4 +1,4 @@
-import type { TripDay } from '../types';
+import type { DatedTripDay } from '../types';
 
 const RAINY_AT = 60;
 const DRY_AT_MOST = 30;
@@ -13,7 +13,7 @@ export interface WeatherSwap {
 const shiftDate = (date: string, days: number): string =>
   new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 
-const wettestRain = (day: TripDay): number | null => {
+const wettestRain = (day: DatedTripDay): number | null => {
   const chances = day.parkDetails.map(
     ({ parkId }) =>
       day.forecastDetails.find((forecast) => forecast.parkId === parkId)
@@ -24,7 +24,7 @@ const wettestRain = (day: TripDay): number | null => {
     : null;
 };
 
-export const suggestWeatherSwaps = (days: TripDay[]): WeatherSwap[] => {
+export const suggestWeatherSwaps = (days: DatedTripDay[]): WeatherSwap[] => {
   const byDate = new Map(days.map((day) => [day.date, day]));
 
   const suggestions = days.flatMap((day) =>

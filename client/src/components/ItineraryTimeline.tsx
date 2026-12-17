@@ -13,7 +13,7 @@ import type {
   ParkDetails,
   PlannedDay,
   RouteLeg,
-  TripDay,
+  DatedTripDay,
   TripRoute,
 } from '../types';
 import { IconAlert, IconCar, IconSwap } from './icons';
@@ -198,7 +198,7 @@ const finalLegLabel = (route: TripRoute) =>
   route.roundTrip ? 'Drive home' : `Drive to ${route.end.label}`;
 
 interface ItineraryTimelineProps {
-  tripDetails: TripDay[];
+  tripDetails: DatedTripDay[];
   route?: TripRoute;
   parks: Map<string, Park>;
   today: string;

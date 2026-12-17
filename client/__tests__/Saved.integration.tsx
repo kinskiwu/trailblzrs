@@ -33,9 +33,7 @@ const renderSaved = ({
           parks: { getParksByIds },
         })}
       >
-        <TripDraftProvider
-          initialVisitDate={new Date().toLocaleDateString('en-CA')}
-        >
+        <TripDraftProvider>
           <MemoryRouter initialEntries={['/saved']}>
             <Saved />
             <LocationProbe />

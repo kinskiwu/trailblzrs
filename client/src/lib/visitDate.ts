@@ -31,11 +31,3 @@ export const formatVisitDate = (isoDate: string) =>
     part(isoDate, { day: 'numeric' }),
     part(isoDate, { month: 'short' }),
   ].join(' ');
-
-/** "Jun 14" */
-export const shortVisitDate = (isoDate: string) =>
-  `${part(isoDate, { month: 'short' })} ${part(isoDate, { day: 'numeric' })}`;
-
-/** "June 14, 2027" */
-export const longVisitDate = (isoDate: string) =>
-  part(isoDate, { month: 'long', day: 'numeric', year: 'numeric' });

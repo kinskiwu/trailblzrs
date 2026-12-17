@@ -10,10 +10,7 @@ test('labels the park topics as History', () => {
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={stubApis()}>
-        <TripDraftProvider
-          initialSelections={[]}
-          initialVisitDate={null}
-        >
+        <TripDraftProvider>
           <MemoryRouter>
             <ParkDetail
               park={{
@@ -40,10 +37,7 @@ test('keeps Save and Add to trip outside the scrolling body', () => {
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={stubApis()}>
-        <TripDraftProvider
-          initialSelections={[]}
-          initialVisitDate={null}
-        >
+        <TripDraftProvider>
           <MemoryRouter>
             <ParkDetail
               park={{

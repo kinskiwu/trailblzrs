@@ -16,17 +16,14 @@ export interface TripBody {
   name?: string;
 }
 
-export interface RenamedTrip {
+export interface SavedTrip {
   tripId: string;
   revision: number;
 }
 
 export class TripsApi {
   constructor(
-    private http: Pick<
-      typeof axios,
-      'get' | 'post' | 'put' | 'patch' | 'delete'
-    > = axios,
+    private http: Pick<typeof axios, 'get' | 'post' | 'put' | 'delete'> = axios,
   ) {}
 
   async getTrip(tripId: string): Promise<Trip> {
@@ -65,23 +62,10 @@ export class TripsApi {
     tripId: string,
     body: TripBody,
     revision: number,
-  ): Promise<string> {
-    const { data } = await this.http.put<ApiResponse<{ tripId: string }>>(
+  ): Promise<SavedTrip> {
+    const { data } = await this.http.put<ApiResponse<SavedTrip>>(
       `/api/trips/${tripId}`,
       { ...body, revision },
-    );
-    if (!data.success) throw new Error(data.message);
-    return data.data.tripId;
-  }
-
-  async renameTrip(
-    tripId: string,
-    name: string,
-    revision: number,
-  ): Promise<RenamedTrip> {
-    const { data } = await this.http.patch<ApiResponse<RenamedTrip>>(
-      `/api/trips/${tripId}`,
-      { name, revision },
     );
     if (!data.success) throw new Error(data.message);
     return data.data;

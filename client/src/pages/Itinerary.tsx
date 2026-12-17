@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import AccountSheet from '../components/AccountSheet';
 import ErrorNotice from '../components/ErrorNotice';
 import ExportMenu, { ShareNotice } from '../components/ExportMenu';
@@ -11,10 +11,10 @@ import ItineraryTimeline from '../components/ItineraryTimeline';
 import TripRouteMap from '../components/TripRouteMap';
 import { IconBack, IconEdit, IconShare } from '../components/icons';
 import { visitOrder } from '../lib/visitOrder';
-import { useTripDraft } from '../contexts/TripDraftContext';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
+import { datedDays } from '../lib/datedDays';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import {
   CARD_IMAGE_WIDTH,
@@ -23,26 +23,15 @@ import {
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
-import { STALE_TRIP_MESSAGE } from '../lib/staleTrip';
-import { saveNoticeOf, type SaveNotice } from '../lib/saveNotice';
 import { shareTrip, type ShareResult } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
 import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
-import { TRIP_NAME_MAX_LENGTH } from '../lib/tripName';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useParksByIds } from '../queries/parks';
-import Sheet from '../components/Sheet';
-import sheetStyles from '../components/Sheet.module.css';
-import {
-  useDeleteTrip,
-  useRenameTrip,
-  useRestoreTrip,
-  useTrip,
-  useTripRoute,
-} from '../queries/trips';
-import type { Trip, TripDay } from '../types';
+import { useRestoreTrip, useTrip, useTripRoute } from '../queries/trips';
+import type { TripDay } from '../types';
 import styles from './Itinerary.module.css';
 
 // The cover is at most 1200 px wide (`.screen`).
@@ -96,108 +85,16 @@ const BackToTrips = () => (
   </Link>
 );
 
-interface Renamed {
-  previous: string;
-  name: string;
-  revision: number;
-}
-
-const RenameForm = ({
-  tripId,
-  name,
-  revision,
-  online,
-  onRenamed,
-}: {
-  tripId: string;
-  name: string;
-  revision: number;
-  online: boolean;
-  onRenamed: (renamed: Renamed) => void;
-}) => {
-  const rename = useRenameTrip(tripId);
-  const [typed, setTyped] = useState(name);
-  const trimmed = typed.trim();
-  return (
-    <form
-      className={styles.renameForm}
-      onSubmit={(event) => {
-        event.preventDefault();
-        rename.mutate(
-          { name: trimmed, revision },
-          {
-            onSuccess: ({ revision: next }) =>
-              onRenamed({ previous: name, name: trimmed, revision: next }),
-          },
-        );
-      }}
-    >
-      <label>
-        Name
-        <input
-          type='text'
-          value={typed}
-          maxLength={TRIP_NAME_MAX_LENGTH}
-          placeholder='Optional'
-          onChange={(event) => setTyped(event.target.value)}
-        />
-      </label>
-      <button
-        type='submit'
-        className={styles.editRow}
-        disabled={!online || rename.isPending || trimmed === name}
-      >
-        Save name
-      </button>
-      {rename.isError && (
-        <p
-          role='alert'
-          className={styles.sheetError}
-        >
-          {httpStatusOf(rename.error) === 412
-            ? STALE_TRIP_MESSAGE
-            : "Couldn't save the name. Try again."}
-        </p>
-      )}
-    </form>
-  );
-};
-
 const Itinerary = ({ tripId }: { tripId: string }) => {
-  const navigate = useNavigate();
-  const { startEditing, parkSelections, draftLossTo } = useTripDraft();
   const online = useIsOnline();
-  const [editSheetOpen, setEditSheetOpen] = useState(false);
-  const [replacePromptOpen, setReplacePromptOpen] = useState(false);
-  const deleteTrip = useDeleteTrip();
   const restoreTrip = useRestoreTrip();
-  const undoRename = useRenameTrip(tripId);
-  const [renamed, setRenamed] = useState<Renamed>();
   const [activeDay, setActiveDay] = useState<string>();
   const [shareResult, setShareResult] = useState<ShareResult>();
 
   const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
-  const loaded = data !== undefined;
-  const { pathname, state } = useLocation();
-  const arrivedNotice = saveNoticeOf(state);
-  const [saveNotice, setSaveNotice] = useState<SaveNotice>();
-
-  // The replace stops a reload from repeating the notice.
-  useEffect(() => {
-    if (!loaded || !arrivedNotice) return;
-    // eslint-disable-next-line @eslint-react/set-state-in-effect -- a live region announces text added after it mounts
-    setSaveNotice(arrivedNotice);
-    navigate(pathname, { replace: true, state: null });
-  }, [loaded, arrivedNotice, navigate, pathname]);
-
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
   const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
-  const lostToEdit = data ? draftLossTo(data) : null;
-  const editParks = (trip: Trip) => {
-    startEditing(trip, liveRoute);
-    navigate('/parks');
-  };
   const parkIds = data?.route
     ? visitOrder(data.route)
     : uniqueParkIds(tripDetails);
@@ -206,7 +103,8 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     isLoading: loadingParks,
     isError: parksFailed,
   } = useParksByIds(parkIds);
-  const dates = tripDetails.map((day) => day.date).sort();
+  const days = datedDays(tripDetails);
+  const dates = days.map((day) => day.date).sort();
   const title = dates.length
     ? tripTitle({
         name: data?.name,
@@ -321,6 +219,16 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const editLink = (
+    <Link
+      to={`/trips/${tripId}/edit`}
+      className={styles.edit}
+    >
+      <IconEdit />
+      Edit
+    </Link>
+  );
+
   return (
     <div className={styles.screen}>
       <header className={styles.cover}>
@@ -373,39 +281,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       </header>
 
       <div className={styles.sheet}>
-        <div role='status'>
-          {saveNotice && <p className={styles.note}>{saveNotice}</p>}
-          {renamed && (
-            <p className={styles.note}>
-              <span>
-                {renamed.name
-                  ? `Renamed to "${renamed.name}".`
-                  : 'Name cleared.'}
-                {undoRename.isError &&
-                  (httpStatusOf(undoRename.error) === 412
-                    ? ` ${STALE_TRIP_MESSAGE}`
-                    : " Couldn't undo. Try again.")}
-              </span>
-              {!(
-                undoRename.isError && httpStatusOf(undoRename.error) === 412
-              ) && (
-                <button
-                  type='button'
-                  className={styles.undo}
-                  disabled={!online || undoRename.isPending}
-                  onClick={() =>
-                    undoRename.mutate(
-                      { name: renamed.previous, revision: renamed.revision },
-                      { onSuccess: () => setRenamed(undefined) },
-                    )
-                  }
-                >
-                  Undo
-                </button>
-              )}
-            </p>
-          )}
-        </div>
         {!online && <OfflineNotice className={styles.offlineNote} />}
         <ShareNotice result={shareResult} />
         <div>
@@ -438,13 +313,13 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
               activeDay={activeDay}
             />
           )}
-          {tripDetails.length > 1 && (
+          {days.length > 1 && (
             <div
               role='group'
               aria-label='Days'
               className={styles.days}
             >
-              {tripDetails.map(({ date }) => (
+              {days.map(({ date }) => (
                 <button
                   key={date}
                   type='button'
@@ -458,8 +333,15 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             </div>
           )}
         </div>
+        {days.length === 0 && (
+          <p className={styles.note}>
+            {parkCount
+              ? 'This trip has no dates yet.'
+              : 'This trip has no parks yet.'}
+          </p>
+        )}
         <ItineraryTimeline
-          tripDetails={tripDetails}
+          tripDetails={days}
           route={liveRoute}
           parks={parks}
           today={today}
@@ -471,117 +353,24 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           className={styles.tray}
           aria-label='Trip actions'
         >
-          {tripDetails.length > 0 && (
+          {days.length > 0 ? (
             <ExportMenu
               tripId={tripId}
               name={data?.name}
-              trip={tripDetails}
+              trip={days}
               route={liveRoute}
               stops={
                 loadingParks || parksFailed
                   ? []
                   : toExportStops(parkIds, tripParks)
               }
-              leading={
-                data?.isOwner && (
-                  <button
-                    type='button'
-                    className={styles.edit}
-                    onClick={() => setEditSheetOpen(true)}
-                  >
-                    <IconEdit />
-                    Edit
-                  </button>
-                )
-              }
+              leading={data?.isOwner && editLink}
             />
+          ) : (
+            data?.isOwner && editLink
           )}
         </section>
       </div>
-      {replacePromptOpen && data && (
-        <Sheet
-          title={
-            lostToEdit === 'picks'
-              ? `Replace your ${parkSelections.length} ${parkSelections.length === 1 ? 'pick' : 'picks'}?`
-              : 'Replace your unsaved changes?'
-          }
-          closeLabel='Cancel'
-          onClose={() => setReplacePromptOpen(false)}
-          action={
-            <button
-              type='button'
-              className={sheetStyles.primaryAction}
-              onClick={() => editParks(data)}
-            >
-              Replace
-            </button>
-          }
-        >
-          <p className={styles.replaceText}>
-            Editing {title} replaces{' '}
-            {lostToEdit === 'picks'
-              ? 'the parks you picked on Explore.'
-              : 'your unsaved changes.'}
-          </p>
-        </Sheet>
-      )}
-      {editSheetOpen && data && (
-        <Sheet
-          title='Edit trip'
-          onClose={() => {
-            if (!deleteTrip.isPending) deleteTrip.reset();
-            setEditSheetOpen(false);
-          }}
-        >
-          <RenameForm
-            tripId={tripId}
-            name={data.name ?? ''}
-            revision={data.revision}
-            online={online}
-            onRenamed={(result) => {
-              undoRename.reset();
-              setRenamed(result);
-              setEditSheetOpen(false);
-            }}
-          />
-          <div className={styles.editRows}>
-            <button
-              type='button'
-              className={styles.editRow}
-              onClick={() => {
-                if (!lostToEdit) return editParks(data);
-                setEditSheetOpen(false);
-                setReplacePromptOpen(true);
-              }}
-            >
-              Parks and dates
-            </button>
-            <button
-              type='button'
-              className={`${styles.editRow} ${styles.deleteRow}`}
-              disabled={!online || deleteTrip.isPending}
-              onClick={() =>
-                deleteTrip.mutate(tripId, {
-                  onSuccess: () =>
-                    navigate('/trips', {
-                      state: { deletedTrip: { tripId, name: data.name } },
-                    }),
-                })
-              }
-            >
-              Delete trip
-            </button>
-          </div>
-          {deleteTrip.isError && (
-            <p
-              role='alert'
-              className={styles.sheetError}
-            >
-              Couldn&apos;t delete. Try again.
-            </p>
-          )}
-        </Sheet>
-      )}
     </div>
   );
 };

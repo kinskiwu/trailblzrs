@@ -11,7 +11,7 @@ interface PickedParksSheetProps {
 }
 
 const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
-  const { parkSelections, removeParkSelection } = useTripDraft();
+  const { pickedParkIds, removePick } = useTripDraft();
   const listRef = useRef<HTMLOListElement>(null);
   const focusAfterRemove = useRef<number | null>(null);
 
@@ -21,12 +21,12 @@ const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
     focusAfterRemove.current = null;
     const removeButtons = listRef.current?.querySelectorAll('button') ?? [];
     removeButtons[Math.min(index, removeButtons.length - 1)]?.focus();
-  }, [parkSelections]);
+  }, [pickedParkIds]);
 
   const remove = (parkId: string, index: number) => {
-    if (parkSelections.length === 1) onClose();
+    if (pickedParkIds.length === 1) onClose();
     focusAfterRemove.current = index;
-    removeParkSelection(parkId);
+    removePick(parkId);
   };
 
   return (
@@ -38,7 +38,7 @@ const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
         ref={listRef}
         className={styles.list}
       >
-        {parkSelections.map(({ parkId }, index) => {
+        {pickedParkIds.map((parkId, index) => {
           const park = parks.find((candidate) => candidate.parkId === parkId);
           const name = park?.name ?? parkId;
           return (

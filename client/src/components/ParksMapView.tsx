@@ -10,15 +10,11 @@ import styles from './ParksMapView.module.css';
 
 const ParksMap = lazy(() => import('./ParksMap'));
 
-const ParksMapView = ({
-  onNeedVisitDate,
-}: {
-  onNeedVisitDate: (parkId: string) => void;
-}) => {
+const ParksMapView = () => {
   const { filters } = useParksFilters();
   const { data, isPending, isError, error, refetch } = useParkPins(filters);
-  const { parkSelections } = useTripDraft();
-  const { toggle } = useParkToggle({ onNeedVisitDate });
+  const { pickedParkIds } = useTripDraft();
+  const { toggle } = useParkToggle();
 
   if (isError && !data)
     return (
@@ -40,7 +36,6 @@ const ParksMapView = ({
         />
       </div>
     );
-  const selectedIds = parkSelections.map(({ parkId }) => parkId);
 
   return (
     <>
@@ -63,7 +58,7 @@ const ParksMapView = ({
         >
           <ParksMap
             pins={data}
-            selectedIds={selectedIds}
+            selectedIds={pickedParkIds}
             onToggle={toggle}
           />
         </Suspense>

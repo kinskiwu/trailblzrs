@@ -1,7 +1,10 @@
 import { suggestWeatherSwaps } from '../src/lib/weatherSwaps';
-import type { TripDay } from '../src/types';
+import type { DatedTripDay } from '../src/types';
 
-const day = (date: string, parks: Record<string, number | null>): TripDay => ({
+const day = (
+  date: string,
+  parks: Record<string, number | null>,
+): DatedTripDay => ({
   date,
   parkDetails: Object.keys(parks).map((parkId) => ({
     parkId,

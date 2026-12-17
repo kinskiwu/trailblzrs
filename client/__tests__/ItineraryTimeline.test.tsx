@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ApiProvider } from '../src/api/ApiProvider';
 import ItineraryTimeline from '../src/components/ItineraryTimeline';
-import type { Forecast, Park, TripDay, TripRoute } from '../src/types';
+import type { Forecast, Park, DatedTripDay, TripRoute } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
 
 const parkAt = (
@@ -26,7 +26,7 @@ const PARKS = new Map(
   ].map((park) => [park.parkId, park]),
 );
 
-const day = (date: string, ...parkIds: string[]): TripDay => ({
+const day = (date: string, ...parkIds: string[]): DatedTripDay => ({
   date,
   parkDetails: parkIds.map((parkId) => ({
     parkId,
