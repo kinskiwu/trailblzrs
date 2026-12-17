@@ -75,7 +75,6 @@
     gap: clamp(28px, 6vw, 64px);
     align-items: start;
     padding: 0 clamp(28px, 6vw, 72px);
-    margin-top: calc(-1 * var(--space-8));
   }
 
   .stops {
@@ -83,8 +82,3 @@
   }
 }
 
-@media (width >= 1024px) {
-  .hero {
-    margin-top: calc(-1 * var(--space-8) * 2);
-  }
-}
