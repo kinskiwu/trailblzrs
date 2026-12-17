@@ -11,7 +11,7 @@ const CATS = {
 
 export type CatName = keyof typeof CATS;
 export const CAT_NAMES = Object.keys(CATS) as CatName[];
-export const catName = (cat: CatName) => CATS[cat].name;
+const catName = (cat: CatName) => CATS[cat].name;
 
 type Props = { cat: CatName; size?: 'sm' | 'md' | 'lg'; decorative?: boolean };
 
