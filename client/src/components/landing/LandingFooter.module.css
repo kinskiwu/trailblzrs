@@ -1,0 +1,11 @@
+.footer {
+  padding: var(--space-6) var(--gutter);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  text-align: center;
+}
+
+.footer a {
+  color: var(--accent-text);
+  font-weight: var(--weight-bold);
+}

@@ -36,8 +36,7 @@ jest.mock('../src/components/TripMap', () => {
   };
 });
 
-const ADMIN_COPY =
-  "Accounts are added by your family's admin. Forgot your password? Ask them to reset it.";
+const ADMIN_COPY = "Invite only. Reach out to your family's admin.";
 const OFFLINE_NOTE =
   "You're offline. Anything you've opened before still works.";
 const SERVER_NOTE =
@@ -206,6 +205,44 @@ describe('AuthGate', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(ADMIN_COPY)).toBeInTheDocument();
     expect(screen.queryByText(/sign up|create account/i)).toBeNull();
+  });
+
+  test('signed out shows the landing page: name, welcome, stops and credit', async () => {
+    renderAt(
+      '/trips',
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Trailblzrs' }),
+    ).toBeInTheDocument();
+    for (const name of [
+      'Welcome back',
+      'Try a Utah loop',
+      'Read a park before you pick it',
+      'Keep every trip',
+    ])
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kinski Wu' })).toHaveAttribute(
+      'href',
+      'https://github.com/kinskiwu',
+    );
+  });
+
+  test('the demo chips change the sample trip and an empty pick asks for a park', async () => {
+    renderAt(
+      '/trips',
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+    const miles = await screen.findByTestId('demo-miles');
+    const before = miles.textContent;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Arches' }));
+    expect(screen.getByTestId('demo-miles').textContent).not.toBe(before);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Capitol Reef' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bryce Canyon' }));
+    expect(screen.getByText('Pick a park to start')).toBeInTheDocument();
   });
 
   test('a network error renders the trips page with the offline note', async () => {

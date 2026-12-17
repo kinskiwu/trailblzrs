@@ -1,19 +1,7 @@
-.screen {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: var(--space-6) var(--gutter);
-}
-
 .form {
   display: grid;
   gap: var(--space-4);
   width: 100%;
-  max-width: 400px;
-}
-
-.title {
-  font-size: var(--text-title-lg);
 }
 
 .field {
@@ -41,16 +29,11 @@
 .submit {
   height: 48px;
   border-radius: var(--r-md);
-  background: var(--dark);
-  color: var(--on-dark);
+  background: var(--action);
+  color: var(--on-action);
   font-weight: var(--weight-bold);
 }
 
 .submit:disabled {
   opacity: 0.6;
-}
-
-.help {
-  color: var(--muted);
-  font-size: var(--text-caption);
 }
