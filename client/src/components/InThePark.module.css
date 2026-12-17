@@ -58,23 +58,84 @@
 
 .campgrounds {
   display: grid;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.campground-name {
-  margin: 0 0 var(--space-1);
-  color: var(--secondary-text);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
 }
 
 .book {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  color: var(--action-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}
+
+.row summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.row {
+  border-top: 1px solid var(--line);
+}
+
+.row summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted-text);
+  border-bottom: 2px solid var(--muted-text);
+  transform: rotate(45deg);
+}
+
+.row[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.row summary::-webkit-details-marker {
+  display: none;
+}
+
+.row[open] > :not(summary) {
+  margin-bottom: var(--space-3);
+}
+
+.count {
+  margin-left: auto;
+  color: var(--muted-text);
+  font-size: var(--text-caption-sm);
+}
+
+.places {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--action-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}
+
+.show-all {
+  min-height: 44px;
+  padding: 0;
+  background: none;
   color: var(--action-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
