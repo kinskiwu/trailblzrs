@@ -23,7 +23,7 @@ Because every commit on `main` deploys, the checks a pull request must pass are 
 - **Node.** `NODE_VERSION` is 26, the version CI tests with.
 - **Auth URL.** The server uses `BETTER_AUTH_URL` when set and Render's `RENDER_EXTERNAL_URL` otherwise. A deploy on an `onrender.com` address needs no auth URL; a custom domain sets `BETTER_AUTH_URL`.
 - **Secrets.** Render generates `BETTER_AUTH_SECRET`. The Blueprint asks for the other keys once, at creation, and stores none of them in the repo.
-- **Proxy.** The app sets no Express `trust proxy`, because no code reads `req.ip`, `req.secure` or `req.protocol`. The app's own rate limits key on the signed-in user, not the IP. Better Auth's own limits, sign-in among them, key on a single-address `X-Forwarded-For`. Render does not document that header's format. If Better Auth logs that it "could not determine a client IP", all sign-ins share one limit. Better Auth marks cookies `Secure` because the auth URL is `https`.
+- **Proxy.** The app sets no Express `trust proxy`, because no code reads `req.ip`, `req.secure` or `req.protocol`. The app's own rate limits key on the signed-in user, not the IP. Better Auth's own limits, sign-in among them, key on a single-address `X-Forwarded-For`. Render does not document that header's format. If Better Auth logs that it "could not determine a client IP", each auth path shares one limit across all users. Better Auth marks cookies `Secure` because the auth URL is `https`.
 - **Atlas network access.** Free Render services have no fixed outbound IP, so the Atlas access list allows `0.0.0.0/0`. The database user's strong password is the guard.
 
 ## Forks
