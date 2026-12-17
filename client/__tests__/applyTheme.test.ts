@@ -18,6 +18,10 @@ const iconMedia = () =>
   [...document.querySelectorAll('link[rel="icon"]')].map((link) =>
     link.getAttribute('media'),
   );
+const SYSTEM_ICON_MEDIA = [
+  '(prefers-color-scheme: dark)',
+  '(prefers-color-scheme: light)',
+];
 
 describe('applyTheme', () => {
   beforeEach(() => {
@@ -25,24 +29,19 @@ describe('applyTheme', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  test.each<[Theme, string | undefined, (string | null)[], (string | null)[]]>([
-    ['dark', 'dark', [DARK, DARK], ['all', 'not all']],
-    ['light', 'light', [LIGHT, LIGHT], ['not all', 'all']],
-    [
-      'system',
-      undefined,
-      [LIGHT, DARK],
-      ['(prefers-color-scheme: dark)', '(prefers-color-scheme: light)'],
-    ],
+  test.each<[Theme, string | undefined, (string | null)[]]>([
+    ['dark', 'dark', [DARK, DARK]],
+    ['light', 'light', [LIGHT, LIGHT]],
+    ['system', undefined, [LIGHT, DARK]],
   ])(
-    '%s sets data-theme, the theme-color metas and the favicons',
-    (theme, attribute, metaColours, media) => {
+    '%s sets data-theme and the theme-color metas, and leaves the favicons on the OS scheme',
+    (theme, attribute, metaColours) => {
       applyTheme('dark');
       applyTheme(theme);
 
       expect(document.documentElement.dataset.theme).toBe(attribute);
       expect(colours()).toEqual(metaColours);
-      expect(iconMedia()).toEqual(media);
+      expect(iconMedia()).toEqual(SYSTEM_ICON_MEDIA);
     },
   );
 });

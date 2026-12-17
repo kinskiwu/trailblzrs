@@ -5,7 +5,7 @@ type Scheme = keyof typeof THEME_COLOUR;
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-// index.html declares each theme-color and favicon for one scheme; an explicit theme overrides the media query.
+// index.html declares each theme-color for one scheme; an explicit theme overrides the media query. Favicons stay on the OS scheme because the tab strip follows the OS.
 export const applyTheme = (theme: Theme, doc: Document = document) => {
   const root = doc.documentElement;
   if (theme === 'system') delete root.dataset.theme;
@@ -21,17 +21,4 @@ export const applyTheme = (theme: Theme, doc: Document = document) => {
         : 'light';
       meta.content = THEME_COLOUR[theme === 'system' ? declared : theme];
     });
-
-  doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((icon) => {
-    icon.dataset.media ??= icon.media;
-    const declared: Scheme = isDarkDeclaration(icon.dataset.media)
-      ? 'dark'
-      : 'light';
-    icon.media =
-      theme === 'system'
-        ? icon.dataset.media
-        : declared === theme
-          ? 'all'
-          : 'not all';
-  });
 };
