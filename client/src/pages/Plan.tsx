@@ -253,7 +253,11 @@ const Plan = () => {
   };
 
   return (
-    <div className={styles.page}>
+    <div
+      className={
+        planTrip.isIdle ? styles.page : `${styles.page} ${styles.planned}`
+      }
+    >
       <header className={styles.header}>
         <button
           type='button'
