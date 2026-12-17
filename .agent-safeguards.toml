@@ -3,9 +3,11 @@ protected_paths = ["AGENTS.md", "CLAUDE.md"]
 
 [checks]
 fast = ["lint"]
-full = ["install", "lint", "tests", "instructions-lint", "gate-change", "pr-evidence"]
+full = ["install", "lint", "typecheck", "tests", "build", "instructions-lint", "gate-change", "pr-evidence"]
 
 [commands]
 install = "npm ci && npm ci --prefix client && npm ci --prefix server"
 lint = "npm run lint"
+typecheck = "npm run typecheck --prefix client && npm run typecheck --prefix server"
 tests = "npm test --prefix client && npm test --prefix server"
+build = "npm run build"
