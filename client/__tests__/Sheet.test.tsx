@@ -27,6 +27,67 @@ const openSheet = () => {
 };
 
 describe('Sheet', () => {
+  test('the page stays inert until the last of two overlapping sheets closes', () => {
+    const page = document.createElement('main');
+    document.body.append(page);
+    const Stacked = ({
+      first,
+      second,
+    }: {
+      first: boolean;
+      second: boolean;
+    }) => (
+      <>
+        {first && (
+          <Sheet
+            title='First'
+            onClose={jest.fn()}
+          >
+            a
+          </Sheet>
+        )}
+        {second && (
+          <Sheet
+            title='Second'
+            onClose={jest.fn()}
+          >
+            b
+          </Sheet>
+        )}
+      </>
+    );
+    const { rerender, unmount } = render(
+      <Stacked
+        first
+        second={false}
+      />,
+    );
+    rerender(
+      <Stacked
+        first
+        second
+      />,
+    );
+
+    rerender(
+      <Stacked
+        first={false}
+        second
+      />,
+    );
+    expect(page).toHaveAttribute('inert');
+
+    rerender(
+      <Stacked
+        first={false}
+        second={false}
+      />,
+    );
+    expect(page).not.toHaveAttribute('inert');
+    unmount();
+    page.remove();
+  });
+
   test('shows a grabber above the title', () => {
     render(<SheetWithOpener />);
     openSheet();
