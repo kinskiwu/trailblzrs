@@ -430,7 +430,11 @@
     padding-bottom: var(--space-8);
   }
 
-  .layout {
+  .page:has(.results:empty) {
+    max-width: calc(480px + 2 * var(--gutter));
+  }
+
+  .layout:has(.results:not(:empty)) {
     grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
     gap: var(--space-8);
     align-items: start;
