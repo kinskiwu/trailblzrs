@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { ApiProvider } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import Saved from '../src/pages/Saved';
@@ -16,6 +16,10 @@ const park = (parkId: string, name: string): Park => ({
 });
 const ZION = park('zion', 'Zion');
 const ARCHES = park('arches', 'Arches');
+
+const LocationProbe = () => (
+  <output data-testid='search'>{useLocation().search}</output>
+);
 
 const renderSaved = ({
   list = jest.fn().mockResolvedValue(['zion', 'arches']),
@@ -34,6 +38,7 @@ const renderSaved = ({
         >
           <MemoryRouter initialEntries={['/saved']}>
             <Saved />
+            <LocationProbe />
           </MemoryRouter>
         </TripDraftProvider>
       </ApiProvider>
@@ -58,6 +63,22 @@ describe('Saved page', () => {
     expect(
       screen.getByRole('button', { name: 'Remove Zion from trip' }),
     ).toBeInTheDocument();
+  });
+
+  test('a row opens the park sheet with park=<id>, and Done returns to the list', async () => {
+    renderSaved();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Zion details' }),
+    );
+
+    const sheet = await screen.findByRole('dialog', { name: 'Zion' });
+    expect(screen.getByTestId('search')).toHaveTextContent('?park=zion');
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('search')).toBeEmptyDOMElement();
   });
 
   test('with no favourites it says so and links to Explore', async () => {

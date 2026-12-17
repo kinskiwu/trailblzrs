@@ -5,10 +5,12 @@ import AddButton from '../components/AddButton';
 import ErrorNotice from '../components/ErrorNotice';
 import HeartButton from '../components/HeartButton';
 import LoadingSkeleton from '../components/LoadingSkeleton';
+import ParkDetail from '../components/ParkDetail';
 import SavedParksNotice from '../components/SavedParksNotice';
 import TripTray from '../components/TripTray';
 import VisitDateSheet from '../components/VisitDateSheet';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
 import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
@@ -31,6 +33,7 @@ const Saved = () => {
       setDateSheetOpen(true);
     },
   });
+  const { parkId: detailParkId, openPark, closePark } = useExploreView();
   const navigate = useNavigate();
   const headingRef = usePageHeading('Saved');
 
@@ -40,6 +43,7 @@ const Saved = () => {
   };
 
   const parks = savedParks.data && sortParks(savedParks.data, 'name');
+  const detailPark = parks?.find(({ parkId }) => parkId === detailParkId);
 
   return (
     <div className={styles.screen}>
@@ -76,19 +80,26 @@ const Saved = () => {
                 key={park.parkId}
                 className={styles.row}
               >
-                {park.image ? (
-                  <img
-                    src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
-                    alt=''
-                    className={styles.photo}
-                  />
-                ) : (
-                  <span className={styles.photo} />
-                )}
-                <span className={styles.text}>
-                  <b className={styles.name}>{name}</b>
-                  <small className={styles.state}>{statesOf(park)}</small>
-                </span>
+                <button
+                  type='button'
+                  className={styles.open}
+                  aria-label={`${name} details`}
+                  onClick={() => openPark(park.parkId)}
+                >
+                  {park.image ? (
+                    <img
+                      src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
+                      alt=''
+                      className={styles.photo}
+                    />
+                  ) : (
+                    <span className={styles.photo} />
+                  )}
+                  <span className={styles.text}>
+                    <b className={styles.name}>{name}</b>
+                    <small className={styles.state}>{statesOf(park)}</small>
+                  </span>
+                </button>
                 <HeartButton
                   parkId={park.parkId}
                   parkName={name}
@@ -103,6 +114,17 @@ const Saved = () => {
             );
           })}
         </ul>
+      )}
+      {detailPark && (
+        <ParkDetail
+          park={detailPark}
+          selected={isSelected(detailPark.parkId)}
+          onToggle={() => {
+            toggle(detailPark.parkId);
+            closePark();
+          }}
+          onClose={closePark}
+        />
       )}
       <TripTray
         selected={parkSelections}
