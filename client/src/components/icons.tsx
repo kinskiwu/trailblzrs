@@ -174,6 +174,16 @@ export const IconClose = createIcon(
   <path d='M6 6l12 12M18 6 6 18' />,
 );
 
+export const IconToTop = createIcon(
+  'IconToTop',
+  <path d='M5 4h14M12 20V9m-6 5 6-5 6 5' />,
+);
+
+export const IconToEnd = createIcon(
+  'IconToEnd',
+  <path d='M5 20h14M12 4v11m-6-5 6 5 6-5' />,
+);
+
 export const IconBack = createIcon('IconBack', <path d='m15 18-6-6 6-6' />);
 
 export const IconCloudOff = createIcon(

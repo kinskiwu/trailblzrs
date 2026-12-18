@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils';
 import {
   MemoryRouter,
   Route,
@@ -16,6 +17,8 @@ import {
   useParams,
 } from 'react-router';
 import Explore from '../src/pages/Explore';
+import { PARKS_PAGE_SIZE } from '../src/api/ParksApi';
+import { AUTO_LOAD_PAGES } from '../src/components/LoadMoreParks';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
@@ -158,20 +161,20 @@ describe('Explore Page Integration', () => {
 
   afterEach(() => onlineManager.setOnline(true));
 
-  test('Back closes the park sheet and stays on the same page', async () => {
-    renderExplorePage({ apis: {}, path: '/?page=2' });
+  test('Back closes the park sheet and keeps the filters', async () => {
+    renderExplorePage({ apis: {}, path: '/?state=OH' });
 
     fireEvent.click(
       (await screen.findAllByRole('button', { name: / details$/ }))[0],
     );
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByTestId('search')).toHaveTextContent('page=2&park=');
+    expect(screen.getByTestId('search')).toHaveTextContent('state=OH&park=');
 
     fireEvent.click(screen.getByRole('button', { name: 'back' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByTestId('search')).toHaveTextContent(/^\?page=2$/);
+    expect(screen.getByTestId('search')).toHaveTextContent(/^\?state=OH$/);
     expect(
       screen.getByRole('heading', { name: 'Where to, Ana?' }),
     ).toBeInTheDocument();
@@ -422,8 +425,6 @@ describe('Explore Page Integration', () => {
     const getPins = jest.fn().mockResolvedValue(PINS);
     renderExplorePage({ apis: { getPins } });
     await screen.findAllByRole('listitem');
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    await screen.findByText('Page 2 of 3');
 
     expect(mockMapRendered).not.toHaveBeenCalled();
     expect(getPins).not.toHaveBeenCalled();
@@ -503,9 +504,6 @@ describe('Explore Page Integration', () => {
     expect(
       await screen.findByText('No parks match that search.'),
     ).toBeVisible();
-    expect(
-      screen.queryByRole('navigation', { name: 'Pages' }),
-    ).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'dayton' },
@@ -519,11 +517,11 @@ describe('Explore Page Integration', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
 
-    test('typing on page 3 asks for nothing until the search settles, then for page 1 of it', async () => {
+    test('typing asks for nothing until the search settles, then for page 1 of it', async () => {
       const getParks = jest
         .fn()
         .mockResolvedValue({ parks: mockParks, pageCount: 3, total: 36 });
-      renderExplorePage({ apis: { getParks }, path: '/?state=OH&page=3' });
+      renderExplorePage({ apis: { getParks }, path: '/?state=OH' });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
 
@@ -598,15 +596,6 @@ describe('Explore Page Integration', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('a new search goes back to the first page', async () => {
-    renderExplorePage({ apis: {}, path: '/?state=OH&page=3' });
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
-
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'a' } });
-
-    expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=a');
-  });
-
   test('the map draws a pin for every park matching the state and search', async () => {
     const getPins = jest.fn().mockResolvedValue(PINS);
     renderExplorePage({
@@ -623,14 +612,6 @@ describe('Explore Page Integration', () => {
       state: ['UT'],
       q: 'zion',
     });
-  });
-
-  test('the map has no page control', async () => {
-    renderExplorePage({ apis: {}, path: '/?view=map' });
-    await screen.findByTestId('parks-map');
-
-    expect(screen.queryByText(/^Page \d/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
   });
 
   test('the map search narrows the pins through the server', async () => {
@@ -684,27 +665,6 @@ describe('Explore Page Integration', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('?state=OH&q=da');
   });
 
-  test('a page past the last one is replaced with the last page', async () => {
-    const getParks = jest.fn(({ page }: { page: number }) =>
-      Promise.resolve({
-        parks: page === 1 ? mockParks.slice(0, 1) : [],
-        pageCount: 1,
-        total: 12,
-      }),
-    );
-    renderExplorePage({ apis: { getParks }, path: '/?q=yellow&page=5' });
-
-    await waitFor(() =>
-      expect(screen.getByTestId('search')).toHaveTextContent('?q=yellow'),
-    );
-    expect(
-      await screen.findAllByRole('button', { name: /^Add .* to trip$/ }),
-    ).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'back' }));
-    expect(screen.getByTestId('search')).not.toHaveTextContent('page=5');
-  });
-
   test('an empty page without a search says no parks were found', async () => {
     renderExplorePage({
       apis: {
@@ -718,9 +678,6 @@ describe('Explore Page Integration', () => {
     ).toBeVisible();
     expect(
       screen.queryByText('No parks match that search.'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('navigation', { name: 'Pages' }),
     ).not.toBeInTheDocument();
   });
 
@@ -739,7 +696,7 @@ describe('Explore Page Integration', () => {
       pageCount: 3,
       total: 36,
     }));
-    renderExplorePage({ apis: { getParks }, path: '/?page=2' });
+    renderExplorePage({ apis: { getParks }, path: '/' });
     const order = () =>
       screen
         .getAllByRole('button', { name: / details$/ })
@@ -747,7 +704,7 @@ describe('Explore Page Integration', () => {
 
     await screen.findByRole('button', { name: 'Arches OH details' });
     expect(getParks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 2, sort: 'name' }),
+      expect.objectContaining({ page: 1, sort: 'name' }),
     );
 
     fireEvent.change(screen.getByLabelText('Sort by'), {
@@ -765,8 +722,247 @@ describe('Explore Page Integration', () => {
     });
 
     await screen.findByRole('button', { name: 'Arches OH details' });
-    expect(getParks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 1, sort: 'name' }),
+    expect(order()).toEqual(['Arches OH details', 'Bryce OH details']);
+  });
+});
+
+describe('Explore lazy loading', () => {
+  const TOTAL_PAGES = AUTO_LOAD_PAGES + 2;
+  const TOTAL = PARKS_PAGE_SIZE * TOTAL_PAGES;
+  const parkOf = (index: number) => ({
+    parkId: `park-${index}`,
+    name: `Park ${index}`,
+    activities: [],
+    topics: [],
+  });
+  const pagedParks = (failPage?: number) => {
+    let failed = false;
+    return jest.fn(({ page }: { page: number }) => {
+      if (page === failPage && !failed) {
+        failed = true;
+        return Promise.reject(new Error('Network Error'));
+      }
+      return Promise.resolve({
+        parks: Array.from({ length: PARKS_PAGE_SIZE }, (_, i) =>
+          parkOf((page - 1) * PARKS_PAGE_SIZE + i),
+        ),
+        pageCount: TOTAL_PAGES,
+        total: TOTAL,
+      });
+    });
+  };
+  const rowCount = () =>
+    screen.queryAllByRole('button', { name: /^Add .* to trip$/ }).length;
+  const rowsAre = (count: number) =>
+    waitFor(() => expect(rowCount()).toBe(count));
+
+  test('loads pages on its own up to the cap, then a button loads one page per press', async () => {
+    const getParks = pagedParks();
+    renderExplorePage({ apis: { getParks } });
+    await rowsAre(PARKS_PAGE_SIZE);
+    expect(
+      screen.queryByRole('button', { name: /^Show \d+ more$/ }),
+    ).toBeNull();
+
+    act(() => mockAllIsIntersecting(true));
+    await rowsAre(PARKS_PAGE_SIZE * AUTO_LOAD_PAGES);
+
+    expect(getParks).toHaveBeenCalledTimes(AUTO_LOAD_PAGES);
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+    expect(
+      screen.getByText(
+        `${PARKS_PAGE_SIZE * AUTO_LOAD_PAGES} of ${TOTAL} parks`,
+      ),
+    ).toBeVisible();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: `Show ${PARKS_PAGE_SIZE} more` }),
     );
+    await rowsAre(PARKS_PAGE_SIZE * (AUTO_LOAD_PAGES + 1));
+    expect(
+      screen.getByText(
+        `Showing ${PARKS_PAGE_SIZE * (AUTO_LOAD_PAGES + 1)} of ${TOTAL} parks`,
+      ),
+    ).toBeInTheDocument();
+
+    const lastPress = screen.getByRole('button', {
+      name: `Show ${PARKS_PAGE_SIZE} more`,
+    });
+    lastPress.focus();
+    fireEvent.click(lastPress);
+    await rowsAre(TOTAL);
+    expect(screen.getByText(`That's all ${TOTAL} parks`)).toHaveFocus();
+    expect(screen.getByText(`${TOTAL} parks`)).toBeInTheDocument();
+  });
+
+  test('a failed next page keeps the list, shows a retry, and does not loop', async () => {
+    const getParks = pagedParks(2);
+    renderExplorePage({ apis: { getParks } });
+    await rowsAre(PARKS_PAGE_SIZE);
+
+    act(() => mockAllIsIntersecting(true));
+    expect(await screen.findByText("Couldn't load more parks")).toBeVisible();
+    act(() => mockAllIsIntersecting(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(rowCount()).toBe(PARKS_PAGE_SIZE);
+    expect(getParks).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await rowsAre(PARKS_PAGE_SIZE * 2);
+    expect(screen.queryByText("Couldn't load more parks")).toBeNull();
+  });
+
+  test('a failed press moves focus to the notice, and a retry moves it to the new end', async () => {
+    renderExplorePage({ apis: { getParks: pagedParks(AUTO_LOAD_PAGES + 1) } });
+    await rowsAre(PARKS_PAGE_SIZE);
+    act(() => mockAllIsIntersecting(true));
+    await rowsAre(PARKS_PAGE_SIZE * AUTO_LOAD_PAGES);
+    const showMore = screen.getByRole('button', {
+      name: `Show ${PARKS_PAGE_SIZE} more`,
+    });
+    showMore.focus();
+
+    fireEvent.click(showMore);
+    const notice = (
+      await screen.findByText("Couldn't load more parks")
+    ).closest('[data-list-end]');
+    await waitFor(() => expect(notice).toHaveFocus());
+
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    retry.focus();
+    fireEvent.click(retry);
+    await rowsAre(PARKS_PAGE_SIZE * (AUTO_LOAD_PAGES + 1));
+    expect(
+      screen.getByRole('button', { name: `Show ${PARKS_PAGE_SIZE} more` }),
+    ).toHaveFocus();
+  });
+
+  test('a press that lands after the user moved on does not steal focus', async () => {
+    renderExplorePage({ apis: { getParks: pagedParks() } });
+    await rowsAre(PARKS_PAGE_SIZE);
+    act(() => mockAllIsIntersecting(true));
+    await rowsAre(PARKS_PAGE_SIZE * AUTO_LOAD_PAGES);
+    const showMore = () =>
+      screen.getByRole('button', { name: `Show ${PARKS_PAGE_SIZE} more` });
+    fireEvent.click(showMore());
+    await rowsAre(PARKS_PAGE_SIZE * (AUTO_LOAD_PAGES + 1));
+    fireEvent.click(showMore());
+    const heart = screen.getAllByRole('button', { name: /Save/ })[0];
+    heart.focus();
+    await rowsAre(PARKS_PAGE_SIZE * (AUTO_LOAD_PAGES + 2));
+
+    expect(screen.getByText(`That's all ${TOTAL} parks`)).not.toHaveFocus();
+    expect(heart).toHaveFocus();
+  });
+
+  describe('scroll buttons', () => {
+    const scrollTo = jest.fn();
+    const scrollTop = (y: number) => {
+      Object.defineProperty(window, 'scrollY', {
+        value: y,
+        configurable: true,
+      });
+      act(() => void window.dispatchEvent(new Event('scroll')));
+    };
+    const originalMatchMedia = window.matchMedia;
+    const stubReducedMotion = (reduces: boolean) => {
+      window.matchMedia = (query: string) =>
+        ({
+          ...originalMatchMedia(query),
+          matches: reduces && query.includes('reduce'),
+        }) as MediaQueryList;
+    };
+    const loadToTheButton = async () => {
+      renderExplorePage({ apis: { getParks: pagedParks() } });
+      await rowsAre(PARKS_PAGE_SIZE);
+      act(() => mockAllIsIntersecting(true));
+      await rowsAre(PARKS_PAGE_SIZE * AUTO_LOAD_PAGES);
+    };
+
+    beforeEach(() => {
+      window.scrollTo = scrollTo;
+      stubReducedMotion(false);
+    });
+    afterEach(() => {
+      scrollTop(0);
+      window.matchMedia = originalMatchMedia;
+    });
+
+    test('shows only after the user scrolls past one screen', async () => {
+      renderExplorePage({ apis: { getParks: pagedParks() } });
+      await rowsAre(PARKS_PAGE_SIZE);
+      const buttons = () => screen.queryByRole('group', { name: 'Scroll' });
+
+      expect(buttons()).toBeNull();
+      scrollTop(window.innerHeight);
+      expect(buttons()).toBeNull();
+      scrollTop(window.innerHeight + 1);
+      expect(
+        within(buttons()!).getByRole('button', { name: 'Back to top' }),
+      ).toBeVisible();
+      expect(
+        within(buttons()!).getByRole('button', { name: 'Jump to end' }),
+      ).toBeVisible();
+      scrollTop(0);
+      expect(buttons()).toBeNull();
+    });
+
+    test.each([
+      [false, 'smooth'],
+      [true, 'auto'],
+    ])(
+      'Back to top scrolls to the top (reduced motion %s: %s) and focuses the summary',
+      async (reduces, behavior) => {
+        stubReducedMotion(reduces);
+        await loadToTheButton();
+        scrollTop(5000);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back to top' }));
+
+        expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior });
+        expect(screen.getByText(`${TOTAL} parks`).closest('p')).toHaveFocus();
+      },
+    );
+
+    test('Jump to end scrolls to the Show more button without loading more pages', async () => {
+      await loadToTheButton();
+      scrollTop(5000);
+      const showMore = screen.getByRole('button', {
+        name: `Show ${PARKS_PAGE_SIZE} more`,
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Jump to end' }));
+
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+        block: 'end',
+        behavior: 'smooth',
+      });
+      expect(
+        (Element.prototype.scrollIntoView as jest.Mock).mock.contexts.at(-1),
+      ).toBe(showMore);
+      expect(showMore).toHaveFocus();
+      expect(rowCount()).toBe(PARKS_PAGE_SIZE * AUTO_LOAD_PAGES);
+    });
+  });
+
+  test('a new search starts again at page 1 and the summary keeps the full total', async () => {
+    const getParks = pagedParks();
+    renderExplorePage({ apis: { getParks } });
+    await rowsAre(PARKS_PAGE_SIZE);
+    act(() => mockAllIsIntersecting(true));
+    await rowsAre(PARKS_PAGE_SIZE * AUTO_LOAD_PAGES);
+    expect(screen.getByText(`${TOTAL} parks`)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'zion' },
+    });
+
+    await waitFor(() =>
+      expect(getParks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'zion', page: 1 }),
+      ),
+    );
+    await rowsAre(PARKS_PAGE_SIZE);
   });
 });

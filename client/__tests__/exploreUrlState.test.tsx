@@ -48,11 +48,6 @@ const afterChange = (
   return result.current;
 };
 
-const searchAfter = (
-  url: string,
-  change: (filters: Filters, view: ExploreView) => void,
-) => afterChange(url, change).location.search;
-
 const historyAfter = (
   url: string,
   change: (filters: Filters, view: ExploreView) => void,
@@ -102,8 +97,8 @@ describe('Explore URL state', () => {
   test.each<[string, () => string, string]>([
     [
       'the Map button keeps every filter',
-      () => afterToggleToMap('/?state=UT&q=x&page=2'),
-      '/?state=UT&q=x&page=2&view=map',
+      () => afterToggleToMap('/?state=UT&q=x'),
+      '/?state=UT&q=x&view=map',
     ],
     [
       '/map redirects to the map view and keeps its params',
@@ -125,8 +120,8 @@ describe('Explore URL state', () => {
     ],
     [
       'opening a card pushes history',
-      () => historyAfter('/?view=map&page=2', (_f, v) => v.openPark('yose')),
-      'PUSH ?view=map&page=2&park=yose',
+      () => historyAfter('/?view=map&state=UT', (_f, v) => v.openPark('yose')),
+      'PUSH ?view=map&state=UT&park=yose',
     ],
     [
       'swapping one open card for another replaces history',
@@ -137,12 +132,6 @@ describe('Explore URL state', () => {
       'an empty value removes its param',
       () => merged('state=UT&q=x', { q: '' }),
       'state=UT',
-    ],
-    [
-      'a filter change resets the page',
-      () =>
-        searchAfter('/?state=UT&page=3', (f) => f.toggleFilter('state', 'AZ')),
-      '?state=AZ%2CUT',
     ],
     [
       'a full list ignores another value and pushes no history',
@@ -169,27 +158,27 @@ describe('Explore URL state', () => {
   test.each<[string, string, (view: () => ExploreView) => void, string]>([
     [
       'closing a park the app opened goes back, so Close and Back agree',
-      '/?page=2',
+      '/?state=UT',
       (view) => {
         act(() => view().openPark('yose'));
         act(() => view().closePark());
       },
-      'POP ?page=2',
+      'POP ?state=UT',
     ],
     [
       'closing a park opened by a link replaces the entry',
-      '/?page=2&park=yose',
+      '/?state=UT&park=yose',
       (view) => act(() => view().closePark()),
-      'REPLACE ?page=2',
+      'REPLACE ?state=UT',
     ],
     [
       'closing details goes back to the open card',
-      '/?page=2&park=yose',
+      '/?state=UT&park=yose',
       (view) => {
         act(() => view().openDetails());
         act(() => view().closeDetails());
       },
-      'POP ?page=2&park=yose',
+      'POP ?state=UT&park=yose',
     ],
   ])('%s', (_name, url, run, expected) => {
     const result = renderView(url);

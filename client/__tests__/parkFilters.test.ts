@@ -109,9 +109,9 @@ describe('writeParkFilters', () => {
     ['empty text removes q', 'q=zion', { q: '' }, {}],
     [
       'other params untouched',
-      'view=map&page=3',
+      'view=map&sort=activities',
       { act: ['Hiking'] },
-      { view: 'map', page: '3', act: 'Hiking' },
+      { view: 'map', sort: 'activities', act: 'Hiking' },
     ],
   ])('writes %s', (_name, search, changes, expected) => {
     expect(written(search, changes)).toEqual(expected);

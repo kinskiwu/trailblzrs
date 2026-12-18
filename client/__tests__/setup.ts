@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { cleanup } from '@testing-library/react';
+import 'react-intersection-observer/test-utils';
 import { TextEncoder, TextDecoder } from 'util';
 
 // Ensure TextEncoder and TextDecoder are available in tests

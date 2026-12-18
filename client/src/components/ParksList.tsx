@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
 import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
-import { useCurrentParksPage } from '../hooks/useCurrentParksPage';
+import { useCurrentParks } from '../hooks/useCurrentParks';
 import { useParksFilters } from '../hooks/useParksFilters';
 import {
   ROW_IMAGE_WIDTH,
@@ -19,7 +18,7 @@ import EmptyState from './EmptyState';
 import LoadingSkeleton from './LoadingSkeleton';
 import PickedTag from './PickedTag';
 import ParkDetail from './ParkDetail';
-import Pagination from './Pagination';
+import LoadMoreParks from './LoadMoreParks';
 import styles from './ParksList.module.css';
 
 const NO_PARKS_COPY = {
@@ -37,15 +36,11 @@ const NO_PARKS_COPY = {
 const ROW_SIZES = '72px';
 
 const ParksList = () => {
-  const { page, setPage, searchText } = useParksFilters();
-  const catalog = useCurrentParksPage();
+  const { searchText } = useParksFilters();
+  const catalog = useCurrentParks();
   const { isPending, isError, error } = catalog;
   const data = catalog.data?.parks;
   const isPlaceholderData = catalog.isPlaceholderData;
-  const pageCount = catalog.data?.pageCount ?? 0;
-  const lastPage = Math.max(pageCount, 1);
-  const isPastLastPage =
-    catalog.isSuccess && !catalog.isPlaceholderData && page > lastPage;
   const { isSelected, toggle } = useParkToggle();
   const {
     parkId: detailParkId,
@@ -57,10 +52,6 @@ const ParksList = () => {
   const detailById = useParksByIds(
     detailParkId && !isDetailOnPage ? [detailParkId] : [],
   );
-
-  useEffect(() => {
-    if (isPastLastPage) setPage(lastPage, { replace: true });
-  }, [isPastLastPage, lastPage, setPage]);
 
   if (isError && !data)
     return (
@@ -150,7 +141,18 @@ const ParksList = () => {
           />
         </div>
       )}
-      {data.length > 0 && <Pagination pageCount={pageCount} />}
+      {data.length > 0 && !isPlaceholderData && catalog.data && (
+        <LoadMoreParks
+          loaded={data.length}
+          total={catalog.data.total}
+          pagesLoaded={catalog.data.pagesLoaded}
+          hasNextPage={catalog.hasNextPage}
+          isFetchingNextPage={catalog.isFetchingNextPage}
+          isLoadMoreError={catalog.isFetchNextPageError}
+          error={error}
+          onLoadMore={catalog.fetchNextPage}
+        />
+      )}
       {detailPark && (
         <ParkDetail
           park={detailPark}

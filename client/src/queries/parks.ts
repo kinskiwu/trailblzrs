@@ -1,6 +1,12 @@
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
 import { useApi } from '../api/ApiProvider';
-import type { ParksPageQuery, SortBy } from '../api/ParksApi';
+import type { ParksPage, ParksPageQuery, SortBy } from '../api/ParksApi';
 import type { ParkFilters } from '../lib/parkFilters';
 import type { Park, ParkAlert } from '../types';
 
@@ -9,17 +15,35 @@ export type { SortBy };
 const PARKS_STALE_MS = 5 * 60 * 1000;
 const FACILITIES_STALE_MS = 24 * 60 * 60 * 1000;
 
-export const useParksPage = (
-  query: ParksPageQuery,
+const flattenPages = ({ pages }: InfiniteData<ParksPage>) => ({
+  parks: [
+    ...new Map(
+      pages.flatMap(({ parks }) => parks).map((park) => [park.parkId, park]),
+    ).values(),
+  ],
+  total: pages[0].total,
+  pagesLoaded: pages.length,
+});
+
+// Offset paging can repeat a park when the catalog changes between pages, so parks are deduped by id.
+export const useParksPages = (
+  query: Omit<ParksPageQuery, 'page'>,
   { enabled = true } = {},
 ) => {
   const { parks } = useApi();
-  return useQuery({
-    queryKey: ['parks', 'page', query],
-    queryFn: () => parks.getParks(query),
+  return useInfiniteQuery({
+    queryKey: ['parks', 'pages', query],
+    queryFn: ({ pageParam }) => parks.getParks({ ...query, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: ({ pageCount }, pages) =>
+      pages.length < pageCount ? pages.length + 1 : undefined,
+    select: flattenPages,
     enabled,
     placeholderData: keepPreviousData,
     staleTime: PARKS_STALE_MS,
+    // A stale infinite query refetches every loaded page in turn, so a tab switch must not trigger it.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     networkMode: 'offlineFirst',
     retry: false,
   });

@@ -11,10 +11,6 @@ import {
 } from '../lib/parkFilters';
 
 const SEARCH_DEBOUNCE_MS = 250;
-const parsePage = (raw: string | null) => {
-  const page = Number(raw);
-  return Number.isInteger(page) && page >= 1 ? page : 1;
-};
 
 export const useParksFilters = () => {
   const [params, setParams] = useSearchParams();
@@ -27,18 +23,12 @@ export const useParksFilters = () => {
   const setFilters = (
     changes: Partial<ParkFilters>,
     options?: { replace: boolean },
-  ) =>
-    setParams(
-      (previous) =>
-        mergeSearchParams(writeParkFilters(previous, changes), { page: null }),
-      options,
-    );
+  ) => setParams((previous) => writeParkFilters(previous, changes), options);
 
   const urlFilters = readParkFilters(params);
   const [debouncedText] = useDebounce(urlFilters.q.trim(), SEARCH_DEBOUNCE_MS);
 
   return {
-    page: parsePage(params.get('page')),
     filters: { ...urlFilters, q: debouncedText },
     searchText: debouncedText || undefined,
     query: urlFilters.q,
@@ -57,10 +47,8 @@ export const useParksFilters = () => {
         [key]: selected.filter((existing) => existing !== value),
       });
     },
-    setPage: (page: number, options?: { replace: boolean }) =>
-      update({ page: page > 1 ? String(page) : null }, options),
     setQuery: (query: string) => setFilters({ q: query }, { replace: true }),
     setSortBy: (sortBy: SortBy) =>
-      update({ sort: sortBy === 'name' ? null : sortBy, page: null }),
+      update({ sort: sortBy === 'name' ? null : sortBy }),
   };
 };
