@@ -1,12 +1,11 @@
 import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
-import FilterChipRow from '../components/FilterChipRow';
 import { IconBag } from '../components/icons';
 import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
 import ParksSearch from '../components/ParksSearch';
 import AccountSheet from '../components/AccountSheet';
-import ParksSort from '../components/ParksSort';
+import ParksSummary from '../components/ParksSummary';
 import ParksViewButton from '../components/ParksViewButton';
 import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
@@ -107,10 +106,7 @@ const Explore = () => {
         </nav>
       </header>
       {search}
-      <div className={styles.filters}>
-        <ParksSort />
-        <FilterChipRow />
-      </div>
+      <ParksSummary />
       <ParksList />
       <div
         className={`${styles.mapButton} ${pickedParkIds.length ? styles.aboveTray : ''}`}

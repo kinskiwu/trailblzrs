@@ -1,0 +1,41 @@
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.text {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.text:focus-visible {
+  outline: none;
+}
+
+.counts {
+  display: flex;
+  align-items: center;
+}
+
+.dot {
+  padding-inline: var(--space-1);
+  color: var(--muted);
+}
+
+.clear {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  background: none;
+  color: var(--action-text);
+  font-size: inherit;
+  font-weight: var(--weight-bold);
+}

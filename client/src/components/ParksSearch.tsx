@@ -1,4 +1,5 @@
 import { useParksFilters } from '../hooks/useParksFilters';
+import { activeFilterCount } from '../lib/parkFilters';
 import { useParkFilterOptions } from '../queries/parks';
 import ActionControls from './ActionControls';
 import { IconSearch, IconSliders } from './icons';
@@ -23,6 +24,8 @@ const ParksSearch = ({
     },
   );
 
+  const filterCount = activeFilterCount(filters);
+
   const applyLabel =
     filterOptions?.total === undefined || isPlaceholderData
       ? 'Show parks'
@@ -43,11 +46,19 @@ const ParksSearch = ({
         <button
           type='button'
           className={styles.filter}
-          aria-label='Filters'
+          aria-label={filterCount ? `Filters, ${filterCount} on` : 'Filters'}
           aria-haspopup='dialog'
           onClick={() => onFiltersOpenChange(true)}
         >
           <IconSliders />
+          {filterCount > 0 && (
+            <span
+              className={styles.badge}
+              aria-hidden='true'
+            >
+              {filterCount}
+            </span>
+          )}
         </button>
       </div>
       {filtersOpen && (

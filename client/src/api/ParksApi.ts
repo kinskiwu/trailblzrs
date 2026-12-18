@@ -18,6 +18,7 @@ export interface ParksPageQuery extends ParkFilters {
 export interface ParksPage {
   parks: Park[];
   pageCount: number;
+  total: number;
 }
 
 export interface ParkFilterOption {
@@ -76,6 +77,7 @@ export class ParksApi {
     return {
       parks: data.data.parks,
       pageCount: Math.ceil(data.data.total / PARKS_PAGE_SIZE),
+      total: data.data.total,
     };
   }
 

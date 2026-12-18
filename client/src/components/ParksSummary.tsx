@@ -1,0 +1,65 @@
+import { useRef } from 'react';
+import { useCurrentParksPage } from '../hooks/useCurrentParksPage';
+import { useParksFilters } from '../hooks/useParksFilters';
+import { activeFilterCount, NO_PARK_FILTERS } from '../lib/parkFilters';
+import ParksSort from './ParksSort';
+import styles from './ParksSummary.module.css';
+
+const plural = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+const Dot = () => (
+  <span
+    className={styles.dot}
+    aria-hidden='true'
+  >
+    ·
+  </span>
+);
+
+const ParksSummary = () => {
+  const { filters, query, setFilters } = useParksFilters();
+  const { data } = useCurrentParksPage();
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+  const filterCount = activeFilterCount(filters);
+
+  const clear = () => {
+    setFilters({ ...NO_PARK_FILTERS, q: query });
+    summaryRef.current?.focus();
+  };
+
+  return (
+    <div className={styles.summary}>
+      <p
+        ref={summaryRef}
+        tabIndex={-1}
+        className={styles.text}
+      >
+        <span
+          role='status'
+          className={styles.counts}
+        >
+          {data && <span>{plural(data.total, 'park')}</span>}
+          {data && filterCount > 0 && <Dot />}
+          {filterCount > 0 && <span>{plural(filterCount, 'filter')}</span>}
+        </span>
+        {filterCount > 0 && (
+          <>
+            <Dot />
+            <button
+              type='button'
+              className={styles.clear}
+              aria-label='Clear all filters'
+              onClick={clear}
+            >
+              Clear
+            </button>
+          </>
+        )}
+      </p>
+      <ParksSort />
+    </div>
+  );
+};
+
+export default ParksSummary;
