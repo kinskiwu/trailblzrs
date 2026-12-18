@@ -190,15 +190,7 @@ export function validateStoredRoute(input: unknown): Validation<StoredRoute> {
 
 function validateVehicle(input: unknown): Validation<VehicleSettings> {
   if (!isRecord(input)) return fail('vehicle must be an object');
-  const {
-    vehicleId,
-    label,
-    mpg,
-    fuelType,
-    passengers,
-    pricePerGallon,
-    feesAndTolls,
-  } = input;
+  const { vehicleId, label, mpg, fuelType, passengers, pricePerGallon } = input;
 
   if (
     vehicleId !== undefined &&
@@ -219,14 +211,6 @@ function validateVehicle(input: unknown): Validation<VehicleSettings> {
   if (!isNumberInRange(pricePerGallon, 0, 20)) {
     return fail('vehicle.pricePerGallon must be a number from 0 to 20');
   }
-  if (
-    feesAndTolls !== undefined &&
-    !isNumberInRange(feesAndTolls, 0, MAX_FEES_AND_TOLLS)
-  ) {
-    return fail(
-      `vehicle.feesAndTolls must be a number from 0 to ${MAX_FEES_AND_TOLLS}`,
-    );
-  }
   return pass({
     ...(vehicleId !== undefined && { vehicleId }),
     label,
@@ -234,7 +218,6 @@ function validateVehicle(input: unknown): Validation<VehicleSettings> {
     ...(fuelType !== undefined && { fuelType }),
     passengers,
     pricePerGallon,
-    ...(feesAndTolls !== undefined && { feesAndTolls }),
   });
 }
 
@@ -287,7 +270,7 @@ const routeListsOnlyParks = (route: StoredRoute, parkIds: Set<string>) =>
   route.days.every((day) => day.parkIds.every((id) => parkIds.has(id)));
 
 export function validateTripBody(input: unknown): Validation<TripBody> {
-  const { parkSelections, route, vehicle, name } = isRecord(input)
+  const { parkSelections, route, vehicle, name, feesAndTolls } = isRecord(input)
     ? input
     : ({} as UnknownRecord);
 
@@ -308,6 +291,14 @@ export function validateTripBody(input: unknown): Validation<TripBody> {
     const validVehicle = validateVehicle(vehicle);
     if (!validVehicle.ok) return validVehicle;
     body.vehicle = validVehicle.value;
+  }
+  if (feesAndTolls !== undefined) {
+    if (!isNumberInRange(feesAndTolls, 0, MAX_FEES_AND_TOLLS)) {
+      return fail(
+        `feesAndTolls must be a number from 0 to ${MAX_FEES_AND_TOLLS}`,
+      );
+    }
+    body.feesAndTolls = feesAndTolls;
   }
   if (name !== undefined) {
     const validName = validateTripName(name);

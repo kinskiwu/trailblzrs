@@ -77,6 +77,7 @@ export interface Trip {
   tripDetails: TripDay[];
   route?: StoredRoute | LegacyRoute;
   vehicle?: VehicleSettings;
+  feesAndTolls?: number;
   name?: string;
   isOwner: boolean;
   ownerName?: string;
@@ -227,7 +228,6 @@ export interface VehicleSettings {
   fuelType?: string;
   passengers: number;
   pricePerGallon: number;
-  feesAndTolls?: number;
 }
 
 export type LookedUpVehicle = VehicleSettings &

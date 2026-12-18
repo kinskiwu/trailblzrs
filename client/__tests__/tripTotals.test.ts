@@ -41,17 +41,22 @@ describe('tripTotals', () => {
   });
 
   test('adds fees and tolls to the fuel cost, and leaves the fuel-only total when they are 0 or blank', () => {
-    expect(tripTotals(route, { ...vehicle, feesAndTolls: 35 })).toEqual({
+    expect(tripTotals(route, vehicle, 35)).toEqual({
       miles: 360,
       driveMinutes: 360,
       fuelCost: 36,
-      feesAndTolls: 35,
       tripCost: 71,
     });
-    expect(tripTotals(route, { ...vehicle, feesAndTolls: 0 }).tripCost).toBe(
-      undefined,
-    );
-    expect(tripTotals(route, vehicle).feesAndTolls).toBeUndefined();
+    expect(tripTotals(route, vehicle, 0).tripCost).toBeUndefined();
+    expect(tripTotals(route, vehicle).tripCost).toBeUndefined();
+  });
+
+  test('counts fees and tolls alone when there is no usable vehicle', () => {
+    expect(tripTotals(route, undefined, 35)).toEqual({
+      miles: 360,
+      driveMinutes: 360,
+      tripCost: 35,
+    });
   });
 
   test('leaves the fuel cost out without a vehicle or with one the server would reject', () => {

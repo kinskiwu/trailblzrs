@@ -213,7 +213,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const coverPark = parks.get(parkIds[0]);
   const parkCount = uniqueParkIds(tripDetails).length;
   const totals = liveRoute?.days.length
-    ? tripTotals(liveRoute, data?.vehicle)
+    ? tripTotals(liveRoute, data?.vehicle, data?.feesAndTolls)
     : undefined;
 
   const dayDates = tripDayDates(days, liveRoute);

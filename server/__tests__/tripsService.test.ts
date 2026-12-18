@@ -83,7 +83,13 @@ describe('TripsService.updateTrip', () => {
       },
       {
         $set: { tripDetails, ownerName: 'Ana Wu' },
-        $unset: { route: '', vehicle: '', name: '', coverImage: '' },
+        $unset: {
+          route: '',
+          vehicle: '',
+          feesAndTolls: '',
+          name: '',
+          coverImage: '',
+        },
         $inc: { revision: 1 },
       },
       { new: true },
@@ -95,6 +101,7 @@ describe('TripsService.updateTrip', () => {
     const extras = {
       route,
       vehicle,
+      feesAndTolls: 35,
       name: 'Fall trip',
       coverImage: 'https://img/a.jpg',
     };
@@ -116,7 +123,7 @@ describe('TripsService.updateTrip', () => {
     );
   });
 
-  test('a PUT with only a route clears the vehicle, name and cover image', async () => {
+  test('a PUT with only a route clears the vehicle, fees, name and cover image', async () => {
     const { tripModel, service } = buildService();
 
     await service.updateTrip(owner, 'trip-1', 0, tripDetails, { route });
@@ -130,7 +137,7 @@ describe('TripsService.updateTrip', () => {
       },
       {
         $set: { tripDetails, ownerName: 'Ana Wu', route },
-        $unset: { vehicle: '', name: '', coverImage: '' },
+        $unset: { vehicle: '', feesAndTolls: '', name: '', coverImage: '' },
         $inc: { revision: 1 },
       },
       { new: true },

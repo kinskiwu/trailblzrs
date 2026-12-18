@@ -1316,11 +1316,7 @@ describe('Trips integration', () => {
   });
 
   test('the stats strip adds the trip cost when the vehicle carries fees and tolls', async () => {
-    renderTrip(
-      { ...savedTrip, vehicle: { ...vehicle, feesAndTolls: 35 } },
-      {},
-      '/trips/trip-1?day=all',
-    );
+    renderTrip({ ...savedTrip, feesAndTolls: 35 }, {}, '/trips/trip-1?day=all');
 
     const stats = await screen.findByRole('group', { name: 'Trip totals' });
 

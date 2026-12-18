@@ -13,6 +13,7 @@ export interface TripBody {
   parkSelections: ParkSelection[];
   route?: StoredRoute;
   vehicle?: VehicleSettings;
+  feesAndTolls?: number;
   name?: string;
 }
 

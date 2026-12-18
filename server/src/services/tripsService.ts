@@ -22,13 +22,19 @@ import {
 } from './tripLifecycle.js';
 import { v4 as uuidv4 } from 'uuid';
 
-const EXTRA_KEYS = ['route', 'vehicle', 'name', 'coverImage'] as const;
+const EXTRA_KEYS = [
+  'route',
+  'vehicle',
+  'feesAndTolls',
+  'name',
+  'coverImage',
+] as const;
 
 const SUMMARY_FIELDS =
   'tripId tripDetails.date tripDetails.parkDetails.parkId route.days.date updatedAt name coverImage vehicle.label';
 
 const VIEW_FIELDS =
-  'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt revision';
+  'tripId tripDetails route vehicle feesAndTolls name coverImage ownerId ownerName createdAt updatedAt deletedAt revision';
 
 const OWNER_AND_LIFECYCLE_FIELDS = 'ownerId deletedAt';
 
@@ -267,6 +273,7 @@ export class TripsService {
       tripDetails: trip.tripDetails,
       route: trip.route,
       vehicle: trip.vehicle,
+      feesAndTolls: trip.feesAndTolls,
       name: trip.name,
       coverImage: trip.coverImage,
       ownerName: trip.ownerName,

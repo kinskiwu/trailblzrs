@@ -50,6 +50,7 @@ export interface TripForm {
   roundTrip: boolean;
   maxDriveHours: number;
   vehicle: VehicleSettings | null;
+  feesAndTolls?: number;
   name: string;
 }
 
@@ -115,6 +116,7 @@ const formKey = (form: TripForm) =>
   JSON.stringify([
     routeKeyOf(form),
     usableVehicle(form.vehicle),
+    form.feesAndTolls,
     form.name.trim(),
   ]);
 
@@ -181,6 +183,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
     roundTrip: storedRoute?.roundTrip ?? true,
     maxDriveHours: storedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS,
     vehicle: trip.vehicle ?? defaultVehicle.data ?? null,
+    feesAndTolls: trip.feesAndTolls,
     name: trip.name ?? '',
   };
   const form: TripForm = { ...savedForm, ...edits };
@@ -289,6 +292,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
         }),
       ...(nextPlanned && { route: nextPlanned.route }),
       ...(vehicle && { vehicle }),
+      ...(current.feesAndTolls && { feesAndTolls: current.feesAndTolls }),
       ...(name && { name }),
     };
 
