@@ -316,6 +316,8 @@ Lists the caller's trips, most recently updated first. Deleted trips are left ou
 }
 ```
 
+`endDate` is the later of the last park day and the last day of the stored route, so it includes a drive-home day.
+
 The response omits `name`, `coverImage` and `vehicleLabel` when unset. `startDate` and `endDate` are empty strings for a trip with no dated days.
 
 #### GET /api/trips/:tripId

@@ -343,7 +343,7 @@ describe('Trips API', () => {
     });
     expect(find).toHaveBeenCalledWith(
       { ownerId: 'test-user', deletedAt: null },
-      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage vehicle.label',
+      'tripId tripDetails.date tripDetails.parkDetails.parkId route.days.date updatedAt name coverImage vehicle.label',
     );
     expect(query.sort).toHaveBeenCalledWith({ updatedAt: -1 });
     expect(query.limit).toHaveBeenCalledWith(20);
