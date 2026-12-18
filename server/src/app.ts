@@ -18,6 +18,7 @@ export interface AppRouters {
   favorites: Router;
   vehicles: Router;
   plan: Router;
+  recentStarts: Router;
 }
 
 export interface AppDeps {
@@ -61,6 +62,7 @@ export const createApp = ({
   app.use('/api/me/favorites', routers.favorites);
   app.use('/api', routers.vehicles);
   app.use('/api', routers.plan);
+  app.use('/api', routers.recentStarts);
 
   app.use('/api', (req, res) => {
     const error = notFoundError('Endpoint');
