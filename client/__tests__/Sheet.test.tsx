@@ -250,5 +250,22 @@ describe('Sheet', () => {
       swipe(screen.getByRole('button', { name: 'Inside' }), 200, 1000);
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
+
+    test('a closing drag leaves the sheet where it was dropped', () => {
+      render(
+        <Sheet
+          title='Filters'
+          onClose={jest.fn()}
+        >
+          body
+        </Sheet>,
+      );
+
+      swipe(grabber(), 140, 1000);
+
+      expect(screen.getByRole('dialog').style.transform).toBe(
+        'translateY(140px)',
+      );
+    });
   });
 });
