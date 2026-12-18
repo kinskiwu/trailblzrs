@@ -30,7 +30,6 @@ The app runs at [trailblzrs.onrender.com](https://trailblzrs.onrender.com). The 
 - **Typed and tested.** Strict TypeScript on both sides, with 86 Jest test files across the client and server.
 - **Checked on every PR.** CI runs lint, type checks, tests and a production build.
 - **Careful with Google data.** Trips keep Google place IDs and no other Google content, and the server key stays on the server.
-- **Decisions on record.** Key design choices are written up as short [decision records](docs/decisions/).
 
 ## Built with
 
