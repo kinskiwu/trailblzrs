@@ -19,6 +19,7 @@ const zion: Place = {
 interface SetupOptions {
   geolocation?: Pick<Geolocation, 'getCurrentPosition'>;
   reversePlace?: jest.Mock;
+  recentStarts?: jest.Mock;
 }
 
 const failWith = (code: number) => ({
@@ -27,7 +28,7 @@ const failWith = (code: number) => ({
 
 const setup = (
   searchResult = [{ placeId: 'p1', label: zion.label }],
-  { geolocation, reversePlace }: SetupOptions = {},
+  { geolocation, reversePlace, recentStarts }: SetupOptions = {},
 ) => {
   (newSessionToken as jest.Mock).mockReset();
   (newSessionToken as jest.Mock)
@@ -41,6 +42,7 @@ const setup = (
       searchPlaces,
       resolvePlace,
       ...(reversePlace && { reversePlace }),
+      ...(recentStarts && { recentStarts }),
     },
   });
   const onChange = jest.fn();
@@ -49,7 +51,7 @@ const setup = (
     return (
       <StartPointPicker
         label='Start'
-        allowLocation={geolocation !== undefined}
+        allowLocation={geolocation !== undefined || recentStarts !== undefined}
         geolocation={geolocation}
         value={value}
         onChange={(place) => {
@@ -215,5 +217,39 @@ describe('StartPointPicker', () => {
     expect(help).toHaveTextContent(/Chrome/);
     expect(help).toHaveTextContent(/Safari/);
     expect(help).toHaveTextContent(/iPhone/);
+  });
+
+  test('focusing the empty start field lists recent starts, and picking one sets it', async () => {
+    const denver = { placeId: 'p2', label: 'Denver, CO', lat: 39.7, lon: -105 };
+    const recentStarts = jest.fn().mockResolvedValue([denver]);
+    const { onChange } = setup(undefined, { recentStarts });
+    expect(recentStarts).not.toHaveBeenCalled();
+
+    fireEvent.focus(screen.getByLabelText('Start'));
+    fireEvent.click(await screen.findByRole('button', { name: denver.label }));
+
+    expect(onChange).toHaveBeenCalledWith(denver);
+    expect(
+      screen.queryByRole('button', { name: denver.label }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('recent starts give way to typing and to a tap outside', async () => {
+    const denver = { placeId: 'p2', label: 'Denver, CO', lat: 39.7, lon: -105 };
+    setup(undefined, { recentStarts: jest.fn().mockResolvedValue([denver]) });
+    fireEvent.focus(screen.getByLabelText('Start'));
+    await screen.findByRole('button', { name: denver.label });
+
+    fireEvent.pointerDown(document.body);
+    expect(
+      screen.queryByRole('button', { name: denver.label }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.focus(screen.getByLabelText('Start'));
+    await screen.findByRole('button', { name: denver.label });
+    type('zi');
+    expect(
+      screen.queryByRole('button', { name: denver.label }),
+    ).not.toBeInTheDocument();
   });
 });
