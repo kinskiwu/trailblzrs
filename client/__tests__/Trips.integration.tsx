@@ -301,16 +301,12 @@ describe('Trips integration', () => {
     const named = summary('desert', inDays(3), inDays(4), 2, {
       name: 'Desert loop',
     });
-    const openMenu = async () => {
+    const askToDelete = async () =>
       fireEvent.click(
-        await screen.findByRole('button', {
-          name: 'More options for Desert loop',
-        }),
+        await screen.findByRole('button', { name: 'Delete Desert loop' }),
       );
-      return within(await screen.findByRole('dialog', { name: 'Desert loop' }));
-    };
 
-    test('Delete trip asks first by name, then removes the trip and offers Undo', async () => {
+    test('the trash button asks first by name, then removes the trip and offers Undo', async () => {
       const deleteTrip = jest.fn().mockResolvedValue(undefined);
       const restoreTrip = jest.fn().mockResolvedValue(undefined);
       renderAt(
@@ -325,12 +321,7 @@ describe('Trips integration', () => {
         }),
       );
 
-      const menu = await openMenu();
-      expect(menu.getByRole('link', { name: 'Edit trip' })).toHaveAttribute(
-        'href',
-        '/trips/desert/edit',
-      );
-      fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
+      await askToDelete();
 
       expect(deleteTrip).not.toHaveBeenCalled();
       expect(screen.getByText('Delete "Desert loop"?')).toBeVisible();
@@ -353,8 +344,7 @@ describe('Trips integration', () => {
         }),
       );
 
-      const menu = await openMenu();
-      fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
+      await askToDelete();
       fireEvent.click(screen.getByRole('button', { name: dismiss }));
 
       expect(deleteTrip).not.toHaveBeenCalled();
@@ -377,8 +367,7 @@ describe('Trips integration', () => {
         }),
       );
 
-      const menu = await openMenu();
-      fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
+      await askToDelete();
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       expect(

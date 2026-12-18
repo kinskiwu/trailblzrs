@@ -2,7 +2,7 @@
   position: relative;
 }
 
-/* Keeps the title clear of the overflow button laid over the card's corner. */
+/* Keeps the title clear of the delete button laid over the card's corner. */
 .menu-space {
   flex: none;
   width: 44px;

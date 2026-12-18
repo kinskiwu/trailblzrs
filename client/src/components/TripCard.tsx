@@ -14,7 +14,7 @@ import {
 import type { TripSummary } from '../types';
 import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
-import TripCardMenu from './TripCardMenu';
+import TripCardDelete from './TripCardDelete';
 import styles from './TripCard.module.css';
 
 // Card width: `.screen` in TripList.module.css caps at 1200 px with a 20 px `--gutter` each side; the list is two columns from 768 px and three from 1024 px, with 12 px gaps.
@@ -84,8 +84,8 @@ const TripCard = ({ summary, height }: TripCardProps) => {
           height={height}
         />
       </Link>
-      <TripCardMenu
-        summary={summary}
+      <TripCardDelete
+        tripId={summary.tripId}
         title={title}
       />
     </div>
