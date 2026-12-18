@@ -39,7 +39,7 @@
   top: calc(100% + var(--space-1));
   right: 0;
   width: max-content;
-  max-width: 200px;
+  max-width: min(200px, 40vw);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--r-md);
   background: var(--accent-soft);
