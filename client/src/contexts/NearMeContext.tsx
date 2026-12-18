@@ -1,4 +1,4 @@
-import { createContext, use, useState, type ReactNode } from 'react';
+import { createContext, use, useRef, useState, type ReactNode } from 'react';
 import type { LatLon } from '../types';
 
 export type NearMeStatus = 'idle' | 'locating' | 'denied' | 'unavailable';
@@ -41,11 +41,18 @@ export const NearMeProvider = ({
 }: NearMeProviderProps) => {
   const [near, setNear] = useState<LatLon | null>(null);
   const [status, setStatus] = useState<NearMeStatus>('idle');
+  const latestAttempt = useRef(0);
+
+  // A request that settles after a newer one, or after dismiss, must not change the notice.
+  const settle = (attempt: number, next: NearMeStatus) => {
+    if (attempt === latestAttempt.current) setStatus(next);
+  };
 
   const locate = () =>
     new Promise<LatLon | null>((resolve) => {
+      const attempt = ++latestAttempt.current;
       if (!geolocation) {
-        setStatus('unavailable');
+        settle(attempt, 'unavailable');
         return resolve(null);
       }
       setStatus('locating');
@@ -56,11 +63,14 @@ export const NearMeProvider = ({
             lon: rounded(coords.longitude),
           };
           setNear(fix);
-          setStatus('idle');
+          settle(attempt, 'idle');
           resolve(fix);
         },
         ({ code }) => {
-          setStatus(code === PERMISSION_DENIED ? 'denied' : 'unavailable');
+          settle(
+            attempt,
+            code === PERMISSION_DENIED ? 'denied' : 'unavailable',
+          );
           resolve(null);
         },
         { timeout: LOCATE_TIMEOUT_MS, maximumAge: LOCATE_MAX_AGE_MS },
@@ -69,7 +79,15 @@ export const NearMeProvider = ({
 
   return (
     <NearMeContext
-      value={{ near, status, locate, dismiss: () => setStatus('idle') }}
+      value={{
+        near,
+        status,
+        locate,
+        dismiss: () => {
+          latestAttempt.current++;
+          setStatus('idle');
+        },
+      }}
     >
       {children}
     </NearMeContext>

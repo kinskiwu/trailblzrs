@@ -1051,7 +1051,7 @@ describe('Explore nearest sort', () => {
     pickNearest();
 
     await screen.findByText('84 mi');
-    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(2);
   });
 
   test.each([
@@ -1091,6 +1091,48 @@ describe('Explore nearest sort', () => {
       await screen.findByText('Finding your location…'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Sort by')).toHaveValue('name');
+  });
+
+  test('a browser without geolocation gets the notice and keeps the sort', async () => {
+    renderExplorePage({
+      apis: { getParks: nearestFirst },
+      geolocation: null as unknown as Geolocator,
+    });
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+
+    pickNearest();
+
+    expect(
+      await screen.findByText(/couldn't find your location/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Sort by')).toHaveValue('name');
+  });
+
+  test('a fix that arrives after another sort was chosen changes neither the sort nor the notice', async () => {
+    let giveFix: (fix: unknown) => void = () => {};
+    let refuse: (error: unknown) => void = () => {};
+    const slow = {
+      getCurrentPosition: jest.fn((onFix, onError) => {
+        giveFix = onFix;
+        refuse = onError;
+      }),
+    };
+    renderExplorePage({ apis: { getParks: nearestFirst }, geolocation: slow });
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+
+    pickNearest();
+    await screen.findByText('Finding your location…');
+    fireEvent.change(screen.getByLabelText('Sort by'), {
+      target: { value: 'activities' },
+    });
+    act(() => refuse({ code: PERMISSION_DENIED }));
+
+    expect(screen.queryByText(/Location is off/)).not.toBeInTheDocument();
+    act(() => giveFix({ coords: { latitude: 1, longitude: 2 } }));
+    expect(screen.getByLabelText('Sort by')).toHaveValue('activities');
+    expect(nearestFirst).not.toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'nearest' }),
+    );
   });
 
   test('a link with sort=nearest and no location in memory lists by name and does not ask the browser', async () => {

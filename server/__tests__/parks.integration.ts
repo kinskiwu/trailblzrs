@@ -495,6 +495,14 @@ describe('Parks API sorted by nearest', () => {
     expect(JSON.stringify(response.body)).not.toMatch(/38\.66|209\.57/);
   });
 
+  test('tells the browser not to cache a nearest response, and caches nothing special for others', async () => {
+    const nearestResponse = await nearest('lat=38.66&lon=-109.57', 1);
+    const nameResponse = await request(app).get('/api/parks?sort=name');
+
+    expect(nearestResponse.headers['cache-control']).toBe('no-store');
+    expect(nameResponse.headers['cache-control']).toBeUndefined();
+  });
+
   test('sends no distance when the sort is not nearest', async () => {
     const response = await request(app).get('/api/parks?sort=name&limit=5');
 
