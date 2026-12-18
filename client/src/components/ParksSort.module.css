@@ -1,11 +1,22 @@
 .select {
   flex: none;
   height: 44px;
-  padding: 0 var(--space-2);
+  padding: 0 calc(var(--space-8) + var(--space-2)) 0 var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
-  background: var(--surface);
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--space-4) - 10px) 50%,
+    calc(100% - var(--space-4) - 5px) 50%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
   color: var(--secondary-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
+  appearance: none;
 }
