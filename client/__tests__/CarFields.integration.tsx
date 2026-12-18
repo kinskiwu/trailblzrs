@@ -157,6 +157,21 @@ describe('entrance fees and tolls', () => {
   test('a negative amount is refused and the trip cost stays as it was', () => {
     renderFields({ ...SIENNA, feesAndTolls: 35 }, 884);
     openPanel();
+    const input = screen.getByLabelText(FEES_LABEL);
+    Object.defineProperty(input, 'validity', {
+      configurable: true,
+      value: { badInput: true },
+    });
+    type(FEES_LABEL, '');
+
+    expect(
+      screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
+    ).toHaveLength(2);
+
+    Object.defineProperty(input, 'validity', {
+      configurable: true,
+      value: { badInput: false },
+    });
     type(FEES_LABEL, '-5');
 
     expect(screen.getByRole('alert')).toHaveTextContent(
