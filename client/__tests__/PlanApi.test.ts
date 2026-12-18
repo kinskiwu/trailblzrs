@@ -29,4 +29,14 @@ describe('PlanApi', () => {
     });
     expect(result).toEqual(place);
   });
+
+  test('recentStarts returns the places from the recent starts endpoint', async () => {
+    const places = [{ placeId: 'p1', label: 'Denver', lat: 39.7, lon: -105 }];
+    const stub = http({ places });
+
+    const result = await new PlanApi(stub).recentStarts();
+
+    expect(stub.get).toHaveBeenCalledWith('/api/geocode/recent-starts');
+    expect(result).toEqual(places);
+  });
 });

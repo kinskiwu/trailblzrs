@@ -59,4 +59,12 @@ export class PlanApi {
     if (!data.success) throw new Error(data.message);
     return data.data.place;
   }
+
+  async recentStarts(): Promise<Place[]> {
+    const { data } = await this.http.get<ApiResponse<{ places: Place[] }>>(
+      '/api/geocode/recent-starts',
+    );
+    if (!data.success) throw new Error(data.message);
+    return data.data.places;
+  }
 }

@@ -8,6 +8,7 @@ import { newSessionToken } from '../lib/sessionToken';
 import {
   usePlaceSearch,
   useResolvePlace,
+  useRecentStarts,
   useReversePlace,
 } from '../queries/plan';
 import type { Place, PlaceSuggestion } from '../types';
@@ -55,11 +56,13 @@ const StartPointPicker = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [locationBlocked, setLocationBlocked] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
+  const [focused, setFocused] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [sessionToken, setSessionToken] = useState(newSessionToken);
   const search = usePlaceSearch(text, value === null, sessionToken);
   const resolve = useResolvePlace();
   const reverse = useReversePlace();
+  const recentStarts = useRecentStarts(allowLocation && focused);
 
   const choose = (place: Place) => {
     setText(place.label);
@@ -115,8 +118,15 @@ const StartPointPicker = ({
   };
 
   const suggestions = value || resultsHidden ? [] : (search.data ?? []);
-  useDismissOnOutsidePress(pickerRef, suggestions.length > 0, () =>
-    setResultsHidden(true),
+  const recents =
+    focused && !value && !text.trim() ? (recentStarts.data ?? []) : [];
+  useDismissOnOutsidePress(
+    pickerRef,
+    suggestions.length > 0 || recents.length > 0,
+    () => {
+      setResultsHidden(true);
+      setFocused(false);
+    },
   );
 
   return (
@@ -140,7 +150,10 @@ const StartPointPicker = ({
             spellCheck={false}
             value={text}
             onChange={handleTextChange}
-            onFocus={() => setResultsHidden(false)}
+            onFocus={() => {
+              setResultsHidden(false);
+              setFocused(true);
+            }}
             placeholder='Search for a place'
           />
         </div>
@@ -170,6 +183,20 @@ const StartPointPicker = ({
             </ul>
           )}
         </div>
+      )}
+      {recents.length > 0 && (
+        <ul className={styles.results}>
+          {recents.map((place) => (
+            <li key={place.placeId}>
+              <button
+                type='button'
+                onClick={() => choose(place)}
+              >
+                {place.label}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {suggestions.length > 0 && (
         <>

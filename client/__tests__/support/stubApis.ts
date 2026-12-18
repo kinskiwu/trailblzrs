@@ -65,6 +65,7 @@ const defaultApis = (): Apis => ({
     searchPlaces: jest.fn(),
     resolvePlace: jest.fn(),
     reversePlace: jest.fn(),
+    recentStarts: jest.fn().mockResolvedValue([]),
   },
   trips: {
     getTrip: jest.fn(),
