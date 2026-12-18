@@ -370,6 +370,121 @@ describe('Edit trip page', () => {
     expect(apis.plan.plan).not.toHaveBeenCalled();
   });
 
+  test('an order chosen by the optimizer is shown and kept by the next save', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(tripOf(['yose', 'zion'])),
+        getTripRoute: jest.fn(),
+      },
+      plan: {
+        plan: jest.fn().mockResolvedValue(planResultOf(['zion', 'yose'])),
+      },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+    stubGeolocation();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('listitem').map((item) => item.textContent),
+      ).toEqual([
+        expect.stringContaining('Zion'),
+        expect.stringContaining('Yosemite'),
+      ]),
+    );
+    setGasPrice('4.25');
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(2),
+      SETTLED,
+    );
+    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
+  });
+
+  test('a failed plan keeps the saved route and the unsaved change', async () => {
+    const apis = editApis({
+      plan: { plan: jest.fn().mockRejectedValue(failure(500)) },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Yosemite' }));
+
+    await screen.findByText(/Couldn't save/, undefined, SETTLED);
+    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
+    expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+  });
+
+  test('renaming a trip saved before routes keeps its days and undated parks undated', async () => {
+    const dayOne = tripOf(['yose']).tripDetails[0]!;
+    const dayTwo = tripOf(['zion']).tripDetails[0]!;
+    const legacy = tripOf([], {
+      tripDetails: [
+        { ...dayOne, date: '2026-12-10' },
+        { ...dayTwo, date: '2026-12-11' },
+      ],
+    });
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(legacy),
+        getTripRoute: jest.fn(),
+      },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({
+        parkSelections: [
+          { parkId: 'yose', visitDate: '2026-12-10' },
+          { parkId: 'zion', visitDate: '2026-12-11' },
+        ],
+      }),
+      0,
+    );
+  });
+
+  test('renaming a trip with no dates keeps its parks undated', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(tripOf(['yose'])),
+        getTripRoute: jest.fn(),
+      },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({ parkSelections: [{ parkId: 'yose' }] }),
+      0,
+    );
+  });
+
   test('Done saves a pending change at once and opens the trip', async () => {
     const apis = editApis();
     renderEditor(apis);

@@ -237,6 +237,15 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
     }
   };
 
+  const savedVisitDates = new Map(
+    selectionsOf(trip).map(({ parkId, visitDate }) => [parkId, visitDate]),
+  );
+  const tripHasDates = datedDays(trip.tripDetails).length > 0;
+  const visitDateOf = (parkId: string, leaveOn: string) => {
+    if (leaveOn !== savedLeaveOn) return leaveOn;
+    return savedVisitDates.get(parkId) ?? (tripHasDates ? leaveOn : undefined);
+  };
+
   const reconcile = async (current: TripForm): Promise<boolean> => {
     setStatus('saving');
     const routeIsCurrent = plannedRef.current?.key === routeKeyOf(current);
@@ -244,6 +253,10 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
       ? { result: null, problem: null }
       : await planFor(current);
     setRouteProblem(problem);
+    if (problem && problem !== ROUTING_UNAVAILABLE && plannedRef.current) {
+      setStatus('error');
+      return false;
+    }
 
     const parkIds = result
       ? result.parkSelections.map(({ parkId }) => parkId)
@@ -262,7 +275,10 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
     const body: TripBody = {
       parkSelections:
         nextPlanned?.selections ??
-        parkIds.map((parkId) => ({ parkId, visitDate: current.leaveOn })),
+        parkIds.map((parkId) => {
+          const visitDate = visitDateOf(parkId, current.leaveOn);
+          return visitDate ? { parkId, visitDate } : { parkId };
+        }),
       ...(nextPlanned && { route: nextPlanned.route }),
       ...(vehicle && { vehicle }),
       ...(name && { name }),
@@ -280,12 +296,11 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
         queryClient.setQueryData(tripKeys.route(tripId), result.route);
       else if (!nextPlanned)
         queryClient.removeQueries({ queryKey: tripKeys.route(tripId) });
-      if (parkIds.join() !== current.parkIds.join()) {
-        setEdits((now) =>
-          now.parkIds?.join() === current.parkIds.join()
-            ? { ...now, parkIds }
-            : now,
-        );
+      if (
+        parkIds.join() !== current.parkIds.join() &&
+        latestFormRef.current.parkIds.join() === current.parkIds.join()
+      ) {
+        setEdits((now) => ({ ...now, parkIds }));
       }
       setStatus('saved');
       return true;
