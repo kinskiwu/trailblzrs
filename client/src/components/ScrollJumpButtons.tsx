@@ -24,8 +24,13 @@ const jumpToTop = () => {
 // Loaded pages stay as they are: the end is the "Show more" button or the end line, not the last park.
 const jumpToEnd = () => {
   const end = document.querySelector<HTMLElement>('[data-list-end]');
-  end?.scrollIntoView({ block: 'end', behavior: scrollBehavior() });
-  end?.focus({ preventScroll: true });
+  if (!end)
+    return window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: scrollBehavior(),
+    });
+  end.scrollIntoView({ block: 'end', behavior: scrollBehavior() });
+  end.focus({ preventScroll: true });
 };
 
 const ScrollJumpButtons = () => {
