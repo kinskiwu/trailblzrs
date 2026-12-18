@@ -179,7 +179,7 @@ describe('TripsService.listTrips', () => {
 
     expect(tripModel.find).toHaveBeenCalledWith(
       { ownerId: 'u1', deletedAt: null },
-      'tripId tripDetails.date tripDetails.parkDetails.parkId updatedAt name coverImage vehicle.label',
+      'tripId tripDetails.date tripDetails.parkDetails.parkId route.days.date updatedAt name coverImage vehicle.label',
     );
     expect(trips).toEqual([
       {
@@ -193,6 +193,53 @@ describe('TripsService.listTrips', () => {
         vehicleLabel: 'Honda Odyssey',
       },
     ]);
+  });
+});
+
+describe('TripsService.listTrips end date', () => {
+  const parkDay = (date: string) => ({ date, parkDetails: [{ parkId: 'a' }] });
+  const stored = (
+    tripDetails: unknown[],
+    route: { days: { date: string }[] } | undefined,
+  ) => ({
+    tripId: 'trip-1',
+    updatedAt: new Date('2026-12-05T10:00:00.000Z'),
+    tripDetails,
+    route,
+  });
+
+  test.each([
+    [
+      'ends a round trip on the drive-home day',
+      [parkDay('2026-12-07'), parkDay('2026-12-08')],
+      {
+        days: [
+          { date: '2026-12-07' },
+          { date: '2026-12-08' },
+          { date: '2026-12-09' },
+        ],
+      },
+      '2026-12-09',
+    ],
+    [
+      'keeps a one-way trip that arrives on its last park day',
+      [parkDay('2026-12-07'), parkDay('2026-12-08')],
+      { days: [{ date: '2026-12-07' }, { date: '2026-12-08' }] },
+      '2026-12-08',
+    ],
+    [
+      'keeps a trip with no stored route',
+      [parkDay('2026-12-07')],
+      undefined,
+      '2026-12-07',
+    ],
+  ])('%s', async (_, tripDetails, route, endDate) => {
+    const { tripModel, service } = buildService();
+    tripModel.query.lean.mockResolvedValue([stored(tripDetails, route)]);
+
+    const [trip] = await service.listTrips('u1', 20);
+
+    expect(trip).toMatchObject({ startDate: '2026-12-07', endDate });
   });
 });
 

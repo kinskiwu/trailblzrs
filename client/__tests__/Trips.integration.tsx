@@ -1630,6 +1630,23 @@ describe('Trips integration', () => {
       ).toEqual(['/trips/later']);
     });
 
+    test('Trips counts the drive-home day in the Today card', async () => {
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest
+            .fn()
+            .mockResolvedValue([summary('now', inDays(0), inDays(2), 2)]),
+        }),
+      );
+
+      const today = within(
+        await screen.findByRole('region', { name: 'Today' }),
+      );
+
+      expect(today.getByText('Day 1 of 3')).toBeInTheDocument();
+    });
+
     test('Trips pins nothing when no trip is in progress', async () => {
       renderAt(
         '/trips',
