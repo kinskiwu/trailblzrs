@@ -49,7 +49,6 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | E3 | `components/SavedParksNotice.tsx:21` | `No saved parks yet` and link `Explore parks` | Heading `Nothing saved yet.` Body `Tap the heart on a park to keep it here.` Button `Explore parks` |
 | E4 | `components/ParksList.tsx:180` | `No parks match your search.` | `No parks match that search.` `Try a shorter name or fewer filters.` |
 | E5 | `components/ParksList.tsx:181` | `No parks found.` | `No parks match these filters.` `Clear a filter to see more.` |
-| E6 | `pages/Plan.tsx:276` | `No parks selected. Pick parks first.` | `Pick a park to plan a route.` Link `Pick parks` |
 | E7 | `components/TripTray.tsx:61` | `No parks left. Delete this trip?` | `No parks left in this trip. Delete it, or add a park.` |
 | E9 | `components/ItineraryTimeline.tsx:45` | `No forecast yet. NWS forecasts cover about the next 7 days.` | `No forecast yet. Forecasts reach about 7 days ahead.` |
 
@@ -75,8 +74,6 @@ Each kind ends with a `Try again` button.
 | R6 | `components/MapCanvas.tsx:37` | `Map unavailable` | `The map can't load right now.` `Your parks and dates still work.` |
 | R7 | `components/CarPicker.tsx:139` | `Could not load car data. Try again later.` | `Couldn't load car data. Try again in a minute.` |
 | R8 | `pages/Explore.tsx:25,157` | `Failed to create trip. Please try again.` and `Retry` | `Couldn't create the trip.` and `Try again` |
-| R9 | `pages/Plan.tsx:526` | `Could not plan the route. Try again.` | `Couldn't plan the route. Try again.` |
-| R10 | `pages/Plan.tsx:60` | `Route planning is unavailable right now. You can still pick dates by hand.` | `Route planning is down for now. You can still pick dates by hand.` |
 | R11 | `pages/Itinerary.tsx:277` | `This trip hasn't been opened on this device yet. Connect to load it.` | `ErrorNotice` offline kind, subject `this trip` |
 | R12 | `lib/staleTrip.ts:1` | `This trip changed on another device` | `This trip changed on another device. Review the latest, then try again.` |
 
@@ -116,7 +113,6 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 | K1 | `components/UpdatePrompt.tsx:15` | `Update available` | `A new version is ready` |
 | K2 | `pages/Explore.tsx:175` | `Packing your virtual backpack..` (typo) | `Packing the van` |
 | K3 | `pages/Explore.tsx:256` | Eyebrow `Plan your next road trip` | Remove |
-| K4 | `pages/Plan.tsx:396` | `Combined` | `City and highway` |
 | K5 | `components/ParkDetail.tsx:41` | `Historical relevance` | `History` |
 
 ### Already in voice, no change
