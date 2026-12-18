@@ -52,6 +52,11 @@ export const IconSliders = createIcon(
   </>,
 );
 
+export const IconSort = createIcon(
+  'IconSort',
+  <path d='M4 7h16M7 12h10M10 17h4' />,
+);
+
 export const IconPlus = createIcon('IconPlus', <path d='M12 5v14M5 12h14' />);
 
 export const IconCheck = createIcon('IconCheck', <path d='m5 12 5 5 9-10' />);
