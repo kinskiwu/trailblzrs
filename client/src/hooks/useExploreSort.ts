@@ -18,7 +18,7 @@ export const useExploreSort = () => {
       dismiss();
       return setSortBy(choice);
     }
-    const fix = near ?? (await locate());
+    const fix = await locate();
     if (fix && thisChoice === latestChoice.current) setSortBy('nearest');
   };
 

@@ -47,6 +47,8 @@ export class ParksController {
 
     const sort = validateParkSort(req.query.sort);
     if (!sort.ok) throw new ValidationError(sort.message);
+    // The URL carries the visitor's rounded location, so the browser must not cache it.
+    if (sort.value === 'nearest') res.set('Cache-Control', 'no-store');
     const near =
       sort.value === 'nearest'
         ? validateNearPoint(req.query.lat, req.query.lon)

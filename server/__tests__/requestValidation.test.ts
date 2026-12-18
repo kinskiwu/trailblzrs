@@ -411,6 +411,8 @@ describe('validateNearPoint', () => {
     [['1', '2'], '1', 'lat'],
     ['1', undefined, 'lon'],
     ['1', 'NaN', 'lon'],
+    ['0x10', '1', 'lat'],
+    ['1', '1e1', 'lon'],
     ['1', '-180.5', 'lon'],
   ])('rejects lat %j and lon %j, naming only %s', (lat, lon, name) => {
     expect(validateNearPoint(lat, lon)).toEqual({

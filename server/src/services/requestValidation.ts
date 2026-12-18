@@ -328,9 +328,13 @@ export function validateParkSort(input: unknown): Validation<ParkSort> {
 }
 
 const COORDINATE_DECIMALS = 100;
+const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 
 const roundedCoordinate = (input: unknown, min: number, max: number) => {
-  const value = typeof input === 'string' && input.trim() ? Number(input) : NaN;
+  const value =
+    typeof input === 'string' && DECIMAL_PATTERN.test(input)
+      ? Number(input)
+      : NaN;
   return isNumberInRange(value, min, max)
     ? Math.round(value * COORDINATE_DECIMALS) / COORDINATE_DECIMALS
     : undefined;
