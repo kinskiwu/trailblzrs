@@ -10,6 +10,7 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
   margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
@@ -18,31 +19,25 @@
 @media (width >= 768px) {
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-6);
+    gap: var(--space-7) var(--space-6);
   }
 }
 
-@media (width >= 1200px) {
+@media (width >= 1024px) {
   .list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 96px;
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--line);
+.card {
+  position: relative;
 }
 
 .open {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: var(--space-3);
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: var(--space-1);
   padding: 0;
   background: none;
   color: inherit;
@@ -50,36 +45,53 @@
 }
 
 .photo {
-  width: 72px;
-  height: 72px;
-  flex: none;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-bottom: var(--space-2);
   border-radius: var(--r-md);
   background: var(--line);
   object-fit: cover;
 }
 
-.text {
-  display: grid;
-  min-width: 0;
-  justify-items: start;
-  gap: var(--space-1);
-}
-
 .name {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--text-body);
+  padding: 0 var(--space-1);
+  font-size: var(--text-section);
+  letter-spacing: -0.01em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.state {
+.meta {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-caption);
 }
 
 .distance {
   color: var(--secondary-text);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
+}
+
+.distance:not(:first-child)::before {
+  content: '· ';
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+}
+
+/* The heart and pill sit over the photo, which is the card's 3:2 top. */
+.actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  aspect-ratio: 3 / 2;
+  padding: var(--space-1);
+  pointer-events: none;
 }

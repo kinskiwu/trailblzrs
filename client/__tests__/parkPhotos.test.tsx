@@ -14,7 +14,7 @@ import { newQueryClient, stubApis } from './support/stubApis';
 
 const NPS_PHOTO = 'https://www.nps.gov/common/uploads/a.jpg';
 const OTHER_PHOTO = 'https://example.org/b.jpg';
-const ROW_SIZES = '72px';
+const ROW_SIZES = '(min-width: 1024px) 380px, (min-width: 768px) 50vw, 100vw';
 
 const parkWith = (parkId: string, image: string): Park => ({
   parkId,
@@ -111,7 +111,7 @@ const views = {
 
 describe('park photos', () => {
   test.each<[keyof typeof views, string, string]>([
-    ['parks list row', NPS_PHOTO, `${NPS_PHOTO}?width=216`],
+    ['parks list row', NPS_PHOTO, `${NPS_PHOTO}?width=480`],
     ['park detail', NPS_PHOTO, `${NPS_PHOTO}?width=1000`],
     ['itinerary thumbnail', NPS_PHOTO, `${NPS_PHOTO}?width=216`],
     ['picked parks row', NPS_PHOTO, `${NPS_PHOTO}?width=96`],
@@ -126,7 +126,7 @@ describe('park photos', () => {
   });
 
   test.each<[string, string | null]>([
-    [NPS_PHOTO, `${NPS_PHOTO}?width=144 144w, ${NPS_PHOTO}?width=216 216w`],
+    [NPS_PHOTO, `${NPS_PHOTO}?width=480 480w, ${NPS_PHOTO}?width=720 720w`],
     [OTHER_PHOTO, null],
   ])(
     'the parks list row with photo %s offers srcset %s',
