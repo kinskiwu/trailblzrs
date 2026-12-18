@@ -40,6 +40,7 @@ const TripTray = () => {
     <div
       className={styles.dock}
       data-trip-tray
+      data-hide-while-typing
     >
       <section
         className={styles.tray}

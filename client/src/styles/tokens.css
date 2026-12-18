@@ -152,6 +152,14 @@
   }
 }
 
+/* A landscape phone is under 500 px tall, so the bar slims to leave room for the page. */
+@media (height < 500px) {
+  :root {
+    --bar-height: 52px;
+    --bar-inset-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --primary-text: var(--palette-frost);

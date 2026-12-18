@@ -258,6 +258,24 @@
   font-weight: var(--weight-bold);
 }
 
+@media (768px <= width < 1024px) {
+  .dock {
+    right: auto;
+    left: 50%;
+    width: 560px;
+    transform: translateX(-50%);
+  }
+}
+
+@media (height < 500px) {
+  .dock {
+    position: static;
+    width: auto;
+    margin-top: var(--space-2);
+    transform: none;
+  }
+}
+
 @media (width >= 1024px) {
   .page {
     padding-top: var(--bar-clearance-top);

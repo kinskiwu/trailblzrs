@@ -339,7 +339,7 @@ describe('Trips integration', () => {
     );
     expect(photo).toHaveAttribute(
       'sizes',
-      '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), calc(100vw - 40px)',
+      '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), (min-width: 768px) calc((100vw - 52px) / 2), calc(100vw - 40px)',
     );
     const otherPhoto = screen
       .getByRole('link', {

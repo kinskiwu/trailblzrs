@@ -8,7 +8,7 @@ const httpReturning = (data: unknown) => ({
 describe('ParksApi', () => {
   test('getParks asks for a sorted page of the search and counts its pages', async () => {
     const parks = [{ parkId: 'yose', name: 'Yosemite' }];
-    const http = httpReturning({ success: true, data: { parks, total: 13 } });
+    const http = httpReturning({ success: true, data: { parks, total: 25 } });
 
     const result = await new ParksApi(http).getParks({
       ...NO_PARK_FILTERS,
@@ -26,7 +26,7 @@ describe('ParksApi', () => {
     expect(http.get).toHaveBeenCalledWith('/api/parks', {
       params: {
         page: 2,
-        limit: 6,
+        limit: 12,
         sort: 'activities',
         q: 'yose',
         state: 'AZ,UT',
