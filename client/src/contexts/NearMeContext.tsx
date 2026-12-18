@@ -11,10 +11,10 @@ export interface NearMeValue {
   dismiss: () => void;
 }
 
-const LOCATE_TIMEOUT_MS = 10_000;
+export const LOCATE_TIMEOUT_MS = 10_000;
 // A fix up to ten minutes old is fine for ordering parks by distance.
 const LOCATE_MAX_AGE_MS = 10 * 60 * 1000;
-const PERMISSION_DENIED = 1;
+export const PERMISSION_DENIED = 1;
 const COORDINATE_DECIMALS = 100;
 
 // About a kilometre: the server needs no more to order parks.
