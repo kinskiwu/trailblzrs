@@ -10,7 +10,7 @@ interface DeleteTripConfirmProps {
   onCancel: () => void;
 }
 
-// Replaces the current history entry, so Back never returns to a sheet or a page for the deleted trip.
+// The promise outlives the sheet, so dismissing it mid-delete still lands on Trips with the Undo bar.
 const DeleteTripConfirm = ({
   tripId,
   title,
@@ -48,13 +48,15 @@ const DeleteTripConfirm = ({
           className={styles.delete}
           disabled={!online || deleteTrip.isPending}
           onClick={() =>
-            deleteTrip.mutate(tripId, {
-              onSuccess: () =>
+            deleteTrip
+              .mutateAsync(tripId)
+              .then(() =>
                 navigate('/trips', {
                   replace: true,
                   state: { deletedTrip: { tripId, name } },
                 }),
-            })
+              )
+              .catch(() => {})
           }
         >
           Delete

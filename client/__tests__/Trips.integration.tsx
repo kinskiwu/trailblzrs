@@ -344,7 +344,7 @@ describe('Trips integration', () => {
       await waitFor(() => expect(restoreTrip).toHaveBeenCalledWith('desert'));
     });
 
-    test('Cancel keeps the trip', async () => {
+    test.each(['Cancel', 'Close'])('%s keeps the trip', async (dismiss) => {
       const deleteTrip = jest.fn();
       renderAt(
         '/trips',
@@ -356,7 +356,7 @@ describe('Trips integration', () => {
 
       const menu = await openMenu();
       fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole('button', { name: dismiss }));
 
       expect(deleteTrip).not.toHaveBeenCalled();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
