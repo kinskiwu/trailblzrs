@@ -123,6 +123,7 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
       : null;
   const typeFees = (event: ChangeEvent<HTMLInputElement>) => {
     setFeesDraft(event.target.value);
+    if (event.target.validity.badInput) return;
     if (event.target.value === '')
       return editVehicle({ feesAndTolls: undefined });
     if (isValidFees(event.target.valueAsNumber))
