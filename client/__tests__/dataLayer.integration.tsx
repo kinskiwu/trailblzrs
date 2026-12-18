@@ -105,10 +105,10 @@ describe('client data layer', () => {
   test('changing page makes one parks request', async () => {
     const { apis, getParks } = dataLayerApis();
     renderAt('/', apis);
-    await screen.findByText('Page 1');
+    await screen.findByText('Page 1 of 3');
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    await screen.findByText('Page 2');
+    await screen.findByText('Page 2 of 3');
 
     expect(getParks.mock.calls).toEqual([
       [{ ...NO_PARK_FILTERS, page: 1, sort: 'name' }],
@@ -119,11 +119,11 @@ describe('client data layer', () => {
   test('changing the state filter resets the page to 1', async () => {
     const { apis, getParks } = dataLayerApis();
     renderAt('/?page=3', apis);
-    await screen.findByText('Page 3');
+    await screen.findByText('Page 3 of 3');
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'CA' }));
-    await screen.findByText('Page 1');
+    await screen.findByText('Page 1 of 3');
 
     expect(getParks).toHaveBeenLastCalledWith({
       ...NO_PARK_FILTERS,

@@ -19,7 +19,9 @@ const Pagination = ({ pageCount }: { pageCount: number }) => {
       >
         <IconBack />
       </button>
-      <span className={styles.page}>Page {page}</span>
+      <span className={styles.page}>
+        Page {page} of {Math.max(pageCount, 1)}
+      </span>
       <button
         type='button'
         className={`${styles.step} ${styles.next}`}

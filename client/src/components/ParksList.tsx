@@ -3,10 +3,8 @@ import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
 import { useParksFilters } from '../hooks/useParksFilters';
 import {
-  CARD_IMAGE_WIDTH,
-  COVER_IMAGE_WIDTHS,
-  SHELF_IMAGE_WIDTH,
-  SHELF_IMAGE_WIDTHS,
+  ROW_IMAGE_WIDTH,
+  ROW_IMAGE_WIDTHS,
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
@@ -16,10 +14,8 @@ import type { Park } from '../types';
 import AddButton from './AddButton';
 import HeartButton from './HeartButton';
 import ErrorNotice from './ErrorNotice';
-import { IconPin } from './icons';
 import EmptyState from './EmptyState';
 import LoadingSkeleton from './LoadingSkeleton';
-import PhotoCard from './PhotoCard';
 import PickedTag from './PickedTag';
 import ParkDetail from './ParkDetail';
 import Pagination from './Pagination';
@@ -36,22 +32,8 @@ const NO_PARKS_COPY = {
   },
 };
 
-// Card width: `.screen` in Explore.module.css caps at 1200 px with a 20 px `--gutter` each side.
-// Below 768 px the 333 px is a deliberate budget cap: 3x phones load the 1000w photo, for the 500 KB first-viewport budget in docs/performance/2026-12-benchmark.md.
-const FEATURED_SIZES =
-  '(min-width: 1200px) 1160px, (max-width: 767px) 333px, calc(100vw - 40px)';
-
-// From 1024 px the shelf is three columns with a 20 px gap; below that each card is 160 px, and 2x and 3x screens both load 480w.
-const SHELF_SIZES =
-  '(min-width: 1024px) calc((min(100vw, 1200px) - 80px) / 3), 160px';
-
-// The address city belongs to the address state, which a multi-state trail's office may not share.
-const locationOf = (park: Park) => {
-  const states = statesOf(park);
-  return states === park.state
-    ? [park.city, states].filter(Boolean).join(', ')
-    : states;
-};
+// The row thumbnail is 72 px wide in `.photo`.
+const ROW_SIZES = '72px';
 
 const ParksList = () => {
   const { page, setPage, filters, sortBy, searchText, isSearchSettled } =
@@ -102,117 +84,60 @@ const ParksList = () => {
       </div>
     );
 
-  const [featured, ...more] = data;
   const detailPark =
     data.find(({ parkId }) => parkId === detailParkId) ??
     detailById.data?.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
-  const pickTag = (parkId: string) => isSelected(parkId) && <PickedTag />;
 
   return (
     <>
-      {featured ? (
-        <>
-          <h2 className={styles.section}>Featured</h2>
-          <PhotoCard
-            image={
-              featured.image && npsImageUrl(featured.image, CARD_IMAGE_WIDTH)
-            }
-            imageSrcSet={
-              featured.image &&
-              npsImageSrcSet(featured.image, COVER_IMAGE_WIDTHS)
-            }
-            imageSizes={FEATURED_SIZES}
-            priority
-            imageAlt={featured.imageAlt}
-            credit={featured.imageCredit}
-            title={nameOf(featured)}
-            badge={
-              <>
-                {pickTag(featured.parkId)}
-                <span className={styles.corner}>
-                  <HeartButton
-                    parkId={featured.parkId}
-                    parkName={nameOf(featured)}
+      {data.length > 0 ? (
+        <ul className={styles.list}>
+          {data.map((park) => (
+            <li
+              key={park.parkId}
+              className={styles.row}
+            >
+              <button
+                type='button'
+                className={styles.open}
+                aria-label={[nameOf(park), statesOf(park), 'details']
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={() => openDetail(park.parkId)}
+              >
+                {park.image ? (
+                  <img
+                    src={npsImageUrl(park.image, ROW_IMAGE_WIDTH)}
+                    srcSet={npsImageSrcSet(park.image, ROW_IMAGE_WIDTHS)}
+                    sizes={ROW_SIZES}
+                    alt={park.imageAlt ?? ''}
+                    loading='lazy'
+                    decoding='async'
+                    className={styles.photo}
                   />
+                ) : (
+                  <span className={styles.photo} />
+                )}
+                <span className={styles.text}>
+                  <b className={styles.name}>{nameOf(park)}</b>
+                  <small className={styles.state}>{statesOf(park)}</small>
+                  {isSelected(park.parkId) && <PickedTag />}
                 </span>
-              </>
-            }
-            subtitle={
-              <>
-                <IconPin width={14} />
-                {locationOf(featured)}
-              </>
-            }
-            action={
-              <AddButton
-                name={nameOf(featured)}
-                selected={isSelected(featured.parkId)}
-                onClick={() => toggle(featured.parkId)}
+              </button>
+              <HeartButton
+                parkId={park.parkId}
+                parkName={nameOf(park)}
               />
-            }
-            height={360}
-            onOpen={() => openDetail(featured.parkId)}
-          />
-          {more.length > 0 && (
-            <>
-              <h2 className={styles.section}>More parks</h2>
-              <div className={styles.shelf}>
-                {more.map((park) => (
-                  <article
-                    key={park.parkId}
-                    className={styles.mini}
-                  >
-                    <button
-                      type='button'
-                      className={styles.open}
-                      aria-label={[nameOf(park), statesOf(park), 'details']
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClick={() => openDetail(park.parkId)}
-                    >
-                      {park.image ? (
-                        <img
-                          src={npsImageUrl(park.image, SHELF_IMAGE_WIDTH)}
-                          srcSet={npsImageSrcSet(
-                            park.image,
-                            SHELF_IMAGE_WIDTHS,
-                          )}
-                          sizes={SHELF_SIZES}
-                          alt={park.imageAlt ?? ''}
-                          loading='lazy'
-                          decoding='async'
-                          className={styles.photo}
-                        />
-                      ) : (
-                        <span className={styles.photo} />
-                      )}
-                      <b className={styles.name}>{nameOf(park)}</b>{' '}
-                      <small className={styles.state}>{statesOf(park)}</small>
-                    </button>
-                    <span className={styles.picked}>
-                      {pickTag(park.parkId)}
-                    </span>
-                    <span className={styles.heart}>
-                      <HeartButton
-                        parkId={park.parkId}
-                        parkName={nameOf(park)}
-                      />
-                    </span>
-                    <span className={styles.add}>
-                      <AddButton
-                        size='sm'
-                        name={nameOf(park)}
-                        selected={isSelected(park.parkId)}
-                        onClick={() => toggle(park.parkId)}
-                      />
-                    </span>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-        </>
+              <AddButton
+                size='sm'
+                name={nameOf(park)}
+                selected={isSelected(park.parkId)}
+                onClick={() => toggle(park.parkId)}
+              />
+            </li>
+          ))}
+        </ul>
       ) : isPlaceholderData ? (
         <div className={styles.message}>
           <LoadingSkeleton
@@ -228,7 +153,7 @@ const ParksList = () => {
           />
         </div>
       )}
-      {featured && <Pagination pageCount={pageCount} />}
+      {data.length > 0 && <Pagination pageCount={pageCount} />}
       {detailPark && (
         <ParkDetail
           park={detailPark}

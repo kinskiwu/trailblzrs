@@ -23,7 +23,7 @@ describe('PickedTag', () => {
     expect(tag.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  test('the featured card and the shelf card each show the tag when picked, and an unpicked park none', async () => {
+  test('each picked row shows the tag, and an unpicked park none', async () => {
     render(
       <QueryClientProvider client={newQueryClient()}>
         <ApiProvider

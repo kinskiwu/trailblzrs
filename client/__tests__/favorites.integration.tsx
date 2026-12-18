@@ -182,7 +182,7 @@ describe('Favourites on Explore', () => {
     ).toBeInTheDocument();
     expect(screen.getByAltText('Angels Landing ridge')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Arches details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arches UT details' }));
 
     expect(screen.getAllByAltText('Delicate Arch at sunrise')).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Save Arches' })).toHaveLength(

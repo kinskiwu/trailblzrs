@@ -1,0 +1,11 @@
+.select {
+  flex: none;
+  height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}

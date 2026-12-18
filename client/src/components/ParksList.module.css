@@ -1,9 +1,3 @@
-.section {
-  margin: var(--space-6) 0 var(--space-3);
-  font-size: var(--text-section);
-  letter-spacing: -0.02em;
-}
-
 .message {
   margin-top: var(--space-6);
   color: var(--muted);
@@ -13,87 +7,60 @@
   margin-top: var(--space-6);
 }
 
-.shelf {
-  display: flex;
-  gap: var(--space-3);
-  margin: 0 calc(-1 * var(--gutter));
-  padding: 0 var(--gutter) var(--space-1);
-  overflow-x: auto;
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.mini {
-  position: relative;
-  flex: 0 0 160px;
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 96px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .open {
-  display: block;
-  width: 100%;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
   padding: 0;
   background: none;
+  color: inherit;
   text-align: left;
 }
 
 .photo {
-  display: block;
-  width: 100%;
-  height: 190px;
+  width: 72px;
+  height: 72px;
+  flex: none;
   border-radius: var(--r-md);
   background: var(--line);
   object-fit: cover;
 }
 
+.text {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
 .name {
-  display: block;
-  margin-top: var(--space-2);
+  display: -webkit-box;
+  overflow: hidden;
   font-size: var(--text-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .state {
   color: var(--muted);
-  font-size: var(--text-caption-sm);
-}
-
-.heart {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-}
-
-.picked {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-}
-
-.corner {
-  margin-left: auto;
-}
-
-.add {
-  position: absolute;
-  top: 136px;
-  right: 6px;
-}
-
-@media (width >= 1024px) {
-  .shelf {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-5);
-    margin: 0;
-    padding: 0;
-  }
-
-  .mini {
-    flex: none;
-  }
-
-  .photo {
-    height: 240px;
-  }
-
-  .add {
-    top: 186px;
-  }
+  font-size: var(--text-caption);
 }

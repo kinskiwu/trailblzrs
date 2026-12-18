@@ -32,6 +32,8 @@ jest.mock('../src/components/TripMap', () => ({
   default: () => null,
 }));
 
+const mockMapRendered = jest.fn();
+
 jest.mock('../src/components/ParksMap', () => {
   const { createElement } = jest.requireActual('react');
   return {
@@ -44,8 +46,9 @@ jest.mock('../src/components/ParksMap', () => {
       pins: ParkPin[];
       selectedIds: string[];
       onToggle: (parkId: string) => void;
-    }) =>
-      createElement(
+    }) => {
+      mockMapRendered();
+      return createElement(
         'div',
         {
           'data-testid': 'parks-map',
@@ -59,7 +62,8 @@ jest.mock('../src/components/ParksMap', () => {
             `toggle ${pin.name}`,
           ),
         ),
-      ),
+      );
+    },
   };
 });
 
@@ -266,9 +270,9 @@ describe('Explore Page Integration', () => {
   test.each([
     ['Santa Fe', 'NM', ['MO', 'NM', 'CA'], 'MO, NM, CA'],
     ['McLean', 'VA', ['DC'], 'DC'],
-    ['Bayfield', 'WI', ['WI'], 'Bayfield, WI'],
+    ['Bayfield', 'WI', ['WI'], 'WI'],
   ])(
-    'the featured card in %s, %s spanning %j reads "%s"',
+    'a row in %s, %s spanning %j reads "%s"',
     async (city, state, states, subtitle) => {
       const getParks = jest.fn().mockResolvedValue({
         parks: [{ ...mockParks[0], city, state, states }],
@@ -374,6 +378,65 @@ describe('Explore Page Integration', () => {
       await screen.findByRole('button', { name: /^Add .* to trip$/ }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('parks-map')).not.toBeInTheDocument();
+  });
+
+  test('parks are compact rows with no Featured card or shelf', async () => {
+    renderExplorePage({ apis: {} });
+
+    const rows = await screen.findAllByRole('listitem');
+
+    expect(rows).toHaveLength(mockParks.length);
+    expect(screen.queryByRole('heading', { name: 'Featured' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'More parks' })).toBeNull();
+    rows.forEach((row) => {
+      expect(
+        within(row).getByRole('button', { name: / details$/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(row).getByRole('button', { name: /^Add .* to trip$/ }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  test('Sort sits beside the filter chips and not in the Filters sheet', async () => {
+    renderExplorePage({ apis: {} });
+    await screen.findAllByRole('listitem');
+
+    const chips = screen.getByRole('group', { name: 'Quick filters' });
+    const sort = screen.getByLabelText('Sort by');
+    expect(chips.parentElement).toContainElement(sort);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Filters' })).queryByLabelText(
+        'Sort by',
+      ),
+    ).toBeNull();
+  });
+
+  test('Explore loads no map until Map is tapped, and List brings the rows back', async () => {
+    const getPins = jest.fn().mockResolvedValue(PINS);
+    renderExplorePage({ apis: { getPins } });
+    await screen.findAllByRole('listitem');
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Page 2 of 3');
+
+    expect(mockMapRendered).not.toHaveBeenCalled();
+    expect(getPins).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('parks-map')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'List' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+
+    expect(await screen.findByTestId('parks-map')).toBeInTheDocument();
+    expect(mockMapRendered).toHaveBeenCalled();
+    expect(screen.getByTestId('search')).toHaveTextContent('view=map');
+    expect(screen.queryByRole('button', { name: 'Map' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+
+    expect(await screen.findAllByRole('listitem')).not.toHaveLength(0);
+    expect(screen.queryByTestId('parks-map')).toBeNull();
   });
 
   test('the map adds and removes parks through the trip draft', async () => {
@@ -670,27 +733,26 @@ describe('Explore Page Integration', () => {
         .getAllByRole('button', { name: / details$/ })
         .map((button) => button.getAttribute('aria-label'));
 
-    await screen.findByRole('button', { name: 'Arches details' });
+    await screen.findByRole('button', { name: 'Arches OH details' });
     expect(getParks).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 2, sort: 'name' }),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.change(screen.getByLabelText(/^Sort by/), {
+    fireEvent.change(screen.getByLabelText('Sort by'), {
       target: { value: 'activities' },
     });
 
-    await screen.findByRole('button', { name: 'Bryce details' });
+    await screen.findByRole('button', { name: 'Zion OH details' });
     expect(getParks).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, sort: 'activities' }),
     );
-    expect(order()).toEqual(['Bryce details', 'Zion OH details']);
+    expect(order()).toEqual(['Bryce OH details', 'Zion OH details']);
 
-    fireEvent.change(screen.getByLabelText(/^Sort by/), {
+    fireEvent.change(screen.getByLabelText('Sort by'), {
       target: { value: 'name' },
     });
 
-    await screen.findByRole('button', { name: 'Arches details' });
+    await screen.findByRole('button', { name: 'Arches OH details' });
     expect(getParks).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, sort: 'name' }),
     );

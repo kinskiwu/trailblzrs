@@ -1,0 +1,11 @@
+.button {
+  min-width: 96px;
+  height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--r-pill);
+  background: var(--dark);
+  box-shadow: var(--shadow-float);
+  color: var(--on-dark);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}

@@ -39,6 +39,34 @@
   font-size: var(--text-title);
 }
 
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.map-button {
+  position: fixed;
+  inset: auto 0 calc(var(--dock-bottom) + var(--space-3));
+  z-index: var(--layer-dock);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.map-button > * {
+  pointer-events: auto;
+}
+
+.above-tray {
+  bottom: calc(var(--dock-bottom) + var(--tray-height) + var(--space-6));
+}
+
+.list-button {
+  justify-self: start;
+}
+
 .shortcuts {
   display: flex;
   gap: var(--space-2);
