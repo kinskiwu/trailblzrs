@@ -1,7 +1,7 @@
 import { DAY_RATING_LABELS, feelsLikeF, rateDay } from '../lib/dayRating';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { npsImageUrl } from '../lib/npsImage';
-import { dayAnchor, formatDay } from '../lib/tripLabel';
+import { formatDay } from '../lib/tripLabel';
 import { routeLegEnds, type LegEnds } from '../lib/stopLinks';
 import { suggestWeatherSwaps } from '../lib/weatherSwaps';
 import { useForecast } from '../queries/forecast';
@@ -17,7 +17,6 @@ import type {
   TripRoute,
 } from '../types';
 import { IconAlert, IconCar, IconSwap } from './icons';
-import InThePark from './InThePark';
 import LegStopLinks from './LegStopLinks';
 import styles from './ItineraryTimeline.module.css';
 
@@ -202,6 +201,8 @@ interface ItineraryTimelineProps {
   route?: TripRoute;
   parks: Map<string, Park>;
   today: string;
+  dayIndex: number;
+  onOpenPark: (parkId: string) => void;
 }
 
 const ItineraryTimeline = ({
@@ -209,6 +210,8 @@ const ItineraryTimeline = ({
   route,
   parks,
   today,
+  dayIndex,
+  onOpenPark,
 }: ItineraryTimelineProps) => {
   const parkIds = [
     ...new Set(
@@ -225,14 +228,6 @@ const ItineraryTimeline = ({
       ]),
     ),
   );
-
-  if (!tripDetails.length) {
-    return (
-      <p className={styles.empty}>
-        No itinerary yet. Plan the route to see each day.
-      </p>
-    );
-  }
 
   const driveDays = route?.days ?? [];
   const finalDay = driveDays.at(-1);
@@ -251,105 +246,109 @@ const ItineraryTimeline = ({
       ? finalDay.date
       : undefined;
 
+  const renderDay = (day: DatedTripDay, index: number) => {
+    const drive = arrivalDrive(day.date);
+    const endsTrip = index === lastIndex && !finalLegOwnDay;
+    const dayIsLong = driveDays.find((d) => d.date === day.date)?.longDrive;
+    return (
+      <section
+        key={day.date}
+        aria-label={`Day ${index + 1}`}
+        className={styles.day}
+      >
+        {drive && (
+          <Leg
+            drive={drive}
+            ends={legEnds?.arrivals.get(day.date)}
+            destination={day.parkDetails.at(-1)?.parkName ?? ''}
+            longDrive={dayIsLong && !(endsTrip && finalLegIsLong)}
+            label={
+              route && driveDays[0]?.date === day.date
+                ? `Leave ${route.start.label} on ${formatDay(day.date)}`
+                : undefined
+            }
+          />
+        )}
+        {day.parkDetails.map((park) => {
+          const forecast = day.forecastDetails.find(
+            (f) => f.parkId === park.parkId,
+          );
+          const image = parks.get(park.parkId)?.image;
+          return (
+            <div key={park.parkId}>
+              <article
+                aria-label={park.parkName}
+                className={styles.stop}
+              >
+                {image ? (
+                  <img
+                    className={styles.thumb}
+                    src={npsImageUrl(image, THUMB_IMAGE_WIDTH)}
+                    alt=''
+                    loading='lazy'
+                    decoding='async'
+                  />
+                ) : (
+                  <span className={styles.thumb} />
+                )}
+                <div className={styles.body}>
+                  <h2 className={styles.name}>{park.parkName}</h2>
+                  <p className={styles.meta}>
+                    {`Day ${index + 1} · ${formatDay(day.date)}`}
+                  </p>
+                  <StopWeather
+                    park={park}
+                    date={day.date}
+                    stored={forecast}
+                    today={today}
+                  />
+                  <ParkAlerts alerts={alertsByPark.get(park.parkId)} />
+                  <button
+                    type='button'
+                    className={styles.parkInfo}
+                    onClick={() => onOpenPark(park.parkId)}
+                  >
+                    In the park and camping
+                  </button>
+                </div>
+              </article>
+              {swaps
+                .filter(
+                  (swap) =>
+                    swap.fromDate === day.date && swap.parkId === park.parkId,
+                )
+                .map((swap) => (
+                  <p
+                    key={swap.toDate}
+                    className={`${styles.note} ${styles.tip}`}
+                  >
+                    <IconSwap />
+                    {`Rain likely on ${formatDay(swap.fromDate)}. ${parkNames.get(swap.parkId)} looks drier on ${formatDay(swap.toDate)}.`}
+                  </p>
+                ))}
+            </div>
+          );
+        })}
+        {endsTrip && route && finalLeg && (
+          <Leg
+            drive={finalLeg}
+            ends={legEnds?.final}
+            destination={finalDestination(route)}
+            longDrive={finalLegIsLong}
+            label={finalLegLabel(route)}
+          />
+        )}
+      </section>
+    );
+  };
+
+  const day = tripDetails[dayIndex];
+
   return (
     <div className={styles.timeline}>
-      {tripDetails.map((day, index) => {
-        const drive = arrivalDrive(day.date);
-        const endsTrip = index === lastIndex && !finalLegOwnDay;
-        const dayIsLong = driveDays.find((d) => d.date === day.date)?.longDrive;
-        return (
-          <section
-            key={day.date}
-            id={dayAnchor(day.date)}
-            aria-label={`Day ${index + 1}`}
-            className={styles.day}
-          >
-            {drive && (
-              <Leg
-                drive={drive}
-                ends={legEnds?.arrivals.get(day.date)}
-                destination={day.parkDetails.at(-1)?.parkName ?? ''}
-                longDrive={dayIsLong && !(endsTrip && finalLegIsLong)}
-                label={
-                  route && driveDays[0]?.date === day.date
-                    ? `Leave ${route.start.label} on ${formatDay(day.date)}`
-                    : undefined
-                }
-              />
-            )}
-            {day.parkDetails.map((park) => {
-              const forecast = day.forecastDetails.find(
-                (f) => f.parkId === park.parkId,
-              );
-              const image = parks.get(park.parkId)?.image;
-              return (
-                <div key={park.parkId}>
-                  <article
-                    aria-label={park.parkName}
-                    className={styles.stop}
-                  >
-                    {image ? (
-                      <img
-                        className={styles.thumb}
-                        src={npsImageUrl(image, THUMB_IMAGE_WIDTH)}
-                        alt=''
-                        loading='lazy'
-                        decoding='async'
-                      />
-                    ) : (
-                      <span className={styles.thumb} />
-                    )}
-                    <div className={styles.body}>
-                      <h2 className={styles.name}>{park.parkName}</h2>
-                      <p className={styles.meta}>
-                        {`Day ${index + 1} · ${formatDay(day.date)}`}
-                      </p>
-                      <StopWeather
-                        park={park}
-                        date={day.date}
-                        stored={forecast}
-                        today={today}
-                      />
-                      <ParkAlerts alerts={alertsByPark.get(park.parkId)} />
-                      <InThePark
-                        parkId={park.parkId}
-                        npsLink={park.npsLink}
-                      />
-                    </div>
-                  </article>
-                  {swaps
-                    .filter(
-                      (swap) =>
-                        swap.fromDate === day.date &&
-                        swap.parkId === park.parkId,
-                    )
-                    .map((swap) => (
-                      <p
-                        key={swap.toDate}
-                        className={`${styles.note} ${styles.tip}`}
-                      >
-                        <IconSwap />
-                        {`Rain likely on ${formatDay(swap.fromDate)}. ${parkNames.get(swap.parkId)} looks drier on ${formatDay(swap.toDate)}.`}
-                      </p>
-                    ))}
-                </div>
-              );
-            })}
-            {endsTrip && route && finalLeg && (
-              <Leg
-                drive={finalLeg}
-                ends={legEnds?.final}
-                destination={finalDestination(route)}
-                longDrive={finalLegIsLong}
-                label={finalLegLabel(route)}
-              />
-            )}
-          </section>
-        );
-      })}
-      {route && finalLeg && finalLegOwnDay && (
+      {day && renderDay(day, dayIndex)}
+      {!day && route && finalLeg && finalLegOwnDay && (
         <section
-          id={dayAnchor(finalLegOwnDay)}
           aria-label={`Day ${tripDetails.length + 1}`}
           className={styles.day}
         >

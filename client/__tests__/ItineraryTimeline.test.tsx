@@ -73,7 +73,7 @@ const NO_FORECAST: Forecast = {
 };
 const getForecast = jest.fn().mockResolvedValue(NO_FORECAST);
 
-const renderTimeline = (finalLegMinutes: number) =>
+const renderTimeline = (finalLegMinutes: number, dayIndex: number) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={stubApis({ forecast: { getForecast } })}>
@@ -88,6 +88,8 @@ const renderTimeline = (finalLegMinutes: number) =>
           }}
           parks={PARKS}
           today='2026-06-01'
+          dayIndex={dayIndex}
+          onOpenPark={jest.fn()}
         />
       </ApiProvider>
     </QueryClientProvider>,
@@ -100,11 +102,15 @@ describe('ItineraryTimeline drive links', () => {
   ])(
     'links each drive, the final one included, and flags the long drive (final leg $finalLegMinutes min)',
     ({ finalLegMinutes, noteFollowsFinalDrive }) => {
-      renderTimeline(finalLegMinutes);
-      const dayOne = within(screen.getByRole('region', { name: 'Day 1' }));
+      const dayOne = renderTimeline(finalLegMinutes, 0);
+      expect(
+        within(screen.getByRole('region', { name: 'Day 1' })).queryByText(
+          'Open this drive',
+        ),
+      ).not.toBeInTheDocument();
+      dayOne.unmount();
+      renderTimeline(finalLegMinutes, 1);
       const dayTwo = within(screen.getByRole('region', { name: 'Day 2' }));
-
-      expect(dayOne.queryByText('Open this drive')).not.toBeInTheDocument();
       expect(dayTwo.getAllByText('Open this drive')).toHaveLength(2);
       expect(
         dayTwo.getByRole('link', { name: 'Apple Maps: drive to Park c' }),

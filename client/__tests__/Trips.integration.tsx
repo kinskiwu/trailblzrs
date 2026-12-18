@@ -10,7 +10,7 @@ import {
   QueryClientProvider,
   onlineManager,
 } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
@@ -187,9 +187,17 @@ const tripsApis = (
     },
   });
 
-const LocationStateProbe = () => (
-  <pre data-testid='location-state'>{JSON.stringify(useLocation().state)}</pre>
-);
+const LocationStateProbe = () => {
+  const { state, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <pre data-testid='location-state'>{JSON.stringify(state)}</pre>
+      <output data-testid='location-search'>{search}</output>
+      <button onClick={() => navigate(-1)}>history back</button>
+    </>
+  );
+};
 
 const renderAt = (
   path: string,
@@ -243,7 +251,7 @@ const readBlob = (blob: Blob) =>
   });
 
 const openShareSheet = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Share trip' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
   return within(await screen.findByRole('dialog', { name: 'Share trip' }));
 };
 
@@ -542,11 +550,11 @@ describe('Trips integration', () => {
       }),
     );
     await findItineraryTitle();
-    await screen.findByRole('button', { name: 'Share trip' });
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    await screen.findByRole('button', { name: 'Share' });
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
   });
 
-  test('the itinerary dock holds an Edit link and Share trip, and the exports sit in the Share sheet', async () => {
+  test('the dock holds the Edit link, and the exports sit in the header Share sheet', async () => {
     renderAt(
       '/trips/trip-1',
       tripsApis(
@@ -564,11 +572,7 @@ describe('Trips integration', () => {
       'href',
       '/trips/trip-1/edit',
     );
-    expect(
-      within(dock)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Share trip']);
+    expect(within(dock).queryByRole('button')).toBeNull();
 
     const sheet = await openShareSheet();
     expect(
@@ -966,9 +970,13 @@ describe('Trips integration', () => {
     ...overrides,
   });
 
-  const renderTrip = (trip: Trip, parks: Partial<Apis['parks']> = {}) =>
+  const renderTrip = (
+    trip: Trip,
+    parks: Partial<Apis['parks']> = {},
+    path = '/trips/trip-1',
+  ) =>
     renderAt(
-      '/trips/trip-1',
+      path,
       tripsApis({ getTrip: jest.fn().mockResolvedValue(trip) }, parks),
     );
 
@@ -1078,6 +1086,8 @@ describe('Trips integration', () => {
         b: { precipitationChance: 10 },
         c: { precipitationChance: 70 },
       }),
+      {},
+      '/trips/trip-1?day=2',
     );
 
     expect(
@@ -1110,7 +1120,8 @@ describe('Trips integration', () => {
         'Leave Denver, CO on Thu, Dec 10 · 2 h 30 min · 141 mi',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('trip-map')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Whole trip' }));
+    expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
     const stats = screen.getByRole('group', { name: 'Trip totals' });
     expect(within(stats).getByText('201')).toBeInTheDocument();
     expect(within(stats).getByText('4 h')).toBeInTheDocument();
@@ -1122,7 +1133,7 @@ describe('Trips integration', () => {
       ...liveRoute,
       finalLeg: { driveMinutes: 30, distanceMiles: 20 },
     });
-    renderAt('/trips/trip-1', tripsApis({ getTripRoute }));
+    renderAt('/trips/trip-1?day=2', tripsApis({ getTripRoute }));
 
     const lastDay = await screen.findByRole('region', { name: 'Day 2' });
     const steps = await within(lastDay).findAllByText(/ mi$/);
@@ -1132,6 +1143,7 @@ describe('Trips integration', () => {
       'Drive home · 30 min · 20 mi',
     ]);
     expect(lastDay.lastElementChild).toHaveTextContent('Drive home');
+    fireEvent.click(screen.getByRole('button', { name: 'Whole trip' }));
     const stats = screen.getByRole('group', { name: 'Trip totals' });
     expect(within(stats).getByText('100')).toBeInTheDocument();
     expect(within(stats).getByText('2 h 30 min')).toBeInTheDocument();
@@ -1184,15 +1196,16 @@ describe('Trips integration', () => {
       },
     },
   ])('$name', async ({ route, steps }) => {
-    renderAt(
-      '/trips/trip-1',
-      tripsApis({ getTripRoute: jest.fn().mockResolvedValue(route) }),
-    );
+    const apis = tripsApis({
+      getTripRoute: jest.fn().mockResolvedValue(route),
+    });
 
     for (const [day, expected] of Object.entries(steps)) {
+      const { unmount } = renderAt(`/trips/trip-1?day=${day.slice(4)}`, apis);
       const region = await screen.findByRole('region', { name: day });
       const shown = await within(region).findAllByText(/ mi$/);
       expect(shown.map(stepText)).toEqual(expected);
+      unmount();
     }
   });
 
@@ -1262,7 +1275,7 @@ describe('Trips integration', () => {
   });
 
   test('the stats strip shows miles, driving time and fuel cost from the stored vehicle', async () => {
-    renderTrip(savedTrip);
+    renderTrip(savedTrip, {}, '/trips/trip-1?day=all');
 
     const stats = await screen.findByRole('group', { name: 'Trip totals' });
 
@@ -1277,12 +1290,12 @@ describe('Trips integration', () => {
     const getTripRoute = jest
       .fn()
       .mockRejectedValue(axiosFailure('Service Unavailable', { status: 503 }));
-    renderAt('/trips/trip-1', tripsApis({ getTripRoute }));
+    renderAt('/trips/trip-1?day=all', tripsApis({ getTripRoute }));
 
     expect(
       await screen.findByText('Map and drive times need a connection'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Park a' })).toBeInTheDocument();
+    expect(screen.getByText('Park a, Park b')).toBeInTheDocument();
     expect(
       screen.queryByRole('group', { name: 'Trip totals' }),
     ).not.toBeInTheDocument();
@@ -1302,7 +1315,7 @@ describe('Trips integration', () => {
           ]),
       },
     );
-    renderAt('/trips/trip-1', apis);
+    renderAt('/trips/trip-1?day=all', apis);
 
     expect(
       await screen.findByText('Map and drive times need a connection'),
@@ -1331,49 +1344,6 @@ describe('Trips integration', () => {
       screen.queryByRole('group', { name: 'Trip totals' }),
     ).not.toBeInTheDocument();
     expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
-  });
-
-  test('each day has a pill that toggles on and off', async () => {
-    renderTrip(savedTrip);
-
-    const thursday = await screen.findByRole('button', { name: 'Thu 10' });
-    expect(screen.getByRole('button', { name: 'Fri 11' })).toBeInTheDocument();
-    expect(thursday).toHaveAttribute('aria-pressed', 'false');
-
-    fireEvent.click(thursday);
-    expect(thursday).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(thursday);
-    expect(thursday).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  test('the cover share button shares the trip link, and a day pill scrolls to its day', async () => {
-    const share = jest.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'share', {
-      value: share,
-      configurable: true,
-    });
-    try {
-      renderTrip(savedTrip);
-
-      fireEvent.click(
-        await screen.findByRole('button', { name: 'Share trip link' }),
-      );
-      await waitFor(() =>
-        expect(share).toHaveBeenCalledWith({
-          title: 'Dec 10 – 11 · Trailblzrs',
-          url: `${window.location.origin}/trips/trip-1`,
-        }),
-      );
-
-      fireEvent.click(screen.getByRole('button', { name: 'Fri 11' }));
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-      expect(screen.getByRole('region', { name: 'Day 2' }).id).toBe(
-        'day-2026-12-11',
-      );
-    } finally {
-      Reflect.deleteProperty(navigator, 'share');
-    }
   });
 
   test('New trip saves a trip with no parks and opens its page', async () => {
@@ -1431,5 +1401,248 @@ describe('Trips integration', () => {
       'href',
       '/trips/trip-1/edit',
     );
+  });
+
+  describe('one day at a time', () => {
+    const FACILITIES = {
+      restrooms: [],
+      visitorCenters: [],
+      campgrounds: [
+        {
+          id: 'c1',
+          name: 'Pine Flat',
+          sites: 40,
+          toilets: [],
+          showers: [],
+          water: [],
+          cell: null,
+        },
+      ],
+      campgroundsSyncedAt: '2026-12-01T00:00:00.000Z',
+      checkedAt: '2026-12-01T00:00:00.000Z',
+      stale: false,
+      fuelInside: 'unknown',
+    };
+
+    const tripAround = (firstOffset: number): Trip => ({
+      ...savedTrip,
+      tripDetails: ['a', 'c', 'd'].map((parkId, index) => ({
+        date: inDays(firstOffset + index),
+        parkDetails: [parkDetails(parkId)],
+        forecastDetails: [{ parkId, ...NULL_FORECAST }],
+      })),
+      route: undefined,
+    });
+
+    const dayRegionName = (name: string) =>
+      screen.findByRole('region', { name });
+
+    test('a trip shows one day with a strip, Previous and Next day, and keeps the day in the URL', async () => {
+      renderAt('/trips/trip-1', tripsApis());
+
+      expect(await dayRegionName('Day 1')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Day 2' })).toBeNull();
+      const strip = within(screen.getByRole('group', { name: 'Days' }));
+      expect(
+        strip.getByRole('button', { name: 'Whole trip' }),
+      ).toBeInTheDocument();
+      expect(strip.getByRole('button', { name: 'Thu 10' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(
+        screen.getByRole('button', { name: 'Previous day' }),
+      ).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+
+      expect(await dayRegionName('Day 2')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Day 1' })).toBeNull();
+      expect(screen.getByTestId('location-search')).toHaveTextContent('?day=2');
+      expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Thu 10' }));
+
+      expect(await dayRegionName('Day 1')).toBeInTheDocument();
+    });
+
+    test('opening a trip with ?day=2 shows that day', async () => {
+      renderAt('/trips/trip-1?day=2', tripsApis());
+
+      expect(await dayRegionName('Day 2')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Fri 11' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    test.each([
+      { name: 'in progress', firstOffset: -1, open: 'Day 2' },
+      { name: 'still to start', firstOffset: 3, open: 'Day 1' },
+      { name: 'finished', firstOffset: -9, open: 'Day 1' },
+    ])('a trip $name opens on $open', async ({ firstOffset, open }) => {
+      renderAt(
+        '/trips/trip-1',
+        tripsApis({
+          getTrip: jest.fn().mockResolvedValue(tripAround(firstOffset)),
+        }),
+      );
+
+      expect(await dayRegionName(open)).toBeInTheDocument();
+    });
+
+    test('Whole trip shows the totals, the route map and a row per day that opens its day', async () => {
+      renderAt('/trips/trip-1?day=all', tripsApis());
+
+      expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: 'Trip totals' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Day 1' })).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Whole trip' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Day 2/ }));
+
+      expect(await dayRegionName('Day 2')).toBeInTheDocument();
+      expect(screen.queryByTestId('trip-map')).toBeNull();
+    });
+
+    test('a stop opens In the park and Camp here in a sheet, and Back closes it', async () => {
+      renderAt(
+        '/trips/trip-1',
+        tripsApis(
+          {},
+          { getFacilities: jest.fn().mockResolvedValue(FACILITIES) },
+        ),
+      );
+      const day = within(await dayRegionName('Day 1'));
+      expect(day.queryByText('Camp here')).toBeNull();
+
+      fireEvent.click(
+        day.getAllByRole('button', { name: 'In the park and camping' })[0]!,
+      );
+
+      const sheet = within(
+        await screen.findByRole('dialog', { name: 'Park a' }),
+      );
+      expect(await sheet.findByText('Camp here')).toBeInTheDocument();
+      expect(sheet.getByText('Pine Flat')).toBeInTheDocument();
+      expect(screen.getByTestId('location-search')).toHaveTextContent('park=a');
+
+      fireEvent.click(screen.getByRole('button', { name: 'history back' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByTestId('location-search')).not.toHaveTextContent(
+        'park=',
+      );
+    });
+
+    test('the header holds the one Share button, which opens the exports', async () => {
+      renderAt('/trips/trip-1', tripsApis());
+
+      const share = await screen.findAllByRole('button', { name: /^Share/ });
+
+      expect(share.map((button) => button.textContent)).toEqual(['Share']);
+      expect(
+        screen.queryByRole('button', { name: 'Share trip link' }),
+      ).toBeNull();
+      expect(
+        screen.getByRole('region', { name: 'Trip actions' }),
+      ).not.toContainElement(share[0]!);
+    });
+
+    test('opening a trip, changing days and opening a sheet ask for the route once', async () => {
+      const getTripRoute = jest.fn().mockResolvedValue(liveRoute);
+      renderAt('/trips/trip-1', tripsApis({ getTripRoute }));
+
+      await dayRegionName('Day 1');
+      fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Whole trip' }));
+      await screen.findByTestId('trip-map');
+      fireEvent.click(screen.getByRole('button', { name: /^Day 1/ }));
+      fireEvent.click(
+        within(await dayRegionName('Day 1')).getAllByRole('button', {
+          name: 'In the park and camping',
+        })[0]!,
+      );
+      await screen.findByRole('dialog', { name: 'Park a' });
+
+      expect(getTripRoute).toHaveBeenCalledTimes(1);
+    });
+
+    test('a trip with parks and no dates lists its parks and links to Edit to set Leave on', async () => {
+      renderAt(
+        '/trips/trip-1',
+        tripsApis({
+          getTrip: jest.fn().mockResolvedValue({
+            ...savedTrip,
+            tripDetails: [
+              {
+                parkDetails: [parkDetails('a'), parkDetails('b')],
+                forecastDetails: [],
+              },
+            ],
+            route: undefined,
+          }),
+        }),
+      );
+
+      expect(
+        await screen.findByRole('heading', { name: 'Park a' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Park b' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Edit it to set "Leave on"/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+        'href',
+        '/trips/trip-1/edit',
+      );
+      expect(screen.queryByRole('group', { name: 'Days' })).toBeNull();
+    });
+
+    test('Trips pins a trip in progress as Today, with a button that opens it', async () => {
+      const summaries = [
+        summary('later', inDays(10), inDays(12), 3),
+        summary('now', inDays(-1), inDays(2), 5, { name: 'Utah loop' }),
+      ];
+      renderAt(
+        '/trips',
+        tripsApis({ listTrips: jest.fn().mockResolvedValue(summaries) }),
+      );
+
+      const today = within(
+        await screen.findByRole('region', { name: 'Today' }),
+      );
+
+      expect(today.getByText('Utah loop')).toBeInTheDocument();
+      expect(today.getByText('Day 2 of 4')).toBeInTheDocument();
+      expect(today.getByRole('link', { name: 'Open today' })).toHaveAttribute(
+        'href',
+        '/trips/now',
+      );
+      expect(
+        within(screen.getByRole('list'))
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ).toEqual(['/trips/later']);
+    });
+
+    test('Trips pins nothing when no trip is in progress', async () => {
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest
+            .fn()
+            .mockResolvedValue([summary('later', inDays(10), inDays(12), 3)]),
+        }),
+      );
+
+      await screen.findByRole('list');
+
+      expect(screen.queryByRole('region', { name: 'Today' })).toBeNull();
+    });
   });
 });

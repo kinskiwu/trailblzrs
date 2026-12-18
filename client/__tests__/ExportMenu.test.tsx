@@ -76,7 +76,7 @@ const setup = (
 };
 
 const openShareSheet = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Share trip' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Share' }));
   return within(screen.getByRole('dialog', { name: 'Share trip' }));
 };
 
@@ -344,12 +344,12 @@ describe('ExportMenu', () => {
     ).toBeInTheDocument();
   });
 
-  test('the dock holds only the leading action and Share trip until the sheet opens', () => {
-    setup({ leading: <button type='button'>Edit</button> });
+  test('shows one Share button, and no sheet until it is pressed', () => {
+    setup();
 
     expect(
       screen.getAllByRole('button').map((button) => button.textContent),
-    ).toEqual(['Edit', 'Share trip']);
+    ).toEqual(['Share']);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

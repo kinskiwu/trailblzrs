@@ -5,7 +5,12 @@ import {
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
-import { formatDateRange, startsInLabel, tripTitle } from '../lib/tripLabel';
+import {
+  daysUntil,
+  formatDateRange,
+  startsInLabel,
+  tripTitle,
+} from '../lib/tripLabel';
 import type { TripSummary } from '../types';
 import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
@@ -76,6 +81,30 @@ const TripCard = ({ summary, height }: TripCardProps) => {
         height={height}
       />
     </Link>
+  );
+};
+
+export const TodayCard = ({ summary }: { summary: TripSummary }) => {
+  const dayNumber = 1 - daysUntil(summary.startDate);
+  const dayCount =
+    daysUntil(summary.endDate) - daysUntil(summary.startDate) + 1;
+  return (
+    <section
+      aria-label='Today'
+      className={styles.today}
+    >
+      <div>
+        <h2>Today</h2>
+        <p className={styles.todayTitle}>{tripTitle(summary)}</p>
+        <p className={styles.todayDay}>{`Day ${dayNumber} of ${dayCount}`}</p>
+      </div>
+      <Link
+        to={`/trips/${summary.tripId}`}
+        className={styles.openToday}
+      >
+        Open today
+      </Link>
+    </section>
   );
 };
 

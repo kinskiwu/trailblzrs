@@ -2,18 +2,9 @@
   margin-top: var(--space-4);
 }
 
-.empty {
-  color: var(--muted);
-}
-
 .day {
   display: grid;
   gap: var(--space-3);
-  scroll-margin-top: var(--space-4);
-}
-
-.day + .day {
-  margin-top: var(--space-3);
 }
 
 .leg {
@@ -91,6 +82,17 @@
 
 .rating {
   font-weight: var(--weight-heavy);
+}
+
+.park-info {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--action-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
 }
 
 .details {
