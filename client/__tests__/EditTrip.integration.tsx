@@ -9,7 +9,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
-import { TripDraftProvider } from '../src/contexts/TripDraftContext';
+import {
+  TripDraftProvider,
+  useTripDraft,
+} from '../src/contexts/TripDraftContext';
 import { SETTLE_MS } from '../src/hooks/useTripEditor';
 import { STALE_TRIP_MESSAGE } from '../src/lib/staleTrip';
 import type {
@@ -175,17 +178,24 @@ const editApis = ({
 
 const LocationProbe = () => {
   const { pathname } = useLocation();
-  return <output data-testid='path'>{pathname}</output>;
+  const { pickedParkIds } = useTripDraft();
+  return (
+    <>
+      <output data-testid='path'>{pathname}</output>
+      <output data-testid='picks'>{pickedParkIds.join(',')}</output>
+    </>
+  );
 };
 
 const renderEditor = (
   apis: Apis,
   entry: string | object = '/trips/trip-1/edit',
+  initialPicks: string[] = [],
 ) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
-        <TripDraftProvider>
+        <TripDraftProvider initialPicks={initialPicks}>
           <MemoryRouter initialEntries={[entry]}>
             <App />
             <LocationProbe />
@@ -408,18 +418,145 @@ describe('Edit trip page', () => {
     expect(apis.plan.plan).toHaveBeenCalledTimes(1);
   });
 
-  test('a failed plan keeps the saved route and the unsaved change', async () => {
+  test.each([
+    [
+      'the plan fails',
+      () => ({ plan: jest.fn().mockRejectedValue(failure(500)) }),
+      /Couldn't plan the route/,
+    ],
+    [
+      'Leave on is outside the window',
+      null,
+      /Leave on date within the next 7 days/,
+    ],
+  ])(
+    'when %s, the parks are still saved and the problem is shown',
+    async (_, planStub, problem) => {
+      const pastTrip = {
+        ...routedTrip(),
+        tripDetails: [{ ...routedTrip().tripDetails[0]!, date: '2026-01-05' }],
+      };
+      const apis = editApis({
+        plan: planStub ? planStub() : {},
+        trips: planStub
+          ? {}
+          : { getTrip: jest.fn().mockResolvedValue(pastTrip) },
+      });
+      renderEditor(apis);
+      await waitUntilReady();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Yosemite' }));
+
+      await waitFor(
+        () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+        SETTLED,
+      );
+      const [, body] = (apis.trips.updateTrip as jest.Mock).mock.calls[0];
+      expect(
+        body.parkSelections.map((s: { parkId: string }) => s.parkId),
+      ).toEqual(['zion']);
+      expect(body.route).toBeUndefined();
+      expect(await screen.findByText(problem)).toBeInTheDocument();
+    },
+  );
+
+  test.each([
+    [
+      'visibilitychange',
+      () => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          value: 'hidden',
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      },
+    ],
+    ['pagehide', () => window.dispatchEvent(new Event('pagehide'))],
+  ])('a change not yet settled is saved on %s', async (_, leave) => {
+    const apis = editApis();
+    renderEditor(apis);
+    await waitUntilReady();
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+
+    leave();
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      { timeout: SETTLE_MS / 2 },
+    );
+    expect(apis.trips.updateTrip).toHaveBeenCalledWith(
+      'trip-1',
+      expect.objectContaining({ name: 'Desert loop' }),
+      0,
+    );
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'visible',
+    });
+  });
+
+  test('picks handed over by Explore stay in the draft until the first save, then clear', async () => {
+    const apis = editApis();
+    renderEditor(
+      apis,
+      { pathname: '/trips/trip-1/edit', state: { addedParkIds: ['bryce'] } },
+      ['bryce'],
+    );
+    await waitUntilReady();
+    expect(screen.getByTestId('picks')).toHaveTextContent('bryce');
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('picks')).toBeEmptyDOMElement(),
+    );
+  });
+
+  test('leaving before the trip has loaded saves nothing and keeps the picks', async () => {
     const apis = editApis({
-      plan: { plan: jest.fn().mockRejectedValue(failure(500)) },
+      trips: { getTripRoute: jest.fn(() => new Promise(() => {})) },
+    });
+    const { unmount } = renderEditor(
+      apis,
+      { pathname: '/trips/trip-1/edit', state: { addedParkIds: ['bryce'] } },
+      ['bryce'],
+    );
+    await screen.findByRole('heading', { name: 'Your trip' });
+
+    expect(screen.getByTestId('picks')).toHaveTextContent('bryce');
+    unmount();
+
+    expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+  });
+
+  test('a route first planned after the user moved a park keeps that order', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(tripOf(['yose', 'zion'])),
+        getTripRoute: jest.fn(),
+      },
     });
     renderEditor(apis);
     await waitUntilReady();
+    fireEvent.click(screen.getByRole('button', { name: 'Move Zion up' }));
+    stubGeolocation();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Yosemite' }));
+    await waitFor(
+      () => expect(apis.plan.plan).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
 
-    await screen.findByText(/Couldn't save/, undefined, SETTLED);
-    expect(apis.plan.plan).toHaveBeenCalledTimes(1);
-    expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+    expect(apis.plan.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ parkIds: ['zion', 'yose'], keepOrder: true }),
+    );
   });
 
   test('renaming a trip saved before routes keeps its days and undated parks undated', async () => {

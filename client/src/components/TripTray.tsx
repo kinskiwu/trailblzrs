@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ADDED_PARKS_STATE_KEY, ADD_TO_TRIP_PARAM } from '../lib/addToTrip';
 import { useTripDraft } from '../contexts/TripDraftContext';
+import { useIsOnline } from '../lib/useIsOnline';
 import { useParksByIds } from '../queries/parks';
 import { useCreateTrip } from '../queries/trips';
 import PickedParksSheet from './PickedParksSheet';
 import styles from './TripTray.module.css';
 
 const CREATE_ERROR = "Couldn't create the trip. Try again.";
+const OFFLINE_NOTE = "You're offline. Reconnect to create a trip.";
 
 const TripTray = () => {
   const { pickedParkIds, clearPicks } = useTripDraft();
   const { data: parks = [] } = useParksByIds(pickedParkIds);
   const createTrip = useCreateTrip();
+  const online = useIsOnline();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const addTo = params.get(ADD_TO_TRIP_PARAM);
@@ -24,7 +27,6 @@ const TripTray = () => {
     navigate(`/trips/${tripId}/edit`, {
       state: { [ADDED_PARKS_STATE_KEY]: pickedParkIds },
     });
-    clearPicks();
   };
   const create = () =>
     createTrip.mutate(pickedParkIds, {
@@ -69,7 +71,7 @@ const TripTray = () => {
           type='button'
           className={styles.action}
           onClick={addTo ? () => addToTrip(addTo) : create}
-          disabled={createTrip.isPending}
+          disabled={addTo ? false : createTrip.isPending || !online}
         >
           {addTo
             ? 'Add to trip'
@@ -77,6 +79,7 @@ const TripTray = () => {
               ? 'Packing the van'
               : 'Create trip'}
         </button>
+        {!addTo && !online && <p className={styles.error}>{OFFLINE_NOTE}</p>}
         {createTrip.isError && (
           <p
             role='alert'

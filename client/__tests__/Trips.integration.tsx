@@ -1401,6 +1401,16 @@ describe('Trips integration', () => {
     expect(createTrip).toHaveBeenCalledWith({ parkSelections: [] });
   });
 
+  test('New trip is off while the device is offline', async () => {
+    onlineManager.setOnline(false);
+    renderAt('/trips', tripsApis());
+
+    expect(
+      await screen.findByRole('button', { name: 'New trip' }),
+    ).toBeDisabled();
+    onlineManager.setOnline(true);
+  });
+
   test('a trip with no dates and no parks says so, and still links to Edit', async () => {
     renderAt(
       '/trips/trip-1',
