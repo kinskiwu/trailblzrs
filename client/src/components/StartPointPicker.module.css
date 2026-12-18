@@ -53,18 +53,33 @@
 }
 
 .location {
-  padding: 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--line);
   background: none;
   color: var(--accent-text);
-  font-size: var(--text-caption);
+  font-size: var(--text-body);
   font-weight: var(--weight-bold);
+  text-align: left;
 }
 
 .notice {
-  margin: 0;
   padding: 0 var(--space-4) var(--space-3);
   color: var(--ink-2);
   font-size: var(--text-caption);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
 }
 
 .results {

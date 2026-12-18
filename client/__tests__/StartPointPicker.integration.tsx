@@ -16,7 +16,19 @@ const zion: Place = {
   lon: -112.9,
 };
 
-const setup = (searchResult = [{ placeId: 'p1', label: zion.label }]) => {
+interface SetupOptions {
+  geolocation?: Pick<Geolocation, 'getCurrentPosition'>;
+  reversePlace?: jest.Mock;
+}
+
+const failWith = (code: number) => ({
+  getCurrentPosition: jest.fn((_ok, fail) => fail({ code })),
+});
+
+const setup = (
+  searchResult = [{ placeId: 'p1', label: zion.label }],
+  { geolocation, reversePlace }: SetupOptions = {},
+) => {
   (newSessionToken as jest.Mock).mockReset();
   (newSessionToken as jest.Mock)
     .mockReturnValueOnce('t1')
@@ -24,13 +36,21 @@ const setup = (searchResult = [{ placeId: 'p1', label: zion.label }]) => {
     .mockReturnValue('later');
   const searchPlaces = jest.fn().mockResolvedValue(searchResult);
   const resolvePlace = jest.fn().mockResolvedValue(zion);
-  const apis = stubApis({ plan: { searchPlaces, resolvePlace } });
+  const apis = stubApis({
+    plan: {
+      searchPlaces,
+      resolvePlace,
+      ...(reversePlace && { reversePlace }),
+    },
+  });
   const onChange = jest.fn();
   const Harness = () => {
     const [value, setValue] = useState<Place | null>(null);
     return (
       <StartPointPicker
         label='Start'
+        allowLocation={geolocation !== undefined}
+        geolocation={geolocation}
         value={value}
         onChange={(place) => {
           onChange(place);
@@ -123,5 +143,76 @@ describe('StartPointPicker', () => {
     expect(
       await screen.findByRole('button', { name: zion.label }),
     ).toBeInTheDocument();
+  });
+  test('uses the current location and reverse-looks it up under a 10 second timeout', async () => {
+    const here = { ...zion, label: 'Springdale, UT' };
+    const getCurrentPosition = jest.fn((ok) =>
+      ok({ coords: { latitude: 37.2, longitude: -112.9 } }),
+    );
+    const reversePlace = jest.fn().mockResolvedValue(here);
+    const { onChange } = setup(undefined, {
+      geolocation: { getCurrentPosition },
+      reversePlace,
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(here));
+    expect(reversePlace).toHaveBeenCalledWith(37.2, -112.9);
+    expect(getCurrentPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      { timeout: 10_000 },
+    );
+  });
+
+  test.each([
+    [2, /couldn.t find where you are/i],
+    [3, /took too long/i],
+  ])(
+    'a location failure with code %i gets its own message',
+    (code, message) => {
+      setup(undefined, { geolocation: failWith(code) });
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Use my current location' }),
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(message);
+      expect(screen.getByRole('status')).toHaveTextContent(/type an address/i);
+      expect(screen.queryByText(/Safari/)).not.toBeInTheDocument();
+    },
+  );
+
+  test('a failed address lookup says so instead of blaming location settings', async () => {
+    const reversePlace = jest.fn().mockRejectedValue(new Error('down'));
+    const granted = {
+      getCurrentPosition: jest.fn((ok) =>
+        ok({ coords: { latitude: 1, longitude: 2 } }),
+      ),
+    };
+    setup(undefined, { geolocation: granted, reversePlace });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /couldn.t find an address/i,
+    );
+  });
+
+  test('a denied permission names where to allow location in Chrome, Safari and iPhone', () => {
+    setup(undefined, { geolocation: failWith(1) });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Use my current location' }),
+    );
+
+    const help = screen.getByRole('status');
+    expect(help).toHaveTextContent(/blocked for this site/i);
+    expect(help).toHaveTextContent(/Chrome/);
+    expect(help).toHaveTextContent(/Safari/);
+    expect(help).toHaveTextContent(/iPhone/);
   });
 });

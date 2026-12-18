@@ -11,14 +11,33 @@ import { IconPin } from './icons';
 import styles from './StartPointPicker.module.css';
 
 const PLACE_UNAVAILABLE = "Couldn't load that place. Try another.";
-const LOCATION_OFF =
-  'Location is off for this site. Search for your start point instead.';
+const GEOLOCATION_TIMEOUT_MS = 10_000;
+const PERMISSION_DENIED = 1;
+const TIMEOUT = 3;
+const TYPE_AN_ADDRESS = 'Type an address instead.';
+const LOCATION_UNSUPPORTED = `This browser can't share your location. ${TYPE_AN_ADDRESS}`;
+const LOCATION_UNAVAILABLE = `We couldn't find where you are. ${TYPE_AN_ADDRESS}`;
+const LOCATION_TIMED_OUT =
+  'Finding your location took too long. Try again, or type an address.';
+const LOCATION_ADDRESS_MISSING = `We couldn't find an address for your location. ${TYPE_AN_ADDRESS}`;
+const LOCATION_BLOCKED =
+  'Location is blocked for this site. Type an address, or allow it:';
+const LOCATION_FAILURES: Record<number, string> = {
+  [PERMISSION_DENIED]: LOCATION_BLOCKED,
+  [TIMEOUT]: LOCATION_TIMED_OUT,
+};
+const ALLOW_LOCATION_STEPS = [
+  'Chrome: click the icon left of the address, open Site settings, set Location to Allow.',
+  'Safari on Mac: Page menu, Website Settings, set Location to Allow.',
+  'iPhone: Page menu in Safari, Website Settings, set Location to Allow, or Settings, Apps, Safari, Location.',
+];
 
 interface StartPointPickerProps {
   label: string;
   value: Place | null;
   onChange: (place: Place | null) => void;
   allowLocation?: boolean;
+  geolocation?: Pick<Geolocation, 'getCurrentPosition'>;
 }
 
 const StartPointPicker = ({
@@ -26,11 +45,13 @@ const StartPointPicker = ({
   value,
   onChange,
   allowLocation = false,
+  geolocation,
 }: StartPointPickerProps) => {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(value?.label ?? '');
   const [notice, setNotice] = useState<string | null>(null);
+  const [locationBlocked, setLocationBlocked] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [sessionToken, setSessionToken] = useState(newSessionToken);
@@ -59,23 +80,35 @@ const StartPointPicker = ({
   const handleTextChange = (event: ChangeEvent<HTMLInputElement>) => {
     setText(event.target.value);
     setNotice(null);
+    setLocationBlocked(false);
     setResultsHidden(false);
     if (value) onChange(null);
   };
 
+  const failLocation = ({ code }: Pick<GeolocationPositionError, 'code'>) => {
+    setLocationBlocked(code === PERMISSION_DENIED);
+    setNotice(LOCATION_FAILURES[code] ?? LOCATION_UNAVAILABLE);
+  };
+
   const requestLocation = () => {
     setNotice(null);
-    if (!navigator.geolocation) {
-      setNotice(LOCATION_OFF);
+    setLocationBlocked(false);
+    const locator = geolocation ?? navigator.geolocation;
+    if (!locator) {
+      setNotice(LOCATION_UNSUPPORTED);
       return;
     }
-    navigator.geolocation.getCurrentPosition(
+    locator.getCurrentPosition(
       ({ coords }) =>
         reverse.mutate(
           { lat: coords.latitude, lon: coords.longitude },
-          { onSuccess: choose, onError: () => setNotice(LOCATION_OFF) },
+          {
+            onSuccess: choose,
+            onError: () => setNotice(LOCATION_ADDRESS_MISSING),
+          },
         ),
-      () => setNotice(LOCATION_OFF),
+      failLocation,
+      { timeout: GEOLOCATION_TIMEOUT_MS },
     );
   };
 
@@ -109,25 +142,32 @@ const StartPointPicker = ({
             placeholder='Search for a place'
           />
         </div>
-        {allowLocation && (
-          <button
-            type='button'
-            className={styles.location}
-            aria-label='Use my current location'
-            onClick={requestLocation}
-            disabled={reverse.isPending}
-          >
-            Current
-          </button>
-        )}
       </div>
+      {allowLocation && (
+        <button
+          type='button'
+          className={styles.location}
+          onClick={requestLocation}
+          disabled={reverse.isPending}
+        >
+          <IconPin />
+          Use my current location
+        </button>
+      )}
       {notice && (
-        <p
+        <div
           role='status'
           className={styles.notice}
         >
-          {notice}
-        </p>
+          <p>{notice}</p>
+          {locationBlocked && (
+            <ul>
+              {ALLOW_LOCATION_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {suggestions.length > 0 && (
         <>
