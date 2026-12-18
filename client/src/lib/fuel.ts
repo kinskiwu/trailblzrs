@@ -1,7 +1,7 @@
 import type { FuelPrices, VehicleSettings } from '../types';
 
 export const DEFAULT_VEHICLE_ID = 48904; // 2025 Toyota Sienna 2WD, fueleconomy.gov
-export const DEFAULT_PASSENGERS = 7;
+export const DEFAULT_PASSENGERS = 1;
 
 const roundTo = (value: number, decimals: number) => {
   const factor = 10 ** decimals;
