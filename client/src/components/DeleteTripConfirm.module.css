@@ -1,0 +1,45 @@
+.confirm {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.question {
+  font-size: var(--text-section);
+  font-weight: var(--weight-heavy);
+}
+
+.hint {
+  color: var(--ink-2);
+}
+
+.error {
+  color: var(--alert-ink);
+  font-weight: var(--weight-bold);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.cancel,
+.delete {
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--r-md);
+  font-weight: var(--weight-bold);
+}
+
+.cancel {
+  border: 1px solid var(--line);
+}
+
+.delete {
+  background: var(--alert-soft);
+  color: var(--alert-text);
+}
+
+.delete:disabled {
+  opacity: 0.6;
+}

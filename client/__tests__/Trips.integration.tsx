@@ -298,6 +298,97 @@ describe('Trips integration', () => {
     ).toEqual(['/trips/done']);
   });
 
+  describe('deleting from the trip card', () => {
+    const named = summary('desert', inDays(3), inDays(4), 2, {
+      name: 'Desert loop',
+    });
+    const openMenu = async () => {
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'More options for Desert loop',
+        }),
+      );
+      return within(await screen.findByRole('dialog', { name: 'Desert loop' }));
+    };
+
+    test('Delete trip asks first by name, then removes the trip and offers Undo', async () => {
+      const deleteTrip = jest.fn().mockResolvedValue(undefined);
+      const restoreTrip = jest.fn().mockResolvedValue(undefined);
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest
+            .fn()
+            .mockResolvedValueOnce([named])
+            .mockResolvedValue([]),
+          deleteTrip,
+          restoreTrip,
+        }),
+      );
+
+      const menu = await openMenu();
+      expect(menu.getByRole('link', { name: 'Edit trip' })).toHaveAttribute(
+        'href',
+        '/trips/desert/edit',
+      );
+      fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
+
+      expect(deleteTrip).not.toHaveBeenCalled();
+      expect(screen.getByText('Delete "Desert loop"?')).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+      expect(await screen.findByText(/Deleted "Desert loop"\./)).toBeVisible();
+      expect(deleteTrip).toHaveBeenCalledWith('desert');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(restoreTrip).toHaveBeenCalledWith('desert'));
+    });
+
+    test('Cancel keeps the trip', async () => {
+      const deleteTrip = jest.fn();
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest.fn().mockResolvedValue([named]),
+          deleteTrip,
+        }),
+      );
+
+      const menu = await openMenu();
+      fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(deleteTrip).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /Desert loop/ }),
+      ).toBeInTheDocument();
+    });
+
+    test('a failed delete says so and can be retried', async () => {
+      const deleteTrip = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValue(undefined);
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest.fn().mockResolvedValue([named]),
+          deleteTrip,
+        }),
+      );
+
+      const menu = await openMenu();
+      fireEvent.click(menu.getByRole('button', { name: 'Delete trip' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+      expect(
+        await screen.findByText("Couldn't delete. Try again."),
+      ).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
+    });
+  });
+
   test('a trip card shows the date range, days until it starts, the stored vehicle and a resized NPS cover photo, with no parks request', async () => {
     const start = inDays(3);
     const trip: Trip = {
