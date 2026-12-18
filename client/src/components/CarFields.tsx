@@ -1,5 +1,10 @@
 import { useId, useState, type ChangeEvent } from 'react';
-import { formatGasPrice, DEFAULT_PASSENGERS } from '../lib/fuel';
+import {
+  DEFAULT_PASSENGERS,
+  estimateFuel,
+  formatGasPrice,
+  isUsableVehicle,
+} from '../lib/fuel';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { LookedUpVehicle, VehicleSettings } from '../types';
 import CarPicker from './CarPicker';
@@ -12,7 +17,7 @@ const MAX_TRAVELERS = 15;
 type FuelField = 'mpg' | 'pricePerGallon';
 
 const FUEL_FIELD_ERRORS: Record<FuelField, string> = {
-  mpg: 'Enter miles per gallon above 0',
+  mpg: 'Enter fuel economy above 0 mpg',
   pricePerGallon: 'Enter a gas price above $0',
 };
 
@@ -45,12 +50,23 @@ const summaryOf = (vehicle: VehicleSettings | null) => {
   return `${vehicle.label} · ${vehicle.mpg} mpg · ${gas}`;
 };
 
+const fuelCostLine = (vehicle: VehicleSettings, miles: number) => {
+  if (miles <= 0) return 'Add parks to see the fuel cost.';
+  if (Number.isNaN(vehicle.pricePerGallon))
+    return 'Gas prices are unavailable right now. Type a price per gallon to see the fuel cost.';
+  if (!isUsableVehicle(vehicle))
+    return 'Enter your fuel economy and gas price to see the fuel cost.';
+  const { cost } = estimateFuel({ miles, ...vehicle });
+  return `Fuel cost ≈ $${Math.round(cost)} for ${Math.round(miles)} mi`;
+};
+
 interface CarFieldsProps {
   vehicle: VehicleSettings | null;
+  miles: number;
   onChange: (vehicle: VehicleSettings) => void;
 }
 
-const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
+const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
   const [open, setOpen] = useState(false);
@@ -84,6 +100,7 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
     vehicle && typedFields.includes(field) && !isPositive(vehicle[field])
       ? FUEL_FIELD_ERRORS[field]
       : null;
+  const costLine = vehicle && fuelCostLine(vehicle, miles);
   const mpgError = fuelFieldError('mpg');
   const gasPriceError = fuelFieldError('pricePerGallon');
 
@@ -99,7 +116,10 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
         <span className={styles.lead}>
           <IconFuel />
         </span>
-        <span className={styles.line}>{summaryOf(vehicle)}</span>
+        <span className={styles.line}>
+          {summaryOf(vehicle)}
+          {costLine && <small className={styles.cost}>{costLine}</small>}
+        </span>
         <span className={styles.change}>{open ? 'Close' : 'Change'}</span>
       </button>
       <div
@@ -109,6 +129,9 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
       >
         {vehicle && (
           <>
+            <p className={styles.note}>
+              Fuel economy and gas price estimate this trip&apos;s fuel cost.
+            </p>
             {isLookedUp(vehicle) ? (
               <CarPicker
                 value={vehicle}
@@ -118,8 +141,8 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
               <div className={styles.card}>
                 <small>
                   {defaultVehicle.isError
-                    ? 'The car lookup is down. Enter your miles per gallon.'
-                    : "Enter your car's miles per gallon."}
+                    ? "The car lookup is down. Enter your car's fuel economy in miles per gallon (mpg)."
+                    : "Enter your car's fuel economy in miles per gallon (mpg)."}
                 </small>
                 {defaultVehicle.data && (
                   <button
@@ -134,11 +157,11 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
             )}
             <div className={styles.specs}>
               <div className={styles.spec}>
-                <small>City and highway</small>
+                <small>Fuel economy (mpg)</small>
                 {isManualVehicle ? (
                   <input
                     type='number'
-                    aria-label='City and highway miles per gallon'
+                    aria-label='Fuel economy (mpg)'
                     min={1}
                     value={vehicle.mpg || ''}
                     aria-invalid={mpgError ? true : undefined}
@@ -150,11 +173,11 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
                 )}
               </div>
               <div className={styles.spec}>
-                <small>Fuel</small>
+                <small>Fuel type</small>
                 <b>{vehicle.fuelType || 'Regular'}</b>
               </div>
               <div className={styles.spec}>
-                <small>Gas price</small>
+                <small>Gas price (per gallon)</small>
                 <span className={styles.price}>
                   $
                   <input
@@ -174,6 +197,7 @@ const CarFields = ({ vehicle: saved, onChange }: CarFieldsProps) => {
                 </span>
               </div>
             </div>
+            {costLine && <p className={styles.estimate}>{costLine}</p>}
             {mpgError && (
               <p
                 id={mpgErrorId}

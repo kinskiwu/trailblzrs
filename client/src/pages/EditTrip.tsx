@@ -252,6 +252,7 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
           <h2 className={styles.label}>Car and gas</h2>
           <CarFields
             vehicle={form.vehicle}
+            miles={totalMiles}
             onChange={(vehicle) => edit({ vehicle })}
           />
 
