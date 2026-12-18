@@ -84,15 +84,6 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
     // eslint-disable-next-line @eslint-react/exhaustive-deps -- runs once, for the parks the page opened with
   }, []);
 
-  const move = (parkId: string, offset: -1 | 1) => {
-    const parkIds = [...form.parkIds];
-    const index = parkIds.indexOf(parkId);
-    [parkIds[index], parkIds[index + offset]] = [
-      parkIds[index + offset]!,
-      parkIds[index]!,
-    ];
-    edit({ parkIds });
-  };
   const done = async () => {
     if (await flush()) navigate(`/trips/${tripId}`);
   };
@@ -180,7 +171,7 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
           {form.parkIds.length > 0 && (
             <TripParkList
               parkIds={form.parkIds}
-              onMove={move}
+              onReorder={(parkIds) => edit({ parkIds })}
               onRemove={(parkId) =>
                 edit({ parkIds: form.parkIds.filter((id) => id !== parkId) })
               }
