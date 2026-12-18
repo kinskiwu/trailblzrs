@@ -59,12 +59,9 @@ export const IconSort = createIcon(
 
 export const IconPlus = createIcon('IconPlus', <path d='M12 5v14M5 12h14' />);
 
-export const IconMore = createIcon(
-  'IconMore',
-  <path
-    d='M5 12h.01M12 12h.01M19 12h.01'
-    strokeWidth={3}
-  />,
+export const IconTrash = createIcon(
+  'IconTrash',
+  <path d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' />,
 );
 
 export const IconCheck = createIcon('IconCheck', <path d='m5 12 5 5 9-10' />);
