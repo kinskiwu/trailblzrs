@@ -1,6 +1,9 @@
 import { IconCheck, IconPlus } from './icons';
 import styles from './AddButton.module.css';
 
+// The pill's name starts with its visible text, so voice control can say what it reads.
+const pillText = (selected: boolean) => (selected ? 'In trip' : 'Add to trip');
+
 interface AddButtonProps {
   name: string;
   selected: boolean;
@@ -23,13 +26,19 @@ const AddButton = ({
     className={[styles.add, styles[size], styles[tone], selected && styles.on]
       .filter(Boolean)
       .join(' ')}
-    aria-label={selected ? `Remove ${name} from trip` : `Add ${name} to trip`}
+    aria-label={
+      size === 'pill'
+        ? `${pillText(selected)}: ${name}`
+        : selected
+          ? `Remove ${name} from trip`
+          : `Add ${name} to trip`
+    }
     aria-pressed={selected}
     disabled={disabled}
     onClick={onClick}
   >
     {selected ? <IconCheck /> : <IconPlus />}
-    {size === 'pill' && <span>{selected ? 'In trip' : 'Add to trip'}</span>}
+    {size === 'pill' && <span>{pillText(selected)}</span>}
   </button>
 );
 

@@ -115,7 +115,7 @@ describe('client data layer', () => {
   test('the list asks for each next page once, in order, and stops at the auto-load cap', async () => {
     const { apis, getParks } = dataLayerApis();
     renderAt('/', apis);
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    await screen.findAllByRole('button', { name: /^Add to trip: / });
 
     act(() => mockAllIsIntersecting(true));
     await waitFor(() => expect(getParks).toHaveBeenCalledTimes(3));
@@ -131,7 +131,7 @@ describe('client data layer', () => {
   test('changing the state filter asks for the first page of it', async () => {
     const { apis, getParks } = dataLayerApis();
     renderAt('/', apis);
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    await screen.findAllByRole('button', { name: /^Add to trip: / });
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'CA' }));
@@ -225,7 +225,7 @@ describe('client data layer', () => {
     const { apis } = dataLayerApis({ getParks });
     const queryClient = newQueryClient();
     renderAt('/', apis, queryClient);
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    await screen.findAllByRole('button', { name: /^Add to trip: / });
 
     await act(async () => {
       await queryClient.refetchQueries({ queryKey: ['parks'] });
@@ -234,7 +234,7 @@ describe('client data layer', () => {
 
     expect(getParks).toHaveBeenCalledTimes(2);
     expect(
-      screen.getAllByRole('button', { name: /^Add .* to trip$/ }).length,
+      screen.getAllByRole('button', { name: /^Add to trip: / }).length,
     ).toBeGreaterThan(0);
     expect(
       screen.queryByText(/Couldn't load parks|Not saved on this phone yet/),
