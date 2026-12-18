@@ -81,7 +81,7 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
       { vehicleId: Number(vehicleId), passengers: value.passengers },
       {
         onSuccess: (vehicle) => {
-          onChange(vehicle);
+          onChange({ ...vehicle, feesAndTolls: value.feesAndTolls });
           setIsOpen(false);
         },
       },

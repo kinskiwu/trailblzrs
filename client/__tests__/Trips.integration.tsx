@@ -1286,6 +1286,20 @@ describe('Trips integration', () => {
     expect(within(stats).getByText('fuel')).toBeInTheDocument();
   });
 
+  test('the stats strip adds the trip cost when the vehicle carries fees and tolls', async () => {
+    renderTrip(
+      { ...savedTrip, vehicle: { ...vehicle, feesAndTolls: 35 } },
+      {},
+      '/trips/trip-1?day=all',
+    );
+
+    const stats = await screen.findByRole('group', { name: 'Trip totals' });
+
+    expect(within(stats).getByText('$45')).toBeInTheDocument();
+    expect(within(stats).getByText('trip cost')).toBeInTheDocument();
+    expect(within(stats).queryByText('fuel')).not.toBeInTheDocument();
+  });
+
   test('online with the route service down: the parks list, the connection note, no totals and no map', async () => {
     const getTripRoute = jest
       .fn()

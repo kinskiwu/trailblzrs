@@ -180,6 +180,7 @@ export interface VehicleSettings {
   fuelType?: string;
   passengers: number;
   pricePerGallon: number;
+  feesAndTolls?: number;
 }
 
 export interface TripExtras {

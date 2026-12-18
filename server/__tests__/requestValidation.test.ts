@@ -232,6 +232,23 @@ describe('validateTripBody', () => {
     ['a hand-entered car with no vehicleId or fuelType', handEnteredCar, null],
     ['a vehicleId of 0', { ...vehicle, vehicleId: 0 }, 'vehicle.vehicleId'],
     ['an empty fuelType', { ...vehicle, fuelType: '' }, 'vehicle.fuelType'],
+    ['fees and tolls of 35.5', { ...vehicle, feesAndTolls: 35.5 }, null],
+    ['fees and tolls of 0', { ...vehicle, feesAndTolls: 0 }, null],
+    [
+      'negative fees and tolls',
+      { ...vehicle, feesAndTolls: -1 },
+      'vehicle.feesAndTolls',
+    ],
+    [
+      'fees and tolls above the limit',
+      { ...vehicle, feesAndTolls: 100001 },
+      'vehicle.feesAndTolls',
+    ],
+    [
+      'fees and tolls as text',
+      { ...vehicle, feesAndTolls: '35' },
+      'vehicle.feesAndTolls',
+    ],
     [
       'a hand-entered car with no mpg',
       { ...handEnteredCar, mpg: undefined },

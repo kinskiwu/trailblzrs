@@ -781,6 +781,37 @@ describe('Trips API ownership against MongoDB', () => {
     expect(reloaded.body.data.vehicle).toEqual(handEnteredCar);
   });
 
+  test('fees and tolls save with the vehicle and reload; a vehicle saved without them reloads without', async () => {
+    const car = {
+      label: 'Your car',
+      mpg: 31,
+      passengers: 3,
+      pricePerGallon: 3.25,
+    };
+    const route = {
+      startPlaceId: 'S',
+      endPlaceId: 'S',
+      roundTrip: true,
+      maxDriveHours: 6,
+      days: [{ date: '2026-12-10', parkIds: ['park-a', 'park-b'] }],
+    };
+
+    const withFees = await save(asAna, {
+      route,
+      vehicle: { ...car, feesAndTolls: 35.5 },
+    });
+    const withoutFees = await save(asAna, { route, vehicle: car });
+    const reload = (tripId: string) =>
+      request(asAna).get(`/api/trips/${tripId}`);
+
+    expect(
+      (await reload(withFees.body.data.tripId)).body.data.vehicle.feesAndTolls,
+    ).toBe(35.5);
+    expect(
+      (await reload(withoutFees.body.data.tripId)).body.data.vehicle,
+    ).toEqual(car);
+  });
+
   test('a PUT without a name clears it', async () => {
     const { tripId } = (await save(asAna, { name: 'Fall trip' })).body.data;
 

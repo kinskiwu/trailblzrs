@@ -1,10 +1,12 @@
 import type { TripRoute, VehicleSettings } from '../types';
-import { estimateFuel, isUsableVehicle } from './fuel';
+import { estimateFuel, feesOf, isUsableVehicle, tripCostOf } from './fuel';
 
 export interface TripTotals {
   miles: number;
   driveMinutes: number;
   fuelCost?: number;
+  feesAndTolls?: number;
+  tripCost?: number;
 }
 
 export const tripTotals = (
@@ -16,9 +18,17 @@ export const tripTotals = (
     (sum, day) => sum + day.driveMinutes,
     0,
   );
-  const fuelCost =
-    vehicle && isUsableVehicle(vehicle)
-      ? estimateFuel({ miles, ...vehicle }).cost
-      : undefined;
-  return { miles, driveMinutes, fuelCost };
+  if (!vehicle || !isUsableVehicle(vehicle)) return { miles, driveMinutes };
+
+  const fuelCost = estimateFuel({ miles, ...vehicle }).cost;
+  const feesAndTolls = feesOf(vehicle);
+  return {
+    miles,
+    driveMinutes,
+    fuelCost,
+    ...(feesAndTolls && {
+      feesAndTolls,
+      tripCost: tripCostOf(fuelCost, feesAndTolls),
+    }),
+  };
 };
