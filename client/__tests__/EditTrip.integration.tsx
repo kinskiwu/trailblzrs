@@ -23,6 +23,7 @@ import type {
   TripRoute,
   VehicleSettings,
 } from '../src/types';
+import { dragWithKeyboard, stackRowRects } from './support/reorderParks';
 import { newQueryClient, stubApis } from './support/stubApis';
 
 jest.mock('../src/lib/sessionToken', () => ({
@@ -247,6 +248,7 @@ const stubCacheStorage = () => {
 describe('Edit trip page', () => {
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
+    stackRowRects();
   });
 
   afterEach(() => {
@@ -312,7 +314,7 @@ describe('Edit trip page', () => {
 
     setDriveHours(7);
     setDriveHours(8);
-    fireEvent.click(screen.getByRole('button', { name: 'Move Zion up' }));
+    await dragWithKeyboard('Zion', 'ArrowUp');
 
     await waitFor(
       () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
@@ -543,7 +545,7 @@ describe('Edit trip page', () => {
     });
     renderEditor(apis);
     await waitUntilReady();
-    fireEvent.click(screen.getByRole('button', { name: 'Move Zion up' }));
+    await dragWithKeyboard('Zion', 'ArrowUp');
     stubGeolocation();
     fireEvent.click(
       screen.getByRole('button', { name: 'Use my current location' }),

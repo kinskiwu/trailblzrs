@@ -19,17 +19,24 @@
   border-bottom: none;
 }
 
-.order {
+.handle {
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 44px;
+  height: 44px;
   flex: none;
   place-items: center;
   border-radius: var(--r-pill);
-  background: var(--pick);
-  color: var(--on-pick);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
+  background: var(--bg);
+  color: var(--muted-text);
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragging {
+  position: relative;
+  z-index: var(--layer-raised);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
 }
 
 .photo {
@@ -66,25 +73,7 @@
   font-weight: var(--weight-bold);
 }
 
-.control {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  place-items: center;
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: var(--text-input);
-  font-weight: var(--weight-bold);
-}
-
-.control:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Under 400 px the photo would leave a park name one word wide; the number still marks its place. */
+/* Under 400 px the photo would leave a park name one word wide; the handle and name stay. */
 @media (width < 400px) {
   .photo {
     display: none;
