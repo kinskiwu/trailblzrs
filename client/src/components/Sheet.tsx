@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useSheetDrag } from '../hooks/useSheetDrag';
+import { IconClose } from './icons';
 import styles from './Sheet.module.css';
 
 interface SheetProps {
   title: string;
-  closeLabel?: string;
   onClose: () => void;
   action?: ReactNode;
   children: ReactNode;
@@ -13,16 +14,11 @@ interface SheetProps {
 // Overlapping sheets each make the page inert; the page wakes only when the last one closes.
 const inertHolds = new Map<Element, number>();
 
-const Sheet = ({
-  title,
-  closeLabel = 'Done',
-  onClose,
-  action,
-  children,
-}: SheetProps) => {
+const Sheet = ({ title, onClose, action, children }: SheetProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const dragHandlers = useSheetDrag(sheetRef, onClose);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -74,20 +70,26 @@ const Sheet = ({
         aria-label={title}
         tabIndex={-1}
       >
-        <span
-          className={styles.grabber}
-          data-grabber
-          aria-hidden='true'
-        />
-        <div className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
-          <button
-            type='button'
-            className={styles.close}
-            onClick={onClose}
-          >
-            {closeLabel}
-          </button>
+        <div
+          className={styles.handle}
+          {...dragHandlers}
+        >
+          <span
+            className={styles.grabber}
+            data-grabber
+            aria-hidden='true'
+          />
+          <div className={styles.header}>
+            <h2 className={styles.title}>{title}</h2>
+            <button
+              type='button'
+              className={styles.close}
+              aria-label='Close'
+              onClick={onClose}
+            >
+              <IconClose />
+            </button>
+          </div>
         </div>
         <div className={styles.body}>{children}</div>
         {action && <div className={styles.footer}>{action}</div>}

@@ -106,4 +106,22 @@ describe('StartPointPicker', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByText(/Google/)).not.toBeInTheDocument();
   });
+
+  test('a tap outside hides the suggestions, and typing brings them back', async () => {
+    setup();
+    type('zion');
+    await screen.findByRole('button', { name: zion.label });
+
+    fireEvent.pointerDown(document.body);
+
+    expect(
+      screen.queryByRole('button', { name: zion.label }),
+    ).not.toBeInTheDocument();
+
+    type('zion n');
+
+    expect(
+      await screen.findByRole('button', { name: zion.label }),
+    ).toBeInTheDocument();
+  });
 });

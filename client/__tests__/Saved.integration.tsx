@@ -63,7 +63,7 @@ describe('Saved page', () => {
     ).toBeInTheDocument();
   });
 
-  test('a row opens the park sheet with park=<id>, and Done returns to the list', async () => {
+  test('a row opens the park sheet with park=<id>, and Close returns to the list', async () => {
     renderSaved();
 
     fireEvent.click(
@@ -73,7 +73,7 @@ describe('Saved page', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Zion' });
     expect(screen.getByTestId('search')).toHaveTextContent('?park=zion');
 
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByTestId('search')).toBeEmptyDOMElement();

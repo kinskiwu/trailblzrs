@@ -37,14 +37,26 @@ jest.mock('@vis.gl/react-google-maps', () => {
   const Map = ({
     children,
     onCameraChanged,
+    onClick,
   }: {
     children: unknown;
     onCameraChanged: (event: { detail: { zoom: number } }) => void;
+    onClick?: () => void;
   }) => {
     useEffect(() => {
       onCameraChanged({ detail: { zoom: ZOOMED_IN } });
     }, [onCameraChanged]);
-    return createElement('div', null, children);
+    return createElement(
+      'div',
+      {
+        'data-testid': 'map-background',
+        // Google fires a map click for the bare map only, never for a marker.
+        onClick: (event: { target: unknown; currentTarget: unknown }) => {
+          if (event.target === event.currentTarget) onClick?.();
+        },
+      },
+      children,
+    );
   };
   return {
     __esModule: true,
@@ -180,6 +192,16 @@ describe('map card', () => {
 
     await openCard('Yosemite');
     expect(screen.getByTestId('search')).toHaveTextContent('park=yose');
+  });
+
+  test('a tap on the bare map closes the card', async () => {
+    renderMap({ path: '/?view=map&q=yose&park=yose' });
+    await screen.findByRole('region', { name: 'Yosemite' });
+
+    fireEvent.click(screen.getByTestId('map-background'));
+
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(screen.getByTestId('search')).not.toHaveTextContent('park=');
   });
 
   test('Back closes the details sheet and leaves the card open', async () => {

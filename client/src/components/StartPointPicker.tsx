@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { useDismissOnOutsidePress } from '../hooks/useDismissOnOutsidePress';
 import { newSessionToken } from '../lib/sessionToken';
 import {
   usePlaceSearch,
@@ -30,6 +31,8 @@ const StartPointPicker = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(value?.label ?? '');
   const [notice, setNotice] = useState<string | null>(null);
+  const [resultsHidden, setResultsHidden] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const [sessionToken, setSessionToken] = useState(newSessionToken);
   const search = usePlaceSearch(text, value === null, sessionToken);
   const resolve = useResolvePlace();
@@ -56,6 +59,7 @@ const StartPointPicker = ({
   const handleTextChange = (event: ChangeEvent<HTMLInputElement>) => {
     setText(event.target.value);
     setNotice(null);
+    setResultsHidden(false);
     if (value) onChange(null);
   };
 
@@ -75,10 +79,16 @@ const StartPointPicker = ({
     );
   };
 
-  const suggestions = value ? [] : (search.data ?? []);
+  const suggestions = value || resultsHidden ? [] : (search.data ?? []);
+  useDismissOnOutsidePress(pickerRef, suggestions.length > 0, () =>
+    setResultsHidden(true),
+  );
 
   return (
-    <div className={styles.picker}>
+    <div
+      ref={pickerRef}
+      className={styles.picker}
+    >
       <div className={styles.field}>
         <span className={styles.lead}>
           <IconPin />
@@ -95,6 +105,7 @@ const StartPointPicker = ({
             spellCheck={false}
             value={text}
             onChange={handleTextChange}
+            onFocus={() => setResultsHidden(false)}
             placeholder='Search for a place'
           />
         </div>

@@ -26,6 +26,23 @@
   outline: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    transition: transform 200ms ease-out;
+  }
+
+  .sheet[data-dragging] {
+    transition: none;
+  }
+}
+
+.handle {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+}
+
 .grabber {
   align-self: center;
   flex: none;
@@ -67,11 +84,14 @@
 }
 
 .close {
-  padding: 0 var(--space-4);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(var(--space-2) * -1);
   border-radius: var(--r-pill);
-  background: var(--dark);
-  color: var(--on-dark);
-  font-weight: var(--weight-bold);
+  background: none;
+  color: var(--muted);
 }
 
 .primary-action {

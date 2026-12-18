@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { useDismissOnOutsidePress } from '../hooks/useDismissOnOutsidePress';
 import {
   useSelectVehicle,
   useVehicleSpec,
@@ -50,6 +51,7 @@ const MenuSelect = ({ label, value, items, onChange }: MenuSelectProps) => {
 
 const CarPicker = ({ value, onChange }: CarPickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [year, setYear] = useState('');
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
@@ -59,6 +61,8 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
   const trims = useVehicleOptions(year, make, model);
   const selectVehicle = useSelectVehicle();
   const spec = useVehicleSpec(value.vehicleId).data;
+
+  useDismissOnOutsidePress(cardRef, isOpen, () => setIsOpen(false));
 
   const chooseYear = (next: string) => {
     setYear(next);
@@ -85,7 +89,10 @@ const CarPicker = ({ value, onChange }: CarPickerProps) => {
   };
 
   return (
-    <div className={styles.card}>
+    <div
+      ref={cardRef}
+      className={styles.card}
+    >
       <div className={styles.picture}>
         {spec && <CarImage bodyType={spec.bodyType} />}
       </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import Sheet from '../src/components/Sheet';
 
 const SheetWithOpener = () => {
@@ -126,7 +126,7 @@ describe('Sheet', () => {
     render(<SheetWithOpener />);
     const opener = openSheet();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(opener).toHaveFocus();
   });
@@ -168,7 +168,7 @@ describe('Sheet', () => {
     expect(body).not.toBeNull();
     expect(body).not.toContainElement(screen.getByRole('heading'));
     expect(body).not.toContainElement(
-      screen.getByRole('button', { name: 'Done' }),
+      screen.getByRole('button', { name: 'Close' }),
     );
     expect(body).not.toContainElement(
       screen.getByRole('button', { name: 'Apply' }),
@@ -186,5 +186,69 @@ describe('Sheet', () => {
     );
 
     expect(document.querySelector('.footer')).toBeNull();
+  });
+
+  describe('swipe down', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const swipe = (target: Element, distance: number, durationMs: number) => {
+      const pointer = { pointerId: 1, clientY: 300 };
+      fireEvent.pointerDown(target, pointer);
+      act(() => {
+        jest.advanceTimersByTime(durationMs);
+      });
+      fireEvent.pointerMove(target, { ...pointer, clientY: 300 + distance });
+      fireEvent.pointerUp(target, { ...pointer, clientY: 300 + distance });
+    };
+    const grabber = () =>
+      screen.getByRole('dialog').querySelector('[data-grabber]')!;
+
+    test.each([
+      ['a long, slow drag of the grabber', 140, 1000, true],
+      ['a short, fast flick', 40, 60, true],
+      ['a short, slow drag', 40, 1000, false],
+      ['a tap', 0, 50, false],
+    ])('%s: closes is %s', (_name, distance, durationMs, closes) => {
+      render(<SheetWithOpener />);
+      openSheet();
+
+      swipe(grabber(), distance, durationMs);
+
+      expect(!screen.queryByRole('dialog')).toBe(closes);
+    });
+
+    test('the sheet follows the finger, then springs back from a short drag', () => {
+      render(<SheetWithOpener />);
+      openSheet();
+      const sheet = screen.getByRole('dialog');
+
+      fireEvent.pointerDown(grabber(), { pointerId: 1, clientY: 300 });
+      fireEvent.pointerMove(grabber(), { pointerId: 1, clientY: 340 });
+      expect(sheet.style.transform).toBe('translateY(40px)');
+
+      fireEvent.pointerMove(grabber(), { pointerId: 1, clientY: 250 });
+      expect(sheet.style.transform).toBe('translateY(0px)');
+
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      fireEvent.pointerUp(grabber(), { pointerId: 1, clientY: 340 });
+      expect(sheet.style.transform).toBe('');
+    });
+
+    test('the header starts a drag, the body does not', () => {
+      render(<SheetWithOpener />);
+      openSheet();
+
+      swipe(screen.getByRole('heading'), 200, 1000);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      openSheet();
+      swipe(screen.getByRole('button', { name: 'Inside' }), 200, 1000);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
   });
 });
