@@ -324,13 +324,13 @@ describe('Explore filters sheet and summary', () => {
     await waitFor(() =>
       expect(screen.queryByText(/filters?$/)).not.toBeInTheDocument(),
     );
-    expect(screen.getByText('7 parks')).toBeInTheDocument();
+    expect(await screen.findByText('7 parks')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Clear all filters' }),
     ).toBeNull();
     expect(screen.getByRole('searchbox')).toHaveValue('zi');
-    expect(screen.getByText('7 parks').closest('p')).toHaveFocus();
+    expect((await screen.findByText('7 parks')).closest('p')).toHaveFocus();
     expect(lastRequest(getParks)).toMatchObject({ type: [], state: [] });
   });
 
@@ -341,6 +341,8 @@ describe('Explore filters sheet and summary', () => {
     renderExplore({ path, total });
 
     expect(await screen.findByText(summary)).toBeInTheDocument();
+    if (label.endsWith('1 on'))
+      expect(screen.getByText('1 filter')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
   });
 });

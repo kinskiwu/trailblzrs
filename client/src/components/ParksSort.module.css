@@ -1,7 +1,6 @@
 .select {
   flex: none;
   height: 44px;
-  margin-left: auto;
   padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
