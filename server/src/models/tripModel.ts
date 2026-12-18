@@ -23,7 +23,6 @@ const vehicleSchema = new Schema(
     fuelType: String,
     passengers: Number,
     pricePerGallon: Number,
-    feesAndTolls: Number,
   },
   { _id: false },
 );
@@ -68,6 +67,7 @@ const tripSchema = new Schema(
     ],
     route: routeSchema,
     vehicle: vehicleSchema,
+    feesAndTolls: Number,
     revision: { type: Number, default: 0 },
     deletedAt: {
       type: Date,

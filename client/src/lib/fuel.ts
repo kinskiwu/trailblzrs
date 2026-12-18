@@ -63,30 +63,22 @@ export const MAX_FEES_AND_TOLLS = 100_000;
 export const isValidFees = (amount: number) =>
   amount >= 0 && amount <= MAX_FEES_AND_TOLLS;
 
-export const feesOf = ({
-  feesAndTolls = 0,
-}: Pick<VehicleSettings, 'feesAndTolls'>) =>
-  feesAndTolls > 0 ? feesAndTolls : undefined;
-
 // The parts are rounded first so the shown sum adds up.
-export const tripCostOf = (fuelCost: number, feesAndTolls: number) =>
-  Math.round(fuelCost) + Math.round(feesAndTolls);
+export const tripCostOf = (
+  fuelCost: number | undefined,
+  feesAndTolls: number,
+) => Math.round(fuelCost ?? 0) + Math.round(feesAndTolls);
 
 // Same bounds as the server's vehicle validation.
 export const isUsableVehicle = ({
   mpg,
   passengers,
   pricePerGallon,
-  feesAndTolls,
-}: Pick<
-  VehicleSettings,
-  'mpg' | 'passengers' | 'pricePerGallon' | 'feesAndTolls'
->) =>
+}: Pick<VehicleSettings, 'mpg' | 'passengers' | 'pricePerGallon'>) =>
   mpg >= 5 &&
   mpg <= 150 &&
   Number.isInteger(passengers) &&
   passengers >= 1 &&
   passengers <= 15 &&
   pricePerGallon >= 0 &&
-  pricePerGallon <= 20 &&
-  (feesAndTolls === undefined || isValidFees(feesAndTolls));
+  pricePerGallon <= 20;

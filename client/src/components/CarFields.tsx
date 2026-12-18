@@ -3,7 +3,6 @@ import {
   DEFAULT_PASSENGERS,
   MAX_FEES_AND_TOLLS,
   estimateFuel,
-  feesOf,
   formatGasPrice,
   isUsableVehicle,
   isValidFees,
@@ -55,32 +54,62 @@ const summaryOf = (vehicle: VehicleSettings | null) => {
   return `${vehicle.label} · ${vehicle.mpg} mpg · ${gas}`;
 };
 
-const fuelCostLine = (
-  vehicle: VehicleSettings,
+type FuelEstimate = { cost: number } | { hint: string } | null;
+
+const fuelEstimateOf = (
+  vehicle: VehicleSettings | null,
   miles: number,
   pricesDown: boolean,
-) => {
-  if (miles <= 0) return 'The fuel cost appears once your route is planned.';
+): FuelEstimate => {
+  if (!vehicle) return null;
+  if (miles <= 0)
+    return { hint: 'The fuel cost appears once your route is planned.' };
   if (!isPositive(vehicle.pricePerGallon))
-    return pricesDown && Number.isNaN(vehicle.pricePerGallon)
-      ? 'Gas prices are unavailable right now. Type a price per gallon to see the fuel cost.'
-      : 'Enter a gas price above $0 to see the fuel cost.';
+    return {
+      hint:
+        pricesDown && Number.isNaN(vehicle.pricePerGallon)
+          ? 'Gas prices are unavailable right now. Type a price per gallon to see the fuel cost.'
+          : 'Enter a gas price above $0 to see the fuel cost.',
+    };
   if (!isUsableVehicle(vehicle))
-    return 'Enter your fuel economy and gas price to see the fuel cost.';
-  const { cost } = estimateFuel({ miles, ...vehicle });
-  const fees = feesOf(vehicle);
-  if (fees)
-    return `Trip cost ≈ $${Math.round(cost)} fuel + $${Math.round(fees)} fees = $${tripCostOf(cost, fees)}`;
-  return `Fuel cost ≈ $${Math.round(cost)} for ${Math.round(miles)} mi`;
+    return {
+      hint: 'Enter your fuel economy and gas price to see the fuel cost.',
+    };
+  return { cost: estimateFuel({ miles, ...vehicle }).cost };
+};
+
+const costLineOf = (
+  fuel: FuelEstimate,
+  feesAndTolls: number,
+  miles: number,
+) => {
+  if (feesAndTolls > 0) {
+    const fees = Math.round(feesAndTolls);
+    return fuel && 'cost' in fuel
+      ? `Trip cost ≈ $${Math.round(fuel.cost)} fuel + $${fees} fees = $${tripCostOf(fuel.cost, feesAndTolls)}`
+      : `Trip cost ≈ $${fees} fees, fuel not counted yet`;
+  }
+  if (!fuel) return null;
+  return 'hint' in fuel
+    ? fuel.hint
+    : `Fuel cost ≈ $${Math.round(fuel.cost)} for ${Math.round(miles)} mi`;
 };
 
 interface CarFieldsProps {
   vehicle: VehicleSettings | null;
   miles: number;
+  feesAndTolls?: number;
   onChange: (vehicle: VehicleSettings) => void;
+  onFeesChange: (feesAndTolls: number | undefined) => void;
 }
 
-const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
+const CarFields = ({
+  vehicle: saved,
+  miles,
+  feesAndTolls,
+  onChange,
+  onFeesChange,
+}: CarFieldsProps) => {
   const defaultVehicle = useDefaultVehicle();
   const fuelPrices = useFuelPrices();
   const [open, setOpen] = useState(false);
@@ -103,11 +132,7 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
   const lookUpCar = () =>
     vehicle &&
     defaultVehicle.data &&
-    onChange({
-      ...defaultVehicle.data,
-      passengers: vehicle.passengers,
-      feesAndTolls: vehicle.feesAndTolls,
-    });
+    onChange({ ...defaultVehicle.data, passengers: vehicle.passengers });
   const editVehicle = (changes: Partial<VehicleSettings>) =>
     vehicle && onChange({ ...vehicle, ...changes });
   const typeFuelField =
@@ -124,14 +149,17 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
   const typeFees = (event: ChangeEvent<HTMLInputElement>) => {
     setFeesDraft(event.target.value);
     if (event.target.validity.badInput) return;
-    if (event.target.value === '')
-      return editVehicle({ feesAndTolls: undefined });
+    if (event.target.value === '') return onFeesChange(undefined);
     if (isValidFees(event.target.valueAsNumber))
-      editVehicle({ feesAndTolls: event.target.valueAsNumber });
+      onFeesChange(event.target.valueAsNumber);
   };
   const feesInvalid =
     feesDraft !== null && feesDraft !== '' && !isValidFees(Number(feesDraft));
-  const costLine = vehicle && fuelCostLine(vehicle, miles, fuelPrices.isError);
+  const costLine = costLineOf(
+    fuelEstimateOf(vehicle, miles, fuelPrices.isError),
+    feesAndTolls ?? 0,
+    miles,
+  );
   const mpgError = fuelFieldError('mpg');
   const gasPriceError = fuelFieldError('pricePerGallon');
 
@@ -228,35 +256,39 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
                 </span>
               </div>
             </div>
-            <div className={styles.fees}>
-              <label htmlFor={feesId}>Entrance fees and tolls (optional)</label>
-              <span className={styles.price}>
-                $
-                <input
-                  id={feesId}
-                  type='number'
-                  inputMode='decimal'
-                  min={0}
-                  step={0.01}
-                  value={feesDraft ?? vehicle.feesAndTolls ?? 0}
-                  aria-invalid={feesInvalid ? true : undefined}
-                  aria-describedby={feesInvalid ? feesErrorId : undefined}
-                  onFocus={(event) => event.target.select()}
-                  onBlur={() => setFeesDraft(null)}
-                  onChange={typeFees}
-                />
-              </span>
-            </div>
-            {costLine && <p className={styles.estimate}>{costLine}</p>}
-            {feesInvalid && (
-              <p
-                id={feesErrorId}
-                role='alert'
-                className={styles.error}
-              >
-                {FEES_ERROR}
-              </p>
-            )}
+          </>
+        )}
+        <div className={styles.fees}>
+          <label htmlFor={feesId}>Entrance fees and tolls (optional)</label>
+          <span className={styles.price}>
+            $
+            <input
+              id={feesId}
+              type='number'
+              inputMode='decimal'
+              min={0}
+              step={0.01}
+              value={feesDraft ?? feesAndTolls ?? 0}
+              aria-invalid={feesInvalid ? true : undefined}
+              aria-describedby={feesInvalid ? feesErrorId : undefined}
+              onFocus={(event) => event.target.select()}
+              onBlur={() => setFeesDraft(null)}
+              onChange={typeFees}
+            />
+          </span>
+        </div>
+        {costLine && <p className={styles.estimate}>{costLine}</p>}
+        {feesInvalid && (
+          <p
+            id={feesErrorId}
+            role='alert'
+            className={styles.error}
+          >
+            {FEES_ERROR}
+          </p>
+        )}
+        {vehicle && (
+          <>
             {mpgError && (
               <p
                 id={mpgErrorId}

@@ -39,9 +39,6 @@ describe('vehicle input guards', () => {
     { pricePerGallon: -1 },
     { pricePerGallon: 21 },
     { pricePerGallon: NaN },
-    { feesAndTolls: -1 },
-    { feesAndTolls: 100001 },
-    { feesAndTolls: NaN },
   ])('isUsableVehicle rejects %p', (change) => {
     expect(isUsableVehicle(usable)).toBe(true);
     expect(isUsableVehicle({ ...usable, ...change })).toBe(false);

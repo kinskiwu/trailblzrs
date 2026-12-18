@@ -25,16 +25,21 @@ const COST_LINE = 'Fuel cost ≈ $89 for 884 mi';
 const Harness = ({
   initial,
   miles,
+  initialFees,
 }: {
   initial: VehicleSettings | null;
   miles: number;
+  initialFees?: number;
 }) => {
   const [vehicle, setVehicle] = useState(initial);
+  const [feesAndTolls, setFeesAndTolls] = useState(initialFees);
   return (
     <CarFields
       vehicle={vehicle}
       miles={miles}
+      feesAndTolls={feesAndTolls}
       onChange={setVehicle}
+      onFeesChange={setFeesAndTolls}
     />
   );
 };
@@ -52,11 +57,13 @@ const renderFields = (
   initial: VehicleSettings | null,
   miles: number,
   overrides?: ApiOverrides,
+  initialFees?: number,
 ) =>
   render(
     <Harness
       initial={initial}
       miles={miles}
+      initialFees={initialFees}
     />,
     { wrapper: withApis(overrides) },
   );
@@ -132,7 +139,7 @@ describe('CarFields', () => {
 describe('entrance fees and tolls', () => {
   const FEES_LABEL = 'Entrance fees and tolls (optional)';
 
-  test('default to 0, and a vehicle saved without the field keeps the fuel-only cost', () => {
+  test('default to 0, and a trip saved without them keeps the fuel-only cost', () => {
     renderFields(SIENNA, 884);
     openPanel();
 
@@ -144,18 +151,27 @@ describe('entrance fees and tolls', () => {
     expect(screen.getAllByText(COST_LINE)).toHaveLength(2);
   });
 
-  test('an amount joins the fuel cost in the trip cost', () => {
-    renderFields(SIENNA, 884);
+  test('an amount joins the fuel cost in the trip cost, and stands alone with no gas price', () => {
+    const { unmount } = renderFields(SIENNA, 884);
     openPanel();
     type(FEES_LABEL, '35');
 
     expect(
       screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
     ).toHaveLength(2);
+
+    unmount();
+    renderFields({ ...SIENNA, pricePerGallon: Number.NaN }, 884);
+    openPanel();
+    type(FEES_LABEL, '35');
+
+    expect(
+      screen.getAllByText('Trip cost ≈ $35 fees, fuel not counted yet'),
+    ).toHaveLength(2);
   });
 
   test('a negative amount is refused and the trip cost stays as it was', () => {
-    renderFields({ ...SIENNA, feesAndTolls: 35 }, 884);
+    renderFields(SIENNA, 884, undefined, 35);
     openPanel();
     const input = screen.getByLabelText(FEES_LABEL);
     Object.defineProperty(input, 'validity', {

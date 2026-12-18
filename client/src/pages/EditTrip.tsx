@@ -262,7 +262,9 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
           <CarFields
             vehicle={form.vehicle}
             miles={totalMiles}
+            feesAndTolls={form.feesAndTolls}
             onChange={(vehicle) => edit({ vehicle })}
+            onFeesChange={(feesAndTolls) => edit({ feesAndTolls })}
           />
 
           <button

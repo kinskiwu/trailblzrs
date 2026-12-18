@@ -232,23 +232,6 @@ describe('validateTripBody', () => {
     ['a hand-entered car with no vehicleId or fuelType', handEnteredCar, null],
     ['a vehicleId of 0', { ...vehicle, vehicleId: 0 }, 'vehicle.vehicleId'],
     ['an empty fuelType', { ...vehicle, fuelType: '' }, 'vehicle.fuelType'],
-    ['fees and tolls of 35.5', { ...vehicle, feesAndTolls: 35.5 }, null],
-    ['fees and tolls of 0', { ...vehicle, feesAndTolls: 0 }, null],
-    [
-      'negative fees and tolls',
-      { ...vehicle, feesAndTolls: -1 },
-      'vehicle.feesAndTolls',
-    ],
-    [
-      'fees and tolls above the limit',
-      { ...vehicle, feesAndTolls: 100001 },
-      'vehicle.feesAndTolls',
-    ],
-    [
-      'fees and tolls as text',
-      { ...vehicle, feesAndTolls: '35' },
-      'vehicle.feesAndTolls',
-    ],
     [
       'a hand-entered car with no mpg',
       { ...handEnteredCar, mpg: undefined },
@@ -260,6 +243,25 @@ describe('validateTripBody', () => {
     expect(result).toEqual(
       message === null
         ? { ok: true, value: { ...body, vehicle: input } }
+        : { ok: false, message: expect.stringContaining(message) },
+    );
+  });
+
+  test.each([
+    ['35.5', 35.5, null],
+    ['0', 0, null],
+    ['a negative amount', -1, 'feesAndTolls'],
+    ['an amount above the limit', 100001, 'feesAndTolls'],
+    ['text', '35', 'feesAndTolls'],
+  ])('fees and tolls: %s, with no vehicle', (_label, feesAndTolls, message) => {
+    const result = validateTripBody({
+      parkSelections: selections(2),
+      feesAndTolls,
+    });
+
+    expect(result).toEqual(
+      message === null
+        ? { ok: true, value: { parkSelections: selections(2), feesAndTolls } }
         : { ok: false, message: expect.stringContaining(message) },
     );
   });

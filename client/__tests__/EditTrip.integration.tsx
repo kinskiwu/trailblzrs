@@ -344,6 +344,42 @@ describe('Edit trip page', () => {
     );
   });
 
+  test('entrance fees and tolls save with the trip even when the gas price is missing', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(
+          tripOf(['yose', 'zion'], {
+            route: STORED_ROUTE,
+            vehicle: { ...SIENNA, pricePerGallon: Number.NaN },
+          }),
+        ),
+      },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Car and gas|mpg|Change/ }),
+    );
+    fireEvent.change(
+      screen.getByLabelText('Entrance fees and tolls (optional)'),
+      { target: { value: '35' } },
+    );
+
+    await waitFor(
+      () => expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      SETTLED,
+    );
+    expect(apis.trips.updateTrip).toHaveBeenLastCalledWith(
+      'trip-1',
+      expect.objectContaining({ feesAndTolls: 35 }),
+      0,
+    );
+    expect(
+      jest.mocked(apis.trips.updateTrip).mock.lastCall?.[1],
+    ).not.toHaveProperty('vehicle');
+  });
+
   test('removing a park plans the shorter route once and keeps the other parks in order', async () => {
     const apis = editApis();
     renderEditor(apis);

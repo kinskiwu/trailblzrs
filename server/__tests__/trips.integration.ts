@@ -383,7 +383,7 @@ describe('Trips API', () => {
 
     expect(tripModel.findOne).toHaveBeenCalledWith(
       { tripId: 'trip-1' },
-      'tripId tripDetails route vehicle name coverImage ownerId ownerName createdAt updatedAt deletedAt revision',
+      'tripId tripDetails route vehicle feesAndTolls name coverImage ownerId ownerName createdAt updatedAt deletedAt revision',
     );
   });
 
@@ -781,35 +781,20 @@ describe('Trips API ownership against MongoDB', () => {
     expect(reloaded.body.data.vehicle).toEqual(handEnteredCar);
   });
 
-  test('fees and tolls save with the vehicle and reload; a vehicle saved without them reloads without', async () => {
-    const car = {
-      label: 'Your car',
-      mpg: 31,
-      passengers: 3,
-      pricePerGallon: 3.25,
-    };
-    const route = {
-      startPlaceId: 'S',
-      endPlaceId: 'S',
-      roundTrip: true,
-      maxDriveHours: 6,
-      days: [{ date: '2026-12-10', parkIds: ['park-a', 'park-b'] }],
-    };
+  test('fees and tolls save on the trip with no vehicle, reload, and clear on a PUT without them', async () => {
+    const withFees = await save(asAna, { feesAndTolls: 35.5 });
+    const { tripId } = withFees.body.data;
+    const reload = async () =>
+      (await request(asAna).get(`/api/trips/${tripId}`)).body.data;
 
-    const withFees = await save(asAna, {
-      route,
-      vehicle: { ...car, feesAndTolls: 35.5 },
-    });
-    const withoutFees = await save(asAna, { route, vehicle: car });
-    const reload = (tripId: string) =>
-      request(asAna).get(`/api/trips/${tripId}`);
+    const saved = await reload();
+    await request(asAna)
+      .put(`/api/trips/${tripId}`)
+      .send({ parkSelections: selections, revision: saved.revision });
 
-    expect(
-      (await reload(withFees.body.data.tripId)).body.data.vehicle.feesAndTolls,
-    ).toBe(35.5);
-    expect(
-      (await reload(withoutFees.body.data.tripId)).body.data.vehicle,
-    ).toEqual(car);
+    expect(saved.feesAndTolls).toBe(35.5);
+    expect(saved.vehicle).toBeUndefined();
+    expect((await reload()).feesAndTolls).toBeUndefined();
   });
 
   test('a PUT without a name clears it', async () => {
