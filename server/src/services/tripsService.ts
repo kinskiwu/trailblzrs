@@ -90,6 +90,8 @@ const unsetOmittedExtras = (extras: TripSaveExtras) => {
     : {};
 };
 
+const RECENT_TRIPS_SCANNED = 50;
+
 export class TripsService {
   constructor(
     private tripModel: Pick<
@@ -245,6 +247,25 @@ export class TripsService {
       .limit(limit)
       .lean();
     return (rows as unknown as TripSummaryRow[]).map(summarizeTrip);
+  }
+
+  async recentStartPlaceIds(ownerId: string, limit: number): Promise<string[]> {
+    const rows = await this.tripModel
+      .find(
+        {
+          ownerId,
+          deletedAt: null,
+          'route.startPlaceId': { $type: 'string' },
+        },
+        'route.startPlaceId',
+      )
+      .sort({ updatedAt: -1 })
+      .limit(RECENT_TRIPS_SCANNED)
+      .lean();
+    const ids = (rows as unknown as { route: { startPlaceId: string } }[]).map(
+      ({ route }) => route.startPlaceId,
+    );
+    return [...new Set(ids)].slice(0, limit);
   }
 
   async getTripById(

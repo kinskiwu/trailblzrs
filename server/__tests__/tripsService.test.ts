@@ -196,6 +196,31 @@ describe('TripsService.listTrips', () => {
   });
 });
 
+describe('TripsService.recentStartPlaceIds', () => {
+  test('returns the owner’s distinct start place ids, newest trip first, up to the limit', async () => {
+    const { tripModel, service } = buildService();
+    tripModel.query.lean.mockResolvedValue([
+      { route: { startPlaceId: 'A' } },
+      { route: { startPlaceId: 'B' } },
+      { route: { startPlaceId: 'A' } },
+      { route: { startPlaceId: 'C' } },
+    ]);
+
+    const ids = await service.recentStartPlaceIds('u1', 2);
+
+    expect(ids).toEqual(['A', 'B']);
+    expect(tripModel.find).toHaveBeenCalledWith(
+      {
+        ownerId: 'u1',
+        deletedAt: null,
+        'route.startPlaceId': { $type: 'string' },
+      },
+      'route.startPlaceId',
+    );
+    expect(tripModel.query.sort).toHaveBeenCalledWith({ updatedAt: -1 });
+  });
+});
+
 describe('TripsService.listTrips end date', () => {
   const parkDay = (date: string) => ({ date, parkDetails: [{ parkId: 'a' }] });
   const stored = (

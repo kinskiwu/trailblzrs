@@ -12,6 +12,7 @@ const ROUTER_KEYS = Object.keys({
   favorites: true,
   vehicles: true,
   plan: true,
+  recentStarts: true,
 } satisfies Record<keyof AppRouters, true>);
 
 const stubDeps = (): RouterDeps => ({
