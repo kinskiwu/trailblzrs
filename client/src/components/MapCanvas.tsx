@@ -5,6 +5,7 @@ import {
   useApiLoadingStatus,
 } from '@vis.gl/react-google-maps';
 import { GoogleMapsConfigContext } from './GoogleMapsProvider';
+import CatArt from './CatArt';
 import styles from './MapCanvas.module.css';
 
 type MapCanvasProps = Omit<ComponentProps<typeof Map>, 'mapId'>;
@@ -34,9 +35,13 @@ const useIsKeyRejected = () =>
   useSyncExternalStore(subscribeToKeyRejected, () => isKeyRejected);
 
 const MapUnavailable = ({ className = '' }: { className?: string }) => (
-  <p className={`${styles.unavailable} ${className}`}>
-    The map can&apos;t load right now. Your parks and dates still work.
-  </p>
+  <div className={`${styles.unavailable} ${className}`}>
+    <CatArt
+      cat='pin'
+      size={96}
+    />
+    <p>The map can&apos;t load right now. Your parks and dates still work.</p>
+  </div>
 );
 
 const LoadedMap = ({

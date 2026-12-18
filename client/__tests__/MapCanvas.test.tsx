@@ -31,7 +31,7 @@ describe('MapCanvas', () => {
   });
 
   test('says the map is unavailable and draws no map when there is no browser key', () => {
-    render(
+    const { container } = render(
       <GoogleMapsProvider mapId='map-1'>
         <MapCanvas>
           <p>child</p>
@@ -44,6 +44,7 @@ describe('MapCanvas', () => {
         "The map can't load right now. Your parks and dates still work.",
       ),
     ).toBeInTheDocument();
+    expect(container.querySelector('[data-cat="pin"]')).not.toBeNull();
     expect(screen.queryByTestId('map')).not.toBeInTheDocument();
     expect(screen.queryByText('child')).not.toBeInTheDocument();
     expect(mockApiProvider).not.toHaveBeenCalled();

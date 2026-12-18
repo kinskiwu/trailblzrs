@@ -30,6 +30,7 @@ type Filter = 'upcoming' | 'past';
 const NO_TRIPS_STATE: Record<Filter, ComponentProps<typeof EmptyState>> = {
   upcoming: {
     size: 'small',
+    art: 'driver',
     heading: 'Nothing coming up.',
     action: { label: 'Pick parks', to: '/parks' },
   },
@@ -231,6 +232,7 @@ const TripList = () => {
       {data.length === 0 && (
         <EmptyState
           size='full'
+          art='driver'
           heading='Your first trip starts with a park.'
           body="Pick a few places and we'll map the drive."
           action={{ label: 'Pick parks', to: '/parks' }}

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { loadFailureKind, type LoadFailureKind } from '../lib/loadFailureKind';
 import { useSessionUnreachable } from '../contexts/SessionUnreachableContext';
 import { useIsOnline } from '../lib/useIsOnline';
+import CatArt, { type CatArtName } from './CatArt';
 import styles from './ErrorNotice.module.css';
 
 const capitalized = (text: string) =>
@@ -23,6 +24,12 @@ const COPY: Record<
     title: `Couldn't load ${subject}`,
     body: 'Check your connection, then try again.',
   }),
+};
+
+const CAT: Record<LoadFailureKind, CatArtName> = {
+  offline: 'asleep',
+  server: 'fixing',
+  unknown: 'unplugged',
 };
 
 const announceRole = (kind: LoadFailureKind) =>
@@ -61,6 +68,10 @@ const ErrorNotice = ({
         .filter(Boolean)
         .join(' ')}
     >
+      <CatArt
+        cat={CAT[kind]}
+        size={72}
+      />
       <h2 className={styles.title}>{title}</h2>
       <p className={styles.body}>{body}</p>
       <div className={styles.actions}>

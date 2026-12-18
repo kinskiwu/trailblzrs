@@ -134,6 +134,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         <div className={styles.notice}>
           <EmptyState
             size='compact'
+            art='lost'
             headingLevel='h1'
             headingRef={headingRef}
             heading="We can't find this trip."

@@ -18,7 +18,7 @@ The look is "modern, simple yet pop" (`docs/decisions/2026-12-13-visual-directio
    Example: `Try again` on every error button.
 6. **An empty state invites one action.** A short line that says what goes here, and one button.
    Example: `Your first trip starts with a park.` with the button `Pick parks`.
-7. **Keep it short, and put the charm in the art.** Sentences run 12 words or fewer, with contractions and sentence case. The cat-van carries the charm. At most one pun per screen.
+7. **Keep it short, and put the charm in the art.** Sentences run 12 words or fewer, with contractions and sentence case. The cat crew animations carry the charm. At most one pun per screen.
    Example: `Packing the van` on the save button, and no other pun on that screen.
 
 ## String inventory
@@ -45,7 +45,7 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | # | File:line | Today | Proposed |
 | --- | --- | --- | --- |
 | **E1** | `pages/TripList.tsx:165` | `No trips yet` and link `Pick some parks` | Heading `Your first trip starts with a park.` Body `Pick a few places and we'll map the drive.` Button `Pick parks` |
-| E2 | `pages/TripList.tsx:170` | `No upcoming trips.` / `No past trips.` | `Nothing coming up.` with a small van and the button `Pick parks` / `No past trips yet.` |
+| E2 | `pages/TripList.tsx:170` | `No upcoming trips.` / `No past trips.` | `Nothing coming up.` with the driver cat and the button `Pick parks` / `No past trips yet.` |
 | E3 | `components/SavedParksNotice.tsx:21` | `No saved parks yet` and link `Explore parks` | Heading `Nothing saved yet.` Body `Tap the heart on a park to keep it here.` Button `Explore parks` |
 | E4 | `components/ParksList.tsx:180` | `No parks match your search.` | `No parks match that search.` `Try a shorter name or fewer filters.` |
 | E5 | `components/ParksList.tsx:181` | `No parks found.` | `No parks match these filters.` `Clear a filter to see more.` |
@@ -138,15 +138,17 @@ New components go in `client/src/components/` with CSS Modules (`docs/decisions/
 
 ### Empty: `EmptyState`
 
-- **Shape.** One heading, one line of body and one button. The approved `EmptyStateArt` van shows on the `full` size and, smaller, on the `small` size. The `compact` size is a card with a neutral left edge and no art.
-- **Props.** `size: 'full' | 'small' | 'compact' | 'inline'`, `heading`, `body?`, `action?: { label, disabled?, to | onClick }`, `headingLevel?: 'h1' | 'h2'` (default `h2`) and `headingRef?`. A page-level notice, such as the 404 page, passes `h1` and a `headingRef` so heading focus on navigation still works. The 410 notice passes no `action` when the viewer cannot restore. The `inline` size drops the art and the button, and covers filtered-list empties (E4, E5, and the Past tab of E2).
-- **Tokens.** Heading `--primary-text`. Body `--secondary-text`. Primary button `--action` on `--on-action`. Compact button `--action-soft` on `--on-action-soft`. `EmptyStateArt` draws its own shadow with `--ground-shadow`, and keeps the owner's own colours, as the palette decision says.
-- **Motion.** The van hops on the full and small sizes. It stays still under `prefers-reduced-motion`.
+- **Shape.** One heading, one line of body and one button. An optional cat from `CatArt` sits above the heading. The `compact` size is a card with a neutral left edge.
+- **Props.** `size: 'full' | 'small' | 'compact' | 'inline'`, `heading`, `body?`, `action?: { label, disabled?, to | onClick }`, `art?`, `headingLevel?: 'h1' | 'h2'` (default `h2`) and `headingRef?`. A page-level notice, such as the 404 page, passes `h1` and a `headingRef` so heading focus on navigation still works. The 410 notice passes no `action` when the viewer cannot restore. The `inline` size drops the button, and covers filtered-list empties (E4, E5, and the Past tab of E2).
+- **Tokens.** Heading `--primary-text`. Body `--secondary-text`. Primary button `--action` on `--on-action`. Compact button `--action-soft` on `--on-action-soft`. `CatArt` keeps the owner's own colours, as the palette decision says.
+- **Cats.** The 404 page and trip 404 show `lost`. My trips shows `driver`, Saved shows `hug`, and Explore's no-match states show `search`.
+- **Motion.** Each cat loops in 2 to 4 seconds. Under `prefers-reduced-motion` it shows its still SVG.
 - **Replaces.** The empty half of `SavedParksNotice`, the `.empty` blocks in `TripList.tsx`, and the `.message` paragraphs in `ParksList.tsx`.
 
 ### Error: `ErrorNotice`
 
-- **Shape.** Card with a title that says what happened, a body that says what to do, and `Try again`. A left edge marks the kind.
+- **Shape.** Card with a cat, a title that says what happened, a body that says what to do, and `Try again`. A left edge marks the kind.
+- **Cats.** Offline shows `asleep`, server shows `fixing` and unknown shows `unplugged`. The map-unavailable message shows `pin`.
 - **Props.** `subject`, `error`, `onRetry`. A pure helper, `loadFailureKind(error, online)`, returns `offline`, `server` or `unknown`. It reuses `isNetworkError` and `isServerError` from `client/src/lib/`.
 - **Raw errors.** `error.message` never renders.
 - **Tokens.** Surface `--surface`. Server and unknown kinds: edge `--alert`, title `--alert-text`. Offline kind: edge `--line`, title `--primary-text`, because nothing is broken. Body `--secondary-text`. Button `--selected-bg` on `--on-selected`.
@@ -162,7 +164,7 @@ New components go in `client/src/components/` with CSS Modules (`docs/decisions/
 
 ## Build plan, after approval
 
-The empty-state art PR has merged, so `EmptyStateArt` exists. Each PR has one core change, at most three tests, and a plan committed to `docs/plans/` first.
+Each PR has one core change, at most three tests, and a plan committed to `docs/plans/` first.
 
 1. **`ErrorNotice` and `OfflineNotice`.** The failure-kind helper, the error and banner strings (R1 to R12, C1 to C3, S1) and the fix for the contradicting banners. Tests: kind selection, no raw message rendered, one banner per screen.
 2. **`LoadingSkeleton`.** L1 to L8 and the `--motion-sweep` token. Tests: each site renders a labelled status, and the skeleton height matches the card height constant.
@@ -175,6 +177,6 @@ Each commit runs `npx vite build`, then lint, test and typecheck.
 
 - Translating the strings. The app is English only.
 - A manual light and dark toggle. It stays parked, as the design doc says.
-- New cat art beyond the approved `EmptyStateArt`.
+- New cat art beyond the eight approved `CatArt` animations.
 
 TL;DR: seven voice rules, 42 string sites, four state components (`LoadingSkeleton`, `EmptyState`, `ErrorNotice`, `OfflineNotice`) on role tokens, built in four PRs after you approve.

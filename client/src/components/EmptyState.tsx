@@ -1,14 +1,24 @@
 import type { Ref } from 'react';
 import { Link } from 'react-router';
-import EmptyStateArt from './EmptyStateArt';
+import CatArt, { type CatArtName } from './CatArt';
 import styles from './EmptyState.module.css';
 
 export type EmptyStateAction = { label: string; disabled?: boolean } & (
   { to: string } | { onClick: () => void }
 );
 
+type EmptyStateSize = 'full' | 'small' | 'compact' | 'inline';
+
+const ART_SIZE: Record<EmptyStateSize, number> = {
+  full: 160,
+  small: 120,
+  compact: 72,
+  inline: 64,
+};
+
 interface EmptyStateProps {
-  size: 'full' | 'small' | 'compact' | 'inline';
+  size: EmptyStateSize;
+  art?: CatArtName;
   heading: string;
   body?: string;
   action?: EmptyStateAction;
@@ -37,6 +47,7 @@ const Action = ({ action }: { action: EmptyStateAction }) =>
 
 const EmptyState = ({
   size,
+  art,
   heading,
   body,
   action,
@@ -44,8 +55,11 @@ const EmptyState = ({
   headingRef,
 }: EmptyStateProps) => (
   <div className={`${styles.empty} ${styles[size]}`}>
-    {(size === 'full' || size === 'small') && (
-      <EmptyStateArt small={size === 'small'} />
+    {art && (
+      <CatArt
+        cat={art}
+        size={ART_SIZE[size]}
+      />
     )}
     {size === 'inline' ? (
       <p className={styles.heading}>{heading}</p>

@@ -10,20 +10,23 @@ describe('ErrorNotice', () => {
       axiosFailure('Network Error'),
       'Not saved on this phone yet',
       'Connect to load your trips.',
+      'asleep',
     ],
     [
       axiosFailure('Request failed with status code 500', { status: 500 }),
       "Your trips won't load right now",
       'Trailblzrs is having trouble. Try again in a minute.',
+      'fixing',
     ],
     [
       new Error('Request failed with status code 418'),
       "Couldn't load your trips",
       'Check your connection, then try again.',
+      'unplugged',
     ],
-  ])('says what happened and what to do for %s', (error, title, body) => {
+  ])('says what happened and what to do for %s', (error, title, body, cat) => {
     const onRetry = jest.fn();
-    render(
+    const { container } = render(
       <ErrorNotice
         subject='your trips'
         error={error}
@@ -34,6 +37,7 @@ describe('ErrorNotice', () => {
     expect(screen.getByText(title)).toBeInTheDocument();
     expect(screen.getByText(body)).toBeInTheDocument();
     expect(screen.queryByText(/status code|Network Error/)).toBeNull();
+    expect(container.querySelector(`[data-cat="${cat}"]`)).not.toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 

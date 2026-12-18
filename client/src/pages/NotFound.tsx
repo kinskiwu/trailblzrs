@@ -15,6 +15,7 @@ const NotFound = () => {
       </header>
       <EmptyState
         size='full'
+        art='lost'
         headingLevel='h1'
         headingRef={headingRef}
         heading="We can't find that page."
