@@ -11,6 +11,7 @@ import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import type { SessionUser } from '../src/api/AuthApi';
 import AuthGate from '../src/components/AuthGate';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import { createQueryClient } from '../src/queries/createQueryClient';
 import type { Trip } from '../src/types';
@@ -62,11 +63,13 @@ const renderAt = (path: string, auth: Partial<Apis['auth']> = {}) => {
     >
       <ApiProvider apis={apis}>
         <TripDraftProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <AuthGate>
-              <App />
-            </AuthGate>
-          </MemoryRouter>
+          <NearMeProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <AuthGate>
+                <App />
+              </AuthGate>
+            </MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,

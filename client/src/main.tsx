@@ -19,6 +19,7 @@ import { VehiclesApi } from './api/VehiclesApi';
 import AuthGate from './components/AuthGate';
 import GoogleMapsProvider from './components/GoogleMapsProvider';
 import UpdatePrompt from './components/UpdatePrompt';
+import { NearMeProvider } from './contexts/NearMeContext';
 import { TripDraftProvider } from './contexts/TripDraftContext';
 import { createQueryClient } from './queries/createQueryClient';
 
@@ -41,17 +42,19 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
-          <GoogleMapsProvider
-            apiKey={import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY}
-            mapId={import.meta.env.VITE_GOOGLE_MAPS_MAP_ID}
-          >
-            <BrowserRouter>
-              <AuthGate>
-                <App />
-              </AuthGate>
-              <UpdatePrompt />
-            </BrowserRouter>
-          </GoogleMapsProvider>
+          <NearMeProvider>
+            <GoogleMapsProvider
+              apiKey={import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY}
+              mapId={import.meta.env.VITE_GOOGLE_MAPS_MAP_ID}
+            >
+              <BrowserRouter>
+                <AuthGate>
+                  <App />
+                </AuthGate>
+                <UpdatePrompt />
+              </BrowserRouter>
+            </GoogleMapsProvider>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>

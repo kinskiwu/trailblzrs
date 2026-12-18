@@ -77,3 +77,9 @@
   color: var(--muted);
   font-size: var(--text-caption);
 }
+
+.distance {
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}

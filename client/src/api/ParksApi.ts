@@ -5,14 +5,18 @@ import type {
   Park,
   ParkAlert,
   ParkFacilities,
+  LatLon,
   ParkPin,
 } from '../types';
 
-export type SortBy = 'name' | 'activities';
+export const SORT_VALUES = ['name', 'activities', 'nearest'] as const;
+export type SortBy = (typeof SORT_VALUES)[number];
 
 export interface ParksPageQuery extends ParkFilters {
   page: number;
   sort: SortBy;
+  /** Where the visitor is, rounded; sent only for the nearest sort. */
+  near?: LatLon;
 }
 
 export interface ParksPage {
@@ -66,12 +70,20 @@ export class ParksApi {
   async getParks({
     page,
     sort,
+    near,
     ...filters
   }: ParksPageQuery): Promise<ParksPage> {
     const { data } = await this.http.get<
       ApiResponse<{ parks: Park[]; total: number }>
     >('/api/parks', {
-      params: { page, limit: PARKS_PAGE_SIZE, sort, ...toParams(filters) },
+      params: {
+        page,
+        limit: PARKS_PAGE_SIZE,
+        sort,
+        lat: near?.lat,
+        lon: near?.lon,
+        ...toParams(filters),
+      },
     });
     if (!data.success) throw new Error(data.message);
     return {

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { ApiProvider } from '../src/api/ApiProvider';
 import ParksList from '../src/components/ParksList';
 import PickedTag from '../src/components/PickedTag';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -37,9 +38,11 @@ describe('PickedTag', () => {
           })}
         >
           <TripDraftProvider initialPicks={['a', 'b']}>
-            <MemoryRouter>
-              <ParksList />
-            </MemoryRouter>
+            <NearMeProvider>
+              <MemoryRouter>
+                <ParksList />
+              </MemoryRouter>
+            </NearMeProvider>
           </TripDraftProvider>
         </ApiProvider>
       </QueryClientProvider>,

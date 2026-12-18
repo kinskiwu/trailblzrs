@@ -8,6 +8,7 @@ import {
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
+import { formatDistance } from '../lib/formatDistance';
 import { statesOf } from '../lib/statesOf';
 import { useParksByIds } from '../queries/parks';
 import type { Park } from '../types';
@@ -76,6 +77,17 @@ const ParksList = () => {
     data.find(({ parkId }) => parkId === detailParkId) ??
     detailById.data?.find(({ parkId }) => parkId === detailParkId);
   const nameOf = (park: Park) => park.name ?? park.parkId;
+  const distanceOf = (park: Park) =>
+    park.distanceMiles === undefined
+      ? undefined
+      : formatDistance(park.distanceMiles);
+  const labelOf = (park: Park) =>
+    `${[
+      [nameOf(park), statesOf(park)].filter(Boolean).join(' '),
+      distanceOf(park) && `${distanceOf(park)} away`,
+    ]
+      .filter(Boolean)
+      .join(', ')} details`;
 
   return (
     <>
@@ -89,9 +101,7 @@ const ParksList = () => {
               <button
                 type='button'
                 className={styles.open}
-                aria-label={[nameOf(park), statesOf(park), 'details']
-                  .filter(Boolean)
-                  .join(' ')}
+                aria-label={labelOf(park)}
                 onClick={() => openDetail(park.parkId)}
               >
                 {park.image ? (
@@ -110,6 +120,11 @@ const ParksList = () => {
                 <span className={styles.text}>
                   <b className={styles.name}>{nameOf(park)}</b>
                   <small className={styles.state}>{statesOf(park)}</small>
+                  {distanceOf(park) && (
+                    <small className={styles.distance}>
+                      {distanceOf(park)}
+                    </small>
+                  )}
                   {isSelected(park.parkId) && <PickedTag />}
                 </span>
               </button>

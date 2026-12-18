@@ -116,6 +116,8 @@ export interface Park {
   npsLink?: string;
   directions?: string;
   geolocation?: { latitude?: number | null; longitude?: number | null };
+  /** Straight-line miles from the visitor, sent only when the list is sorted nearest first. */
+  distanceMiles?: number;
 }
 
 export interface ParkPin {

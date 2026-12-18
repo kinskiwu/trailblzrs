@@ -13,6 +13,7 @@ import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
 import type { SessionUser } from '../src/api/AuthApi';
 import AuthGate from '../src/components/AuthGate';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import {
   TripDraftProvider,
   useTripDraft,
@@ -149,13 +150,15 @@ const renderAt = (path: string, apis: Apis, insideGate: ReactNode = null) => {
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
-          <DraftProbe />
-          <MemoryRouter initialEntries={[path]}>
-            <AuthGate>
-              {insideGate}
-              <App />
-            </AuthGate>
-          </MemoryRouter>
+          <NearMeProvider>
+            <DraftProbe />
+            <MemoryRouter initialEntries={[path]}>
+              <AuthGate>
+                {insideGate}
+                <App />
+              </AuthGate>
+            </MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,
