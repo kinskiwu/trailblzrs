@@ -1,5 +1,6 @@
 import {
   PARK_SORTS,
+  type LatLon,
   type ParkSort,
   type ParkSelection,
   type PlanRequest,
@@ -11,8 +12,7 @@ import {
 } from '../types.js';
 
 export type Validation<T> =
-  | { ok: true; value: T }
-  | { ok: false; message: string };
+  { ok: true; value: T } | { ok: false; message: string };
 
 export const MAX_PLAN_PARKS = 25;
 export const MAX_TRIP_PARKS = 30;
@@ -325,4 +325,29 @@ export function validateParkSort(input: unknown): Validation<ParkSort> {
     return fail(`sort must be one of ${PARK_SORTS.join(', ')}`);
   }
   return pass(input);
+}
+
+const COORDINATE_DECIMALS = 100;
+
+const roundedCoordinate = (input: unknown, min: number, max: number) => {
+  const value = typeof input === 'string' && input.trim() ? Number(input) : NaN;
+  return isNumberInRange(value, min, max)
+    ? Math.round(value * COORDINATE_DECIMALS) / COORDINATE_DECIMALS
+    : undefined;
+};
+
+/** Rounds to two decimals, about a kilometre, so a visitor's exact position never reaches the server. */
+export function validateNearPoint(
+  lat: unknown,
+  lon: unknown,
+): Validation<LatLon> {
+  const roundedLat = roundedCoordinate(lat, -90, 90);
+  if (roundedLat === undefined) {
+    return fail('lat must be a number from -90 to 90');
+  }
+  const roundedLon = roundedCoordinate(lon, -180, 180);
+  if (roundedLon === undefined) {
+    return fail('lon must be a number from -180 to 180');
+  }
+  return pass({ lat: roundedLat, lon: roundedLon });
 }

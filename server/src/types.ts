@@ -234,13 +234,15 @@ export interface PlanResult {
   daysNeeded: number;
 }
 
-export const PARK_SORTS = ['name', 'activities'] as const;
+export const PARK_SORTS = ['name', 'activities', 'nearest'] as const;
 export type ParkSort = (typeof PARK_SORTS)[number];
 
 export interface ParkPaging {
   page: number;
   limit: number;
   sort: ParkSort;
+  /** Where the visitor is; sorting by `nearest` measures from here. */
+  near?: LatLon;
 }
 
 export interface ParkFilters {

@@ -1,6 +1,9 @@
 import type { Request, Response } from 'express';
 import type { ParksService } from '../services/parksService.js';
-import { validateParkSort } from '../services/requestValidation.js';
+import {
+  validateNearPoint,
+  validateParkSort,
+} from '../services/requestValidation.js';
 import { ValidationError } from '../errors.js';
 import { validateParkFilters } from '../validation/parks.js';
 
@@ -44,12 +47,18 @@ export class ParksController {
 
     const sort = validateParkSort(req.query.sort);
     if (!sort.ok) throw new ValidationError(sort.message);
+    const near =
+      sort.value === 'nearest'
+        ? validateNearPoint(req.query.lat, req.query.lon)
+        : undefined;
+    if (near && !near.ok) throw new ValidationError(near.message);
     const { parks, total } = await this.parksService.getParks(
       validateParkFilters(req.query),
       {
         page: Math.max(parseInt(String(req.query.page)) || 1, 1),
         limit: pageSize(parseInt(String(req.query.limit))),
         sort: sort.value,
+        near: near?.value,
       },
     );
     return res.status(200).json({ success: true, data: { parks, total } });

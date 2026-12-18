@@ -16,6 +16,7 @@ import {
   NotFoundError,
   UpstreamUnavailableError,
 } from '../errors.js';
+import { nearestFirst } from './nearestFirst.js';
 import { toFacetPipeline, toParkMatch } from './parkMatch.js';
 import {
   DESIGNATION_GROUPS,
@@ -144,10 +145,13 @@ export class ParksService {
   /**
    * @throws UpstreamUnavailableError when the catalog has not been loaded
    */
-  async getParks(filters: ParkFilters, { page, limit, sort }: ParkPaging) {
+  async getParks(
+    filters: ParkFilters,
+    { page, limit, sort, near }: ParkPaging,
+  ) {
     const match = toParkMatch(filters);
     const [parks, total] = await Promise.all([
-      this.findPage(match, sort, (page - 1) * limit, limit),
+      this.findPage(match, sort, near, (page - 1) * limit, limit),
       this.parkModel.countDocuments(match),
     ]);
     if (total === 0) {
@@ -159,6 +163,7 @@ export class ParksService {
   private findPage(
     match: ParkMatch,
     sort: ParkSort,
+    near: ParkPaging['near'],
     skip: number,
     limit: number,
   ) {
@@ -170,12 +175,14 @@ export class ParksService {
         lean: true,
       });
     }
+    const ordering =
+      sort === 'nearest' && near ? nearestFirst(near) : MOST_ACTIVITIES_FIRST;
     return this.parkModel.aggregate<LeanPark>([
       { $match: match },
-      ...MOST_ACTIVITIES_FIRST,
+      ...ordering,
       { $skip: skip },
       { $limit: limit },
-      { $project: { activityCount: 0 } },
+      { $project: { activityCount: 0, distanceKey: 0 } },
     ]);
   }
 
