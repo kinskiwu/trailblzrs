@@ -50,10 +50,16 @@ const summaryOf = (vehicle: VehicleSettings | null) => {
   return `${vehicle.label} · ${vehicle.mpg} mpg · ${gas}`;
 };
 
-const fuelCostLine = (vehicle: VehicleSettings, miles: number) => {
-  if (miles <= 0) return 'Add parks to see the fuel cost.';
-  if (Number.isNaN(vehicle.pricePerGallon))
-    return 'Gas prices are unavailable right now. Type a price per gallon to see the fuel cost.';
+const fuelCostLine = (
+  vehicle: VehicleSettings,
+  miles: number,
+  pricesDown: boolean,
+) => {
+  if (miles <= 0) return 'The fuel cost appears once your route is planned.';
+  if (!isPositive(vehicle.pricePerGallon))
+    return pricesDown && Number.isNaN(vehicle.pricePerGallon)
+      ? 'Gas prices are unavailable right now. Type a price per gallon to see the fuel cost.'
+      : 'Enter a gas price above $0 to see the fuel cost.';
   if (!isUsableVehicle(vehicle))
     return 'Enter your fuel economy and gas price to see the fuel cost.';
   const { cost } = estimateFuel({ miles, ...vehicle });
@@ -100,7 +106,7 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
     vehicle && typedFields.includes(field) && !isPositive(vehicle[field])
       ? FUEL_FIELD_ERRORS[field]
       : null;
-  const costLine = vehicle && fuelCostLine(vehicle, miles);
+  const costLine = vehicle && fuelCostLine(vehicle, miles, fuelPrices.isError);
   const mpgError = fuelFieldError('mpg');
   const gasPriceError = fuelFieldError('pricePerGallon');
 

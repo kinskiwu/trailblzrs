@@ -1,15 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import {
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ApiProvider } from '../src/api/ApiProvider';
 import CarFields from '../src/components/CarFields';
-import { useDefaultVehicle } from '../src/queries/vehicles';
 import type { VehicleSettings } from '../src/types';
 import {
   newQueryClient,
@@ -88,65 +81,50 @@ describe('CarFields', () => {
 
   test.each([
     {
-      state: 'a route with no miles yet',
+      state: 'a route that is not planned yet',
       vehicle: SIENNA,
       miles: 0,
-      hint: 'Add parks to see the fuel cost.',
+      hint: /appears once your route is planned/i,
     },
     {
-      state: 'a missing gas price after a fueleconomy.gov outage',
+      state: 'a cleared gas price while prices load fine',
       vehicle: { ...SIENNA, pricePerGallon: Number.NaN },
       miles: 884,
-      hint: /gas prices are unavailable/i,
+      hint: /enter a gas price above \$0/i,
+    },
+    {
+      state: 'a fuel with no gallon price, such as electricity',
+      vehicle: { ...SIENNA, fuelType: 'Electricity', pricePerGallon: 0 },
+      miles: 884,
+      hint: /enter a gas price above \$0/i,
     },
   ])('explains why there is no cost for $state', ({ vehicle, miles, hint }) => {
-    renderFields(vehicle, miles, {
-      vehicles: { getFuelPrices: jest.fn().mockRejectedValue(OUTAGE) },
-    });
+    renderFields(vehicle, miles);
     openPanel();
 
     expect(screen.getAllByText(hint).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Fuel cost ≈/)).not.toBeInTheDocument();
   });
 
-  test('a typed gas price brings the cost back', () => {
-    renderFields({ ...SIENNA, pricePerGallon: Number.NaN }, 884);
-    openPanel();
-    type('Gas price per gallon', '3.64');
-
-    expect(screen.getAllByText(COST_LINE)).toHaveLength(2);
-  });
-
-  test('a hand-entered car works with the car lookup down', async () => {
+  test('a hand-entered car works with the car and price lookups down', async () => {
     renderFields(null, 884, {
       vehicles: {
         getVehicle: jest.fn().mockRejectedValue(OUTAGE),
-        getFuelPrices: jest.fn().mockResolvedValue({
-          regular: 3.64,
-          midgrade: 4,
-          premium: 4.5,
-          diesel: 4,
-        }),
+        getFuelPrices: jest.fn().mockRejectedValue(OUTAGE),
       },
     });
     openPanel();
     await waitFor(() =>
-      expect(screen.getByLabelText('Gas price per gallon')).toHaveValue(3.64),
+      expect(screen.getByLabelText('Travelers')).toHaveTextContent('1'),
     );
     type('Fuel economy (mpg)', '36');
 
+    expect(
+      await screen.findAllByText(/gas prices are unavailable/i),
+    ).not.toHaveLength(0);
+
+    type('Gas price per gallon', '3.64');
+
     expect(screen.getAllByText(COST_LINE)).toHaveLength(2);
-
-    expect(screen.getByLabelText('Travelers')).toHaveTextContent('1');
-  });
-});
-
-describe('default vehicle', () => {
-  test('starts a new trip with one traveler', async () => {
-    const { result } = renderHook(() => useDefaultVehicle(), {
-      wrapper: withApis(),
-    });
-
-    await waitFor(() => expect(result.current.data?.passengers).toBe(1));
   });
 });
