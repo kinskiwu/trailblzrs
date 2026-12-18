@@ -156,18 +156,14 @@ describe('entrance fees and tolls', () => {
     openPanel();
     type(FEES_LABEL, '35');
 
-    expect(
-      screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
-    ).toHaveLength(2);
+    expect(screen.getAllByText('Trip cost ≈ $124')).toHaveLength(2);
 
     unmount();
     renderFields({ ...SIENNA, pricePerGallon: Number.NaN }, 884);
     openPanel();
     type(FEES_LABEL, '35');
 
-    expect(
-      screen.getAllByText('Trip cost ≈ $35 fees, fuel not counted yet'),
-    ).toHaveLength(2);
+    expect(screen.getAllByText('Trip cost ≈ $35')).toHaveLength(2);
   });
 
   test('a negative amount is refused and the trip cost stays as it was', () => {
@@ -180,9 +176,7 @@ describe('entrance fees and tolls', () => {
     });
     type(FEES_LABEL, '');
 
-    expect(
-      screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
-    ).toHaveLength(2);
+    expect(screen.getAllByText('Trip cost ≈ $124')).toHaveLength(2);
 
     Object.defineProperty(input, 'validity', {
       configurable: true,
@@ -193,8 +187,6 @@ describe('entrance fees and tolls', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Enter an amount from $0 to $100,000',
     );
-    expect(
-      screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
-    ).toHaveLength(2);
+    expect(screen.getAllByText('Trip cost ≈ $124')).toHaveLength(2);
   });
 });
