@@ -29,6 +29,7 @@
 }
 
 .filter {
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
@@ -36,4 +37,21 @@
   border-radius: var(--r-pill);
   background: var(--dark);
   color: var(--on-dark);
+}
+
+.badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--pick);
+  color: var(--on-pick);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  line-height: 1;
 }

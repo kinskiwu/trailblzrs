@@ -112,7 +112,7 @@ const renderExplorePage = ({
           parks: {
             getParks: jest
               .fn()
-              .mockResolvedValue({ parks: mockParks, pageCount: 3 }),
+              .mockResolvedValue({ parks: mockParks, pageCount: 3, total: 36 }),
             getPins: jest.fn().mockResolvedValue(PINS),
             ...parks,
           },
@@ -248,6 +248,7 @@ describe('Explore Page Integration', () => {
     const getParks = jest.fn().mockResolvedValue({
       parks: [trail, memorial, lakeshore, unsynced],
       pageCount: 1,
+      total: 12,
     });
 
     renderExplorePage({ apis: { getParks }, path: '/?state=CA' });
@@ -277,6 +278,7 @@ describe('Explore Page Integration', () => {
       const getParks = jest.fn().mockResolvedValue({
         parks: [{ ...mockParks[0], city, state, states }],
         pageCount: 1,
+        total: 12,
       });
 
       renderExplorePage({ apis: { getParks } });
@@ -398,16 +400,15 @@ describe('Explore Page Integration', () => {
     });
   });
 
-  test('Sort comes first beside the filter chips and not in the Filters sheet', async () => {
+  test('Sort sits on the summary line with the park count, and not in the Filters sheet', async () => {
     renderExplorePage({ apis: {} });
     await screen.findAllByRole('listitem');
 
-    const chips = screen.getByRole('group', { name: 'Quick filters' });
-    const sort = screen.getByLabelText('Sort by');
-    expect(chips.parentElement).toContainElement(sort);
-    expect(sort.compareDocumentPosition(chips)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
+    const count = await screen.findByText('36 parks');
+    expect(count.closest('div')).toContainElement(
+      screen.getByLabelText('Sort by'),
     );
+    expect(screen.queryByRole('group', { name: 'Quick filters' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     expect(
@@ -487,7 +488,11 @@ describe('Explore Page Integration', () => {
 
   test('search asks the server for matches and shows what it returns', async () => {
     const getParks = jest.fn(({ q }: { q?: string }) =>
-      Promise.resolve({ parks: q === 'zzz' ? [] : mockParks, pageCount: 1 }),
+      Promise.resolve({
+        parks: q === 'zzz' ? [] : mockParks,
+        pageCount: 1,
+        total: 12,
+      }),
     );
     renderExplorePage({ apis: { getParks } });
     await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
@@ -517,7 +522,7 @@ describe('Explore Page Integration', () => {
     test('typing on page 3 asks for nothing until the search settles, then for page 1 of it', async () => {
       const getParks = jest
         .fn()
-        .mockResolvedValue({ parks: mockParks, pageCount: 3 });
+        .mockResolvedValue({ parks: mockParks, pageCount: 3, total: 36 });
       renderExplorePage({ apis: { getParks }, path: '/?state=OH&page=3' });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
@@ -542,7 +547,7 @@ describe('Explore Page Integration', () => {
     test('asks for "yose" once, 250 ms after the last key, not once per key', async () => {
       const getParks = jest
         .fn()
-        .mockResolvedValue({ parks: mockParks, pageCount: 1 });
+        .mockResolvedValue({ parks: mockParks, pageCount: 1, total: 12 });
       renderExplorePage({ apis: { getParks } });
       await act(() => jest.advanceTimersByTimeAsync(0));
       getParks.mockClear();
@@ -569,7 +574,7 @@ describe('Explore Page Integration', () => {
     const getParks = jest.fn(({ q }: { q?: string }) =>
       q === 'dayton'
         ? new Promise<never>(() => {})
-        : Promise.resolve({ parks: [], pageCount: 0 }),
+        : Promise.resolve({ parks: [], pageCount: 0, total: 0 }),
     );
     renderExplorePage({ apis: { getParks } });
     fireEvent.change(await screen.findByRole('searchbox'), {
@@ -684,6 +689,7 @@ describe('Explore Page Integration', () => {
       Promise.resolve({
         parks: page === 1 ? mockParks.slice(0, 1) : [],
         pageCount: 1,
+        total: 12,
       }),
     );
     renderExplorePage({ apis: { getParks }, path: '/?q=yellow&page=5' });
@@ -702,7 +708,9 @@ describe('Explore Page Integration', () => {
   test('an empty page without a search says no parks were found', async () => {
     renderExplorePage({
       apis: {
-        getParks: jest.fn().mockResolvedValue({ parks: [], pageCount: 0 }),
+        getParks: jest
+          .fn()
+          .mockResolvedValue({ parks: [], pageCount: 0, total: 0 }),
       },
     });
     expect(
@@ -729,6 +737,7 @@ describe('Explore Page Integration', () => {
           ? [withActivities('Bryce', 1), withActivities('Zion', 9)]
           : [withActivities('Arches', 2), withActivities('Bryce', 1)],
       pageCount: 3,
+      total: 36,
     }));
     renderExplorePage({ apis: { getParks }, path: '/?page=2' });
     const order = () =>

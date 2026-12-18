@@ -39,7 +39,7 @@ describe('ParksApi', () => {
         winter: 1,
       },
     });
-    expect(result).toEqual({ parks, pageCount: 3 });
+    expect(result).toEqual({ parks, pageCount: 3, total: 25 });
   });
 
   test('getPins reads a pin for every park matching the state and search', async () => {

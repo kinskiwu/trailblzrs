@@ -22,6 +22,22 @@ export const NO_PARK_FILTERS: ParkFilters = {
   winter: false,
 };
 
+export const activeFilterCount = ({
+  state,
+  type,
+  act,
+  scene,
+  free,
+  camp,
+  pets,
+  winter,
+}: ParkFilters) =>
+  state.length +
+  type.length +
+  act.length +
+  scene.length +
+  [free, camp, pets, winter].filter(Boolean).length;
+
 // Every code that appears in the NPS catalog's `states` lists.
 export const STATE_CODES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID',

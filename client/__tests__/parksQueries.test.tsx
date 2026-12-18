@@ -47,7 +47,11 @@ describe('useParksByIds', () => {
 
 describe('useParksPage', () => {
   test('asks the API for the page in the chosen sort', async () => {
-    const getParks = jest.fn(async () => ({ parks: [], pageCount: 0 }));
+    const getParks = jest.fn(async () => ({
+      parks: [],
+      pageCount: 0,
+      total: 0,
+    }));
 
     renderHook(
       () =>
@@ -74,7 +78,11 @@ describe('useParksPage', () => {
     ['state=AZ,UT', 'state=UT,AZ'],
     ['state=az,UT&type=bogus', 'state=UT,AZ,ut'],
   ])('/?%s and /?%s share one cache entry', async (first, second) => {
-    const getParks = jest.fn(async () => ({ parks: [], pageCount: 0 }));
+    const getParks = jest.fn(async () => ({
+      parks: [],
+      pageCount: 0,
+      total: 0,
+    }));
     const client = newQueryClient();
     const renderAt = (search: string) =>
       renderHook(

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
+import { useCurrentParksPage } from '../hooks/useCurrentParksPage';
 import { useParksFilters } from '../hooks/useParksFilters';
 import {
   ROW_IMAGE_WIDTH,
@@ -9,7 +10,7 @@ import {
   npsImageUrl,
 } from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
-import { useParksByIds, useParksPage } from '../queries/parks';
+import { useParksByIds } from '../queries/parks';
 import type { Park } from '../types';
 import AddButton from './AddButton';
 import HeartButton from './HeartButton';
@@ -36,12 +37,8 @@ const NO_PARKS_COPY = {
 const ROW_SIZES = '72px';
 
 const ParksList = () => {
-  const { page, setPage, filters, sortBy, searchText, isSearchSettled } =
-    useParksFilters();
-  const catalog = useParksPage(
-    { ...filters, page, sort: sortBy },
-    { enabled: isSearchSettled },
-  );
+  const { page, setPage, searchText } = useParksFilters();
+  const catalog = useCurrentParksPage();
   const { isPending, isError, error } = catalog;
   const data = catalog.data?.parks;
   const isPlaceholderData = catalog.isPlaceholderData;

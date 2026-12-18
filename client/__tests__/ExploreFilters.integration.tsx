@@ -95,10 +95,11 @@ const renderExplore = ({
   path = '/',
   getFilterOptions = jest.fn().mockResolvedValue(filterOptions()),
   favorites = [] as string[],
+  total = ALL_PARKS.length,
 } = {}) => {
   const getParks = jest
     .fn()
-    .mockResolvedValue({ parks: ALL_PARKS, pageCount: 1 });
+    .mockResolvedValue({ parks: ALL_PARKS, pageCount: 1, total });
   render(
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider
@@ -137,21 +138,19 @@ const activityOrder = () =>
     .getAllByRole('checkbox', { name: /^(Hiking|Biking)/ })
     .map((box) => box.closest('label')?.textContent?.split(' ')[0]);
 const openSheet = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
 const checkbox = (name: RegExp) => screen.findByRole('checkbox', { name });
 
-describe('Explore filter chips and sheet', () => {
+describe('Explore filters sheet and summary', () => {
   // findBy and waitFor count fake time here, so a process stall cannot expire them.
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  test('a chip and two states filter the list, and Back undoes the last change', async () => {
+  test('three sheet choices filter the list, and Back undoes the last change', async () => {
     const { getParks } = renderExplore();
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'National Parks' }),
-    );
     openSheet();
+    fireEvent.click(await checkbox(/^National Parks/));
     fireEvent.click(await checkbox(/^Arizona/));
     fireEvent.click(await checkbox(/^Utah/));
     fireEvent.click(
@@ -167,27 +166,13 @@ describe('Explore filter chips and sheet', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Remove UT' })).toBeNull(),
-    );
     expect(
-      screen.getByRole('button', { name: 'Remove AZ' }),
+      await screen.findByRole('button', { name: 'Filters, 2 on' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('2 filters')).toBeInTheDocument();
   });
 
   test.each<[string, string, () => Promise<void>, FilterOptionsSource?]>([
-    [
-      'removing the last chip moves focus to the one before it',
-      '/?act=a%22b,c',
-      async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Remove c' }));
-        await waitFor(() =>
-          expect(
-            screen.getByRole('button', { name: 'Remove a"b' }),
-          ).toHaveFocus(),
-        );
-      },
-    ],
     [
       'a group at its cap disables its unselected options',
       '/?scene=canyons,coast,forests,lakes,mountains',
@@ -203,9 +188,8 @@ describe('Explore filter chips and sheet', () => {
       '/',
       async () => {
         openSheet();
-        await checkbox(/^Hiking/);
+        fireEvent.click(await checkbox(/^Coast/));
         fireEvent.click(screen.getByRole('button', { name: /^Show/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'Coast' }));
         openSheet();
         await waitFor(() =>
           expect(activityOrder()).toEqual(['Biking', 'Hiking']),
@@ -248,36 +232,6 @@ describe('Explore filter chips and sheet', () => {
       filterOptions(1),
     ],
     [
-      'Clear all drops every filter',
-      '/?type=national-park&state=UT',
-      async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
-        await waitFor(() =>
-          expect(
-            screen.queryByRole('button', { name: 'Clear all' }),
-          ).toBeNull(),
-        );
-        expect(
-          screen.getByRole('button', { name: 'National Parks' }),
-        ).toHaveAttribute('aria-pressed', 'false');
-      },
-    ],
-    [
-      'a chip removes just its own value',
-      '/?state=AZ,UT',
-      async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Remove UT' }));
-        await waitFor(() =>
-          expect(
-            screen.queryByRole('button', { name: 'Remove UT' }),
-          ).toBeNull(),
-        );
-        expect(
-          screen.getByRole('button', { name: 'Remove AZ' }),
-        ).toBeInTheDocument();
-      },
-    ],
-    [
       'a zero-count option is disabled',
       '/',
       async () => {
@@ -298,45 +252,18 @@ describe('Explore filter chips and sheet', () => {
       },
     ],
     [
-      'Dog-friendly and Camping chips are pressed from the URL, and RV and winter show as removable chips',
-      '/?pets=1&camp=rv&winter=1',
-      async () => {
-        expect(
-          screen.getByRole('button', { name: 'Dog-friendly' }),
-        ).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByRole('button', { name: 'Camping' })).toHaveAttribute(
-          'aria-pressed',
-          'false',
-        );
-        fireEvent.click(
-          screen.getByRole('button', { name: 'Remove RV camping' }),
-        );
-        await waitFor(() =>
-          expect(
-            screen.queryByRole('button', { name: 'Remove RV camping' }),
-          ).toBeNull(),
-        );
-        expect(
-          screen.getByRole('button', { name: 'Remove Good in winter' }),
-        ).toBeInTheDocument();
-      },
-    ],
-    [
-      'the Camping chip asks for any camping and Clear all drops the new filters',
+      'every quick choice is in the sheet',
       '/',
       async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Camping' }));
-        await waitFor(() =>
-          expect(
-            screen.getByRole('button', { name: 'Camping' }),
-          ).toHaveAttribute('aria-pressed', 'true'),
-        );
-        fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
-        await waitFor(() =>
-          expect(
-            screen.getByRole('button', { name: 'Camping' }),
-          ).toHaveAttribute('aria-pressed', 'false'),
-        );
+        openSheet();
+        for (const name of [
+          /^National Parks/,
+          /^No entrance fee/,
+          /^Dog-friendly/,
+          /^Any camping/,
+          /^Coast/,
+        ])
+          expect(await checkbox(name)).toBeEnabled();
       },
     ],
     [
@@ -378,5 +305,42 @@ describe('Explore filter chips and sheet', () => {
     await waitFor(() =>
       expect(lastRequest(getParks)).toMatchObject({ state: ['UT'] }),
     );
+  });
+
+  test('the summary counts filters, the badge matches, and Clear drops them and keeps the search', async () => {
+    const { getParks } = renderExplore({
+      path: '/?q=zi&type=national-park&state=UT&pets=1&camp=rv',
+      total: 7,
+    });
+
+    expect(await screen.findByText('7 parks')).toBeInTheDocument();
+    expect(screen.getByText('4 filters')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Filters, 4 on' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(/filters?$/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('7 parks')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Clear all filters' }),
+    ).toBeNull();
+    expect(screen.getByRole('searchbox')).toHaveValue('zi');
+    expect(screen.getByText('7 parks').closest('p')).toHaveFocus();
+    expect(lastRequest(getParks)).toMatchObject({ type: [], state: [] });
+  });
+
+  test.each([
+    ['/', 1, '1 park', 'Filters'],
+    ['/?winter=1', 1, '1 park', 'Filters, 1 on'],
+  ])('%s with %i total reads "%s"', async (path, total, summary, label) => {
+    renderExplore({ path, total });
+
+    expect(await screen.findByText(summary)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
   });
 });
