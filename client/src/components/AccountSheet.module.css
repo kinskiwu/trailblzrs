@@ -8,10 +8,12 @@
   background: none;
 }
 
-.button:hover {
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 4px var(--ink-2);
+@media (hover: hover) {
+  .button:hover {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--ink-2);
+  }
 }
 
 .identity {

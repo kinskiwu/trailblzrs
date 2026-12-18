@@ -1,3 +1,4 @@
+import { AVATAR_COLOUR_COUNT } from '../src/lib/avatarColour';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -57,7 +58,7 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
 
 const MODES: Mode[] = ['light', 'dark'];
 
-const AVATAR_COLOURS = 7;
+const AVATAR_COLOURS = AVATAR_COLOUR_COUNT;
 const AVATAR_INDEXES = Array.from({ length: AVATAR_COLOURS }, (_, i) => i);
 
 const stylesheet = readFileSync(
