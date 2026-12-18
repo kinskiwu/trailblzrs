@@ -1,8 +1,31 @@
 import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import Sheet from '../src/components/Sheet';
 
-const SheetWithOpener = () => {
+const Probe = () => {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <output data-testid='where'>{pathname + search}</output>
+      <button onClick={() => navigate(-1)}>back</button>
+      <button onClick={() => navigate('/trips?x=1')}>push</button>
+    </>
+  );
+};
+
+const inRouter = (ui: React.ReactElement) => (
+  <MemoryRouter
+    initialEntries={['/home', '/trips']}
+    initialIndex={1}
+  >
+    <Probe />
+    {ui}
+  </MemoryRouter>
+);
+
+const SheetWithOpener = ({ historyEntry }: { historyEntry?: boolean }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -10,6 +33,7 @@ const SheetWithOpener = () => {
       {open && (
         <Sheet
           title='Filters'
+          historyEntry={historyEntry}
           onClose={() => setOpen(false)}
         >
           <button>Inside</button>
@@ -57,31 +81,39 @@ describe('Sheet', () => {
       </>
     );
     const { rerender, unmount } = render(
-      <Stacked
-        first
-        second={false}
-      />,
+      inRouter(
+        <Stacked
+          first
+          second={false}
+        />,
+      ),
     );
     rerender(
-      <Stacked
-        first
-        second
-      />,
+      inRouter(
+        <Stacked
+          first
+          second
+        />,
+      ),
     );
 
     rerender(
-      <Stacked
-        first={false}
-        second
-      />,
+      inRouter(
+        <Stacked
+          first={false}
+          second
+        />,
+      ),
     );
     expect(page).toHaveAttribute('inert');
 
     rerender(
-      <Stacked
-        first={false}
-        second={false}
-      />,
+      inRouter(
+        <Stacked
+          first={false}
+          second={false}
+        />,
+      ),
     );
     expect(page).not.toHaveAttribute('inert');
     unmount();
@@ -89,7 +121,7 @@ describe('Sheet', () => {
   });
 
   test('shows a grabber above the title', () => {
-    render(<SheetWithOpener />);
+    render(inRouter(<SheetWithOpener />));
     openSheet();
 
     expect(
@@ -98,7 +130,7 @@ describe('Sheet', () => {
   });
 
   test('Escape closes it', () => {
-    render(<SheetWithOpener />);
+    render(inRouter(<SheetWithOpener />));
     openSheet();
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -107,7 +139,7 @@ describe('Sheet', () => {
   });
 
   test('a backdrop click closes it', () => {
-    render(<SheetWithOpener />);
+    render(inRouter(<SheetWithOpener />));
     openSheet();
 
     fireEvent.click(document.body.querySelector('[aria-hidden="true"]')!);
@@ -116,14 +148,14 @@ describe('Sheet', () => {
   });
 
   test('focus moves into the sheet on open', () => {
-    render(<SheetWithOpener />);
+    render(inRouter(<SheetWithOpener />));
     openSheet();
 
     expect(screen.getByRole('dialog')).toHaveFocus();
   });
 
   test('focus returns to the opener on close', () => {
-    render(<SheetWithOpener />);
+    render(inRouter(<SheetWithOpener />));
     const opener = openSheet();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -132,7 +164,7 @@ describe('Sheet', () => {
   });
 
   test('closing leaves inert what was already inert', () => {
-    const { container } = render(<SheetWithOpener />);
+    const { container } = render(inRouter(<SheetWithOpener />));
     container.setAttribute('inert', '');
     const opener = screen.getByRole('button', { name: 'Open sheet' });
     fireEvent.click(opener);
@@ -143,7 +175,7 @@ describe('Sheet', () => {
   });
 
   test('the page behind it is inert while it is open, so Tab stays inside', () => {
-    const { container } = render(<SheetWithOpener />);
+    const { container } = render(inRouter(<SheetWithOpener />));
     openSheet();
 
     expect(container).toHaveAttribute('inert');
@@ -155,13 +187,15 @@ describe('Sheet', () => {
 
   test('the title, close button and action sit outside the scrolling body', () => {
     render(
-      <Sheet
-        title='Filters'
-        onClose={() => {}}
-        action={<button>Apply</button>}
-      >
-        <p>Long content</p>
-      </Sheet>,
+      inRouter(
+        <Sheet
+          title='Filters'
+          onClose={() => {}}
+          action={<button>Apply</button>}
+        >
+          <p>Long content</p>
+        </Sheet>,
+      ),
     );
 
     const body = screen.getByText('Long content').closest('.body');
@@ -177,15 +211,109 @@ describe('Sheet', () => {
 
   test('without an action there is no footer', () => {
     render(
-      <Sheet
-        title='Filters'
-        onClose={() => {}}
-      >
-        <p>Long content</p>
-      </Sheet>,
+      inRouter(
+        <Sheet
+          title='Filters'
+          onClose={() => {}}
+        >
+          <p>Long content</p>
+        </Sheet>,
+      ),
     );
 
     expect(document.querySelector('.footer')).toBeNull();
+  });
+
+  test('the close button is the first control in the sheet', () => {
+    render(inRouter(<SheetWithOpener />));
+    openSheet();
+
+    const first = screen
+      .getByRole('dialog')
+      .querySelector('button, a, input, select, textarea, [tabindex="0"]');
+
+    expect(first).toBe(screen.getByRole('button', { name: 'Close' }));
+  });
+
+  describe('Back', () => {
+    const where = () => screen.getByTestId('where');
+    const press = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name }));
+
+    test('Back closes the sheet and stays on the page', () => {
+      render(inRouter(<SheetWithOpener />));
+      openSheet();
+
+      press('back');
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(where()).toHaveTextContent('/trips');
+    });
+
+    test.each([
+      [
+        'the close button',
+        () => fireEvent.click(screen.getByRole('button', { name: 'Close' })),
+      ],
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+      [
+        'the backdrop',
+        () =>
+          fireEvent.click(document.body.querySelector('[aria-hidden="true"]')!),
+      ],
+    ])('closing with %s removes its history entry', (_name, close) => {
+      render(inRouter(<SheetWithOpener />));
+      openSheet();
+
+      close();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      press('back');
+
+      expect(where()).toHaveTextContent('/home');
+    });
+
+    test('a footer button given the close function closes and removes the entry', () => {
+      render(
+        inRouter(
+          <Sheet
+            title='Filters'
+            onClose={jest.fn()}
+            action={(close) => <button onClick={close}>Apply</button>}
+          >
+            body
+          </Sheet>,
+        ),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+      press('back');
+
+      expect(where()).toHaveTextContent('/home');
+    });
+
+    test('a sheet that manages its own history adds no entry', () => {
+      render(inRouter(<SheetWithOpener historyEntry={false} />));
+      openSheet();
+
+      press('back');
+
+      expect(where()).toHaveTextContent('/home');
+    });
+
+    test('a page change while it is open keeps it open; Back undoes the change, then closes it', () => {
+      render(inRouter(<SheetWithOpener />));
+      openSheet();
+
+      press('push');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      press('back');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      press('back');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(where()).toHaveTextContent('/trips');
+    });
   });
 
   describe('swipe down', () => {
@@ -212,7 +340,7 @@ describe('Sheet', () => {
       ['a short, slow drag', 40, 1000, false],
       ['a tap', 0, 50, false],
     ])('%s: closes is %s', (_name, distance, durationMs, closes) => {
-      render(<SheetWithOpener />);
+      render(inRouter(<SheetWithOpener />));
       openSheet();
 
       swipe(grabber(), distance, durationMs);
@@ -221,7 +349,7 @@ describe('Sheet', () => {
     });
 
     test('the sheet follows the finger, then springs back from a short drag', () => {
-      render(<SheetWithOpener />);
+      render(inRouter(<SheetWithOpener />));
       openSheet();
       const sheet = screen.getByRole('dialog');
 
@@ -240,7 +368,7 @@ describe('Sheet', () => {
     });
 
     test('the header starts a drag, the body does not', () => {
-      render(<SheetWithOpener />);
+      render(inRouter(<SheetWithOpener />));
       openSheet();
 
       swipe(screen.getByRole('heading'), 200, 1000);
@@ -253,12 +381,14 @@ describe('Sheet', () => {
 
     test('a closing drag leaves the sheet where it was dropped', () => {
       render(
-        <Sheet
-          title='Filters'
-          onClose={jest.fn()}
-        >
-          body
-        </Sheet>,
+        inRouter(
+          <Sheet
+            title='Filters'
+            onClose={jest.fn()}
+          >
+            body
+          </Sheet>,
+        ),
       );
 
       swipe(grabber(), 140, 1000);

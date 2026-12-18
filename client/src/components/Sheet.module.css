@@ -89,9 +89,10 @@
   width: 44px;
   height: 44px;
   margin-right: calc(var(--space-2) * -1);
+  border: 1px solid var(--line);
   border-radius: var(--r-pill);
-  background: none;
-  color: var(--muted);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .primary-action {

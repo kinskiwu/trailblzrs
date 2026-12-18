@@ -65,15 +65,15 @@ const ParksSearch = ({
         <Sheet
           title='Filters'
           onClose={() => onFiltersOpenChange(false)}
-          action={
+          action={(close) => (
             <button
               type='button'
               className={sheetStyles.primaryAction}
-              onClick={() => onFiltersOpenChange(false)}
+              onClick={close}
             >
               {applyLabel}
             </button>
-          }
+          )}
         >
           <ActionControls
             options={filterOptions?.options}
