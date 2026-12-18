@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import AccountSheet from '../components/AccountSheet';
 import CarFields from '../components/CarFields';
+import DeleteTripConfirm from '../components/DeleteTripConfirm';
 import EmptyState from '../components/EmptyState';
 import ErrorNotice from '../components/ErrorNotice';
 import { IconBack, IconEdit } from '../components/icons';
 import LeaveOnField from '../components/LeaveOnField';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import RadioGroup from '../components/RadioGroup';
+import Sheet from '../components/Sheet';
 import StartPointPicker from '../components/StartPointPicker';
 import TripParkList from '../components/TripParkList';
 import TripRouteMap from '../components/TripRouteMap';
@@ -20,7 +22,7 @@ import { toStoredRoute } from '../lib/storedRoute';
 import { TRIP_NAME_MAX_LENGTH } from '../lib/tripName';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
-import { useDeleteTrip, useTrip } from '../queries/trips';
+import { useTrip } from '../queries/trips';
 import type { Trip } from '../types';
 import styles from './EditTrip.module.css';
 
@@ -51,7 +53,7 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const online = useIsOnline();
-  const deleteTrip = useDeleteTrip();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const headingRef = usePageHeading('Your trip');
   const addedParkIds: string[] =
     (state as Record<string, string[]> | null)?.[ADDED_PARKS_STATE_KEY] ?? [];
@@ -267,25 +269,25 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
           <button
             type='button'
             className={styles.delete}
-            disabled={!online || deleteTrip.isPending}
-            onClick={() =>
-              deleteTrip.mutate(tripId, {
-                onSuccess: () =>
-                  navigate('/trips', {
-                    state: { deletedTrip: { tripId, name: trip.name } },
-                  }),
-              })
-            }
+            disabled={!online}
+            onClick={() => setConfirmingDelete(true)}
           >
             Delete trip
           </button>
-          {deleteTrip.isError && (
-            <p
-              role='alert'
-              className={styles.error}
+          {confirmingDelete && (
+            <Sheet
+              title='Delete trip'
+              onClose={() => setConfirmingDelete(false)}
             >
-              Couldn&apos;t delete. Try again.
-            </p>
+              {(close) => (
+                <DeleteTripConfirm
+                  tripId={tripId}
+                  title={trip.name}
+                  name={trip.name}
+                  onCancel={close}
+                />
+              )}
+            </Sheet>
           )}
         </div>
 

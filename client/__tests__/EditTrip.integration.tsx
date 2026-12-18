@@ -682,7 +682,7 @@ describe('Edit trip page', () => {
     expect(screen.getByLabelText('Trip name')).toHaveValue('Desert loop');
   });
 
-  test('Delete trip removes the trip and its offline copy, and lands on My trips with an Undo bar', async () => {
+  test('Delete trip asks first, then removes the trip and its offline copy, and lands on My trips with an Undo bar', async () => {
     const cache = stubCacheStorage();
     const deleteTrip = jest.fn().mockResolvedValue(undefined);
     const apis = editApis({
@@ -697,6 +697,9 @@ describe('Edit trip page', () => {
     await waitUntilReady();
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
+    expect(deleteTrip).not.toHaveBeenCalled();
+    expect(screen.getByText('Delete "Desert loop"?')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText(/Deleted "Desert loop"\./)).toBeVisible();
     expect(deleteTrip).toHaveBeenCalledWith('trip-1');

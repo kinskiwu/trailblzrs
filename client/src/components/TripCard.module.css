@@ -1,3 +1,14 @@
+.card-wrap {
+  position: relative;
+}
+
+/* Keeps the title clear of the overflow button laid over the card's corner. */
+.menu-space {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
 .card {
   display: block;
   min-height: 0;
