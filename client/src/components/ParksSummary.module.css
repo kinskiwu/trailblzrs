@@ -39,3 +39,7 @@
   font-size: inherit;
   font-weight: var(--weight-bold);
 }
+
+.summary > :last-child {
+  margin-left: auto;
+}

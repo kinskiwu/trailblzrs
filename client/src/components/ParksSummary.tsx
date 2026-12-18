@@ -19,7 +19,8 @@ const Dot = () => (
 
 const ParksSummary = () => {
   const { filters, query, setFilters } = useParksFilters();
-  const { data } = useCurrentParksPage();
+  const { data, isPlaceholderData } = useCurrentParksPage();
+  const total = isPlaceholderData ? undefined : data?.total;
   const summaryRef = useRef<HTMLParagraphElement>(null);
   const filterCount = activeFilterCount(filters);
 
@@ -39,8 +40,8 @@ const ParksSummary = () => {
           role='status'
           className={styles.counts}
         >
-          {data && <span>{plural(data.total, 'park')}</span>}
-          {data && filterCount > 0 && <Dot />}
+          {total !== undefined && <span>{plural(total, 'park')}</span>}
+          {total !== undefined && filterCount > 0 && <Dot />}
           {filterCount > 0 && <span>{plural(filterCount, 'filter')}</span>}
         </span>
         {filterCount > 0 && (
