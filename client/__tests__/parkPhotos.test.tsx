@@ -93,6 +93,8 @@ const views = {
         ]}
         parks={new Map([[park.parkId, park]])}
         today='2026-12-12'
+        dayIndex={0}
+        onOpenPark={jest.fn()}
       />,
       [],
     );

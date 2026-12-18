@@ -1,22 +1,14 @@
-.menu {
-  display: flex;
-  flex: 1;
-  gap: var(--space-2);
+.trigger {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  background: none;
 }
 
-.primary {
-  display: inline-flex;
-  flex: 1;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: center;
-  height: 48px;
-  padding: 0 var(--space-4);
-  border-radius: var(--r-md);
-  background: var(--accent-ink);
-  color: var(--on-dark);
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
+/* A 55% black backdrop keeps the white label at 3:1 even over a white photo. */
+.trigger > span {
+  background: var(--scrim-medium);
 }
 
 .items {

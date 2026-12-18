@@ -3,6 +3,7 @@ import {
   formatDateRange,
   formatDay,
   formatWeekday,
+  isInProgress,
   isPastTrip,
   startsInLabel,
   tripTitle,
@@ -59,4 +60,29 @@ describe('tripLabel', () => {
     );
     expect(tripTitle({ name: undefined, ...dates })).toBe('Dec 7 – 12');
   });
+
+  test.each([
+    {
+      start: '2026-12-10',
+      end: '2026-12-12',
+      today: '2026-12-09',
+      want: false,
+    },
+    { start: '2026-12-10', end: '2026-12-12', today: '2026-12-10', want: true },
+    { start: '2026-12-10', end: '2026-12-12', today: '2026-12-12', want: true },
+    {
+      start: '2026-12-10',
+      end: '2026-12-12',
+      today: '2026-12-13',
+      want: false,
+    },
+    { start: '', end: '', today: '2026-12-10', want: false },
+  ])(
+    'isInProgress is $want for $start to $end on $today',
+    ({ start, end, today, want }) => {
+      expect(isInProgress(start, end, new Date(`${today}T12:00:00`))).toBe(
+        want,
+      );
+    },
+  );
 });

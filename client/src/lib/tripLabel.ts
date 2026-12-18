@@ -47,6 +47,12 @@ export const daysUntil = (isoDate: string, today: Date = new Date()) => {
 export const isPastTrip = (end: string, today: Date = new Date()) =>
   daysUntil(end, today) < 0;
 
+export const isInProgress = (
+  start: string,
+  end: string,
+  today: Date = new Date(),
+) => !!start && daysUntil(start, today) <= 0 && !isPastTrip(end, today);
+
 export const startsInLabel = (
   start: string,
   end: string,
@@ -58,5 +64,3 @@ export const startsInLabel = (
   if (days === 0) return 'Today';
   return `In ${days} ${days === 1 ? 'day' : 'days'}`;
 };
-
-export const dayAnchor = (isoDate: string) => `day-${isoDate}`;

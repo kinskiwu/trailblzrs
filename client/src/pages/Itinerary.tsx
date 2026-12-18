@@ -1,21 +1,25 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import AccountSheet from '../components/AccountSheet';
 import ErrorNotice from '../components/ErrorNotice';
-import ExportMenu, { ShareNotice } from '../components/ExportMenu';
+import ExportMenu from '../components/ExportMenu';
 import EmptyState from '../components/EmptyState';
+import InThePark from '../components/InThePark';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import OfflineNotice from '../components/OfflineNotice';
 import { GlassPill } from '../components/PhotoCard';
+import Sheet from '../components/Sheet';
 import ItineraryTimeline from '../components/ItineraryTimeline';
 import TripRouteMap from '../components/TripRouteMap';
-import { IconBack, IconEdit, IconShare } from '../components/icons';
+import { IconBack, IconEdit } from '../components/icons';
+import { useExploreView } from '../hooks/useExploreView';
 import { visitOrder } from '../lib/visitOrder';
 import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
 import { datedDays } from '../lib/datedDays';
 import { httpStatusOf } from '../lib/httpStatusOf';
+import { mergeSearchParams } from '../lib/mergeSearchParams';
 import {
   CARD_IMAGE_WIDTH,
   COVER_IMAGE_WIDTHS,
@@ -23,9 +27,9 @@ import {
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
-import { shareTrip, type ShareResult } from '../lib/shareTrip';
 import { isStoredRoute } from '../lib/storedRoute';
-import { dayAnchor, formatWeekday, tripTitle } from '../lib/tripLabel';
+import { formatDay, formatWeekday, tripTitle } from '../lib/tripLabel';
+import { dayToOpen, tripDayDates } from '../lib/tripDays';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
@@ -75,6 +79,8 @@ const isRestorable = (error: unknown): boolean =>
   (error as { response?: { data?: { details?: unknown } } }).response?.data
     ?.details === 'restorable';
 
+const WHOLE_TRIP = 'all';
+
 const BackToTrips = () => (
   <Link
     to='/trips'
@@ -88,8 +94,9 @@ const BackToTrips = () => (
 const Itinerary = ({ tripId }: { tripId: string }) => {
   const online = useIsOnline();
   const restoreTrip = useRestoreTrip();
-  const [activeDay, setActiveDay] = useState<string>();
-  const [shareResult, setShareResult] = useState<ShareResult>();
+  const [params, setParams] = useSearchParams();
+  const { parkId: openParkId, openPark, closePark } = useExploreView();
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
   const tripDetails = data?.tripDetails ?? [];
@@ -209,15 +216,29 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     ? tripTotals(liveRoute, data?.vehicle)
     : undefined;
 
-  const pickDay = (date: string) => {
-    const next = activeDay === date ? undefined : date;
-    setActiveDay(next);
-    if (next) {
-      document
-        .getElementById(dayAnchor(next))
-        ?.scrollIntoView({ block: 'start' });
-    }
+  const dayDates = tripDayDates(days, liveRoute);
+  const dayParam = params.get('day');
+  const whole = dayParam === WHOLE_TRIP;
+  const pickedIndex = Number(dayParam) - 1;
+  const dayIndex = dayDates[pickedIndex]
+    ? pickedIndex
+    : dayToOpen(dayDates, today);
+  const lastDayIndex = dayDates.length - 1;
+
+  const showDay = (day: string) => {
+    setParams((previous) => mergeSearchParams(previous, { day }), {
+      replace: true,
+    });
+    contentRef.current?.scrollIntoView({ block: 'start' });
   };
+  const showDayIndex = (index: number) => showDay(String(index + 1));
+
+  const openParkDetails = tripDetails
+    .flatMap((day) => day.parkDetails)
+    .find((park) => park.parkId === openParkId);
+  const undatedParks = tripDetails
+    .filter((day) => day.date === undefined)
+    .flatMap((day) => day.parkDetails);
 
   const editLink = (
     <Link
@@ -250,19 +271,19 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             </GlassPill>
           </Link>
           <div className={styles.barActions}>
-            <button
-              type='button'
-              className={styles.coverAction}
-              aria-label='Share trip link'
-              onClick={async () => {
-                setShareResult(undefined);
-                setShareResult(await shareTrip(tripId, title));
-              }}
-            >
-              <GlassPill>
-                <IconShare />
-              </GlassPill>
-            </button>
+            {days.length > 0 && (
+              <ExportMenu
+                tripId={tripId}
+                name={data?.name}
+                trip={days}
+                route={liveRoute}
+                stops={
+                  loadingParks || parksFailed
+                    ? []
+                    : toExportStops(parkIds, tripParks)
+                }
+              />
+            )}
             <AccountSheet />
           </div>
         </div>
@@ -280,97 +301,163 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         </div>
       </header>
 
-      <div className={styles.sheet}>
+      <div
+        ref={contentRef}
+        className={styles.sheet}
+      >
         {!online && <OfflineNotice className={styles.offlineNote} />}
-        <ShareNotice result={shareResult} />
-        <div>
-          {totals && (
-            <div
-              role='group'
-              aria-label='Trip totals'
-              className={styles.stats}
+        {dayDates.length > 0 && (
+          <div
+            role='group'
+            aria-label='Days'
+            className={styles.days}
+          >
+            <button
+              type='button'
+              className={styles.dayChip}
+              aria-pressed={whole}
+              onClick={() => showDay(WHOLE_TRIP)}
             >
-              <div>
-                <b>{Math.round(totals.miles).toLocaleString('en-US')}</b>
-                <small>miles</small>
-              </div>
-              <div>
-                <b>{formatDriveTime(totals.driveMinutes)}</b>
-                <small>driving</small>
-              </div>
-              {totals.fuelCost != null && (
-                <div>
-                  <b>{`$${Math.round(totals.fuelCost)}`}</b>
-                  <small>fuel</small>
-                </div>
-              )}
-            </div>
-          )}
-          {storedRoute && (
-            <TripRouteMap
-              storedRoute={storedRoute}
-              route={liveRoute}
-              activeDay={activeDay}
-            />
-          )}
-          {days.length > 1 && (
-            <div
-              role='group'
-              aria-label='Days'
-              className={styles.days}
-            >
-              {days.map(({ date }) => (
-                <button
-                  key={date}
-                  type='button'
-                  className={styles.dayPill}
-                  aria-pressed={activeDay === date}
-                  onClick={() => pickDay(date)}
-                >
-                  {formatWeekday(date)} <b>{Number(date.slice(8, 10))}</b>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+              Whole trip
+            </button>
+            {dayDates.map((date, index) => (
+              <button
+                key={date}
+                type='button'
+                className={styles.dayPill}
+                aria-pressed={!whole && index === dayIndex}
+                onClick={() => showDayIndex(index)}
+              >
+                {formatWeekday(date)} <b>{Number(date.slice(8, 10))}</b>
+              </button>
+            ))}
+          </div>
+        )}
         {days.length === 0 && (
           <p className={styles.note}>
             {parkCount
-              ? 'This trip has no dates yet.'
+              ? 'This trip has no dates yet. Edit it to set "Leave on".'
               : 'This trip has no parks yet.'}
           </p>
         )}
-        <ItineraryTimeline
-          tripDetails={days}
-          route={liveRoute}
-          parks={parks}
-          today={today}
-        />
+        {days.length === 0 && undatedParks.length > 0 && (
+          <ul className={styles.undatedParks}>
+            {undatedParks.map((park) => (
+              <li key={park.parkId}>
+                <h2>{park.parkName}</h2>
+                <button
+                  type='button'
+                  className={styles.parkInfo}
+                  onClick={() => openPark(park.parkId)}
+                >
+                  In the park and camping
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {whole && (
+          <>
+            {totals && (
+              <div
+                role='group'
+                aria-label='Trip totals'
+                className={styles.stats}
+              >
+                <div>
+                  <b>{Math.round(totals.miles).toLocaleString('en-US')}</b>
+                  <small>miles</small>
+                </div>
+                <div>
+                  <b>{formatDriveTime(totals.driveMinutes)}</b>
+                  <small>driving</small>
+                </div>
+                {totals.fuelCost != null && (
+                  <div>
+                    <b>{`$${Math.round(totals.fuelCost)}`}</b>
+                    <small>fuel</small>
+                  </div>
+                )}
+              </div>
+            )}
+            {storedRoute && (
+              <TripRouteMap
+                storedRoute={storedRoute}
+                route={liveRoute}
+              />
+            )}
+            <ol className={styles.dayList}>
+              {dayDates.map((date, index) => (
+                <li key={date}>
+                  <button
+                    type='button'
+                    onClick={() => showDayIndex(index)}
+                  >
+                    <b>{`Day ${index + 1} · ${formatDay(date)}`}</b>
+                    <span>
+                      {days
+                        .find((day) => day.date === date)
+                        ?.parkDetails.map((park) => park.parkName)
+                        .join(', ') || 'Drive home'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        {!whole && days.length > 0 && (
+          <>
+            <ItineraryTimeline
+              tripDetails={days}
+              route={liveRoute}
+              parks={parks}
+              today={today}
+              dayIndex={dayIndex}
+              onOpenPark={openPark}
+            />
+            <div className={styles.stepper}>
+              <button
+                type='button'
+                disabled={dayIndex === 0}
+                onClick={() => showDayIndex(dayIndex - 1)}
+              >
+                Previous day
+              </button>
+              <button
+                type='button'
+                disabled={dayIndex === lastDayIndex}
+                onClick={() => showDayIndex(dayIndex + 1)}
+              >
+                Next day
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
-      <div className={styles.dock}>
-        <section
-          className={styles.tray}
-          aria-label='Trip actions'
+      {data?.isOwner && (
+        <div className={styles.dock}>
+          <section
+            className={styles.tray}
+            aria-label='Trip actions'
+          >
+            {editLink}
+          </section>
+        </div>
+      )}
+
+      {openParkDetails && (
+        <Sheet
+          title={openParkDetails.parkName}
+          onClose={closePark}
         >
-          {days.length > 0 ? (
-            <ExportMenu
-              tripId={tripId}
-              name={data?.name}
-              trip={days}
-              route={liveRoute}
-              stops={
-                loadingParks || parksFailed
-                  ? []
-                  : toExportStops(parkIds, tripParks)
-              }
-              leading={data?.isOwner && editLink}
-            />
-          ) : (
-            data?.isOwner && editLink
-          )}
-        </section>
-      </div>
+          <InThePark
+            parkId={openParkDetails.parkId}
+            npsLink={openParkDetails.npsLink}
+          />
+        </Sheet>
+      )}
     </div>
   );
 };

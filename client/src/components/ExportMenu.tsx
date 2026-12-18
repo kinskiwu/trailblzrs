@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   exportFileName,
   routeGoogleMapsUrls,
@@ -14,6 +14,7 @@ import { tripTitle } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import type { DatedTripDay, TripRoute } from '../types';
 import { IconShare } from './icons';
+import { GlassPill } from './PhotoCard';
 import Sheet from './Sheet';
 import styles from './ExportMenu.module.css';
 
@@ -32,7 +33,6 @@ interface ExportMenuProps {
   target?: ShareTarget;
   download?: (file: ExportFile) => void;
   loadIcs?: () => Promise<Pick<typeof import('../lib/exportIcs'), 'toIcs'>>;
-  leading?: ReactNode;
 }
 
 const EXPORT_FAILED_MESSAGES = {
@@ -94,7 +94,6 @@ const ExportMenu = ({
   target = navigator,
   download = downloadFile,
   loadIcs = () => import('../lib/exportIcs'),
-  leading,
 }: ExportMenuProps) => {
   const [open, setOpen] = useState(false);
   const [shareResult, setShareResult] = useState<ShareResult>();
@@ -136,15 +135,16 @@ const ExportMenu = ({
   };
 
   return (
-    <div className={styles.menu}>
-      {leading}
+    <>
       <button
         type='button'
-        className={styles.primary}
+        className={styles.trigger}
         onClick={() => setOpen(true)}
       >
-        <IconShare />
-        Share trip
+        <GlassPill>
+          <IconShare />
+          Share
+        </GlassPill>
       </button>
       {open && (
         <Sheet
@@ -206,7 +206,7 @@ const ExportMenu = ({
           )}
         </Sheet>
       )}
-    </div>
+    </>
   );
 };
 

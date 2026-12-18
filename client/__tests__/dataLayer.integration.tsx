@@ -156,7 +156,7 @@ describe('client data layer', () => {
         .fn()
         .mockResolvedValue({ tripDetails: [day], route: SAVED_ROUTE }),
     });
-    const first = renderAt('/trips/abc', withRoute.apis);
+    const first = renderAt('/trips/abc?day=all', withRoute.apis);
     expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
     expect(withRoute.apis.trips.getTripRoute).toHaveBeenCalledWith('abc');
     first.unmount();

@@ -1,6 +1,6 @@
 import { useState, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { isPastTrip } from '../lib/tripLabel';
+import { isInProgress, isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
 import { usePageHeading } from '../lib/usePageHeading';
 import {
@@ -22,7 +22,7 @@ import {
 } from '../lib/tripCardSize';
 import OfflineNotice from '../components/OfflineNotice';
 import RadioGroup from '../components/RadioGroup';
-import TripCard from '../components/TripCard';
+import TripCard, { TodayCard } from '../components/TripCard';
 import styles from './TripList.module.css';
 
 type Filter = 'upcoming' | 'past';
@@ -187,6 +187,10 @@ const TripList = () => {
     );
 
   const shown = tripsFor(data, filter);
+  const inProgress = data.filter((trip) =>
+    isInProgress(trip.startDate, trip.endDate),
+  );
+  const listed = shown.filter((trip) => !inProgress.includes(trip));
 
   return (
     <div className={styles.screen}>
@@ -198,6 +202,12 @@ const TripList = () => {
       />
 
       {undoBar}
+      {inProgress.map((trip) => (
+        <TodayCard
+          key={trip.tripId}
+          summary={trip}
+        />
+      ))}
       {createTrip.isError && (
         <p
           role='alert'
@@ -232,7 +242,7 @@ const TripList = () => {
         />
       )}
       <ul className={styles.list}>
-        {shown.map((trip, index) => (
+        {listed.map((trip, index) => (
           <li key={trip.tripId}>
             <TripCard
               summary={trip}

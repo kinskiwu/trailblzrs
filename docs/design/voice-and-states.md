@@ -51,7 +51,6 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | E5 | `components/ParksList.tsx:181` | `No parks found.` | `No parks match these filters.` `Clear a filter to see more.` |
 | E6 | `pages/Plan.tsx:276` | `No parks selected. Pick parks first.` | `Pick a park to plan a route.` Link `Pick parks` |
 | E7 | `components/TripTray.tsx:61` | `No parks left. Delete this trip?` | `No parks left in this trip. Delete it, or add a park.` |
-| E8 | `components/ItineraryTimeline.tsx:230` | `No trip details available.` | `No itinerary yet. Plan the route to see each day.` It shows when `tripDetails` is empty, which the server allows for a trip whose last park was removed |
 | E9 | `components/ItineraryTimeline.tsx:45` | `No forecast yet. NWS forecasts cover about the next 7 days.` | `No forecast yet. Forecasts reach about 7 days ahead.` |
 
 ### Errors (12 sites)
