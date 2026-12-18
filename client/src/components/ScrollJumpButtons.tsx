@@ -49,7 +49,7 @@ const ScrollJumpButtons = () => {
         aria-label='Back to top'
         onClick={jumpToTop}
       >
-        <IconToTop />
+        <IconToTop strokeWidth={1.5} />
       </button>
       <button
         type='button'
@@ -57,7 +57,7 @@ const ScrollJumpButtons = () => {
         aria-label='Jump to end'
         onClick={jumpToEnd}
       >
-        <IconToEnd />
+        <IconToEnd strokeWidth={1.5} />
       </button>
     </div>
   );

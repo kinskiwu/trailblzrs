@@ -1,9 +1,11 @@
 import { useExploreView } from '../hooks/useExploreView';
+import { IconList, IconMap } from './icons';
 import styles from './ParksViewButton.module.css';
 
 const ParksViewButton = () => {
   const { view, showView } = useExploreView();
   const target = view === 'map' ? 'list' : 'map';
+  const Icon = target === 'map' ? IconMap : IconList;
 
   return (
     <button
@@ -11,6 +13,7 @@ const ParksViewButton = () => {
       className={styles.button}
       onClick={() => showView(target)}
     >
+      <Icon />
       {target === 'map' ? 'Map' : 'List'}
     </button>
   );
