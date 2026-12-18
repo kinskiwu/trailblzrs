@@ -866,6 +866,7 @@ describe('Explore lazy loading', () => {
       act(() => void window.dispatchEvent(new Event('scroll')));
     };
     const originalMatchMedia = window.matchMedia;
+    const originalScrollTo = window.scrollTo;
     const stubReducedMotion = (reduces: boolean) => {
       window.matchMedia = (query: string) =>
         ({
@@ -887,6 +888,7 @@ describe('Explore lazy loading', () => {
     afterEach(() => {
       scrollTop(0);
       window.matchMedia = originalMatchMedia;
+      window.scrollTo = originalScrollTo;
     });
 
     test('shows only after the user scrolls past one screen', async () => {
