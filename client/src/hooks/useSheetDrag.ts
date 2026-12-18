@@ -10,7 +10,7 @@ export const useSheetDrag = (
   sheetRef: RefObject<HTMLElement | null>,
   onClose: () => void,
 ) => {
-  const drag = useRef<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
 
   const moveSheet = (offsetPx: number | null) => {
     const sheet = sheetRef.current;
@@ -21,7 +21,7 @@ export const useSheetDrag = (
   const distanceOf = (event: PointerEvent, { startY }: Drag) =>
     Math.max(0, event.clientY - startY);
   const endDrag = () => {
-    drag.current = null;
+    dragRef.current = null;
     delete sheetRef.current?.dataset.dragging;
     moveSheet(null);
   };
@@ -30,19 +30,19 @@ export const useSheetDrag = (
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.button !== 0 || (event.target as Element).closest('button'))
         return;
-      drag.current = { startY: event.clientY, startedAt: Date.now() };
+      dragRef.current = { startY: event.clientY, startedAt: Date.now() };
       event.currentTarget.setPointerCapture(event.pointerId);
       if (sheetRef.current) sheetRef.current.dataset.dragging = '';
     },
     onPointerMove: (event: PointerEvent) => {
-      if (drag.current) moveSheet(distanceOf(event, drag.current));
+      if (dragRef.current) moveSheet(distanceOf(event, dragRef.current));
     },
     onPointerUp: (event: PointerEvent) => {
-      const current = drag.current;
+      const current = dragRef.current;
       if (!current) return;
       const duration = Date.now() - current.startedAt;
       if (closesOnRelease(distanceOf(event, current), duration)) {
-        drag.current = null;
+        dragRef.current = null;
         onClose();
         return;
       }
