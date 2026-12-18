@@ -6,7 +6,7 @@
 
 A road trip planner for US National Parks. Pick parks, create a trip, and read it one day at a time with weather and fuel cost.
 
-<img src="docs/design/images/readme-trip-devices-dark.webp" alt="One Utah trip on three screens in dark mode. A desktop browser shows Explore sorted by Nearest to me. A tablet shows the Create trip page with Bryce Canyon, Capitol Reef and Arches. A phone shows day 2 at Capitol Reef with the weather." width="100%">
+<img src="docs/design/images/readme-trip-devices-dark.webp" alt="One Utah trip on three screens in dark mode. A desktop browser shows Explore sorted by Nearest to me. A tablet shows the Create trip page for five Utah parks. A phone shows day 2 at Capitol Reef with the weather." width="100%">
 
 <p align="center">Find parks on any screen, build the trip, then read it day by day.</p>
 
@@ -34,13 +34,13 @@ A park opens in a sheet with photos, a description and its campgrounds. Save and
 
 Name the trip, order its parks, and set the start, date, driving limit and car. Every change saves as you make it.
 
-<p align="center"><img src="docs/design/images/readme-create-trip.webp" alt="Phone Create trip page for Utah red rock loop with three numbered parks, a Las Vegas start, a date and a Done button." width="270"></p>
+<p align="center"><img src="docs/design/images/readme-create-trip.webp" alt="Phone Create trip page for Utah Mighty Five with five numbered parks in order and a Done button." width="270"></p>
 
 ### Follow the trip day by day
 
 The Today card opens the trip you are on. Each day shows the drive, the weather and park alerts. Share a trip, export it to GPX or a calendar, and read it offline.
 
-<p align="center"><img src="docs/design/images/readme-day-by-day.webp" alt="Two phone screens: My trips with the Today card for Utah red rock loop, and day 2 at Capitol Reef with a 3 hour 58 minute drive and the forecast." width="510"></p>
+<p align="center"><img src="docs/design/images/readme-day-by-day.webp" alt="Two phone screens: My trips with the Today card for Utah Mighty Five, and day 2 at Capitol Reef with a 3 hour 28 minute drive and the forecast." width="510"></p>
 
 ### Light and dark
 
