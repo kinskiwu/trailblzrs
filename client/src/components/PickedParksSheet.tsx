@@ -23,8 +23,8 @@ const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
     removeButtons[Math.min(index, removeButtons.length - 1)]?.focus();
   }, [pickedParkIds]);
 
-  const remove = (parkId: string, index: number) => {
-    if (pickedParkIds.length === 1) onClose();
+  const remove = (parkId: string, index: number, close: () => void) => {
+    if (pickedParkIds.length === 1) close();
     focusAfterRemove.current = index;
     removePick(parkId);
   };
@@ -34,41 +34,43 @@ const PickedParksSheet = ({ parks, onClose }: PickedParksSheetProps) => {
       title='Your picks'
       onClose={onClose}
     >
-      <ol
-        ref={listRef}
-        className={styles.list}
-      >
-        {pickedParkIds.map((parkId, index) => {
-          const park = parks.find((candidate) => candidate.parkId === parkId);
-          const name = park?.name ?? parkId;
-          return (
-            <li
-              key={parkId}
-              className={styles.row}
-            >
-              <span className={styles.order}>{index + 1}</span>
-              {park?.image ? (
-                <img
-                  src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
-                  alt=''
-                  className={styles.photo}
-                />
-              ) : (
-                <span className={styles.photo} />
-              )}
-              <span className={styles.name}>{name}</span>
-              <button
-                type='button'
-                className={styles.remove}
-                aria-label={`Remove ${name}`}
-                onClick={() => remove(parkId, index)}
+      {(close) => (
+        <ol
+          ref={listRef}
+          className={styles.list}
+        >
+          {pickedParkIds.map((parkId, index) => {
+            const park = parks.find((candidate) => candidate.parkId === parkId);
+            const name = park?.name ?? parkId;
+            return (
+              <li
+                key={parkId}
+                className={styles.row}
               >
-                Remove
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                <span className={styles.order}>{index + 1}</span>
+                {park?.image ? (
+                  <img
+                    src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
+                    alt=''
+                    className={styles.photo}
+                  />
+                ) : (
+                  <span className={styles.photo} />
+                )}
+                <span className={styles.name}>{name}</span>
+                <button
+                  type='button'
+                  className={styles.remove}
+                  aria-label={`Remove ${name}`}
+                  onClick={() => remove(parkId, index, close)}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </Sheet>
   );
 };

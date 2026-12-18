@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { onlineManager } from '@tanstack/react-query';
 import {
   act,
@@ -62,15 +63,17 @@ const setup = (
   const clipboard = { writeText: jest.fn().mockResolvedValue(undefined) };
   const share = jest.fn().mockResolvedValue(undefined);
   render(
-    <ExportMenu
-      tripId='trip-1'
-      trip={trip}
-      route={route}
-      stops={stops}
-      target={{ share, clipboard }}
-      download={download}
-      {...props}
-    />,
+    <MemoryRouter>
+      <ExportMenu
+        tripId='trip-1'
+        trip={trip}
+        route={route}
+        stops={stops}
+        target={{ share, clipboard }}
+        download={download}
+        {...props}
+      />
+    </MemoryRouter>,
   );
   return { share, clipboard, download };
 };

@@ -1,27 +1,41 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useSheetHistoryEntry } from '../hooks/useSheetHistoryEntry';
 import { useSheetDrag } from '../hooks/useSheetDrag';
 import { IconClose } from './icons';
 import styles from './Sheet.module.css';
 
+type Slot = ReactNode | ((close: () => void) => ReactNode);
+
 interface SheetProps {
   title: string;
   onClose: () => void;
-  action?: ReactNode;
-  children: ReactNode;
+  historyEntry?: boolean;
+  action?: Slot;
+  children: Slot;
 }
 
 // Overlapping sheets each make the page inert; the page wakes only when the last one closes.
+const resolve = (slot: Slot, close: () => void) =>
+  typeof slot === 'function' ? slot(close) : slot;
+
 const inertHolds = new Map<Element, number>();
 
-const Sheet = ({ title, onClose, action, children }: SheetProps) => {
+const Sheet = ({
+  title,
+  onClose,
+  historyEntry = true,
+  action,
+  children,
+}: SheetProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  const dragHandlers = useSheetDrag(sheetRef, onClose);
+  const requestClose = useSheetHistoryEntry(historyEntry, onClose);
+  const requestCloseRef = useRef(requestClose);
+  const dragHandlers = useSheetDrag(sheetRef, requestClose);
 
   useEffect(() => {
-    onCloseRef.current = onClose;
+    requestCloseRef.current = requestClose;
   });
 
   useEffect(() => {
@@ -37,7 +51,7 @@ const Sheet = ({ title, onClose, action, children }: SheetProps) => {
     });
     sheetRef.current?.focus();
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseRef.current();
+      if (event.key === 'Escape') requestCloseRef.current();
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => {
@@ -59,7 +73,7 @@ const Sheet = ({ title, onClose, action, children }: SheetProps) => {
     >
       <div
         className={styles.backdrop}
-        onClick={onClose}
+        onClick={requestClose}
         aria-hidden='true'
       />
       <div
@@ -85,14 +99,16 @@ const Sheet = ({ title, onClose, action, children }: SheetProps) => {
               type='button'
               className={styles.close}
               aria-label='Close'
-              onClick={onClose}
+              onClick={requestClose}
             >
               <IconClose />
             </button>
           </div>
         </div>
-        <div className={styles.body}>{children}</div>
-        {action && <div className={styles.footer}>{action}</div>}
+        <div className={styles.body}>{resolve(children, requestClose)}</div>
+        {action && (
+          <div className={styles.footer}>{resolve(action, requestClose)}</div>
+        )}
       </div>
     </div>,
     document.body,

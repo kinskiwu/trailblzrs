@@ -451,6 +451,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
         <Sheet
           title={openParkDetails.parkName}
           onClose={closePark}
+          historyEntry={false}
         >
           <InThePark
             parkId={openParkDetails.parkId}

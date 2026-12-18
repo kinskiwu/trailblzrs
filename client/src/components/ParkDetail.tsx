@@ -18,6 +18,7 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
   <Sheet
     title={park.name ?? 'Park'}
     onClose={onClose}
+    historyEntry={false}
     action={
       <div className={styles.actions}>
         <HeartButton
