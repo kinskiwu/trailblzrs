@@ -8,7 +8,7 @@ export type EmptyStateAction = { label: string; disabled?: boolean } & (
 );
 
 interface EmptyStateProps {
-  size: 'full' | 'compact' | 'inline';
+  size: 'full' | 'small' | 'compact' | 'inline';
   heading: string;
   body?: string;
   action?: EmptyStateAction;
@@ -44,7 +44,9 @@ const EmptyState = ({
   headingRef,
 }: EmptyStateProps) => (
   <div className={`${styles.empty} ${styles[size]}`}>
-    {size === 'full' && <EmptyStateArt />}
+    {(size === 'full' || size === 'small') && (
+      <EmptyStateArt small={size === 'small'} />
+    )}
     {size === 'inline' ? (
       <p className={styles.heading}>{heading}</p>
     ) : (

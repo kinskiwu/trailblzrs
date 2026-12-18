@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useState, type ComponentProps, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { isInProgress, isPastTrip } from '../lib/tripLabel';
 import { useIsOnline } from '../lib/useIsOnline';
@@ -27,12 +27,13 @@ import styles from './TripList.module.css';
 
 type Filter = 'upcoming' | 'past';
 
-const NO_TRIPS_COPY: Record<Filter, { heading: string; body?: string }> = {
+const NO_TRIPS_STATE: Record<Filter, ComponentProps<typeof EmptyState>> = {
   upcoming: {
+    size: 'small',
     heading: 'Nothing coming up.',
-    body: 'Plan the next one from Explore.',
+    action: { label: 'Pick parks', to: '/parks' },
   },
-  past: { heading: 'No past trips yet.' },
+  past: { size: 'inline', heading: 'No past trips yet.' },
 };
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -236,10 +237,7 @@ const TripList = () => {
         />
       )}
       {data.length > 0 && shown.length === 0 && (
-        <EmptyState
-          size='inline'
-          {...NO_TRIPS_COPY[filter]}
-        />
+        <EmptyState {...NO_TRIPS_STATE[filter]} />
       )}
       <ul className={styles.list}>
         {listed.map((trip, index) => (

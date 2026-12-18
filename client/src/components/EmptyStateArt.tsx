@@ -2,12 +2,12 @@ import { useState } from 'react';
 import van from '../assets/empty-state-van.png';
 import styles from './EmptyStateArt.module.css';
 
-const EmptyStateArt = () => {
+const EmptyStateArt = ({ small = false }: { small?: boolean }) => {
   const [failed, setFailed] = useState(false);
 
   return (
     <div
-      className={styles.art}
+      className={small ? `${styles.art} ${styles.small}` : styles.art}
       aria-hidden='true'
       style={failed ? { visibility: 'hidden' } : undefined}
     >

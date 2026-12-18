@@ -473,6 +473,35 @@ describe('Trips integration', () => {
     ).not.toBeNull();
   });
 
+  test('with only past trips, Upcoming shows the small van and a Pick parks link, and Past shows neither', async () => {
+    renderAt(
+      '/trips',
+      tripsApis({
+        listTrips: jest
+          .fn()
+          .mockResolvedValue([summary('done', inDays(-9), inDays(-7), 2)]),
+      }),
+    );
+
+    const heading = await screen.findByText('Nothing coming up.');
+
+    expect(screen.getByRole('link', { name: 'Pick parks' })).toHaveAttribute(
+      'href',
+      '/parks',
+    );
+    expect(
+      heading.parentElement?.querySelector('[aria-hidden="true"] img'),
+    ).not.toBeNull();
+    expect(
+      screen.queryByText('Your first trip starts with a park.'),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Past' }));
+
+    expect(screen.queryByText('Nothing coming up.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Pick parks' })).toBeNull();
+  });
+
   test('a park with null forecast shows "No forecast yet. Forecasts reach about 7 days ahead."', async () => {
     renderAt('/trips/trip-1', tripsApis());
 

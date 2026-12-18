@@ -8,6 +8,14 @@
   line-height: 0;
 }
 
+/* The hop scales with the van, so the shadow still reads as the ground. */
+.small {
+  --hop: 5px;
+
+  width: 76px;
+  margin-bottom: var(--space-2);
+}
+
 .van {
   display: block;
   width: 100%;
