@@ -6,7 +6,7 @@ const httpReturning = (data: unknown) => ({
 });
 
 describe('ParksApi', () => {
-  test('getParks asks for a sorted page of the search and counts its pages', async () => {
+  test('getParks asks for a sorted page of the search and counts the pages', async () => {
     const parks = [{ parkId: 'yose', name: 'Yosemite' }];
     const http = httpReturning({ success: true, data: { parks, total: 25 } });
 
@@ -26,7 +26,7 @@ describe('ParksApi', () => {
     expect(http.get).toHaveBeenCalledWith('/api/parks', {
       params: {
         page: 2,
-        limit: 12,
+        limit: 24,
         sort: 'activities',
         q: 'yose',
         state: 'AZ,UT',
@@ -39,7 +39,7 @@ describe('ParksApi', () => {
         winter: 1,
       },
     });
-    expect(result).toEqual({ parks, pageCount: 3, total: 25 });
+    expect(result).toEqual({ parks, pageCount: 2, total: 25 });
   });
 
   test('getPins reads a pin for every park matching the state and search', async () => {

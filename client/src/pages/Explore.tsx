@@ -7,6 +7,7 @@ import ParksSearch from '../components/ParksSearch';
 import AccountSheet from '../components/AccountSheet';
 import ParksSummary from '../components/ParksSummary';
 import ParksViewButton from '../components/ParksViewButton';
+import ScrollJumpButtons from '../components/ScrollJumpButtons';
 import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useExploreView, type ParksView } from '../hooks/useExploreView';
@@ -113,6 +114,7 @@ const Explore = () => {
         data-hide-while-typing
       >
         <ParksViewButton />
+        <ScrollJumpButtons />
       </div>
       <TripTray />
     </div>

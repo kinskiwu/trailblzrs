@@ -5,7 +5,7 @@ import { ApiProvider } from '../src/api/ApiProvider';
 import { MemoryRouter } from 'react-router';
 import { useParksFilters } from '../src/hooks/useParksFilters';
 import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
-import { useParksByIds, useParksPage } from '../src/queries/parks';
+import { useParksByIds, useParksPages } from '../src/queries/parks';
 import type { Park } from '../src/types';
 import {
   newQueryClient,
@@ -45,8 +45,8 @@ describe('useParksByIds', () => {
   });
 });
 
-describe('useParksPage', () => {
-  test('asks the API for the page in the chosen sort', async () => {
+describe('useParksPages', () => {
+  test('asks the API for the first page in the chosen sort', async () => {
     const getParks = jest.fn(async () => ({
       parks: [],
       pageCount: 0,
@@ -55,9 +55,8 @@ describe('useParksPage', () => {
 
     renderHook(
       () =>
-        useParksPage({
+        useParksPages({
           ...NO_PARK_FILTERS,
-          page: 2,
           state: ['UT'],
           sort: 'activities',
         }),
@@ -67,7 +66,7 @@ describe('useParksPage', () => {
     await waitFor(() =>
       expect(getParks).toHaveBeenCalledWith({
         ...NO_PARK_FILTERS,
-        page: 2,
+        page: 1,
         state: ['UT'],
         sort: 'activities',
       }),
@@ -88,7 +87,7 @@ describe('useParksPage', () => {
       renderHook(
         () => {
           const { filters } = useParksFilters();
-          return useParksPage({ ...filters, page: 1, sort: 'name' });
+          return useParksPages({ ...filters, sort: 'name' });
         },
         {
           wrapper: ({ children }: { children: ReactNode }) => (

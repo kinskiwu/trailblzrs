@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useCurrentParksPage } from '../hooks/useCurrentParksPage';
+import { useCurrentParks } from '../hooks/useCurrentParks';
 import { useParksFilters } from '../hooks/useParksFilters';
 import { activeFilterCount, NO_PARK_FILTERS } from '../lib/parkFilters';
 import ParksSort from './ParksSort';
@@ -19,7 +19,7 @@ const Dot = () => (
 
 const ParksSummary = () => {
   const { filters, query, setFilters } = useParksFilters();
-  const { data, isPlaceholderData } = useCurrentParksPage();
+  const { data, isPlaceholderData } = useCurrentParks();
   const total = isPlaceholderData ? undefined : data?.total;
   const summaryRef = useRef<HTMLParagraphElement>(null);
   const filterCount = activeFilterCount(filters);
@@ -34,6 +34,7 @@ const ParksSummary = () => {
       <p
         ref={summaryRef}
         tabIndex={-1}
+        data-list-top
         className={styles.text}
       >
         <span

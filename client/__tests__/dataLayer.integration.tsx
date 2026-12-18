@@ -1,4 +1,11 @@
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
+import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils';
 import {
   QueryClient,
   QueryClientProvider,
@@ -102,35 +109,38 @@ const renderAt = (route: string, apis: Apis, queryClient = newQueryClient()) =>
 describe('client data layer', () => {
   afterEach(() => onlineManager.setOnline(true));
 
-  test('changing page makes one parks request', async () => {
+  test('the list asks for each next page once, in order, and stops at the auto-load cap', async () => {
     const { apis, getParks } = dataLayerApis();
     renderAt('/', apis);
-    await screen.findByText('Page 1 of 3');
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    await screen.findByText('Page 2 of 3');
+    act(() => mockAllIsIntersecting(true));
+    await waitFor(() => expect(getParks).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(getParks.mock.calls).toEqual([
       [{ ...NO_PARK_FILTERS, page: 1, sort: 'name' }],
       [{ ...NO_PARK_FILTERS, page: 2, sort: 'name' }],
+      [{ ...NO_PARK_FILTERS, page: 3, sort: 'name' }],
     ]);
   });
 
-  test('changing the state filter resets the page to 1', async () => {
+  test('changing the state filter asks for the first page of it', async () => {
     const { apis, getParks } = dataLayerApis();
-    renderAt('/?page=3', apis);
-    await screen.findByText('Page 3 of 3');
+    renderAt('/', apis);
+    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'CA' }));
-    await screen.findByText('Page 1 of 3');
 
-    expect(getParks).toHaveBeenLastCalledWith({
-      ...NO_PARK_FILTERS,
-      page: 1,
-      state: ['CA'],
-      sort: 'name',
-    });
+    await waitFor(() =>
+      expect(getParks).toHaveBeenLastCalledWith({
+        ...NO_PARK_FILTERS,
+        page: 1,
+        state: ['CA'],
+        sort: 'name',
+      }),
+    );
     expect(getParks).toHaveBeenCalledTimes(2);
   });
 
