@@ -6,7 +6,7 @@ interface AddButtonProps {
   selected: boolean;
   onClick: () => void;
   size?: 'lg' | 'sm';
-  tone?: 'light' | 'solid';
+  tone?: 'light' | 'solid' | 'glass';
   disabled?: boolean;
 }
 
