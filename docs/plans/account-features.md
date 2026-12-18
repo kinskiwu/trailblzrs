@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a theme preference, invite-only sign-up, a profile page and per-trip sharing, in five PRs.
+**Goal:** Add invite-only sign-up, a profile page and per-trip sharing, in four PRs.
 
-**Architecture:** better-auth carries the user fields (`theme`), the email change and the sign-up guard. A `databaseHooks.user.create.before` hook asks an injected `SignUpGate` whether to admit each request-driven sign-up. Invites, members and shares are ordinary layered Express code: model, service, controller, router factory. The client adds API classes, TanStack Query hooks and pages in the existing pattern.
+**Architecture:** better-auth carries the email change and the sign-up guard. A `databaseHooks.user.create.before` hook asks an injected `SignUpGate` whether to admit each request-driven sign-up. Invites, members and shares are ordinary layered Express code: model, service, controller, router factory. The client adds API classes, TanStack Query hooks and pages in the existing pattern.
 
 **Tech Stack:** better-auth 1.7.30 with `@better-auth/mongo-adapter`, Express 5, Mongoose, Jest (ts-jest ESM on the server, babel-jest and jsdom on the client), supertest, mongodb-memory-server, React, TanStack Query, react-router.
 
@@ -18,7 +18,6 @@
 - Client server data goes through `client/src/api/` classes and `client/src/queries/` hooks. Page state lives in URL search params.
 - Sharing grants read access only. Only the owner sets `sharedWith`.
 - Invites last 7 days (`INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000`) and work once.
-- Theme values are exactly `system`, `light`, `dark`; the default is `system`.
 - The first user is admitted without an invite only when the deployment has no users and their email equals `OWNER_EMAIL`.
 - Commits are lowercase conventional commits. PRs are drafts with the template filled in. Client UI PRs commit 390 px and 1280 px before and after screenshots under `docs/screenshots/<issue>/`.
 - PR 5 deletes this plan.
@@ -45,68 +44,6 @@
 - [ ] **Step 1: Write the record** in the style of `2026-12-06-family-accounts.md`: date, "Decided by: repo owner", one bullet each for invites, first user, sharing, profile, theme and avatar. Quote the owner's words: "A few households", "A sounds good" (per-trip sharing), "Approve all five" (the defaults).
 - [ ] **Step 2: Add the pointer** to the old record: "Sign-up and the My trips scope are superseded in part by `2026-12-16-account-features.md`."
 - [ ] **Step 3: Commit** `docs: record the account features decisions`. This PR is docs-only.
-
-## PR 2: Theme preference
-
-### Task 2: Server theme field
-
-Done in [PR 360](https://github.com/kinskiwu/trailblzrs/pull/360).
-
-**Files:**
-- Modify: `server/src/auth.ts`
-- Test: `server/__tests__/auth.integration.ts`
-
-**Interfaces:**
-- Produces: the better-auth user has `theme: 'system' | 'light' | 'dark'`, returned by `GET /api/auth/get-session` and set by `POST /api/auth/update-user`.
-
-- [x] **Step 1: Write the failing tests** in `auth.integration.ts`, reusing its signed-in cookie:
-
-```ts
-it('stores the theme on the account', async () => {
-  await request(server).post('/api/auth/update-user').set('Cookie', cookie).send({ theme: 'dark' }).expect(200);
-  const { body } = await request(server).get('/api/auth/get-session').set('Cookie', cookie);
-  expect(body.user.theme).toBe('dark');
-});
-
-it('rejects a theme outside the three values', async () => {
-  const res = await request(server).post('/api/auth/update-user').set('Cookie', cookie).send({ theme: 'purple' });
-  expect(res.status).toBe(400);
-});
-```
-
-- [x] **Step 2: Run** `npm test -- auth.integration` in `server/`. Expected: both FAIL.
-- [x] **Step 3: Implement** `user.additionalFields.theme` in `createAuth`: `{ type: ['system', 'light', 'dark'], defaultValue: 'system', required: false, input: true }`. If the literal-array type does not reject `purple` in 1.7.30, add `validator: { input: z.enum([...]) }` (`@better-auth/core/dist/db/type.d.mts:94`).
-- [x] **Step 4: Run** the same command. Expected: PASS.
-- [x] **Step 5: Commit** `feat: store a theme preference per account`.
-
-### Task 3: Client theme toggle
-
-Done in [PR 360](https://github.com/kinskiwu/trailblzrs/pull/360). The favicons stay on the OS colour scheme, and the toggle lives in the account sheet that PR 360 adds to every page.
-
-**Files:**
-- Create: `client/src/lib/applyTheme.ts`
-- Modify: `client/src/api/AuthApi.ts`, `client/src/queries/auth.ts`, `client/src/components/AccountSheet.tsx`, `client/src/components/AuthGate.tsx`, `client/src/styles/tokens.css`
-- Test: `client/__tests__/applyTheme.test.ts`, `client/__tests__/AccountSheet.test.tsx`, `client/__tests__/support/stubApis.ts`
-
-**Interfaces:**
-- Produces: `type Theme = 'system' | 'light' | 'dark'` and `SessionUser.theme: Theme` in `AuthApi.ts`; `AuthApi.updateTheme(theme: Theme): Promise<void>`; `useUpdateTheme()` in `queries/auth.ts`; `applyTheme(theme: Theme, doc: Document = document): void`.
-
-- [x] **Step 1: Write the failing tests.**
-  - `applyTheme.test.ts`, parametrized over the three values:
-    - `dark` sets `data-theme="dark"` on `<html>` and both `theme-color` metas to `#0b1020`.
-    - `light` sets `data-theme="light"` and both metas to `#f4f6fa`.
-    - `system` removes `data-theme` and restores each meta to its own colour.
-  - `AccountSheet.test.tsx`: choosing "Dark" in the Theme radio group calls `auth.updateTheme('dark')` and leaves `document.documentElement.dataset.theme === 'dark'`.
-- [x] **Step 2: Run** `npm test -- applyTheme AccountSheet` in `client/`. Expected: FAIL.
-- [x] **Step 3: Implement.**
-  - `toSessionUser` maps `theme ?? 'system'`. `updateTheme` posts `{ theme }` to `/api/auth/update-user`.
-  - `useUpdateTheme` sets `SESSION_KEY` data on success, because the session query never refetches.
-  - `AuthGate` calls `applyTheme(user.theme)` in an effect while signed in, and `applyTheme('system')` when signed out.
-  - `tokens.css` gives the dark overrides two selectors with identical declarations: `:root[data-theme='dark']`, and `:root:not([data-theme='light'])` inside the existing media query. Check `client/__tests__/tokens.test.ts` still passes.
-  - `AccountSheet` gains a Theme radio group: System, Light, Dark.
-  - Add `updateTheme` to both places in `stubApis.ts`.
-- [x] **Step 4: Run** `npm test` and `npm run typecheck` in `client/`. Expected: PASS.
-- [x] **Step 5: Capture screenshots, then commit** `feat: add a theme toggle to the account sheet`.
 
 ## PR 3: Invites and first-user sign-up
 

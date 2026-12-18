@@ -262,14 +262,14 @@ A trip belongs to the user who saved it. The server copies park details and fore
 
 | Field            | Rule                                                                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `parkSelections` | Required. 1 to 30 items, each a stored `parkId` once and a real `YYYY-MM-DD` `visitDate`.                                         |
+| `parkSelections` | Required. 0 to 30 items, each a stored `parkId` once. A `visitDate` is optional; when sent it is a real `YYYY-MM-DD` date.        |
 | `name`           | Optional text of up to 60 characters. Blank text means no name.                                                                   |
 | `route`          | Optional. `roundTrip` needs `endPlaceId` equal to `startPlaceId`. `maxDriveHours` is 1 to 12. Each day lists only selected parks. |
 | `vehicle`        | Optional. `mpg` 5 to 150, `passengers` 1 to 15, `pricePerGallon` 0 to 20, `vehicleId` a positive integer.                         |
 
 `POST` ignores a `revision` in the body and stores revision 0. A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
 
-The server builds the days itself. It groups the selections by date, in date order. It fetches 4 forecasts at a time and stores a forecast with every field `null` for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
+The server builds the days itself. It groups the selections by date, in date order. Selections without a `visitDate` share one day with no `date` and no forecast. It fetches 4 forecasts at a time and stores a forecast with every field `null` for a park whose forecast fails. It sets `coverImage` to the image of the first park of the earliest day.
 
 #### POST /api/trips
 
@@ -316,7 +316,7 @@ Lists the caller's trips, most recently updated first. Deleted trips are left ou
 }
 ```
 
-The response omits `name`, `coverImage` and `vehicleLabel` when unset.
+The response omits `name`, `coverImage` and `vehicleLabel` when unset. `startDate` and `endDate` are empty strings for a trip with no dated days.
 
 #### GET /api/trips/:tripId
 
@@ -422,7 +422,8 @@ Orders parks for the least driving and splits them into days under a daily drive
   "roundTrip": false,
   "parkIds": ["PARK123", "PARK456"],
   "startDate": "2026-06-01",
-  "maxDriveHours": 6
+  "maxDriveHours": 6,
+  "keepOrder": false
 }
 ```
 
@@ -432,6 +433,7 @@ Orders parks for the least driving and splits them into days under a daily drive
 | `parkIds`       | 1 to 25 stored park IDs, each once.                                                                                                     |
 | `startDate`     | A real `YYYY-MM-DD` date.                                                                                                               |
 | `maxDriveHours` | A number from 1 to 12.                                                                                                                  |
+| `keepOrder`     | Optional boolean. When true, the route visits the parks in the order sent instead of the shortest one.                                  |
 
 `200` with a `PlanResult`:
 
