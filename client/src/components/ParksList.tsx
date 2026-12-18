@@ -3,8 +3,8 @@ import { useParkToggle } from '../hooks/useParkToggle';
 import { useCurrentParks } from '../hooks/useCurrentParks';
 import { useParksFilters } from '../hooks/useParksFilters';
 import {
-  ROW_IMAGE_WIDTH,
-  ROW_IMAGE_WIDTHS,
+  TRIP_CARD_IMAGE_WIDTH,
+  TRIP_CARD_IMAGE_WIDTHS,
   npsImageSrcSet,
   npsImageUrl,
 } from '../lib/npsImage';
@@ -17,7 +17,6 @@ import HeartButton from './HeartButton';
 import ErrorNotice from './ErrorNotice';
 import EmptyState from './EmptyState';
 import LoadingSkeleton from './LoadingSkeleton';
-import PickedTag from './PickedTag';
 import ParkDetail from './ParkDetail';
 import LoadMoreParks from './LoadMoreParks';
 import styles from './ParksList.module.css';
@@ -33,8 +32,8 @@ const NO_PARKS_COPY = {
   },
 };
 
-// The row thumbnail is 72 px wide in `.photo`.
-const ROW_SIZES = '72px';
+// One column on a phone, two from 768 px, three from 1024 px; the 1200 px screen caps a card near 380 px.
+const CARD_SIZES = '(min-width: 1024px) 380px, (min-width: 768px) 50vw, 100vw';
 
 const ParksList = () => {
   const { searchText } = useParksFilters();
@@ -96,7 +95,7 @@ const ParksList = () => {
           {data.map((park) => (
             <li
               key={park.parkId}
-              className={styles.row}
+              className={styles.card}
             >
               <button
                 type='button'
@@ -106,9 +105,9 @@ const ParksList = () => {
               >
                 {park.image ? (
                   <img
-                    src={npsImageUrl(park.image, ROW_IMAGE_WIDTH)}
-                    srcSet={npsImageSrcSet(park.image, ROW_IMAGE_WIDTHS)}
-                    sizes={ROW_SIZES}
+                    src={npsImageUrl(park.image, TRIP_CARD_IMAGE_WIDTH)}
+                    srcSet={npsImageSrcSet(park.image, TRIP_CARD_IMAGE_WIDTHS)}
+                    sizes={CARD_SIZES}
                     alt={park.imageAlt ?? ''}
                     loading='lazy'
                     decoding='async'
@@ -117,27 +116,28 @@ const ParksList = () => {
                 ) : (
                   <span className={styles.photo} />
                 )}
-                <span className={styles.text}>
-                  <b className={styles.name}>{nameOf(park)}</b>
-                  <small className={styles.state}>{statesOf(park)}</small>
+                <b className={styles.name}>{nameOf(park)}</b>
+                <small className={styles.meta}>
+                  {statesOf(park) && <span>{statesOf(park)}</span>}
                   {distanceOf(park) && (
-                    <small className={styles.distance}>
-                      {distanceOf(park)}
-                    </small>
+                    <b className={styles.distance}>{distanceOf(park)}</b>
                   )}
-                  {isSelected(park.parkId) && <PickedTag />}
-                </span>
+                </small>
               </button>
-              <HeartButton
-                parkId={park.parkId}
-                parkName={nameOf(park)}
-              />
-              <AddButton
-                size='sm'
-                name={nameOf(park)}
-                selected={isSelected(park.parkId)}
-                onClick={() => toggle(park.parkId)}
-              />
+              <div className={styles.actions}>
+                <HeartButton
+                  overlay
+                  parkId={park.parkId}
+                  parkName={nameOf(park)}
+                />
+                <AddButton
+                  size='pill'
+                  tone='glass'
+                  name={nameOf(park)}
+                  selected={isSelected(park.parkId)}
+                  onClick={() => toggle(park.parkId)}
+                />
+              </div>
             </li>
           ))}
         </ul>

@@ -5,7 +5,7 @@ interface AddButtonProps {
   name: string;
   selected: boolean;
   onClick: () => void;
-  size?: 'lg' | 'sm';
+  size?: 'lg' | 'sm' | 'pill';
   tone?: 'light' | 'solid' | 'glass';
   disabled?: boolean;
 }
@@ -29,6 +29,7 @@ const AddButton = ({
     onClick={onClick}
   >
     {selected ? <IconCheck /> : <IconPlus />}
+    {size === 'pill' && <span>{selected ? 'In trip' : 'Add to trip'}</span>}
   </button>
 );
 
