@@ -83,12 +83,8 @@ const costLineOf = (
   feesAndTolls: number,
   miles: number,
 ) => {
-  if (feesAndTolls > 0) {
-    const fees = Math.round(feesAndTolls);
-    return fuel && 'cost' in fuel
-      ? `Trip cost ≈ $${Math.round(fuel.cost)} fuel + $${fees} fees = $${tripCostOf(fuel.cost, feesAndTolls)}`
-      : `Trip cost ≈ $${fees} fees, fuel not counted yet`;
-  }
+  if (feesAndTolls > 0)
+    return `Trip cost ≈ $${tripCostOf(fuel && 'cost' in fuel ? fuel.cost : undefined, feesAndTolls)}`;
   if (!fuel) return null;
   return 'hint' in fuel
     ? fuel.hint
