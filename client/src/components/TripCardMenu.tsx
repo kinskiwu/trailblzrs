@@ -41,13 +41,14 @@ const TripCardMenu = ({
             <DeleteTripConfirm
               tripId={summary.tripId}
               title={title}
-              name={summary.name}
+              name={title}
               onCancel={close}
             />
           ) : (
             <>
               <Link
                 to={`/trips/${summary.tripId}/edit`}
+                replace
                 className={styles.row}
               >
                 Edit trip
