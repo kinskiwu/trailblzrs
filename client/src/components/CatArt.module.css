@@ -1,0 +1,10 @@
+.art {
+  display: block;
+  flex: none;
+  line-height: 0;
+}
+
+.art img {
+  display: block;
+  user-select: none;
+}
