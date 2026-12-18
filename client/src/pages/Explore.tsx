@@ -108,12 +108,13 @@ const Explore = () => {
       </header>
       {search}
       <div className={styles.filters}>
-        <FilterChipRow />
         <ParksSort />
+        <FilterChipRow />
       </div>
       <ParksList />
       <div
         className={`${styles.mapButton} ${pickedParkIds.length ? styles.aboveTray : ''}`}
+        data-hide-while-typing
       >
         <ParksViewButton />
       </div>

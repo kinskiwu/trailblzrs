@@ -16,9 +16,9 @@ import { IconCar, IconClock } from './icons';
 import PhotoCard, { GlassPill } from './PhotoCard';
 import styles from './TripCard.module.css';
 
-// Card width: `.screen` in TripList.module.css caps at 1200 px with a 20 px `--gutter` each side; from 1024 px the list is three columns with 12 px gaps.
+// Card width: `.screen` in TripList.module.css caps at 1200 px with a 20 px `--gutter` each side; the list is two columns from 768 px and three from 1024 px, with 12 px gaps.
 const TRIP_CARD_SIZES =
-  '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), calc(100vw - 40px)';
+  '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), (min-width: 768px) calc((100vw - 52px) / 2), calc(100vw - 40px)';
 
 interface TripCardProps {
   summary: TripSummary;

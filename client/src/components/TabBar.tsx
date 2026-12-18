@@ -16,6 +16,7 @@ const TabBar = () => {
     <nav
       className={styles.bar}
       aria-label='Main'
+      data-hide-while-typing
     >
       {TABS.map(({ to, label, Icon }) => (
         <Link

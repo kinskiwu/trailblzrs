@@ -56,7 +56,8 @@ const toParams = ({
   winter: winter ? 1 : undefined,
 });
 
-export const PARKS_PAGE_SIZE = 6;
+// Twelve rows fill two and three columns evenly and keep the pager off the first phone screen.
+export const PARKS_PAGE_SIZE = 12;
 
 export class ParksApi {
   constructor(private http: Pick<typeof axios, 'get'> = axios) {}

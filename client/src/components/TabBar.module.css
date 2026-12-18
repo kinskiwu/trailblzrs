@@ -37,13 +37,16 @@
   color: var(--on-highlight);
 }
 
-@media (width >= 1024px) {
+@media (width >= 768px), (height < 500px) {
   .bar {
-    inset: var(--bar-inset-top) auto auto 50%;
+    right: auto;
+    left: 50%;
     width: 440px;
     transform: translateX(-50%);
   }
+}
 
+@media (width >= 1024px), (height < 500px) {
   .tab {
     display: flex;
     gap: var(--space-2);
@@ -54,5 +57,17 @@
 
   .caption {
     font-size: inherit;
+  }
+}
+
+@media (height < 500px) {
+  .tab {
+    height: 44px;
+  }
+}
+
+@media (width >= 1024px) {
+  .bar {
+    inset: var(--bar-inset-top) auto auto 50%;
   }
 }

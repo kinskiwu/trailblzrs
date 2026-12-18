@@ -398,13 +398,16 @@ describe('Explore Page Integration', () => {
     });
   });
 
-  test('Sort sits beside the filter chips and not in the Filters sheet', async () => {
+  test('Sort comes first beside the filter chips and not in the Filters sheet', async () => {
     renderExplorePage({ apis: {} });
     await screen.findAllByRole('listitem');
 
     const chips = screen.getByRole('group', { name: 'Quick filters' });
     const sort = screen.getByLabelText('Sort by');
     expect(chips.parentElement).toContainElement(sort);
+    expect(sort.compareDocumentPosition(chips)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     expect(

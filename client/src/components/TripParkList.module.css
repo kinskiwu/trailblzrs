@@ -83,3 +83,10 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Under 400 px the photo would leave a park name one word wide; the number still marks its place. */
+@media (width < 400px) {
+  .photo {
+    display: none;
+  }
+}

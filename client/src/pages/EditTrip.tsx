@@ -315,7 +315,10 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
         </section>
       </div>
 
-      <div className={styles.dock}>
+      <div
+        className={styles.dock}
+        data-hide-while-typing
+      >
         <button
           type='button'
           className={styles.cta}

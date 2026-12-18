@@ -97,6 +97,19 @@
     outline: none;
   }
 
+  /* Some touch browsers lift fixed bars above the keyboard, where they would cover the field. */
+  @media (pointer: coarse) {
+    :root:has(
+        :is(
+          input:not([type='checkbox'], [type='radio'], [type='range']),
+          textarea
+        ):focus
+      )
+      [data-hide-while-typing] {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

@@ -67,7 +67,7 @@
   cursor: not-allowed;
 }
 
-@media (width >= 1024px) {
+@media (width >= 768px) {
   .dock {
     right: auto;
     left: 50%;
