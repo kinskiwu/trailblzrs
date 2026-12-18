@@ -13,7 +13,10 @@ const ParksViewButton = () => {
       className={styles.button}
       onClick={() => showView(target)}
     >
-      <Icon />
+      <Icon
+        width={18}
+        height={18}
+      />
       {target === 'map' ? 'Map' : 'List'}
     </button>
   );

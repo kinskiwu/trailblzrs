@@ -16,8 +16,8 @@ describe('scroll jump button styles', () => {
   });
 
   test('buttons rest translucent and return to full contrast on hover and focus', () => {
-    expect(declarationsOf('\\.button')).toMatch(/opacity: 0\.\d+/);
-    expect(declarationsOf('\\.button:hover')).toMatch(/opacity: 1/);
-    expect(declarationsOf('\\.button:focus-visible')).toMatch(/opacity: 1/);
+    expect(declarationsOf('\\.button svg')).toMatch(/opacity: 0\.\d+/);
+    expect(declarationsOf('\\.button:hover svg')).toMatch(/opacity: 1/);
+    expect(declarationsOf('\\.button:focus-visible svg')).toMatch(/opacity: 1/);
   });
 });
