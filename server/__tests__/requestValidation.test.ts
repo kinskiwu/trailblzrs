@@ -3,6 +3,7 @@ import {
   MAX_PLAN_PARKS,
   MAX_TRIP_PARKS,
   validateParkId,
+  validateNearPoint,
   validateParkSort,
   validatePlanRequest,
   validateStoredRoute,
@@ -377,6 +378,7 @@ describe('validateParkSort', () => {
     [undefined, 'name'],
     ['name', 'name'],
     ['activities', 'activities'],
+    ['nearest', 'nearest'],
   ])('reads sort %s as %s', (input, sort) => {
     expect(validateParkSort(input)).toEqual({ ok: true, value: sort });
   });
@@ -390,4 +392,30 @@ describe('validateParkSort', () => {
       });
     },
   );
+});
+
+describe('validateNearPoint', () => {
+  test.each([
+    ['38.6649', '-109.5651', { lat: 38.66, lon: -109.57 }],
+    ['0', '180', { lat: 0, lon: 180 }],
+    ['-90', '-180', { lat: -90, lon: -180 }],
+  ])('rounds %s, %s to two decimals', (lat, lon, point) => {
+    expect(validateNearPoint(lat, lon)).toEqual({ ok: true, value: point });
+  });
+
+  test.each([
+    [undefined, '1', 'lat'],
+    ['', '1', 'lat'],
+    ['abc', '1', 'lat'],
+    ['90.01', '1', 'lat'],
+    [['1', '2'], '1', 'lat'],
+    ['1', undefined, 'lon'],
+    ['1', 'NaN', 'lon'],
+    ['1', '-180.5', 'lon'],
+  ])('rejects lat %j and lon %j, naming only %s', (lat, lon, name) => {
+    expect(validateNearPoint(lat, lon)).toEqual({
+      ok: false,
+      message: expect.stringMatching(new RegExp(`^${name} must be`)),
+    });
+  });
 });

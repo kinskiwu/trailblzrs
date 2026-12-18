@@ -231,6 +231,12 @@ describe('Parks API on the NPS fixture', () => {
     'q=a&q=b',
     'sort=popular',
     'sort=name&sort=activities',
+    'sort=nearest',
+    'sort=nearest&lat=40',
+    'sort=nearest&lat=abc&lon=1',
+    'sort=nearest&lat=91&lon=0',
+    'sort=nearest&lat=0&lon=181',
+    'sort=nearest&lat=1&lat=2&lon=3',
     'state=ZZ',
     'type=volcano',
     'scene=swamp',
@@ -403,6 +409,97 @@ describe('Parks API sorted by most activities', () => {
       expect(response.body.data.parks[0]).not.toHaveProperty('activityCount');
     },
   );
+});
+
+describe('Parks API sorted by nearest', () => {
+  let mongod: MongoMemoryServer;
+  let connection: mongoose.Connection;
+  let app: Express;
+
+  const park = (name: string, latitude: number, longitude: number) => ({
+    parkId: `p-${name.toLowerCase()}`,
+    name,
+    geolocation: { latitude, longitude },
+  });
+
+  beforeAll(async () => {
+    mongod = await MongoMemoryServer.create();
+    connection = await mongoose.createConnection(mongod.getUri()).asPromise();
+    const parkModel = connection.model('Park', Park.schema);
+    await parkModel.insertMany([
+      park('Yellowstone', 44.6, -110.55),
+      park('Zion', 37.3, -113.03),
+      park('Arches', 38.66, -109.57),
+      { parkId: 'p-nowhere', name: 'Nowhere' },
+      { parkId: 'p-nullcoords', name: 'Nullcoords', geolocation: {} },
+    ]);
+    app = buildTestApp({
+      parks: createParksRouter(
+        new ParksController(
+          new ParksService(stubAxios().client, 'test-key', parkModel, () => 0),
+        ),
+      ),
+    });
+  });
+
+  afterAll(async () => {
+    await connection.close();
+    await mongod.stop();
+  });
+
+  const nearest = (point: string, page: number) =>
+    request(app).get(`/api/parks?sort=nearest&${point}&limit=2&page=${page}`);
+
+  test.each([
+    [1, ['Arches', 'Zion']],
+    [2, ['Yellowstone', 'Nowhere']],
+    [3, ['Nullcoords']],
+  ])(
+    'GET /api/parks?sort=nearest&page=%i pages the whole catalog, nearest first and parks without coordinates last',
+    async (page, names) => {
+      const response = await nearest('lat=38.66&lon=-109.57', page);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.total).toBe(5);
+      expect(
+        response.body.data.parks.map((found: { name: string }) => found.name),
+      ).toEqual(names);
+    },
+  );
+
+  test('gives each park its straight-line distance in miles, and none to a park without coordinates', async () => {
+    const first = await nearest('lat=38.66&lon=-109.57', 1);
+    const second = await nearest('lat=38.66&lon=-109.57', 2);
+
+    const [arches, zion] = first.body.data.parks;
+    const [yellowstone, nowhere] = second.body.data.parks;
+    expect(arches.distanceMiles).toBe(0);
+    expect(zion.distanceMiles).toBeCloseTo(210.54, 1);
+    expect(yellowstone.distanceMiles).toBeCloseTo(413.51, 1);
+    expect(nowhere).not.toHaveProperty('distanceMiles');
+  });
+
+  test('rounds the coordinates to two decimals before measuring', async () => {
+    const exact = await nearest('lat=38.66&lon=-109.57', 1);
+    const precise = await nearest('lat=38.6649&lon=-109.5651', 1);
+
+    expect(precise.body.data.parks).toEqual(exact.body.data.parks);
+  });
+
+  test('does not repeat the coordinates in a 400', async () => {
+    const response = await request(app).get(
+      '/api/parks?sort=nearest&lat=38.66&lon=-209.57',
+    );
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(response.body)).not.toMatch(/38\.66|209\.57/);
+  });
+
+  test('sends no distance when the sort is not nearest', async () => {
+    const response = await request(app).get('/api/parks?sort=name&limit=5');
+
+    expect(response.body.data.parks[0]).not.toHaveProperty('distanceMiles');
+  });
 });
 
 describe('Parks API filtered by state', () => {
