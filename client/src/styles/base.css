@@ -101,9 +101,17 @@
   @media (pointer: coarse) {
     :root:has(
         :is(
-          input:not([type='checkbox'], [type='radio'], [type='range']),
-          textarea
-        ):focus
+            input:is(
+              :not([type]),
+              [type='text'],
+              [type='search'],
+              [type='email'],
+              [type='tel'],
+              [type='url'],
+              [type='number']
+            ),
+            textarea
+          ):not([readonly]):focus
       )
       [data-hide-while-typing] {
       display: none;
