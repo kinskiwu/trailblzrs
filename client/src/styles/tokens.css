@@ -56,6 +56,20 @@
   --selected-bg: var(--palette-ink);
   --on-selected: #fff;
   --on-selected-muted: rgb(255 255 255 / 65%);
+  --avatar-0: var(--palette-cobalt-500);
+  --on-avatar-0: var(--palette-white);
+  --avatar-1: var(--palette-orange-500);
+  --on-avatar-1: var(--palette-ink);
+  --avatar-2: #137a5c;
+  --on-avatar-2: var(--palette-white);
+  --avatar-3: #0b7a75;
+  --on-avatar-3: var(--palette-white);
+  --avatar-4: #8a3ab9;
+  --on-avatar-4: var(--palette-white);
+  --avatar-5: var(--alert);
+  --on-avatar-5: var(--palette-white);
+  --avatar-6: var(--palette-slate-700);
+  --on-avatar-6: var(--palette-white);
 
   /* Old look names, kept until every module reads the role names. */
   --ink: var(--primary-text);
@@ -183,6 +197,20 @@
     --selected-bg: var(--palette-frost);
     --on-selected: var(--palette-ink);
     --on-selected-muted: rgb(15 22 38 / 65%);
+    --avatar-0: var(--palette-cobalt-300);
+    --on-avatar-0: var(--palette-night);
+    --avatar-1: var(--palette-orange-300);
+    --on-avatar-1: var(--palette-night);
+    --avatar-2: var(--palette-mint-300);
+    --on-avatar-2: var(--palette-night);
+    --avatar-3: #4fd1c5;
+    --on-avatar-3: var(--palette-night);
+    --avatar-4: #c9a0ff;
+    --on-avatar-4: var(--palette-night);
+    --avatar-5: #ff8fa3;
+    --on-avatar-5: var(--palette-night);
+    --avatar-6: var(--palette-silver);
+    --on-avatar-6: var(--palette-night);
   }
 }
 
@@ -214,4 +242,18 @@
   --selected-bg: var(--palette-frost);
   --on-selected: var(--palette-ink);
   --on-selected-muted: rgb(15 22 38 / 65%);
+  --avatar-0: var(--palette-cobalt-300);
+  --on-avatar-0: var(--palette-night);
+  --avatar-1: var(--palette-orange-300);
+  --on-avatar-1: var(--palette-night);
+  --avatar-2: var(--palette-mint-300);
+  --on-avatar-2: var(--palette-night);
+  --avatar-3: #4fd1c5;
+  --on-avatar-3: var(--palette-night);
+  --avatar-4: #c9a0ff;
+  --on-avatar-4: var(--palette-night);
+  --avatar-5: #ff8fa3;
+  --on-avatar-5: var(--palette-night);
+  --avatar-6: var(--palette-silver);
+  --on-avatar-6: var(--palette-night);
 }

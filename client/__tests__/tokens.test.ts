@@ -57,6 +57,9 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
 
 const MODES: Mode[] = ['light', 'dark'];
 
+const AVATAR_COLOURS = 7;
+const AVATAR_INDEXES = Array.from({ length: AVATAR_COLOURS }, (_, i) => i);
+
 const stylesheet = readFileSync(
   join(process.cwd(), 'src/styles/tokens.css'),
   'utf8',
@@ -179,6 +182,23 @@ describe('tokens.css', () => {
       );
     },
   );
+
+  test.each(
+    MODES.flatMap((mode) =>
+      AVATAR_INDEXES.map((index) => [index, mode] as const),
+    ),
+  )('avatar colour %s has 4.5:1 initial contrast in %s mode', (index, mode) => {
+    expect(
+      contrast(`--on-avatar-${index}`, `--avatar-${index}`, mode),
+    ).toBeGreaterThanOrEqual(BODY_TEXT);
+  });
+
+  test('each avatar colour has its own dark value', () => {
+    const declared = Object.keys(darkOverrides).filter((name) =>
+      /^--(on-)?avatar-\d+$/.test(name),
+    );
+    expect(declared).toHaveLength(AVATAR_COLOURS * 2);
+  });
 
   test.each(
     MODES.flatMap((mode) =>

@@ -5,9 +5,27 @@
   width: 44px;
   height: 44px;
   border-radius: var(--r-pill);
-  background: var(--dark);
-  color: var(--on-dark);
-  font-weight: var(--weight-bold);
+  background: none;
+}
+
+.button:hover {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--ink-2);
+}
+
+.identity {
+  --avatar-size: 56px;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.identity > :last-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .name-row {
@@ -15,7 +33,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
 }
 
 .name {
