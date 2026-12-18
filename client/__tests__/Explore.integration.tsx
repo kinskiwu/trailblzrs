@@ -216,13 +216,13 @@ describe('Explore Page Integration', () => {
     ).not.toBeInTheDocument();
 
     const addButtons = await screen.findAllByRole('button', {
-      name: /^Add .* to trip$/,
+      name: /^Add to trip: /,
     });
     fireEvent.click(addButtons[0]);
 
     expect(screen.getByText('1 park picked')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /^Remove .* from trip$/ }),
+      screen.getByRole('button', { name: /^In trip: / }),
     ).toBeInTheDocument();
   });
 
@@ -316,7 +316,7 @@ describe('Explore Page Integration', () => {
 
     expect(await screen.findByText("Couldn't load parks")).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /to trip$/ }),
+      screen.queryByRole('button', { name: /to trip/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -384,13 +384,13 @@ describe('Explore Page Integration', () => {
     expect(map).toHaveAttribute('data-pins', 'arches,zion,bryce');
     expect(map).toHaveAttribute('data-selected', 'second,first');
     expect(
-      screen.queryByRole('button', { name: /to trip$/ }),
+      screen.queryByRole('button', { name: /to trip/ }),
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
 
     expect(
-      await screen.findByRole('button', { name: /^Add .* to trip$/ }),
+      await screen.findByRole('button', { name: /^Add to trip: / }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('parks-map')).not.toBeInTheDocument();
   });
@@ -408,7 +408,7 @@ describe('Explore Page Integration', () => {
         within(row).getByRole('button', { name: / details$/ }),
       ).toBeInTheDocument();
       expect(
-        within(row).getByRole('button', { name: /^Add .* to trip$/ }),
+        within(row).getByRole('button', { name: /^Add to trip: / }),
       ).toBeInTheDocument();
     });
   });
@@ -500,7 +500,7 @@ describe('Explore Page Integration', () => {
 
   test('the search box says it searches national parks', async () => {
     renderExplorePage({ apis: {} });
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    await screen.findAllByRole('button', { name: /^Add to trip: / });
 
     expect(screen.getByPlaceholderText('Search national parks')).toBeVisible();
   });
@@ -514,7 +514,7 @@ describe('Explore Page Integration', () => {
       }),
     );
     renderExplorePage({ apis: { getParks } });
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    await screen.findAllByRole('button', { name: /^Add to trip: / });
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'zzz' },
@@ -527,7 +527,7 @@ describe('Explore Page Integration', () => {
       target: { value: 'dayton' },
     });
     expect(
-      await screen.findAllByRole('button', { name: /^Add .* to trip$/ }),
+      await screen.findAllByRole('button', { name: /^Add to trip: / }),
     ).toHaveLength(1);
   });
 
@@ -674,7 +674,7 @@ describe('Explore Page Integration', () => {
 
   test('typing in search replaces the history entry instead of adding one per key', async () => {
     renderExplorePage({ apis: {}, path: '/?state=OH' });
-    await screen.findAllByRole('button', { name: /^Add .* to trip$/ });
+    await screen.findAllByRole('button', { name: /^Add to trip: / });
     const box = screen.getByRole('searchbox');
     fireEvent.change(box, { target: { value: 'd' } });
     fireEvent.change(box, { target: { value: 'da' } });
@@ -770,7 +770,7 @@ describe('Explore lazy loading', () => {
     });
   };
   const rowCount = () =>
-    screen.queryAllByRole('button', { name: /^Add .* to trip$/ }).length;
+    screen.queryAllByRole('button', { name: /^Add to trip: / }).length;
   const rowsAre = (count: number) =>
     waitFor(() => expect(rowCount()).toBe(count));
 

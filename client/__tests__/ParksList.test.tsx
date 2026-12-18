@@ -44,9 +44,11 @@ describe('ParksList', () => {
     renderList(['a']);
 
     const picked = await screen.findByRole('button', {
-      name: 'Remove Park a from trip',
+      name: 'In trip: Park a',
     });
-    const unpicked = screen.getByRole('button', { name: 'Add Park b to trip' });
+    const unpicked = screen.getByRole('button', {
+      name: 'Add to trip: Park b',
+    });
     expect(picked).toHaveTextContent('In trip');
     expect(unpicked).toHaveTextContent('Add to trip');
   });
@@ -60,7 +62,7 @@ describe('ParksList', () => {
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Park b details',
       'Save Park b',
-      'Add Park b to trip',
+      'Add to trip: Park b',
     ]);
   });
 });
