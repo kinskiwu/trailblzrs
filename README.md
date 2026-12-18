@@ -16,11 +16,21 @@ The app runs at [trailblzrs.onrender.com](https://trailblzrs.onrender.com). The 
 - Create a trip on one page: order the parks and set the start, end, dates, daily driving limit and car. Every change saves as you make it.
 - Read the trip one day at a time: the drive, the forecast and rating, park alerts and fuel cost. The Today card opens the trip you are on.
 - Open drives in Google or Apple Maps, share trips, export to GPX or a calendar, and read offline.
-- Install it on a phone or computer, and pick a light, dark or system look.
+- Install it as a PWA on a phone or computer, and pick a light, dark or system look.
 
 <p align="center"><img src="docs/design/images/readme-phones-find.webp" alt="Three phone screens in dark mode: the landing page with the cat crew illustration, Sign in and Take the tour buttons, and a sample Utah loop, Explore sorted by Nearest to me with park photos and miles, and the Zion National Park sheet with a large photo, description and Add to trip button." width="75%"></p>
 
 <p align="center"><img src="docs/design/images/readme-phones-plan.webp" alt="Three phone screens in dark mode: the map of Utah's national parks with the Capitol Reef card open, the Create trip page with five Utah parks in order, and My trips with the Today card for Utah Mighty Five above trip cards with cover photos." width="75%"></p>
+
+## Under the hood
+
+- **Offline-ready PWA.** Workbox caches park photos and opened trips, and a banner offers each new version.
+- **Layered server.** Express routers, controllers and services take every dependency through the constructor, so tests pass stubs.
+- **Thin client data layer.** TanStack Query hooks call injectable API classes, and filters and sort live in the URL.
+- **Typed and tested.** Strict TypeScript on both sides, with 86 Jest test files across the client and server.
+- **Checked on every PR.** CI runs lint, type checks, tests and a production build.
+- **Careful with Google data.** Trips keep Google place IDs and no other Google content, and the server key stays on the server.
+- **Decisions on record.** Key design choices are written up as short [decision records](docs/decisions/).
 
 ## Built with
 
