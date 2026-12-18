@@ -1,5 +1,9 @@
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { useDismissOnOutsidePress } from '../hooks/useDismissOnOutsidePress';
+import {
+  LOCATE_TIMEOUT_MS,
+  PERMISSION_DENIED,
+} from '../contexts/NearMeContext';
 import { newSessionToken } from '../lib/sessionToken';
 import {
   usePlaceSearch,
@@ -11,8 +15,6 @@ import { IconPin } from './icons';
 import styles from './StartPointPicker.module.css';
 
 const PLACE_UNAVAILABLE = "Couldn't load that place. Try another.";
-const GEOLOCATION_TIMEOUT_MS = 10_000;
-const PERMISSION_DENIED = 1;
 const TIMEOUT = 3;
 const TYPE_AN_ADDRESS = 'Type an address instead.';
 const LOCATION_UNSUPPORTED = `This browser can't share your location. ${TYPE_AN_ADDRESS}`;
@@ -108,7 +110,7 @@ const StartPointPicker = ({
           },
         ),
       failLocation,
-      { timeout: GEOLOCATION_TIMEOUT_MS },
+      { timeout: LOCATE_TIMEOUT_MS },
     );
   };
 
