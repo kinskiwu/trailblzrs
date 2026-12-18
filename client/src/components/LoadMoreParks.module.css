@@ -11,12 +11,12 @@
   height: 1px;
 }
 
-.notice:focus-visible {
-  outline: none;
-}
-
 .notice {
   margin-top: var(--space-6);
+}
+
+.notice:focus-visible {
+  outline: none;
 }
 
 .more {
