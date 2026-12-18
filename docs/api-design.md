@@ -92,15 +92,20 @@ The park catalog lives in MongoDB. `ParksCatalog` (`server/src/services/parksCat
 
 #### GET /api/parks
 
-Lists parks sorted by name.
+Lists parks, by name unless `sort` says otherwise.
 
-| Query   | Type    | Notes                                                                      |
-| ------- | ------- | -------------------------------------------------------------------------- |
-| `page`  | integer | Default 1. A value below 1 or not a number becomes 1.                      |
-| `limit` | integer | Default 6. The server clamps it to 1 through 24.                           |
-| `ids`   | string  | Comma-separated park IDs. When present it replaces the paging and filters. |
+| Query   | Type    | Notes                                                                          |
+| ------- | ------- | ------------------------------------------------------------------------------ |
+| `page`  | integer | Default 1. A value below 1 or not a number becomes 1.                          |
+| `limit` | integer | Default 6. The server clamps it to 1 through 24.                               |
+| `ids`   | string  | Comma-separated park IDs. When present it replaces the paging and filters.     |
+| `sort`  | string  | `name` (default), `activities` (most first) or `nearest`.                      |
+| `lat`   | number  | Required with `sort=nearest`: -90 to 90. The server rounds it to 2 decimals.   |
+| `lon`   | number  | Required with `sort=nearest`: -180 to 180. The server rounds it to 2 decimals. |
 
 It also takes the [park filters](#park-filters).
+
+With `sort=nearest`, parks come nearest first by straight-line distance, and each park with coordinates carries `distanceMiles`. Parks without coordinates come last. The server never stores or logs `lat` and `lon`.
 
 `200` with `{ "parks": [Park], "total": 63 }`. With `ids`, `200` with `{ "parks": [Park] }` and no `total`; the server leaves out unknown IDs. An `ids` value with no IDs gets `400`.
 
