@@ -188,6 +188,28 @@
   font-weight: var(--weight-regular);
 }
 
+.fees {
+  display: grid;
+  padding: var(--space-3);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.fees label {
+  color: var(--muted);
+  font-size: var(--text-caption-sm);
+}
+
+.fees input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-input);
+  font-weight: var(--weight-bold);
+}
+
 .estimate {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--r-sm);

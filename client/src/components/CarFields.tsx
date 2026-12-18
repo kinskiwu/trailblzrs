@@ -1,9 +1,13 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import {
   DEFAULT_PASSENGERS,
+  MAX_FEES_AND_TOLLS,
   estimateFuel,
+  feesOf,
   formatGasPrice,
   isUsableVehicle,
+  isValidFees,
+  tripCostOf,
 } from '../lib/fuel';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
 import type { LookedUpVehicle, VehicleSettings } from '../types';
@@ -13,6 +17,7 @@ import styles from './CarFields.module.css';
 
 const MIN_TRAVELERS = 1;
 const MAX_TRAVELERS = 15;
+const FEES_ERROR = `Enter an amount from $0 to $${MAX_FEES_AND_TOLLS.toLocaleString('en-US')}`;
 
 type FuelField = 'mpg' | 'pricePerGallon';
 
@@ -63,6 +68,9 @@ const fuelCostLine = (
   if (!isUsableVehicle(vehicle))
     return 'Enter your fuel economy and gas price to see the fuel cost.';
   const { cost } = estimateFuel({ miles, ...vehicle });
+  const fees = feesOf(vehicle);
+  if (fees)
+    return `Trip cost ≈ $${Math.round(cost)} fuel + $${Math.round(fees)} fees = $${tripCostOf(cost, fees)}`;
   return `Fuel cost ≈ $${Math.round(cost)} for ${Math.round(miles)} mi`;
 };
 
@@ -78,6 +86,9 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
   const [open, setOpen] = useState(false);
   const [gasFocused, setGasFocused] = useState(false);
   const [typedFields, setTypedFields] = useState<FuelField[]>([]);
+  const [feesDraft, setFeesDraft] = useState<string | null>(null);
+  const feesId = useId();
+  const feesErrorId = useId();
   const panelId = useId();
   const mpgErrorId = useId();
   const gasPriceErrorId = useId();
@@ -92,7 +103,11 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
   const lookUpCar = () =>
     vehicle &&
     defaultVehicle.data &&
-    onChange({ ...defaultVehicle.data, passengers: vehicle.passengers });
+    onChange({
+      ...defaultVehicle.data,
+      passengers: vehicle.passengers,
+      feesAndTolls: vehicle.feesAndTolls,
+    });
   const editVehicle = (changes: Partial<VehicleSettings>) =>
     vehicle && onChange({ ...vehicle, ...changes });
   const typeFuelField =
@@ -106,6 +121,15 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
     vehicle && typedFields.includes(field) && !isPositive(vehicle[field])
       ? FUEL_FIELD_ERRORS[field]
       : null;
+  const typeFees = (event: ChangeEvent<HTMLInputElement>) => {
+    setFeesDraft(event.target.value);
+    if (event.target.value === '')
+      return editVehicle({ feesAndTolls: undefined });
+    if (isValidFees(event.target.valueAsNumber))
+      editVehicle({ feesAndTolls: event.target.valueAsNumber });
+  };
+  const feesInvalid =
+    feesDraft !== null && feesDraft !== '' && !isValidFees(Number(feesDraft));
   const costLine = vehicle && fuelCostLine(vehicle, miles, fuelPrices.isError);
   const mpgError = fuelFieldError('mpg');
   const gasPriceError = fuelFieldError('pricePerGallon');
@@ -203,7 +227,35 @@ const CarFields = ({ vehicle: saved, miles, onChange }: CarFieldsProps) => {
                 </span>
               </div>
             </div>
+            <div className={styles.fees}>
+              <label htmlFor={feesId}>Entrance fees and tolls (optional)</label>
+              <span className={styles.price}>
+                $
+                <input
+                  id={feesId}
+                  type='number'
+                  inputMode='decimal'
+                  min={0}
+                  step={0.01}
+                  value={feesDraft ?? vehicle.feesAndTolls ?? 0}
+                  aria-invalid={feesInvalid ? true : undefined}
+                  aria-describedby={feesInvalid ? feesErrorId : undefined}
+                  onFocus={(event) => event.target.select()}
+                  onBlur={() => setFeesDraft(null)}
+                  onChange={typeFees}
+                />
+              </span>
+            </div>
             {costLine && <p className={styles.estimate}>{costLine}</p>}
+            {feesInvalid && (
+              <p
+                id={feesErrorId}
+                role='alert'
+                className={styles.error}
+              >
+                {FEES_ERROR}
+              </p>
+            )}
             {mpgError && (
               <p
                 id={mpgErrorId}

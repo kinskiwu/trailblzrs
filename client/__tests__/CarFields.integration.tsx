@@ -128,3 +128,42 @@ describe('CarFields', () => {
     expect(screen.getAllByText(COST_LINE)).toHaveLength(2);
   });
 });
+
+describe('entrance fees and tolls', () => {
+  const FEES_LABEL = 'Entrance fees and tolls (optional)';
+
+  test('default to 0, and a vehicle saved without the field keeps the fuel-only cost', () => {
+    renderFields(SIENNA, 884);
+    openPanel();
+
+    expect(screen.getByLabelText(FEES_LABEL)).toHaveValue(0);
+    expect(screen.getByLabelText(FEES_LABEL)).toHaveAttribute(
+      'inputmode',
+      'decimal',
+    );
+    expect(screen.getAllByText(COST_LINE)).toHaveLength(2);
+  });
+
+  test('an amount joins the fuel cost in the trip cost', () => {
+    renderFields(SIENNA, 884);
+    openPanel();
+    type(FEES_LABEL, '35');
+
+    expect(
+      screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
+    ).toHaveLength(2);
+  });
+
+  test('a negative amount is refused and the trip cost stays as it was', () => {
+    renderFields({ ...SIENNA, feesAndTolls: 35 }, 884);
+    openPanel();
+    type(FEES_LABEL, '-5');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter an amount from $0 to $100,000',
+    );
+    expect(
+      screen.getAllByText('Trip cost ≈ $89 fuel + $35 fees = $124'),
+    ).toHaveLength(2);
+  });
+});

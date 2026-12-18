@@ -372,11 +372,18 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                   <b>{formatDriveTime(totals.driveMinutes)}</b>
                   <small>driving</small>
                 </div>
-                {totals.fuelCost != null && (
+                {totals.tripCost != null ? (
                   <div>
-                    <b>{`$${Math.round(totals.fuelCost)}`}</b>
-                    <small>fuel</small>
+                    <b>{`$${totals.tripCost}`}</b>
+                    <small>trip cost</small>
                   </div>
+                ) : (
+                  totals.fuelCost != null && (
+                    <div>
+                      <b>{`$${Math.round(totals.fuelCost)}`}</b>
+                      <small>fuel</small>
+                    </div>
+                  )
                 )}
               </div>
             )}

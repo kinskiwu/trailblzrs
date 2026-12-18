@@ -23,6 +23,7 @@ const vehicleSchema = new Schema(
     fuelType: String,
     passengers: Number,
     pricePerGallon: Number,
+    feesAndTolls: Number,
   },
   { _id: false },
 );

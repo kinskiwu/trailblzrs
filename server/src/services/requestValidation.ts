@@ -20,6 +20,7 @@ export const MAX_PARK_ID_LENGTH = 64;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DRIVE_HOURS = 1;
 const MAX_DRIVE_HOURS = 12;
+const MAX_FEES_AND_TOLLS = 100_000;
 const DEFAULT_TRIP_LIST_LIMIT = 20;
 const MAX_TRIP_LIST_LIMIT = 100;
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
@@ -189,7 +190,15 @@ export function validateStoredRoute(input: unknown): Validation<StoredRoute> {
 
 function validateVehicle(input: unknown): Validation<VehicleSettings> {
   if (!isRecord(input)) return fail('vehicle must be an object');
-  const { vehicleId, label, mpg, fuelType, passengers, pricePerGallon } = input;
+  const {
+    vehicleId,
+    label,
+    mpg,
+    fuelType,
+    passengers,
+    pricePerGallon,
+    feesAndTolls,
+  } = input;
 
   if (
     vehicleId !== undefined &&
@@ -210,6 +219,14 @@ function validateVehicle(input: unknown): Validation<VehicleSettings> {
   if (!isNumberInRange(pricePerGallon, 0, 20)) {
     return fail('vehicle.pricePerGallon must be a number from 0 to 20');
   }
+  if (
+    feesAndTolls !== undefined &&
+    !isNumberInRange(feesAndTolls, 0, MAX_FEES_AND_TOLLS)
+  ) {
+    return fail(
+      `vehicle.feesAndTolls must be a number from 0 to ${MAX_FEES_AND_TOLLS}`,
+    );
+  }
   return pass({
     ...(vehicleId !== undefined && { vehicleId }),
     label,
@@ -217,6 +234,7 @@ function validateVehicle(input: unknown): Validation<VehicleSettings> {
     ...(fuelType !== undefined && { fuelType }),
     passengers,
     pricePerGallon,
+    ...(feesAndTolls !== undefined && { feesAndTolls }),
   });
 }
 
