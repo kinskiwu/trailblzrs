@@ -1,0 +1,9 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar-size, 44px);
+  height: var(--avatar-size, 44px);
+  border-radius: var(--r-pill);
+  font-weight: var(--weight-bold);
+}

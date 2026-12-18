@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Theme } from '../api/AuthApi';
 import { useSession, useSignOut, useUpdateTheme } from '../queries/auth';
+import Avatar from './Avatar';
 import ChangePasswordForm from './ChangePasswordForm';
 import NameEditor from './NameEditor';
 import RadioGroup from './RadioGroup';
@@ -40,7 +41,7 @@ const AccountSheet = () => {
         aria-label='Account'
         onClick={() => setOpen(true)}
       >
-        {user.name.trim().charAt(0).toUpperCase()}
+        <Avatar user={user} />
       </button>
       {open && (
         <Sheet
@@ -51,7 +52,10 @@ const AccountSheet = () => {
             <ChangePasswordForm onBack={() => setView('menu')} />
           ) : (
             <>
-              <NameEditor name={user.name} />
+              <div className={styles.identity}>
+                <Avatar user={user} />
+                <NameEditor name={user.name} />
+              </div>
               <div className={styles.section}>
                 <h3 className={styles.label}>Appearance</h3>
                 <RadioGroup
