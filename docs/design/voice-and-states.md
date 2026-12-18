@@ -45,7 +45,7 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | # | File:line | Today | Proposed |
 | --- | --- | --- | --- |
 | **E1** | `pages/TripList.tsx:165` | `No trips yet` and link `Pick some parks` | Heading `Your first trip starts with a park.` Body `Pick a few places and we'll map the drive.` Button `Pick parks` |
-| E2 | `pages/TripList.tsx:170` | `No upcoming trips.` / `No past trips.` | `Nothing coming up.` `Plan the next one from Explore.` / `No past trips yet.` |
+| E2 | `pages/TripList.tsx:170` | `No upcoming trips.` / `No past trips.` | `Nothing coming up.` with a small van and the button `Pick parks` / `No past trips yet.` |
 | E3 | `components/SavedParksNotice.tsx:21` | `No saved parks yet` and link `Explore parks` | Heading `Nothing saved yet.` Body `Tap the heart on a park to keep it here.` Button `Explore parks` |
 | E4 | `components/ParksList.tsx:180` | `No parks match your search.` | `No parks match that search.` `Try a shorter name or fewer filters.` |
 | E5 | `components/ParksList.tsx:181` | `No parks found.` | `No parks match these filters.` `Clear a filter to see more.` |
@@ -138,10 +138,10 @@ New components go in `client/src/components/` with CSS Modules (`docs/decisions/
 
 ### Empty: `EmptyState`
 
-- **Shape.** One heading, one line of body and one button. The approved `EmptyStateArt` van shows on the `full` size only. The `compact` size is a card with a neutral left edge and no art.
-- **Props.** `size: 'full' | 'compact' | 'inline'`, `heading`, `body?`, `action?: { label, disabled?, to | onClick }`, `headingLevel?: 'h1' | 'h2'` (default `h2`) and `headingRef?`. A page-level notice, such as the 404 page, passes `h1` and a `headingRef` so heading focus on navigation still works. The 410 notice passes no `action` when the viewer cannot restore. The `inline` size drops the art and the button, and covers filtered-list empties (E2, E4, E5).
+- **Shape.** One heading, one line of body and one button. The approved `EmptyStateArt` van shows on the `full` size and, smaller, on the `small` size. The `compact` size is a card with a neutral left edge and no art.
+- **Props.** `size: 'full' | 'small' | 'compact' | 'inline'`, `heading`, `body?`, `action?: { label, disabled?, to | onClick }`, `headingLevel?: 'h1' | 'h2'` (default `h2`) and `headingRef?`. A page-level notice, such as the 404 page, passes `h1` and a `headingRef` so heading focus on navigation still works. The 410 notice passes no `action` when the viewer cannot restore. The `inline` size drops the art and the button, and covers filtered-list empties (E4, E5, and the Past tab of E2).
 - **Tokens.** Heading `--primary-text`. Body `--secondary-text`. Primary button `--action` on `--on-action`. Compact button `--action-soft` on `--on-action-soft`. `EmptyStateArt` draws its own shadow with `--ground-shadow`, and keeps the owner's own colours, as the palette decision says.
-- **Motion.** The van hops on the full size only. It stays still under `prefers-reduced-motion`.
+- **Motion.** The van hops on the full and small sizes. It stays still under `prefers-reduced-motion`.
 - **Replaces.** The empty half of `SavedParksNotice`, the `.empty` blocks in `TripList.tsx`, and the `.message` paragraphs in `ParksList.tsx`.
 
 ### Error: `ErrorNotice`
