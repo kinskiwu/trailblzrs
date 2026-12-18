@@ -18,5 +18,16 @@ window.matchMedia = (query: string) =>
     removeEventListener: () => {},
   }) as unknown as MediaQueryList;
 
+// jsdom has no PointerEvent or pointer capture: a MouseEvent carries the coordinates
+class TestPointerEvent extends MouseEvent {
+  pointerId: number;
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerId = init.pointerId ?? 0;
+  }
+}
+window.PointerEvent = TestPointerEvent as unknown as typeof PointerEvent;
+Element.prototype.setPointerCapture = jest.fn();
+
 // Clean up the DOM after each test to avoid side effects
 afterEach(() => cleanup());

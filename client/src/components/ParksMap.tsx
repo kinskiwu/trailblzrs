@@ -149,6 +149,7 @@ const ParksMap = ({ pins, selectedIds, onToggle }: ParksMapProps) => {
   return (
     <div className={styles.map}>
       <MapCanvas
+        onClick={openPin ? closePark : undefined}
         // Rounding up would cluster for a closer zoom than drawn, so near pins could overlap.
         onCameraChanged={({ detail }) => setZoom(Math.floor(detail.zoom))}
         // Raster maps default to whole zoom levels, which leaves a phone's lower 48 at 40% of the width.

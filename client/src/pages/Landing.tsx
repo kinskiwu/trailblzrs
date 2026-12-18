@@ -96,7 +96,6 @@ const Landing = () => {
       {phone && sheetOpen && (
         <Sheet
           title={WELCOME_TITLE}
-          closeLabel='Close'
           onClose={() => setSheetOpen(false)}
         >
           <SignInPanel showTitle={false} />
