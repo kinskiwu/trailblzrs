@@ -79,7 +79,7 @@ Trailblzrs is sign-in only. The sign-in screen has no sign-up link, and the serv
 
 ## User commands
 
-Run these from `server/`. Each one reads `server/.env` and asks for a password where it needs one. Variables already set in the shell win over `server/.env`. The [README](../README.md#deploy-your-own) shows how to run them against production.
+Run these from `server/`. Each one reads `server/.env` and asks for a password where it needs one. Variables already set in the shell win over `server/.env`. The [deploy guide](deploy.md) shows how to run them against production.
 
 | Command                                              | What it does                                                                                        |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
