@@ -2,51 +2,25 @@
 
 # Trailblzrs
 
-> **Live at [trailblzrs.onrender.com](https://trailblzrs.onrender.com).** Sign-in only: the owner adds each account. The free host sleeps when idle, so a first visit takes about a minute.
-
 A road trip planner for US National Parks. Pick parks, create a trip, and read it one day at a time with weather and fuel cost.
 
-<img src="docs/design/images/readme-trip-devices-dark.webp" alt="One Utah trip on three screens in dark mode. A desktop browser shows Explore sorted by Nearest to me. A tablet shows the Create trip page for five Utah parks. A phone shows day 2 at Capitol Reef with the weather." width="100%">
+The app runs at [trailblzrs.onrender.com](https://trailblzrs.onrender.com). The owner adds each account, and the free host can take about a minute to wake up.
 
-<p align="center">Find parks on any screen, build the trip, then read it day by day.</p>
+<img src="docs/design/images/readme-devices.webp" alt="The app on three screens in dark mode. A desktop browser shows the map of Utah's national parks with the Capitol Reef card open. A tablet shows the Create trip page for Utah Mighty Five with five parks in order and the route from Las Vegas to Moab. A phone shows day 2 of the trip at Bryce Canyon with the drive and the forecast." width="100%">
 
 ## Features
 
-### Try it before you sign in
+- Browse every National Park Service site as photo rows that load as you scroll, or on a map.
+- Sort by Nearest to me, and filter by state, type, activities, scenery, camping, dogs, winter visits and free entry.
+- Open a park for its photos, alerts, places and campgrounds, and heart it to keep it on the Saved tab.
+- Create a trip on one page: order the parks and set the start, end, dates, daily driving limit and car. Every change saves as you make it.
+- Read the trip one day at a time: the drive, the forecast and rating, park alerts and fuel cost. The Today card opens the trip you are on.
+- Open drives in Google or Apple Maps, share trips, export to GPX or a calendar, and read offline.
+- Install it on a phone or computer, and pick a light, dark or system look.
 
-The landing page lets anyone tap through a sample Utah loop, with no account.
+<p align="center"><img src="docs/design/images/readme-phones-find.webp" alt="Three phone screens in dark mode: the landing page with the cat crew illustration, Sign in and Take the tour buttons, and a sample Utah loop, Explore sorted by Nearest to me with park photos and miles, and the Zion National Park sheet with a large photo, description and Add to trip button." width="75%"></p>
 
-<p align="center"><img src="docs/design/images/readme-landing.webp" alt="Phone landing page: the cat crew illustration, the line Pack the van. The cats are coming, and a sample Utah loop." width="270"></p>
-
-### Find parks near you
-
-Explore lists every park as compact rows that load as you scroll. Sort by Nearest to me, or narrow the list with Filters.
-
-<p align="center"><img src="docs/design/images/readme-explore.webp" alt="Two phone screens: Explore sorted by Nearest to me with miles on each park, and the Filters sheet listing states with park counts." width="510"></p>
-
-### Read a park before you pick it
-
-A park opens in a sheet with photos, a description and its campgrounds. Save and Add to trip stay pinned at the bottom.
-
-<p align="center"><img src="docs/design/images/readme-park-sheet.webp" alt="Phone sheet for Zion National Park with a photo, description, location and activities, and Save and Add to trip buttons." width="270"></p>
-
-### Create a trip on one page
-
-Name the trip, order its parks, and set the start, date, driving limit and car. Every change saves as you make it.
-
-<p align="center"><img src="docs/design/images/readme-create-trip.webp" alt="Phone Create trip page for Utah Mighty Five with five numbered parks in order and a Done button." width="270"></p>
-
-### Follow the trip day by day
-
-The Today card opens the trip you are on. Each day shows the drive, the weather and park alerts. Share a trip, export it to GPX or a calendar, and read it offline.
-
-<p align="center"><img src="docs/design/images/readme-day-by-day.webp" alt="Two phone screens: My trips with the Today card for Utah Mighty Five, and day 2 at Capitol Reef with a 3 hour 28 minute drive and the forecast." width="510"></p>
-
-### Light and dark
-
-The app follows your system theme, or the light or dark look you pick in the account menu.
-
-<p align="center"><img src="docs/design/images/readme-saved-light-dark.webp" alt="The Saved tab with five hearted parks, shown side by side in light mode and dark mode." width="510"></p>
+<p align="center"><img src="docs/design/images/readme-phones-plan.webp" alt="Three phone screens in dark mode: the map of Utah's national parks with the Capitol Reef card open, the Create trip page with five Utah parks in order, and My trips with the Today card for Utah Mighty Five above trip cards with cover photos." width="75%"></p>
 
 ## Built with
 
@@ -80,9 +54,7 @@ The client runs at [http://localhost:5173](http://localhost:5173). The API runs 
 
 ## Deploy your own
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kinskiwu/trailblzrs)
-
-The button runs a free Render web service. The [deploy guide](docs/deploy.md) covers the database, keys and first account.
+The [deploy guide](docs/deploy.md) covers hosting your own copy: the database, keys and first account.
 
 ## Documentation
 
