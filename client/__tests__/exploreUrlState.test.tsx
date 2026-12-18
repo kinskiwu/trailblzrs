@@ -14,7 +14,7 @@ import {
   useNavigationType,
 } from 'react-router';
 import MapRedirect from '../src/components/MapRedirect';
-import ParksViewToggle from '../src/components/ParksViewToggle';
+import ParksViewButton from '../src/components/ParksViewButton';
 import { activeTab } from '../src/lib/activeTab';
 import { mergeSearchParams } from '../src/lib/mergeSearchParams';
 import { useExploreView } from '../src/hooks/useExploreView';
@@ -69,7 +69,7 @@ const LocationProbe = () => {
 const afterToggleToMap = (url: string) => {
   render(
     <MemoryRouter initialEntries={[url]}>
-      <ParksViewToggle />
+      <ParksViewButton />
       <LocationProbe />
     </MemoryRouter>,
   );
@@ -101,7 +101,7 @@ const merged = (previous: string, changes: Record<string, string | null>) =>
 describe('Explore URL state', () => {
   test.each<[string, () => string, string]>([
     [
-      'the list and map toggle keeps every filter',
+      'the Map button keeps every filter',
       () => afterToggleToMap('/?state=UT&q=x&page=2'),
       '/?state=UT&q=x&page=2&view=map',
     ],

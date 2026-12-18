@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import type { ParkFilterOption, ParkFilterOptions } from '../api/ParksApi';
 import { useParksFilters } from '../hooks/useParksFilters';
 import {
@@ -8,7 +8,6 @@ import {
   STATE_CODES,
   type ListKey,
 } from '../lib/parkFilters';
-import type { SortBy } from '../queries/parks';
 import styles from './ActionControls.module.css';
 
 const TOP_ACTIVITIES = 12;
@@ -104,8 +103,7 @@ const ActionControls = ({
   options?: Options;
   isPlaceholder?: boolean;
 }) => {
-  const { filters, sortBy, setSortBy, setFilters, toggleFilter } =
-    useParksFilters();
+  const { filters, setFilters, toggleFilter } = useParksFilters();
   const [topActivities, setTopActivities] = useState<string[]>();
   if (!topActivities && options && !isPlaceholder)
     setTopActivities(
@@ -152,19 +150,6 @@ const ActionControls = ({
           }
         }}
       />
-
-      <label className={styles.field}>
-        <span className={styles.label}>Sort by</span>
-        <select
-          value={sortBy}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-            setSortBy(e.target.value as SortBy)
-          }
-        >
-          <option value='name'>Name</option>
-          <option value='activities'>Most activities</option>
-        </select>
-      </label>
     </div>
   );
 };

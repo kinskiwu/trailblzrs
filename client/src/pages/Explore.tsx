@@ -6,7 +6,8 @@ import ParksList from '../components/ParksList';
 import ParksMapView from '../components/ParksMapView';
 import ParksSearch from '../components/ParksSearch';
 import AccountSheet from '../components/AccountSheet';
-import ParksViewToggle from '../components/ParksViewToggle';
+import ParksSort from '../components/ParksSort';
+import ParksViewButton from '../components/ParksViewButton';
 import TripTray from '../components/TripTray';
 import { useTripDraft } from '../contexts/TripDraftContext';
 import { useExploreView, type ParksView } from '../hooks/useExploreView';
@@ -68,7 +69,9 @@ const Explore = () => {
             {search}
             <AccountSheet />
           </div>
-          <ParksViewToggle />
+          <div className={styles.listButton}>
+            <ParksViewButton />
+          </div>
         </div>
         <TripTray />
       </div>
@@ -104,9 +107,16 @@ const Explore = () => {
         </nav>
       </header>
       {search}
-      <ParksViewToggle />
-      <FilterChipRow />
+      <div className={styles.filters}>
+        <FilterChipRow />
+        <ParksSort />
+      </div>
       <ParksList />
+      <div
+        className={`${styles.mapButton} ${pickedParkIds.length ? styles.aboveTray : ''}`}
+      >
+        <ParksViewButton />
+      </div>
       <TripTray />
     </div>
   );

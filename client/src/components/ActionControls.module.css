@@ -71,24 +71,3 @@
   outline: 2px solid var(--action-text);
   outline-offset: 2px;
 }
-
-.field {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-
-.field select {
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  font-size: var(--text-input);
-  font-weight: var(--weight-bold);
-}
-
-.label {
-  color: var(--muted-text);
-  font-size: var(--text-caption-sm);
-}
