@@ -16,6 +16,12 @@ describe('EmptyStateArt', () => {
     expect(container.querySelector('img')).toHaveAttribute('alt', '');
   });
 
+  it('draws a smaller van when asked', () => {
+    const { container } = render(<EmptyStateArt small />);
+
+    expect(container.firstElementChild?.className).toMatch(/small/);
+  });
+
   it('hides the van and its shadow when the image fails to load', () => {
     const { container } = render(<EmptyStateArt />);
     const art = container.firstElementChild;

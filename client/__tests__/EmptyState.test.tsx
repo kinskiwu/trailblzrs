@@ -5,6 +5,7 @@ import EmptyState from '../src/components/EmptyState';
 describe('EmptyState', () => {
   test.each([
     ['full', true, true],
+    ['small', true, true],
     ['compact', false, true],
     ['inline', false, false],
   ] as const)(

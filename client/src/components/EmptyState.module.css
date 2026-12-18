@@ -9,6 +9,12 @@
   text-align: center;
 }
 
+.small {
+  justify-items: center;
+  margin-top: var(--space-6);
+  text-align: center;
+}
+
 .compact {
   justify-items: start;
   padding: var(--space-4);
@@ -52,7 +58,8 @@
   font-weight: var(--weight-bold);
 }
 
-.full .action {
+.full .action,
+.small .action {
   background: var(--action);
   color: var(--on-action);
 }
