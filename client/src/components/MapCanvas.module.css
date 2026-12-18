@@ -1,6 +1,8 @@
 .unavailable {
   display: grid;
+  place-content: center;
   place-items: center;
+  gap: var(--space-2);
   height: 100%;
   margin: 0;
   background: var(--surface);

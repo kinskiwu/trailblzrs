@@ -550,11 +550,11 @@ describe('Trips integration', () => {
       '/parks',
     );
     expect(
-      heading.parentElement?.querySelector('[aria-hidden="true"] img'),
+      heading.parentElement?.querySelector('[data-cat="driver"]'),
     ).not.toBeNull();
   });
 
-  test('with only past trips, Upcoming shows the small van and a Pick parks link, and Past shows neither', async () => {
+  test('with only past trips, Upcoming shows the driver cat and a Pick parks link, and Past shows neither', async () => {
     renderAt(
       '/trips',
       tripsApis({
@@ -571,7 +571,7 @@ describe('Trips integration', () => {
       '/parks',
     );
     expect(
-      heading.parentElement?.querySelector('[aria-hidden="true"] img'),
+      heading.parentElement?.querySelector('[data-cat="driver"]'),
     ).not.toBeNull();
     expect(
       screen.queryByText('Your first trip starts with a park.'),

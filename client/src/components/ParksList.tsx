@@ -152,6 +152,7 @@ const ParksList = () => {
         <div className={styles.message}>
           <EmptyState
             size='inline'
+            art='search'
             {...NO_PARKS_COPY[searchText ? 'search' : 'filters']}
           />
         </div>

@@ -103,7 +103,6 @@
   --shadow-pin: 0 6px 16px rgb(0 0 0 / 25%);
   --shadow-float: 0 16px 40px rgb(0 0 0 / 25%);
   --shadow-van: 0 1px 2px rgb(17 20 18 / 40%);
-  --ground-shadow: rgb(15 22 38 / 28%);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -193,7 +192,6 @@
     --alert-soft: #3a1e25;
     --alert-text: #ff8fa3;
     --inverse-bg: var(--palette-abyss);
-    --ground-shadow: rgb(238 242 250 / 16%);
     --selected-bg: var(--palette-frost);
     --on-selected: var(--palette-ink);
     --on-selected-muted: rgb(15 22 38 / 65%);
@@ -238,7 +236,6 @@
   --alert-soft: #3a1e25;
   --alert-text: #ff8fa3;
   --inverse-bg: var(--palette-abyss);
-  --ground-shadow: rgb(238 242 250 / 16%);
   --selected-bg: var(--palette-frost);
   --on-selected: var(--palette-ink);
   --on-selected-muted: rgb(15 22 38 / 65%);
