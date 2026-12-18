@@ -375,7 +375,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                 {totals.tripCost != null ? (
                   <div>
                     <b>{`$${totals.tripCost}`}</b>
-                    <small>trip cost</small>
+                    <small>
+                      {totals.fuelCost != null ? 'trip cost' : 'fees'}
+                    </small>
                   </div>
                 ) : (
                   totals.fuelCost != null && (
