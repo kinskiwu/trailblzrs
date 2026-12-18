@@ -320,12 +320,18 @@ describe('Explore Page Integration', () => {
     expect(screen.getByRole('button', { name: 'Create trip' })).toBeEnabled();
   });
 
-  test.each([
-    ['the server refuses', () => new Error('Failed to create trip'), true],
-    ['the device is offline', () => new Error('Network Error'), false],
-  ])('keeps the picks and says so when %s', async (_, failure, online) => {
-    onlineManager.setOnline(online);
-    const createTrip = jest.fn().mockRejectedValue(failure());
+  test('offline, "Create trip" is off and says why', () => {
+    onlineManager.setOnline(false);
+    renderExplorePage({ apis: {}, initialPicks: fiveParkIds });
+
+    expect(screen.getByRole('button', { name: 'Create trip' })).toBeDisabled();
+    expect(screen.getByText(/offline/i)).toBeInTheDocument();
+  });
+
+  test('keeps the picks and says so when the server refuses', async () => {
+    const createTrip = jest
+      .fn()
+      .mockRejectedValue(new Error('Failed to create trip'));
     renderExplorePage({ apis: { createTrip }, initialPicks: fiveParkIds });
 
     fireEvent.click(screen.getByRole('button', { name: 'Create trip' }));

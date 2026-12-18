@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import AccountSheet from '../components/AccountSheet';
 import CarFields from '../components/CarFields';
@@ -11,6 +11,7 @@ import RadioGroup from '../components/RadioGroup';
 import StartPointPicker from '../components/StartPointPicker';
 import TripParkList from '../components/TripParkList';
 import TripRouteMap from '../components/TripRouteMap';
+import { useTripDraft } from '../contexts/TripDraftContext';
 import { useTripEditor, type SaveStatus } from '../hooks/useTripEditor';
 import { ADDED_PARKS_STATE_KEY, ADD_TO_TRIP_PARAM } from '../lib/addToTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
@@ -66,6 +67,16 @@ const TripEditor = ({ trip }: { trip: Trip }) => {
     storedRoute,
     flush,
   } = useTripEditor(trip, addedParkIds);
+
+  const { clearPicks } = useTripDraft();
+  const handedOverPicksRef = useRef(addedParkIds.length > 0);
+  // The picks leave the draft only once the trip holds them.
+  useEffect(() => {
+    if (status === 'saved' && handedOverPicksRef.current) {
+      handedOverPicksRef.current = false;
+      clearPicks();
+    }
+  }, [status, clearPicks]);
 
   // The replace stops a reload from adding the parks again.
   useEffect(() => {

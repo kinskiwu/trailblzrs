@@ -93,10 +93,12 @@ const TripsHeader = ({
   eyebrow = '\u00A0',
   headingRef,
   onNewTrip,
+  canCreate,
 }: {
   eyebrow?: string;
   headingRef?: Ref<HTMLHeadingElement>;
   onNewTrip: () => void;
+  canCreate: boolean;
 }) => (
   <header className={styles.header}>
     <div>
@@ -114,6 +116,7 @@ const TripsHeader = ({
         type='button'
         className={styles.add}
         aria-label='New trip'
+        disabled={!canCreate}
         onClick={onNewTrip}
       >
         <IconPlus />
@@ -154,6 +157,7 @@ const TripList = () => {
         <TripsHeader
           headingRef={headingRef}
           onNewTrip={newTrip}
+          canCreate={online}
         />
         {undoBar}
         <ErrorNotice
@@ -168,7 +172,10 @@ const TripList = () => {
   if (isPending)
     return (
       <div className={styles.screen}>
-        <TripsHeader onNewTrip={newTrip} />
+        <TripsHeader
+          onNewTrip={newTrip}
+          canCreate={online}
+        />
         <div className={styles.chipsPlaceholder} />
         <LoadingSkeleton
           variant='trip-card'
@@ -187,6 +194,7 @@ const TripList = () => {
         eyebrow={`${shown.length} ${shown.length === 1 ? 'trip' : 'trips'}`}
         headingRef={headingRef}
         onNewTrip={newTrip}
+        canCreate={online}
       />
 
       {undoBar}

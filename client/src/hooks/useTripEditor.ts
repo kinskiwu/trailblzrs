@@ -101,6 +101,11 @@ const routeKeyOf = (form: TripForm) =>
     form.maxDriveHours,
   );
 
+const isReorder = (before: string[], after: string[]) =>
+  before.length === after.length &&
+  before.join() !== after.join() &&
+  before.every((parkId) => after.includes(parkId));
+
 export const usableVehicle = (vehicle: VehicleSettings | null) =>
   vehicle && isUsableVehicle(vehicle) && vehicle.pricePerGallon > 0
     ? vehicle
@@ -179,8 +184,11 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
     name: trip.name ?? '',
   };
   const form: TripForm = { ...savedForm, ...edits };
-  const edit = (changes: Partial<TripForm>) =>
+  const edit = (changes: Partial<TripForm>) => {
+    if (changes.parkIds && isReorder(form.parkIds, changes.parkIds))
+      manualOrderRef.current = true;
     setEdits((current) => ({ ...current, ...changes }));
+  };
 
   const lookupFailed = savedStart.isError || savedEnd.isError;
   const ready =
@@ -209,6 +217,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
       : null,
   );
   const savedKeyRef = useRef<string | null>(null);
+  const manualOrderRef = useRef(false);
   const chainRef = useRef<Promise<boolean>>(Promise.resolve(true));
 
   const [status, setStatus] = useState<SaveStatus>('idle');
@@ -217,7 +226,10 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
   const planFor = async (
     current: TripForm,
   ): Promise<{ result: PlanResult | null; problem: string | null }> => {
-    const request = planRequestOf(current, plannedRef.current !== null);
+    const request = planRequestOf(
+      current,
+      plannedRef.current !== null || manualOrderRef.current,
+    );
     if (!request) return { result: null, problem: null };
     const blocked = blockerOf(request, new Date());
     if (blocked) return { result: null, problem: blocked };
@@ -253,10 +265,6 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
       ? { result: null, problem: null }
       : await planFor(current);
     setRouteProblem(problem);
-    if (problem && problem !== ROUTING_UNAVAILABLE && plannedRef.current) {
-      setStatus('error');
-      return false;
-    }
 
     const parkIds = result
       ? result.parkSelections.map(({ parkId }) => parkId)
@@ -336,6 +344,22 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
     if (hasUnsavedChanges()) void saveLatest();
     // eslint-disable-next-line @eslint-react/exhaustive-deps -- runs when the form settles, not when helpers change identity
   }, [settledKey]);
+
+  useEffect(() => {
+    const savePending = () => {
+      if (hasUnsavedChanges()) void saveLatest();
+    };
+    const saveWhenHidden = () => {
+      if (document.visibilityState === 'hidden') savePending();
+    };
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    window.addEventListener('pagehide', savePending);
+    return () => {
+      document.removeEventListener('visibilitychange', saveWhenHidden);
+      window.removeEventListener('pagehide', savePending);
+    };
+    // eslint-disable-next-line @eslint-react/exhaustive-deps -- the handlers read refs only
+  }, []);
 
   useEffect(
     () => () => {
