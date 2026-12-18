@@ -28,7 +28,8 @@ export const useSheetDrag = (
 
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if ((event.target as Element).closest('button')) return;
+      if (event.button !== 0 || (event.target as Element).closest('button'))
+        return;
       drag.current = { startY: event.clientY, startedAt: Date.now() };
       event.currentTarget.setPointerCapture(event.pointerId);
       if (sheetRef.current) sheetRef.current.dataset.dragging = '';
@@ -40,8 +41,12 @@ export const useSheetDrag = (
       const current = drag.current;
       if (!current) return;
       const duration = Date.now() - current.startedAt;
+      if (closesOnRelease(distanceOf(event, current), duration)) {
+        drag.current = null;
+        onClose();
+        return;
+      }
       endDrag();
-      if (closesOnRelease(distanceOf(event, current), duration)) onClose();
     },
     onPointerCancel: endDrag,
   };
