@@ -20,6 +20,10 @@ describe('EmptyStateArt', () => {
     const { container } = render(<EmptyStateArt small />);
 
     expect(container.firstElementChild?.className).toMatch(/small/);
+    expect(stylesheet).toMatch(/\.small\s*\{[^}]*width:\s*(\d+)px/);
+    expect(
+      Number(/\.small\s*\{[^}]*width:\s*(\d+)px/.exec(stylesheet)?.[1]),
+    ).toBeLessThan(128);
   });
 
   it('hides the van and its shadow when the image fails to load', () => {
