@@ -43,3 +43,13 @@
 .summary > :last-child {
   margin-left: auto;
 }
+
+.notice {
+  margin: 0;
+  color: var(--secondary-text);
+  font-size: var(--text-caption);
+}
+
+.notice:not(:empty) {
+  margin-top: var(--space-2);
+}

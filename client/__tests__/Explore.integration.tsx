@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import {
   act,
   render,
@@ -20,6 +21,7 @@ import Explore from '../src/pages/Explore';
 import { PARKS_PAGE_SIZE } from '../src/api/ParksApi';
 import { AUTO_LOAD_PAGES } from '../src/components/LoadMoreParks';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import { NO_PARK_FILTERS } from '../src/lib/parkFilters';
 import { mockParks } from '../__mocks__/mockParks';
@@ -94,10 +96,15 @@ const LocationProbe = () => {
   );
 };
 
+type Geolocator = ComponentProps<typeof NearMeProvider>['geolocation'];
+
+const NEVER_ASKED: Geolocator = { getCurrentPosition: jest.fn() };
+
 const renderExplorePage = ({
   apis: { createTrip, ...parks },
   initialPicks = [],
   path = '/',
+  geolocation = NEVER_ASKED,
 }: {
   apis: Partial<{
     getParks: Apis['parks']['getParks'];
@@ -107,6 +114,7 @@ const renderExplorePage = ({
   }>;
   initialPicks?: string[];
   path?: string;
+  geolocation?: Geolocator;
 }) =>
   render(
     <QueryClientProvider client={newQueryClient()}>
@@ -123,19 +131,21 @@ const renderExplorePage = ({
         })}
       >
         <TripDraftProvider initialPicks={initialPicks}>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route
-                path='/'
-                element={<Explore />}
-              />
-              <Route
-                path='/trips/:tripId/edit'
-                element={<TripPage />}
-              />
-            </Routes>
-            <LocationProbe />
-          </MemoryRouter>
+          <NearMeProvider geolocation={geolocation}>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route
+                  path='/'
+                  element={<Explore />}
+                />
+                <Route
+                  path='/trips/:tripId/edit'
+                  element={<TripPage />}
+                />
+              </Routes>
+              <LocationProbe />
+            </MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,
@@ -966,5 +976,133 @@ describe('Explore lazy loading', () => {
       ),
     );
     await rowsAre(PARKS_PAGE_SIZE);
+  });
+});
+
+describe('Explore nearest sort', () => {
+  const PERMISSION_DENIED = 1;
+  const POSITION_UNAVAILABLE = 2;
+  const TIMEOUT = 3;
+
+  const parkAway = (miles: number): Park => ({
+    ...mockParks[0],
+    parkId: 'near',
+    name: 'Near Park',
+    distanceMiles: miles,
+    activities: [],
+  });
+  const nearestFirst = jest.fn(async ({ sort }: { sort: string }) => ({
+    parks:
+      sort === 'nearest'
+        ? [parkAway(83.6)]
+        : [{ ...parkAway(0), distanceMiles: undefined }],
+    pageCount: 1,
+    total: 1,
+  }));
+  const fixAt = (latitude: number, longitude: number) => ({
+    getCurrentPosition: jest.fn((onFix) =>
+      onFix({ coords: { latitude, longitude } }),
+    ),
+  });
+  const failWith = (code: number) => ({
+    getCurrentPosition: jest.fn((_onFix, onError) => onError({ code })),
+  });
+  const pickNearest = () =>
+    fireEvent.change(screen.getByLabelText('Sort by'), {
+      target: { value: 'nearest' },
+    });
+
+  beforeEach(() => nearestFirst.mockClear());
+
+  test('asks the browser for the location only when Nearest to me is picked, then lists by distance without putting the location in the URL', async () => {
+    const geolocation = fixAt(38.6649, -109.5651);
+    renderExplorePage({ apis: { getParks: nearestFirst }, geolocation });
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+    expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: /mi away/ }),
+    ).not.toBeInTheDocument();
+
+    pickNearest();
+
+    await screen.findByRole('button', {
+      name: 'Near Park OH, 84 mi away details',
+    });
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(nearestFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        page: 1,
+        sort: 'nearest',
+        near: { lat: 38.66, lon: -109.57 },
+      }),
+    );
+    expect(screen.getByText('84 mi')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sort by')).toHaveValue('nearest');
+    expect(screen.getByTestId('search')).toHaveTextContent(/^\?sort=nearest$/);
+
+    fireEvent.change(screen.getByLabelText('Sort by'), {
+      target: { value: 'name' },
+    });
+
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+    expect(screen.queryByText('84 mi')).not.toBeInTheDocument();
+    expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
+
+    pickNearest();
+
+    await screen.findByText('84 mi');
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    [PERMISSION_DENIED, /allow location/i],
+    [POSITION_UNAVAILABLE, /couldn't find your location/i],
+    [TIMEOUT, /couldn't find your location/i],
+  ])(
+    'a location error %i keeps the current sort and says what to do',
+    async (code, notice) => {
+      renderExplorePage({
+        apis: { getParks: nearestFirst },
+        geolocation: failWith(code),
+      });
+      await screen.findByRole('button', { name: 'Near Park OH details' });
+
+      pickNearest();
+
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+      expect(screen.getByLabelText('Sort by')).toHaveValue('name');
+      expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
+      expect(nearestFirst).not.toHaveBeenCalledWith(
+        expect.objectContaining({ sort: 'nearest' }),
+      );
+    },
+  );
+
+  test('shows a loading state while the browser looks for the location', async () => {
+    renderExplorePage({
+      apis: { getParks: nearestFirst },
+      geolocation: { getCurrentPosition: jest.fn() },
+    });
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+
+    pickNearest();
+
+    expect(
+      await screen.findByText('Finding your location…'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Sort by')).toHaveValue('name');
+  });
+
+  test('a link with sort=nearest and no location in memory lists by name and does not ask the browser', async () => {
+    const geolocation = fixAt(1, 2);
+    renderExplorePage({
+      apis: { getParks: nearestFirst },
+      geolocation,
+      path: '/?sort=nearest',
+    });
+
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+    expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Sort by')).toHaveValue('name');
   });
 });

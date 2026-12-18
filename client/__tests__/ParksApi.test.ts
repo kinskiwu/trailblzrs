@@ -42,6 +42,33 @@ describe('ParksApi', () => {
     expect(result).toEqual({ parks, pageCount: 2, total: 25 });
   });
 
+  test('getParks sends the rounded location only with the nearest sort', async () => {
+    const http = httpReturning({
+      success: true,
+      data: { parks: [], total: 0 },
+    });
+    const api = new ParksApi(http);
+    const query = { ...NO_PARK_FILTERS, page: 1 };
+
+    await api.getParks({
+      ...query,
+      sort: 'nearest',
+      near: { lat: 38.66, lon: -109.57 },
+    });
+    await api.getParks({ ...query, sort: 'name' });
+
+    expect(http.get).toHaveBeenNthCalledWith(1, '/api/parks', {
+      params: expect.objectContaining({
+        sort: 'nearest',
+        lat: 38.66,
+        lon: -109.57,
+      }),
+    });
+    expect(http.get.mock.calls[1][1].params).toEqual(
+      expect.objectContaining({ lat: undefined, lon: undefined }),
+    );
+  });
+
   test('getPins reads a pin for every park matching the state and search', async () => {
     const pins = [{ parkId: 'zion', name: 'Zion', lat: 37.3, lon: -113 }];
     const http = httpReturning({ success: true, data: { pins } });

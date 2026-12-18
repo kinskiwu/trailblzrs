@@ -14,6 +14,7 @@ import {
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
 import { ApiProvider, type Apis } from '../src/api/ApiProvider';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Trip } from '../src/types';
 import { mockParks } from '../__mocks__/mockParks';
@@ -98,9 +99,11 @@ const renderAt = (route: string, apis: Apis, queryClient = newQueryClient()) =>
     <QueryClientProvider client={queryClient}>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
-          <MemoryRouter initialEntries={[route]}>
-            <App />
-          </MemoryRouter>
+          <NearMeProvider>
+            <MemoryRouter initialEntries={[route]}>
+              <App />
+            </MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,

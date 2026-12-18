@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Explore from '../src/pages/Explore';
 import { ApiProvider } from '../src/api/ApiProvider';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -71,14 +72,16 @@ const renderExplore = ({
         })}
       >
         <TripDraftProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route
-                path='/'
-                element={<Explore />}
-              />
-            </Routes>
-          </MemoryRouter>
+          <NearMeProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route
+                  path='/'
+                  element={<Explore />}
+                />
+              </Routes>
+            </MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,

@@ -7,6 +7,7 @@ import ItineraryTimeline from '../src/components/ItineraryTimeline';
 import ParkDetail from '../src/components/ParkDetail';
 import ParksList from '../src/components/ParksList';
 import PickedParksSheet from '../src/components/PickedParksSheet';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -39,7 +40,9 @@ const renderWithApis = (
         })}
       >
         <TripDraftProvider initialPicks={pickedParkIds}>
-          <MemoryRouter>{ui}</MemoryRouter>
+          <NearMeProvider>
+            <MemoryRouter>{ui}</MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,

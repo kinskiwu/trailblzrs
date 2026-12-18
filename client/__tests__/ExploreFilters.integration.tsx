@@ -11,6 +11,7 @@ import Explore from '../src/pages/Explore';
 import { ApiProvider } from '../src/api/ApiProvider';
 import type { ParkFilterOptions } from '../src/api/ParksApi';
 import type { ParkFilters } from '../src/lib/parkFilters';
+import { NearMeProvider } from '../src/contexts/NearMeContext';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import type { Park } from '../src/types';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -115,15 +116,17 @@ const renderExplore = ({
         })}
       >
         <TripDraftProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <BackButton />
-            <Routes>
-              <Route
-                path='/'
-                element={<Explore />}
-              />
-            </Routes>
-          </MemoryRouter>
+          <NearMeProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <BackButton />
+              <Routes>
+                <Route
+                  path='/'
+                  element={<Explore />}
+                />
+              </Routes>
+            </MemoryRouter>
+          </NearMeProvider>
         </TripDraftProvider>
       </ApiProvider>
     </QueryClientProvider>,

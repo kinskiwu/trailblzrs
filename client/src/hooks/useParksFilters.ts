@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { useDebounce } from 'use-debounce';
-import type { SortBy } from '../api/ParksApi';
+import { SORT_VALUES, type SortBy } from '../api/ParksApi';
 import { mergeSearchParams } from '../lib/mergeSearchParams';
 import {
   listCap,
@@ -33,9 +33,7 @@ export const useParksFilters = () => {
     searchText: debouncedText || undefined,
     query: urlFilters.q,
     isSearchSettled: debouncedText === urlFilters.q.trim(),
-    sortBy: (params.get('sort') === 'activities'
-      ? 'activities'
-      : 'name') as SortBy,
+    sortBy: SORT_VALUES.find((sort) => sort === params.get('sort')) ?? 'name',
     setFilters,
     toggleFilter: (key: ListKey, value: string) => {
       const selected = urlFilters[key];
