@@ -144,6 +144,7 @@ describe('StartPointPicker', () => {
       await screen.findByRole('button', { name: zion.label }),
     ).toBeInTheDocument();
   });
+
   test('uses the current location and reverse-looks it up under a 10 second timeout', async () => {
     const here = { ...zion, label: 'Springdale, UT' };
     const getCurrentPosition = jest.fn((ok) =>
