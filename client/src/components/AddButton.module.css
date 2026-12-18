@@ -17,6 +17,35 @@
   color: white;
 }
 
+/* The button keeps the 44 px tap target; the visible glass disc is smaller. */
+.glass {
+  position: relative;
+  background: none;
+  color: white;
+}
+
+.glass::before {
+  content: '';
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-pill);
+  background: var(--scrim-medium);
+  backdrop-filter: blur(10px);
+}
+
+.glass svg {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+
+.glass.on::before {
+  border-color: transparent;
+  background: var(--pick);
+}
+
 .lg {
   width: 50px;
   height: 50px;
@@ -29,6 +58,11 @@
 
 .on {
   background: var(--pick);
+  color: var(--on-pick);
+}
+
+.glass.on {
+  background: none;
   color: var(--on-pick);
 }
 

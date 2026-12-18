@@ -1,6 +1,7 @@
 import { CARD_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import type { Park } from '../types';
 import HeartButton from './HeartButton';
+import { IconCheck, IconPlus } from './icons';
 import InThePark from './InThePark';
 import Sheet from './Sheet';
 import styles from './ParkDetail.module.css';
@@ -19,35 +20,37 @@ const ParkDetail = ({ park, selected, onToggle, onClose }: ParkDetailProps) => (
     title={park.name ?? 'Park'}
     onClose={onClose}
     historyEntry={false}
-    action={
-      <div className={styles.actions}>
-        <HeartButton
-          parkId={park.parkId}
-          parkName={park.name ?? park.parkId}
-        />
+  >
+    <figure className={styles.figure}>
+      <div className={styles.hero}>
+        {park.image && (
+          <img
+            src={npsImageUrl(park.image, CARD_IMAGE_WIDTH)}
+            alt={park.imageAlt ?? ''}
+            decoding='async'
+            className={styles.photo}
+          />
+        )}
+        <div className={styles.heart}>
+          <HeartButton
+            overlay
+            parkId={park.parkId}
+            parkName={park.name ?? park.parkId}
+          />
+        </div>
         <button
           type='button'
           className={styles.toggle}
           onClick={onToggle}
         >
-          {selected ? 'Remove from trip' : 'Add to trip'}
+          {selected ? <IconCheck /> : <IconPlus />}
+          <span>{selected ? 'Remove from trip' : 'Add to trip'}</span>
         </button>
       </div>
-    }
-  >
-    {park.image && (
-      <figure className={styles.figure}>
-        <img
-          src={npsImageUrl(park.image, CARD_IMAGE_WIDTH)}
-          alt={park.imageAlt ?? ''}
-          decoding='async'
-          className={styles.photo}
-        />
-        {park.imageCredit && (
-          <figcaption className={styles.credit}>{park.imageCredit}</figcaption>
-        )}
-      </figure>
-    )}
+      {park.image && park.imageCredit && (
+        <figcaption className={styles.credit}>{park.imageCredit}</figcaption>
+      )}
+    </figure>
     <p className={styles.description}>{park.description}</p>
     <dl className={styles.facts}>
       <dt>Location</dt>

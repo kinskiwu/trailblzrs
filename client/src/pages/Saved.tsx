@@ -8,12 +8,20 @@ import SavedParksNotice from '../components/SavedParksNotice';
 import TripTray from '../components/TripTray';
 import { useExploreView } from '../hooks/useExploreView';
 import { useParkToggle } from '../hooks/useParkToggle';
-import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
+import {
+  npsImageSrcSet,
+  npsImageUrl,
+  TRIP_CARD_IMAGE_WIDTH,
+  TRIP_CARD_IMAGE_WIDTHS,
+} from '../lib/npsImage';
 import { statesOf } from '../lib/statesOf';
 import { usePageHeading } from '../lib/usePageHeading';
 import { useSavedParks } from '../queries/favorites';
 import { sortParks } from '../queries/parks';
 import styles from './Saved.module.css';
+
+// Two columns on a phone, three from 768 px, four from 1024 px; the 1200 px screen caps a card near 280 px.
+const CARD_SIZES = '(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw';
 
 const Saved = () => {
   const savedParks = useSavedParks(true);
@@ -59,36 +67,42 @@ const Saved = () => {
                 key={park.parkId}
                 className={styles.row}
               >
+                {park.image && (
+                  <img
+                    src={npsImageUrl(park.image, TRIP_CARD_IMAGE_WIDTH)}
+                    srcSet={npsImageSrcSet(park.image, TRIP_CARD_IMAGE_WIDTHS)}
+                    sizes={CARD_SIZES}
+                    alt=''
+                    loading='lazy'
+                    decoding='async'
+                    className={styles.photo}
+                  />
+                )}
                 <button
                   type='button'
                   className={styles.open}
                   aria-label={`${name} details`}
                   onClick={() => openPark(park.parkId)}
                 >
-                  {park.image ? (
-                    <img
-                      src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
-                      alt=''
-                      className={styles.photo}
-                    />
-                  ) : (
-                    <span className={styles.photo} />
-                  )}
                   <span className={styles.text}>
                     <b className={styles.name}>{name}</b>
                     <small className={styles.state}>{statesOf(park)}</small>
                   </span>
                 </button>
-                <HeartButton
-                  parkId={park.parkId}
-                  parkName={name}
-                />
-                <AddButton
-                  size='sm'
-                  name={name}
-                  selected={isSelected(park.parkId)}
-                  onClick={() => toggle(park.parkId)}
-                />
+                <div className={styles.actions}>
+                  <AddButton
+                    size='sm'
+                    tone='glass'
+                    name={name}
+                    selected={isSelected(park.parkId)}
+                    onClick={() => toggle(park.parkId)}
+                  />
+                  <HeartButton
+                    overlay
+                    parkId={park.parkId}
+                    parkName={name}
+                  />
+                </div>
               </li>
             );
           })}
