@@ -4,9 +4,9 @@ Explore replaces its Next and Previous pager with a list that grows as the user 
 
 ## Today
 
-- `ParksList` calls `useParksPage` with `page` from the URL. `Pagination` writes `?page=N`.
+- `ParksList` and `ParksSummary` both read `useCurrentParksPage`, which calls `useParksPage` with `page` from the URL. `Pagination` writes `?page=N`.
 - `PARKS_PAGE_SIZE` is 12 in `client/src/api/ParksApi.ts`. The server allows up to 24 (`MAX_PAGE_SIZE` in `ParksController.ts`).
-- `ParksApi.getParks` returns `pageCount` and drops `total`.
+- `ParksApi.getParks` returns `parks`, `pageCount` and `total`. The summary line shows `total`.
 - A park sheet opens with `park=<id>` and closes with `navigate(-1)`. `Explore` stays mounted while it is open.
 - The router is `BrowserRouter`. React Router's `<ScrollRestoration>` is "not available with Declarative" mode, so the browser restores scroll on Back.
 - The window scrolls. There is no inner scroller and no footer on Explore. The fixed tab bar follows `<main>` in the DOM.
@@ -82,7 +82,8 @@ Why not pure infinite scroll: Nielsen Norman Group says it can leave the footer 
 
 ## Phase 2 build
 
-- Files: `client/src/queries/parks.ts` (`useParksPages`), `ParksApi.ts`, `ParksList.tsx`, `useParksFilters.ts`, a new `LoadMoreParks` component with its CSS module. `Explore.tsx` should need no edit.
+- Files: `client/src/queries/parks.ts` (an infinite query that `useCurrentParksPage` wraps for the list and the summary), `ParksApi.ts`, `ParksList.tsx`, `useParksFilters.ts`, a new `LoadMoreParks` component with its CSS module. `Explore.tsx` should need no edit.
+- The summary keeps the full `total` from the first page. `AUTO_LOAD_PAGES` is the only knob for the hybrid.
 - Delete `Pagination.tsx`, `Pagination.module.css`, `Pagination.test.tsx` and the `page` and Next-page cases in `client/__tests__`.
 - Tests first, through `ApiProvider` stubs and a fresh `QueryClient` with `retry: false`: next page loads on intersect; the button takes over after three pages; a failed next page keeps the list and retries; a filter change returns to page 1.
 - Walk it at 390, 768 and 1024 px (portrait and landscape) and 1280 px. Test iPad Safari in the iOS Simulator, since no source covers overscroll or toolbar changes on iPad.
