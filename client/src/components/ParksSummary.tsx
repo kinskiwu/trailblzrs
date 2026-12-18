@@ -3,6 +3,7 @@ import { useCurrentParks } from '../hooks/useCurrentParks';
 import { useNearMe, type NearMeStatus } from '../contexts/NearMeContext';
 import { useParksFilters } from '../hooks/useParksFilters';
 import { activeFilterCount, NO_PARK_FILTERS } from '../lib/parkFilters';
+import { IconPin } from './icons';
 import ParksSort from './ParksSort';
 import styles from './ParksSummary.module.css';
 
@@ -77,7 +78,12 @@ const ParksSummary = () => {
         role='status'
         className={styles.notice}
       >
-        {NEAR_ME_NOTICES[status]}
+        {NEAR_ME_NOTICES[status] && (
+          <>
+            <IconPin />
+            <span>{NEAR_ME_NOTICES[status]}</span>
+          </>
+        )}
       </p>
     </>
   );

@@ -431,6 +431,14 @@ describe('Explore Page Integration', () => {
     ).toBeNull();
   });
 
+  test('Sort shows a sort icon beside its select', async () => {
+    renderExplorePage({ apis: {} });
+    await screen.findAllByRole('listitem');
+
+    const sort = screen.getByLabelText('Sort by');
+    expect(sort.parentElement?.querySelector('svg')).not.toBeNull();
+  });
+
   test('Explore loads no map until Map is tapped, and List brings the rows back', async () => {
     const getPins = jest.fn().mockResolvedValue(PINS);
     renderExplorePage({ apis: { getPins } });
@@ -1077,6 +1085,26 @@ describe('Explore nearest sort', () => {
       );
     },
   );
+
+  test('a location notice carries an icon', async () => {
+    renderExplorePage({
+      apis: { getParks: nearestFirst },
+      geolocation: failWith(PERMISSION_DENIED),
+    });
+    await screen.findByRole('button', { name: 'Near Park OH details' });
+    const idleNotice = screen
+      .getAllByRole('status')
+      .find((status) => status.className.includes('notice'));
+    expect(idleNotice).toBeEmptyDOMElement();
+
+    pickNearest();
+
+    const notice = (await screen.findByText(/allow location/i)).closest(
+      '[role="status"]',
+    );
+    expect(notice).toBe(idleNotice);
+    expect(notice?.querySelector('svg')).not.toBeNull();
+  });
 
   test('shows a loading state while the browser looks for the location', async () => {
     renderExplorePage({
