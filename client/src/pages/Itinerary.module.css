@@ -330,6 +330,10 @@
     padding-top: calc(var(--bar-clearance-top) + var(--space-6));
   }
 
+  .days {
+    top: var(--bar-clearance-top);
+  }
+
   .cover {
     margin-top: 0;
     border-radius: var(--r-lg);
