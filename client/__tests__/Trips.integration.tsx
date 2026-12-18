@@ -1,4 +1,5 @@
 import {
+  cleanup,
   render,
   screen,
   fireEvent,
@@ -1315,7 +1316,7 @@ describe('Trips integration', () => {
     expect(within(stats).getByText('fuel')).toBeInTheDocument();
   });
 
-  test('the stats strip adds the trip cost when the vehicle carries fees and tolls', async () => {
+  test('the stats strip adds the trip cost when the trip has fees and tolls, and shows fees alone without a car', async () => {
     renderTrip({ ...savedTrip, feesAndTolls: 35 }, {}, '/trips/trip-1?day=all');
 
     const stats = await screen.findByRole('group', { name: 'Trip totals' });
@@ -1323,6 +1324,18 @@ describe('Trips integration', () => {
     expect(within(stats).getByText('$45')).toBeInTheDocument();
     expect(within(stats).getByText('trip cost')).toBeInTheDocument();
     expect(within(stats).queryByText('fuel')).not.toBeInTheDocument();
+
+    cleanup();
+    renderTrip(
+      { ...savedTrip, vehicle: undefined, feesAndTolls: 35 },
+      {},
+      '/trips/trip-1?day=all',
+    );
+    const feesOnly = await screen.findByRole('group', { name: 'Trip totals' });
+
+    expect(within(feesOnly).getByText('$35')).toBeInTheDocument();
+    expect(within(feesOnly).getByText('fees')).toBeInTheDocument();
+    expect(within(feesOnly).queryByText('trip cost')).not.toBeInTheDocument();
   });
 
   test('online with the route service down: the parks list, the connection note, no totals and no map', async () => {
