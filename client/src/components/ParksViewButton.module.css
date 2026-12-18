@@ -1,4 +1,8 @@
 .button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
   min-width: 72px;
   height: 48px;
   padding: 0 var(--space-5);
@@ -8,4 +12,9 @@
   color: var(--on-dark);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
+}
+
+.button svg {
+  flex: none;
+  opacity: 0.8;
 }

@@ -1,16 +1,42 @@
 .jump {
   display: grid;
-  gap: var(--space-2);
   margin-left: auto;
 }
 
+/* The disc is 36 px; the 44 px button around it is the touch target. */
 .button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border-radius: var(--r-pill);
-  background: var(--surface);
+  color: var(--ink-2);
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
   box-shadow: var(--shadow);
-  color: var(--ink);
+  backdrop-filter: blur(8px);
+}
+
+.button svg {
+  position: relative;
+}
+
+.button:hover,
+.button:focus-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }
