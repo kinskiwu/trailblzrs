@@ -34,7 +34,7 @@ const subscribeToKeyRejected = (notify: () => void) => {
 const useIsKeyRejected = () =>
   useSyncExternalStore(subscribeToKeyRejected, () => isKeyRejected);
 
-const MapUnavailable = ({ className = '' }: { className?: string }) => (
+export const MapUnavailable = ({ className = '' }: { className?: string }) => (
   <div className={`${styles.unavailable} ${className}`}>
     <CatArt
       cat='pin'

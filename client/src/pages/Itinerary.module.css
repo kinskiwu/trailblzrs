@@ -117,6 +117,28 @@
   background: var(--bg);
 }
 
+.overview-top {
+  position: relative;
+  height: calc(var(--space-4) + 48px + env(safe-area-inset-top));
+}
+
+.overview-map {
+  --trip-map-height: 340px;
+  --trip-map-radius: 0;
+
+  display: block;
+}
+
+.overview-title h1 {
+  font-size: var(--text-title-lg);
+}
+
+.overview-title p {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-body);
+}
+
 .note {
   display: flex;
   gap: var(--space-2);
@@ -214,31 +236,6 @@
   color: var(--selected-ink);
 }
 
-.day-list {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.day-list button {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  min-height: 56px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--ink);
-  text-align: left;
-}
-
-.day-list span {
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
 .stepper {
   display: flex;
   gap: var(--space-2);
@@ -324,10 +321,16 @@
     padding-top: var(--bar-clearance-top);
   }
 
-  .notice {
+  .overview-with-map {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    grid-template-areas:
+      'top top'
+      'map list';
+    gap: 0 var(--space-5);
     max-width: 1200px;
-    margin: 0 auto;
-    padding-top: calc(var(--bar-clearance-top) + var(--space-6));
+    padding-block: 0;
+    padding-inline: var(--gutter);
   }
 
   .days {
@@ -344,6 +347,38 @@
     padding-top: var(--space-4);
     border-radius: 0;
   }
+
+  .overview-with-map .overview-top {
+    grid-area: top;
+    height: 64px;
+  }
+
+  .overview-with-map .overview-map {
+    --trip-map-height: min(808px, calc(100dvh - 140px));
+    --trip-map-radius: var(--r-lg);
+
+    position: sticky;
+    top: var(--space-4);
+    grid-area: map;
+    align-self: start;
+  }
+
+  .overview-with-map .sheet {
+    grid-area: list;
+    margin-top: 0;
+    padding-inline: 0;
+  }
+
+  .overview-with-map .days {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .notice {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-top: calc(var(--bar-clearance-top) + var(--space-6));
+  }
 }
 
 @media (width >= 768px) {
@@ -359,4 +394,9 @@
   .cover {
     height: 200px;
   }
+}
+
+/* Without a map the sheet starts below the bar instead of rising over a map. */
+.overview-no-map .sheet {
+  margin-top: 0;
 }

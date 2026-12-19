@@ -12,8 +12,11 @@ export const tripDayDates = (
     : dates;
 };
 
-/** A trip in progress opens on today's day; every other trip opens on its first. */
-export const dayToOpen = (dates: string[], today: string): number => {
-  const inProgress = today >= (dates[0] ?? '') && today <= (dates.at(-1) ?? '');
-  return inProgress ? dates.filter((date) => date <= today).length - 1 : 0;
-};
+export const isTripInProgress = (dates: string[], today: string): boolean =>
+  dates.length > 0 && today >= dates[0]! && today <= dates.at(-1)!;
+
+/** The index of today's day in a trip in progress, else the first. */
+export const dayToOpen = (dates: string[], today: string): number =>
+  isTripInProgress(dates, today)
+    ? dates.filter((date) => date <= today).length - 1
+    : 0;

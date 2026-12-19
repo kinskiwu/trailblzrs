@@ -1,10 +1,11 @@
 .map {
-  height: 220px;
-  border-radius: var(--r-md);
+  height: var(--trip-map-height, 220px);
+  border-radius: var(--trip-map-radius, var(--r-md));
   overflow: hidden;
   box-shadow: var(--shadow);
 }
 
+/* The orange of the numbered park cards beside the map. */
 .stop,
 .active-stop,
 .dim-stop {
@@ -15,8 +16,8 @@
   border-radius: var(--r-pill);
   font-size: var(--text-caption);
   font-weight: var(--weight-heavy);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--pick);
+  color: var(--on-pick);
   border: 2px solid var(--surface);
 }
 

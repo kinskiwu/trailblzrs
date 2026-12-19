@@ -8,7 +8,7 @@ import {
   PEEK_IMAGE_WIDTH,
   npsImageUrl,
 } from '../lib/npsImage';
-import { extentOf } from '../lib/routeOutline';
+import { extentOf } from '../lib/extentOf';
 import { statesOf } from '../lib/statesOf';
 import { useParkAlerts, useParksByIds } from '../queries/parks';
 import type { ParkPin } from '../types';

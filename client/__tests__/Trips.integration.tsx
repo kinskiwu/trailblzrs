@@ -584,7 +584,7 @@ describe('Trips integration', () => {
   });
 
   test('a park with null forecast shows "No forecast yet. Forecasts reach about 7 days ahead."', async () => {
-    renderAt('/trips/trip-1', tripsApis());
+    renderAt('/trips/trip-1?day=1', tripsApis());
 
     expect(
       (
@@ -618,7 +618,7 @@ describe('Trips integration', () => {
       ],
     };
     renderAt(
-      '/trips/trip-1',
+      '/trips/trip-1?day=1',
       tripsApis({ getTrip: jest.fn().mockResolvedValue(trip) }),
     );
 
@@ -1083,7 +1083,7 @@ describe('Trips integration', () => {
   const renderTrip = (
     trip: Trip,
     parks: Partial<Apis['parks']> = {},
-    path = '/trips/trip-1',
+    path = '/trips/trip-1?day=1',
   ) =>
     renderAt(
       path,
@@ -1223,7 +1223,7 @@ describe('Trips integration', () => {
       ],
     });
     const apis = tripsApis({ getTripRoute });
-    renderAt('/trips/trip-1', apis);
+    renderAt('/trips/trip-1?day=1', apis);
 
     expect(
       await screen.findByText(
@@ -1329,7 +1329,7 @@ describe('Trips integration', () => {
       },
     ];
     renderAt(
-      '/trips/trip-1',
+      '/trips/trip-1?day=1',
       tripsApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
@@ -1350,7 +1350,7 @@ describe('Trips integration', () => {
       { ...mockParks[0], parkId: 'a', name: 'Park a', image: photo },
     ];
     renderAt(
-      '/trips/trip-1',
+      '/trips/trip-1?day=1',
       tripsApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
@@ -1369,7 +1369,7 @@ describe('Trips integration', () => {
       { ...mockParks[0], parkId: 'a', name: 'Park a', image: photo },
     ];
     renderAt(
-      '/trips/trip-1',
+      '/trips/trip-1?day=1',
       tripsApis({}, { getParksByIds: jest.fn().mockResolvedValue(parks) }),
     );
 
@@ -1417,44 +1417,30 @@ describe('Trips integration', () => {
     expect(within(feesOnly).getByText('trip cost')).toBeInTheDocument();
   });
 
-  test('online with the route service down: the parks list, the connection note, no totals and no map', async () => {
+  test('online with the route service down: the parks list, no totals and no map', async () => {
     const getTripRoute = jest
       .fn()
       .mockRejectedValue(axiosFailure('Service Unavailable', { status: 503 }));
     renderAt('/trips/trip-1?day=all', tripsApis({ getTripRoute }));
 
     expect(
-      await screen.findByText('Map and drive times need a connection'),
+      await screen.findByRole('button', { name: 'Park a, Day 1' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Park a, Park b')).toBeInTheDocument();
     expect(
       screen.queryByRole('group', { name: 'Trip totals' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
   });
 
-  test('offline: the live route is not requested, and the outline shows stop dots, no route line and the note', async () => {
+  test('offline: the live route is not requested, and the parks list shows with no map', async () => {
     onlineManager.setOnline(false);
-    const apis = tripsApis(
-      {},
-      {
-        getParksByIds: jest
-          .fn()
-          .mockResolvedValue([
-            parkWithCoordinates('a'),
-            parkWithCoordinates('b'),
-          ]),
-      },
-    );
+    const apis = tripsApis();
     renderAt('/trips/trip-1?day=all', apis);
 
     expect(
-      await screen.findByText('Map and drive times need a connection'),
+      await screen.findByRole('button', { name: 'Park a, Day 1' }),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(document.querySelectorAll('svg circle').length).toBeGreaterThan(0),
-    );
-    expect(document.querySelector('polyline')).toBeNull();
+    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
     expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
   });
 
@@ -1462,7 +1448,7 @@ describe('Trips integration', () => {
     const apis = tripsApis({
       getTrip: jest.fn().mockResolvedValue(legacyTrip),
     });
-    renderAt('/trips/trip-1', apis);
+    renderAt('/trips/trip-1?day=1', apis);
 
     expect(
       await screen.findByRole('article', { name: 'Park a' }),
@@ -1569,7 +1555,7 @@ describe('Trips integration', () => {
       screen.findByRole('region', { name });
 
     test('a trip shows one day with a strip, Previous and Next day, and keeps the day in the URL', async () => {
-      renderAt('/trips/trip-1', tripsApis());
+      renderAt('/trips/trip-1?day=1', tripsApis());
 
       expect(await dayRegionName('Day 1')).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Day 2' })).toBeNull();
@@ -1608,10 +1594,10 @@ describe('Trips integration', () => {
     });
 
     test.each([
-      { name: 'in progress', firstOffset: -1, open: 'Day 2' },
-      { name: 'still to start', firstOffset: 3, open: 'Day 1' },
-      { name: 'finished', firstOffset: -9, open: 'Day 1' },
-    ])('a trip $name opens on $open', async ({ firstOffset, open }) => {
+      { name: 'in progress', firstOffset: -1 },
+      { name: 'still to start', firstOffset: 3 },
+      { name: 'finished', firstOffset: -9 },
+    ])('a trip $name opens on the whole trip', async ({ firstOffset }) => {
       renderAt(
         '/trips/trip-1',
         tripsApis({
@@ -1619,10 +1605,142 @@ describe('Trips integration', () => {
         }),
       );
 
-      expect(await dayRegionName(open)).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: 'Whole trip' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.queryByRole('region', { name: /^Day / })).toBeNull();
     });
 
-    test('Whole trip shows the totals, the route map and a row per day that opens its day', async () => {
+    test('?day=today opens the day the trip is on', async () => {
+      renderAt(
+        '/trips/trip-1?day=today',
+        tripsApis({
+          getTrip: jest.fn().mockResolvedValue(tripAround(-1)),
+        }),
+      );
+
+      expect(await dayRegionName('Day 2')).toBeInTheDocument();
+    });
+
+    describe('the whole trip, map first', () => {
+      const route: TripRoute = {
+        ...liveRoute,
+        days: [
+          { ...liveRoute.days[0]!, driveMinutes: 60, distanceMiles: 40 },
+          { ...liveRoute.days[1]!, driveMinutes: 120, distanceMiles: 80 },
+        ],
+        finalLeg: { driveMinutes: 30, distanceMiles: 20 },
+      };
+      const parksWithPhotos = ['a', 'b', 'c', 'd', 'e'].map((parkId) => ({
+        ...mockParks[0],
+        parkId,
+        name: `Park ${parkId}`,
+        image: `https://img.test/${parkId}.jpg`,
+      }));
+      const renderWhole = (trips: Partial<Apis['trips']> = {}) =>
+        renderAt(
+          '/trips/trip-1',
+          tripsApis(
+            { getTripRoute: jest.fn().mockResolvedValue(route), ...trips },
+            { getParksByIds: jest.fn().mockResolvedValue(parksWithPhotos) },
+          ),
+        );
+
+      test('lists a numbered photo card per park in route order, with the drive from the start, between days and home', async () => {
+        renderWhole();
+
+        const stops = within(
+          await screen.findByRole('list', { name: 'Stops' }),
+        );
+
+        const cards = stops.getAllByRole('button');
+        expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
+          'Park a, Day 1',
+          'Park b, Day 1',
+          'Park c, Day 2',
+          'Park d, Day 2',
+          'Park e, Day 2',
+        ]);
+        await waitFor(() =>
+          expect(
+            cards.map((card) => card.querySelector('img')?.getAttribute('src')),
+          ).toEqual(
+            ['a', 'b', 'c', 'd', 'e'].map((id) => `https://img.test/${id}.jpg`),
+          ),
+        );
+        expect(
+          cards.map((card) => within(card).getByText(/^\d$/).textContent),
+        ).toEqual(['1', '2', '3', '4', '5']);
+        expect(stops.getAllByText(/ mi$/).map(stepText)).toEqual([
+          '1 h · 40 mi',
+          '1 h 30 min · 60 mi',
+          'Drive home · 30 min · 20 mi',
+        ]);
+        expect(
+          stops.getByText('Leave Denver, CO · Thu, Dec 10'),
+        ).toBeInTheDocument();
+        expect(
+          stops.getByText('Back in Denver, CO · Fri, Dec 11'),
+        ).toBeInTheDocument();
+      });
+
+      test('draws one drive line per park-to-park leg when the route carries them', async () => {
+        const legs = [
+          { driveMinutes: 20, distanceMiles: 10 },
+          { driveMinutes: 40, distanceMiles: 30 },
+          { driveMinutes: 30, distanceMiles: 20 },
+          { driveMinutes: 30, distanceMiles: 20 },
+          { driveMinutes: 30, distanceMiles: 20 },
+          { driveMinutes: 30, distanceMiles: 20 },
+        ];
+        renderWhole({
+          getTripRoute: jest.fn().mockResolvedValue({ ...route, legs }),
+        });
+
+        const stops = within(
+          await screen.findByRole('list', { name: 'Stops' }),
+        );
+
+        expect((await stops.findAllByText(/ mi$/)).map(stepText)).toEqual([
+          '20 min · 10 mi',
+          '40 min · 30 mi',
+          '30 min · 20 mi',
+          '30 min · 20 mi',
+          '30 min · 20 mi',
+          'Drive home · 30 min · 20 mi',
+        ]);
+      });
+
+      test('a park card opens its day', async () => {
+        renderWhole();
+
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Park c, Day 2' }),
+        );
+
+        expect(await dayRegionName('Day 2')).toBeInTheDocument();
+        expect(screen.queryByTestId('trip-map')).toBeNull();
+      });
+
+      test('when the route is unavailable the map area stays and says the map cannot load, beside the list', async () => {
+        renderWhole({
+          getTripRoute: jest.fn().mockRejectedValue(new Error('x')),
+        });
+
+        const stops = within(
+          await screen.findByRole('list', { name: 'Stops' }),
+        );
+
+        expect(stops.getAllByRole('button')).toHaveLength(5);
+        expect(stops.queryByText(/ mi$/)).toBeNull();
+        expect(screen.queryByTestId('trip-map')).toBeNull();
+        expect(
+          await screen.findByText(/The map can't load right now/),
+        ).toBeInTheDocument();
+      });
+    });
+
+    test('Whole trip shows the totals, the route map and a card per park that opens its day', async () => {
       renderAt('/trips/trip-1?day=all', tripsApis());
 
       expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
@@ -1634,7 +1752,7 @@ describe('Trips integration', () => {
         screen.getByRole('button', { name: 'Whole trip' }),
       ).toHaveAttribute('aria-pressed', 'true');
 
-      fireEvent.click(screen.getByRole('button', { name: /^Day 2/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Park c, Day 2' }));
 
       expect(await dayRegionName('Day 2')).toBeInTheDocument();
       expect(screen.queryByTestId('trip-map')).toBeNull();
@@ -1642,7 +1760,7 @@ describe('Trips integration', () => {
 
     test('a stop opens In the park and Camp here in a sheet, and Back closes it', async () => {
       renderAt(
-        '/trips/trip-1',
+        '/trips/trip-1?day=1',
         tripsApis(
           {},
           { getFacilities: jest.fn().mockResolvedValue(FACILITIES) },
@@ -1686,13 +1804,13 @@ describe('Trips integration', () => {
 
     test('opening a trip, changing days and opening a sheet ask for the route once', async () => {
       const getTripRoute = jest.fn().mockResolvedValue(liveRoute);
-      renderAt('/trips/trip-1', tripsApis({ getTripRoute }));
+      renderAt('/trips/trip-1?day=1', tripsApis({ getTripRoute }));
 
       await dayRegionName('Day 1');
       fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
       fireEvent.click(screen.getByRole('button', { name: 'Whole trip' }));
       await screen.findByTestId('trip-map');
-      fireEvent.click(screen.getByRole('button', { name: /^Day 1/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Park a, Day 1' }));
       fireEvent.click(
         within(await dayRegionName('Day 1')).getAllByRole('button', {
           name: 'In the park and camping',
@@ -1752,7 +1870,7 @@ describe('Trips integration', () => {
       expect(today.getByText('Day 2 of 4')).toBeInTheDocument();
       expect(today.getByRole('link', { name: 'Open today' })).toHaveAttribute(
         'href',
-        '/trips/now',
+        '/trips/now?day=today',
       );
       expect(
         within(screen.getByRole('list'))

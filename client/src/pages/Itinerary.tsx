@@ -10,6 +10,7 @@ import OfflineNotice from '../components/OfflineNotice';
 import { GlassPill } from '../components/PhotoCard';
 import Sheet from '../components/Sheet';
 import ItineraryTimeline from '../components/ItineraryTimeline';
+import TripStopList from '../components/TripStopList';
 import TripRouteMap from '../components/TripRouteMap';
 import { IconBack, IconEdit } from '../components/icons';
 import { useExploreView } from '../hooks/useExploreView';
@@ -28,7 +29,7 @@ import {
   npsImageUrl,
 } from '../lib/npsImage';
 import { isStoredRoute } from '../lib/storedRoute';
-import { formatDay, formatWeekday, tripTitle } from '../lib/tripLabel';
+import { formatWeekday, tripTitle } from '../lib/tripLabel';
 import { dayToOpen, tripDayDates } from '../lib/tripDays';
 import { tripTotals } from '../lib/tripTotals';
 import { useIsOnline } from '../lib/useIsOnline';
@@ -80,6 +81,7 @@ const isRestorable = (error: unknown): boolean =>
     ?.details === 'restorable';
 
 const WHOLE_TRIP = 'all';
+const TODAY = 'today';
 
 const BackToTrips = () => (
   <Link
@@ -101,7 +103,10 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
   const tripDetails = data?.tripDetails ?? [];
   const storedRoute = isStoredRoute(data?.route) ? data.route : undefined;
-  const { data: liveRoute } = useTripRoute(tripId, storedRoute !== undefined);
+  const { data: liveRoute, isPending: routePending } = useTripRoute(
+    tripId,
+    storedRoute !== undefined,
+  );
   const parkIds = data?.route
     ? visitOrder(data.route)
     : uniqueParkIds(tripDetails);
@@ -219,11 +224,11 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
 
   const dayDates = tripDayDates(days, liveRoute);
   const dayParam = params.get('day');
-  const whole = dayParam === WHOLE_TRIP;
   const pickedIndex = Number(dayParam) - 1;
-  const dayIndex = dayDates[pickedIndex]
-    ? pickedIndex
-    : dayToOpen(dayDates, today);
+  const picked = dayDates[pickedIndex] !== undefined;
+  const whole = dayDates.length > 0 && !picked && dayParam !== TODAY;
+  const dayIndex = picked ? pickedIndex : dayToOpen(dayDates, today);
+  const mapShown = storedRoute !== undefined;
   const lastDayIndex = dayDates.length - 1;
 
   const showDay = (day: string) => {
@@ -251,61 +256,92 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     </Link>
   );
 
-  return (
-    <div className={styles.screen}>
-      <header className={styles.cover}>
-        {coverPark?.image && (
-          <CoverPhoto
-            key={coverPark.image}
-            image={coverPark.image}
-            name={coverPark.name}
+  const subtitle = `${parkCount} ${parkCount === 1 ? 'park' : 'parks'}${liveRoute ? ` · from ${liveRoute.start.label}` : ''}`;
+  const actionBar = (
+    <div className={styles.bar}>
+      <Link
+        to='/trips'
+        className={styles.coverAction}
+        aria-label='Back to My trips'
+      >
+        <GlassPill>
+          <IconBack />
+        </GlassPill>
+      </Link>
+      <div className={styles.barActions}>
+        {days.length > 0 && (
+          <ExportMenu
+            tripId={tripId}
+            name={data?.name}
+            trip={days}
+            route={liveRoute}
+            stops={
+              loadingParks || parksFailed
+                ? []
+                : toExportStops(parkIds, tripParks)
+            }
           />
         )}
-        <div className={styles.bar}>
-          <Link
-            to='/trips'
-            className={styles.coverAction}
-            aria-label='Back to My trips'
-          >
-            <GlassPill>
-              <IconBack />
-            </GlassPill>
-          </Link>
-          <div className={styles.barActions}>
-            {days.length > 0 && (
-              <ExportMenu
-                tripId={tripId}
-                name={data?.name}
-                trip={days}
-                route={liveRoute}
-                stops={
-                  loadingParks || parksFailed
-                    ? []
-                    : toExportStops(parkIds, tripParks)
-                }
-              />
-            )}
-            <AccountSheet />
+        <AccountSheet />
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className={
+        whole
+          ? `${styles.screen} ${mapShown ? styles.overviewWithMap : styles.overviewNoMap}`
+          : styles.screen
+      }
+    >
+      {whole ? (
+        <div className={styles.overviewTop}>{actionBar}</div>
+      ) : (
+        <header className={styles.cover}>
+          {coverPark?.image && (
+            <CoverPhoto
+              key={coverPark.image}
+              image={coverPark.image}
+              name={coverPark.name}
+            />
+          )}
+          {actionBar}
+          <div className={styles.title}>
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+            >
+              {title}
+            </h1>
+            <p>{subtitle}</p>
           </div>
-        </div>
-        <div className={styles.title}>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-          >
-            {title}
-          </h1>
-          <p>
-            {`${parkCount} ${parkCount === 1 ? 'park' : 'parks'}`}
-            {liveRoute && ` · from ${liveRoute.start.label}`}
-          </p>
-        </div>
-      </header>
+        </header>
+      )}
+      {whole && storedRoute && (
+        <TripRouteMap
+          storedRoute={storedRoute}
+          route={liveRoute}
+          routeLoading={routePending}
+          className={styles.overviewMap}
+        />
+      )}
 
       <div
         ref={contentRef}
         className={styles.sheet}
       >
+        {whole && (
+          <div className={styles.overviewTitle}>
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+            >
+              {title}
+            </h1>
+            <p>{subtitle}</p>
+          </div>
+        )}
         {!online && <OfflineNotice className={styles.offlineNote} />}
         {dayDates.length > 0 && (
           <div
@@ -388,30 +424,14 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
                 )}
               </div>
             )}
-            {storedRoute && (
-              <TripRouteMap
-                storedRoute={storedRoute}
-                route={liveRoute}
-              />
-            )}
-            <ol className={styles.dayList}>
-              {dayDates.map((date, index) => (
-                <li key={date}>
-                  <button
-                    type='button'
-                    onClick={() => showDayIndex(index)}
-                  >
-                    <b>{`Day ${index + 1} · ${formatDay(date)}`}</b>
-                    <span>
-                      {days
-                        .find((day) => day.date === date)
-                        ?.parkDetails.map((park) => park.parkName)
-                        .join(', ') || 'Drive home'}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <TripStopList
+              days={days}
+              route={liveRoute}
+              parks={parks}
+              parkIds={parkIds}
+              lastDate={dayDates[lastDayIndex]!}
+              onOpenDay={showDayIndex}
+            />
           </>
         )}
         {!whole && days.length > 0 && (

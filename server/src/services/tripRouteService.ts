@@ -55,6 +55,7 @@ export class TripRouteService {
         legs,
         maxDriveMinutes: stored.maxDriveHours * MINUTES_PER_HOUR,
       }),
+      legs: legs.map(describeLeg),
       finalLeg: describeLeg(legs[legs.length - 1]!),
       geometry,
     };

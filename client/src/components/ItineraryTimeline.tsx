@@ -1,6 +1,8 @@
 import { DAY_RATING_LABELS, feelsLikeF, rateDay } from '../lib/dayRating';
 import { formatDriveTime } from '../lib/formatDriveTime';
+import { keepTogether } from '../lib/keepTogether';
 import { npsImageUrl } from '../lib/npsImage';
+import { arrivalDrive, finalLegLabel } from '../lib/routeDrives';
 import { formatDay } from '../lib/tripLabel';
 import { routeLegEnds, type LegEnds } from '../lib/stopLinks';
 import { suggestWeatherSwaps } from '../lib/weatherSwaps';
@@ -11,7 +13,6 @@ import type {
   Park,
   ParkAlert,
   ParkDetails,
-  PlannedDay,
   RouteLeg,
   DatedTripDay,
   TripRoute,
@@ -147,8 +148,6 @@ const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
   );
 };
 
-const keepTogether = (text: string) => text.replaceAll(' ', '\u00a0');
-
 const Leg = ({
   label,
   drive,
@@ -185,16 +184,8 @@ const Leg = ({
   </>
 );
 
-const withoutLeg = (day: PlannedDay, leg: RouteLeg): RouteLeg => ({
-  driveMinutes: day.driveMinutes - leg.driveMinutes,
-  distanceMiles: day.distanceMiles - leg.distanceMiles,
-});
-
 const finalDestination = (route: TripRoute) =>
   route.roundTrip ? 'home' : route.end.label;
-
-const finalLegLabel = (route: TripRoute) =>
-  route.roundTrip ? 'Drive home' : `Drive to ${route.end.label}`;
 
 interface ItineraryTimelineProps {
   tripDetails: DatedTripDay[];
@@ -232,11 +223,6 @@ const ItineraryTimeline = ({
   const driveDays = route?.days ?? [];
   const finalDay = driveDays.at(-1);
   const finalLeg = route?.finalLeg;
-  const arrivalDrive = (date: string): RouteLeg | undefined => {
-    const drive = driveDays.find((d) => d.date === date);
-    if (!drive) return undefined;
-    return drive === finalDay && finalLeg ? withoutLeg(drive, finalLeg) : drive;
-  };
   const legEnds = route && routeLegEnds(route, parks);
   const finalLegIsLong =
     !!route && !!finalLeg && finalLeg.driveMinutes > route.maxDriveHours * 60;
@@ -247,7 +233,7 @@ const ItineraryTimeline = ({
       : undefined;
 
   const renderDay = (day: DatedTripDay, index: number) => {
-    const drive = arrivalDrive(day.date);
+    const drive = arrivalDrive(route, day.date);
     const endsTrip = index === lastIndex && !finalLegOwnDay;
     const dayIsLong = driveDays.find((d) => d.date === day.date)?.longDrive;
     return (
