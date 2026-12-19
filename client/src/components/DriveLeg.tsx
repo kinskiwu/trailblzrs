@@ -10,7 +10,10 @@ interface DriveLegProps {
 }
 
 const DriveLeg = ({ drive, label }: DriveLegProps) => (
-  <li className={styles.leg}>
+  <li
+    className={styles.leg}
+    role='presentation'
+  >
     <IconCar />
     {[
       label,

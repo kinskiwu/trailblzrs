@@ -26,7 +26,10 @@ const highLow = (day: DatedTripDay, parkId: string) => {
 };
 
 const Endpoint = ({ children }: { children: string }) => (
-  <li className={styles.endpoint}>
+  <li
+    className={styles.endpoint}
+    role='presentation'
+  >
     <span
       className={styles.dot}
       aria-hidden='true'
@@ -65,7 +68,7 @@ const TripStopList = ({
               <button
                 type='button'
                 className={styles.card}
-                aria-label={`${park.parkName}, Day ${dayIndex + 1}`}
+                aria-label={`Stop ${parkIds.indexOf(park.parkId) + 1}: ${park.parkName}, Day ${dayIndex + 1}, ${formatDay(day.date)}`}
                 onClick={() => onOpenDay(dayIndex)}
               >
                 <span className={styles.photo}>

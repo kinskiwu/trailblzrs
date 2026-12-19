@@ -127,6 +127,7 @@
   --trip-map-radius: 0;
 
   display: block;
+  height: var(--trip-map-height);
 }
 
 .overview-title h1 {
