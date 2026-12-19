@@ -39,7 +39,7 @@
 
 .cover {
   position: relative;
-  height: 300px;
+  height: 360px;
   margin-top: calc(-1 * env(safe-area-inset-top));
   overflow: hidden;
   background: var(--dark);
@@ -94,7 +94,7 @@
 
 .title {
   position: absolute;
-  inset: auto var(--gutter) 44px;
+  inset: auto var(--gutter) calc(var(--r-lg) + 48px + var(--space-6));
   z-index: var(--layer-raised);
 }
 
@@ -234,6 +234,36 @@
 }
 
 .day-pill[aria-pressed='true'] b {
+  color: var(--selected-ink);
+}
+
+.cover .cover-days {
+  position: absolute;
+  inset: auto 0 calc(var(--r-lg) + var(--space-2));
+  margin: 0;
+  background: none;
+}
+
+.cover-days .day-chip,
+.cover-days .day-pill {
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--on-dark);
+  backdrop-filter: blur(8px);
+}
+
+.cover-days .day-pill b {
+  color: var(--on-dark);
+}
+
+.cover-days .day-chip[aria-pressed='true'],
+.cover-days .day-pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink-muted);
+}
+
+.cover-days .day-pill[aria-pressed='true'] b {
   color: var(--selected-ink);
 }
 
@@ -393,7 +423,7 @@
 
 @media (height < 500px) {
   .cover {
-    height: 200px;
+    height: 280px;
   }
 }
 

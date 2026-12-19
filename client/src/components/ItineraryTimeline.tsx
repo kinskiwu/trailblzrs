@@ -4,7 +4,7 @@ import { keepTogether } from '../lib/keepTogether';
 import { npsImageUrl } from '../lib/npsImage';
 import { arrivalDrive, finalLegLabel } from '../lib/routeDrives';
 import { formatDay } from '../lib/tripLabel';
-import { routeLegEnds, type LegEnds } from '../lib/stopLinks';
+import { parkLegEnds, routeLegEnds, type LegEnds } from '../lib/stopLinks';
 import { suggestWeatherSwaps } from '../lib/weatherSwaps';
 import { useForecast } from '../queries/forecast';
 import { useParkAlerts } from '../queries/parks';
@@ -150,22 +150,27 @@ const ParkAlerts = ({ alerts }: { alerts?: ParkAlert[] }) => {
 
 const Leg = ({
   label,
+  from,
   drive,
   ends,
   destination,
   longDrive,
 }: {
   label?: string;
+  from?: string;
   drive: RouteLeg;
   ends?: LegEnds;
   destination: string;
   longDrive?: boolean;
 }) => (
-  <>
+  <div
+    role={from ? 'group' : undefined}
+    aria-label={from ? `Drive from ${from}` : undefined}
+  >
     <p className={styles.leg}>
       <IconCar />
       {[
-        label,
+        label ?? (from && `From ${from}`),
         keepTogether(formatDriveTime(drive.driveMinutes)),
         keepTogether(`${Math.round(drive.distanceMiles)} mi`),
       ]
@@ -181,7 +186,7 @@ const Leg = ({
         Long drive: plan a fuel and food stop
       </p>
     )}
-  </>
+  </div>
 );
 
 const finalDestination = (route: TripRoute) =>
@@ -224,6 +229,10 @@ const ItineraryTimeline = ({
   const finalDay = driveDays.at(-1);
   const finalLeg = route?.finalLeg;
   const legEnds = route && routeLegEnds(route, parks);
+  const parkLegs = route?.legs && parkLegEnds(route, parks);
+  const stopNames = tripDetails.flatMap((day) =>
+    day.parkDetails.map((park) => park.parkName),
+  );
   const finalLegIsLong =
     !!route && !!finalLeg && finalLeg.driveMinutes > route.maxDriveHours * 60;
   const lastIndex = tripDetails.length - 1;
@@ -233,7 +242,10 @@ const ItineraryTimeline = ({
       : undefined;
 
   const renderDay = (day: DatedTripDay, index: number) => {
-    const drive = arrivalDrive(route, day.date);
+    const drive = !route?.legs && arrivalDrive(route, day.date);
+    const firstStop = tripDetails
+      .slice(0, index)
+      .reduce((count, earlier) => count + earlier.parkDetails.length, 0);
     const endsTrip = index === lastIndex && !finalLegOwnDay;
     const dayIsLong = driveDays.find((d) => d.date === day.date)?.longDrive;
     return (
@@ -248,20 +260,33 @@ const ItineraryTimeline = ({
             ends={legEnds?.arrivals.get(day.date)}
             destination={day.parkDetails.at(-1)?.parkName ?? ''}
             longDrive={dayIsLong && !(endsTrip && finalLegIsLong)}
-            label={
-              route && driveDays[0]?.date === day.date
-                ? `Leave ${route.start.label} on ${formatDay(day.date)}`
-                : undefined
+            from={
+              index === 0
+                ? route?.start.label
+                : tripDetails[index - 1]?.parkDetails.at(-1)?.parkName
             }
           />
         )}
-        {day.parkDetails.map((park) => {
+        {day.parkDetails.map((park, parkIndex) => {
+          const stop = firstStop + parkIndex;
+          const legIntoPark = route?.legs?.[stop];
           const forecast = day.forecastDetails.find(
             (f) => f.parkId === park.parkId,
           );
           const image = parks.get(park.parkId)?.image;
           return (
             <div key={park.parkId}>
+              {route && legIntoPark && (
+                <Leg
+                  drive={legIntoPark}
+                  from={stop === 0 ? route.start.label : stopNames[stop - 1]}
+                  ends={parkLegs?.[stop]}
+                  destination={park.parkName}
+                  longDrive={
+                    legIntoPark.driveMinutes > route.maxDriveHours * 60
+                  }
+                />
+              )}
               <article
                 aria-label={park.parkName}
                 className={styles.stop}
