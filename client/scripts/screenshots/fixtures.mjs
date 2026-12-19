@@ -1,5 +1,14 @@
 const NPS_IMAGES = 'https://www.nps.gov/common/uploads/structured_data';
 
+const COORDINATES = {
+  zion: [37.2982, -113.0263],
+  arch: [38.7331, -109.5925],
+  yose: [37.8651, -119.5383],
+  grca: [36.0544, -112.1401],
+  romo: [40.3428, -105.6836],
+  acad: [44.35, -68.21],
+};
+
 const park = (parkId, name, state, imageFile) => ({
   parkId,
   parkCode: parkId,
@@ -9,7 +18,10 @@ const park = (parkId, name, state, imageFile) => ({
   imageAlt: name,
   activities: ['Hiking', 'Camping'],
   topics: ['Geology'],
-  geolocation: { latitude: 37.2, longitude: -112.9 },
+  geolocation: {
+    latitude: COORDINATES[parkId][0],
+    longitude: COORDINATES[parkId][1],
+  },
 });
 
 export const PARKS = [
@@ -89,6 +101,115 @@ export const TRIPS = [
   trip('acadia', 'Acadia solo', inDays(58), inDays(61), ['acad']),
 ];
 
+const LAS_VEGAS = {
+  placeId: 'las-vegas',
+  label: 'Las Vegas, NV',
+  lat: 36.17,
+  lon: -115.14,
+};
+
+const UTAH_DAYS = [
+  {
+    date: inDays(22),
+    parkIds: ['zion'],
+    driveMinutes: 160,
+    distanceMiles: 160,
+  },
+  {
+    date: inDays(23),
+    parkIds: ['grca', 'arch'],
+    driveMinutes: 285,
+    distanceMiles: 296,
+  },
+  {
+    date: inDays(24),
+    parkIds: ['romo'],
+    driveMinutes: 420,
+    distanceMiles: 458,
+  },
+  { date: inDays(25), parkIds: [], driveMinutes: 470, distanceMiles: 469 },
+];
+
+const parkDetailsOf = (parkId) => {
+  const { name, state } = PARKS.find((p) => p.parkId === parkId);
+  return {
+    parkId,
+    parkName: name,
+    state,
+    npsLink: `https://www.nps.gov/${parkId}`,
+    directions: `https://www.nps.gov/${parkId}/planyourvisit/directions.htm`,
+  };
+};
+
+const NO_FORECAST = {
+  weather: null,
+  windSpeed: null,
+  humidity: null,
+  precipitationChance: null,
+  icon: null,
+};
+
+const UTAH_TRIP = {
+  tripId: 'utah',
+  name: 'Southwest loop',
+  tripDetails: UTAH_DAYS.filter((day) => day.parkIds.length).map((day) => ({
+    date: day.date,
+    parkDetails: day.parkIds.map(parkDetailsOf),
+    forecastDetails: day.parkIds.map((parkId) => ({
+      parkId,
+      high: 52,
+      low: 30,
+      ...NO_FORECAST,
+    })),
+  })),
+  route: {
+    startPlaceId: LAS_VEGAS.placeId,
+    endPlaceId: LAS_VEGAS.placeId,
+    roundTrip: true,
+    maxDriveHours: 6,
+    days: UTAH_DAYS.filter((day) => day.parkIds.length).map(
+      ({ date, parkIds }) => ({ date, parkIds }),
+    ),
+  },
+  vehicle: {
+    label: '2025 Toyota Sienna',
+    mpg: 36,
+    passengers: 4,
+    pricePerGallon: 3.64,
+  },
+  feesAndTolls: 35,
+  isOwner: true,
+  revision: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-10T00:00:00.000Z',
+};
+
+const UTAH_ROUTE = {
+  start: LAS_VEGAS,
+  end: LAS_VEGAS,
+  roundTrip: true,
+  maxDriveHours: 6,
+  geometry: [
+    [-115.14, 36.17],
+    [-113.03, 37.3],
+    [-112.14, 36.05],
+    [-109.59, 38.73],
+    [-105.68, 40.34],
+    [-115.14, 36.17],
+  ],
+  days: UTAH_DAYS.slice(0, 3).map((day) => ({
+    ...day,
+    longDrive: day.driveMinutes > 360,
+  })),
+  finalLeg: { driveMinutes: 470, distanceMiles: 469 },
+};
+UTAH_ROUTE.days[2] = {
+  ...UTAH_ROUTE.days[2],
+  driveMinutes: 420 + 470,
+  distanceMiles: 458 + 469,
+  longDrive: true,
+};
+
 const ok = (data) => ({ status: 200, body: { success: true, data } });
 
 export const respond = ({ path, method, searchParams }, { theme }) => {
@@ -99,6 +220,9 @@ export const respond = ({ path, method, searchParams }, { theme }) => {
     };
   }
   if (path === '/api/trips' && method === 'GET') return ok({ trips: TRIPS });
+  if (path === '/api/trips/utah') return ok(UTAH_TRIP);
+  if (path === '/api/trips/utah/route') return ok({ route: UTAH_ROUTE });
+  if (path.endsWith('/alerts')) return ok({ alerts: [] });
   if (path === '/api/parks') {
     const ids = searchParams.get('ids')?.split(',');
     const parks = ids ? PARKS.filter((p) => ids.includes(p.parkId)) : PARKS;
