@@ -343,6 +343,7 @@ const ItineraryTimeline = ({
         {endsTrip && route && finalLeg && (
           <Leg
             drive={finalLeg}
+            from={stopNames.at(-1)}
             ends={legEnds?.final}
             destination={finalDestination(route)}
             longDrive={finalLegIsLong}

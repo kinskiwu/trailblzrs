@@ -214,5 +214,10 @@ describe('ItineraryTimeline drive per park', () => {
     expect(
       screen.getByText(/Drive to Las Vegas · 50 min · 25 mi/),
     ).toBeVisible();
+    expect(
+      within(
+        screen.getByRole('group', { name: 'Drive from Park c' }),
+      ).getByText(/Drive to Las Vegas/),
+    ).toBeVisible();
   });
 });
