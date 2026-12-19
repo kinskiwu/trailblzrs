@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ApiProvider } from '../src/api/ApiProvider';
 import TripParkList from '../src/components/TripParkList';
@@ -64,33 +64,59 @@ describe('TripParkList', () => {
     expect(screen.queryByText('1')).toBeNull();
   });
 
-  test('each row shows its NPS photo beside the handle', async () => {
-    const parks = [
-      { ...park('zion', 'Zion'), image: 'https://www.nps.gov/z.jpg' },
-    ];
-    render(
-      <QueryClientProvider client={newQueryClient()}>
-        <ApiProvider
-          apis={stubApis({
-            parks: { getParksByIds: jest.fn().mockResolvedValue(parks) },
-          })}
-        >
-          <TripParkList
-            parkIds={['zion']}
-            onReorder={jest.fn()}
-            onRemove={jest.fn()}
-          />
-        </ApiProvider>
-      </QueryClientProvider>,
-    );
+  describe('the photo beside the handle', () => {
+    const renderRow = async (image?: string) => {
+      const parks = [{ ...park('zion', 'Zion'), image }];
+      render(
+        <QueryClientProvider client={newQueryClient()}>
+          <ApiProvider
+            apis={stubApis({
+              parks: { getParksByIds: jest.fn().mockResolvedValue(parks) },
+            })}
+          >
+            <TripParkList
+              parkIds={['zion']}
+              onReorder={jest.fn()}
+              onRemove={jest.fn()}
+            />
+          </ApiProvider>
+        </QueryClientProvider>,
+      );
+      await screen.findByText('Zion');
+      return screen.getByText('Zion').closest('li')!;
+    };
 
-    const row = (await screen.findByText('Zion')).closest('li')!;
-    await waitFor(() =>
-      expect(row.querySelector('img')).toHaveAttribute(
-        'src',
-        'https://www.nps.gov/z.jpg?width=96',
-      ),
-    );
+    test('shows the resized NPS photo', async () => {
+      const row = await renderRow('https://www.nps.gov/z.jpg');
+
+      await waitFor(() =>
+        expect(row.querySelector('img')).toHaveAttribute(
+          'src',
+          'https://www.nps.gov/z.jpg?width=96',
+        ),
+      );
+    });
+
+    test('keeps an empty tile for a park with no photo', async () => {
+      const row = await renderRow();
+
+      expect(row.querySelector('img')).toBeNull();
+      expect(row.querySelector('.photo')).toBeInTheDocument();
+    });
+
+    test('falls back to the empty tile when the photo fails to load', async () => {
+      const row = await renderRow('https://www.nps.gov/z.jpg');
+      const photo = await waitFor(() => {
+        const img = row.querySelector('img');
+        expect(img).toBeInTheDocument();
+        return img!;
+      });
+
+      fireEvent.error(photo);
+
+      expect(row.querySelector('img')).toBeNull();
+      expect(row.querySelector('.photo')).toBeInTheDocument();
+    });
   });
 
   test('a keyboard drag reports the new order and announces the position', async () => {

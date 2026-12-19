@@ -54,8 +54,8 @@
   min-width: 0;
   overflow: hidden;
   font-weight: var(--weight-bold);
-  line-clamp: 2;
-  -webkit-line-clamp: 2;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
 

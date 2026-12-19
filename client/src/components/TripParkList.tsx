@@ -15,6 +15,7 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import { useState } from 'react';
 import { FACE_IMAGE_WIDTH, npsImageUrl } from '../lib/npsImage';
 import { useParksByIds } from '../queries/parks';
 import type { Park } from '../types';
@@ -44,7 +45,9 @@ const ParkRow = ({ parkId, park, onRemove }: ParkRowProps) => {
     transition,
     isDragging,
   } = useSortable({ id: parkId });
+  const [failedImage, setFailedImage] = useState<string>();
   const name = park?.name ?? parkId;
+  const photo = park?.image !== failedImage ? park?.image : undefined;
 
   return (
     <li
@@ -84,11 +87,12 @@ const ParkRow = ({ parkId, park, onRemove }: ParkRowProps) => {
           )}
         </svg>
       </button>
-      {park?.image ? (
+      {photo ? (
         <img
-          src={npsImageUrl(park.image, FACE_IMAGE_WIDTH)}
+          src={npsImageUrl(photo, FACE_IMAGE_WIDTH)}
           alt=''
           className={styles.photo}
+          onError={() => setFailedImage(photo)}
         />
       ) : (
         <span className={styles.photo} />
