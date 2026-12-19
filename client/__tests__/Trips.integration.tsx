@@ -1846,6 +1846,32 @@ describe('Trips integration', () => {
       );
     });
 
+    test('the Today card photo is sharp on a wide screen, and a trip with no photos keeps the plain card', async () => {
+      const nps = 'https://www.nps.gov/common/uploads/a.jpg';
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest
+            .fn()
+            .mockResolvedValue([
+              summary('photo', inDays(-1), inDays(2), 2, { parkImages: [nps] }),
+              summary('bare', inDays(-1), inDays(2), 2),
+            ]),
+        }),
+      );
+
+      const [photo, bare] = await screen.findAllByRole('region', {
+        name: 'Today',
+      });
+
+      expect(photo!.querySelector('img')).toHaveAttribute(
+        'srcset',
+        `${nps}?width=1000 1000w, ${nps}?width=1600 1600w, ${nps}?width=2400 2400w`,
+      );
+      expect(bare!.querySelector('img')).toBeNull();
+      expect(bare).not.toHaveClass('todayPhoto');
+    });
+
     test('Trips counts the drive-home day in the Today card', async () => {
       renderAt(
         '/trips',

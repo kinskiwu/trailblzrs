@@ -89,10 +89,10 @@ export const TRIPS = [
   ]),
   trip(
     'utah',
-    'Utah Mighty Five',
+    'Southwest loop',
     inDays(22),
     inDays(26),
-    ['zion', 'arch', 'grca', 'yose', 'romo'],
+    ['zion', 'grca', 'arch', 'romo'],
     {
       vehicleLabel: '2025 Toyota Sienna',
     },
