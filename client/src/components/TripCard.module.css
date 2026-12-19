@@ -36,7 +36,7 @@
   color: var(--selected-ink);
 }
 
-/* The photo sits under a scrim, so text stays white in light and dark. */
+/* The photo sits under a flat 55% scrim, which keeps white text at 4.5:1 over a white photo in light and dark. */
 .today-photo {
   position: relative;
   min-height: 112px;
@@ -59,11 +59,7 @@
   z-index: var(--layer-raised);
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    var(--scrim-heavy),
-    var(--scrim-clear) 80%
-  );
+  background: var(--scrim-medium);
 }
 
 /* Lifts the text above the scrim. */

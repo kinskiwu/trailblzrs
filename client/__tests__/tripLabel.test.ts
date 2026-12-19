@@ -6,10 +6,15 @@ import {
   isInProgress,
   isPastTrip,
   startsInLabel,
+  todayIso,
   tripTitle,
 } from '../src/lib/tripLabel';
 
 describe('tripLabel', () => {
+  test('todayIso is the local calendar date', () => {
+    expect(todayIso(new Date(2026, 11, 7, 23, 30))).toBe('2026-12-07');
+  });
+
   test('formatDateRange shows "Dec 7 – 12" within a month and "Dec 28 – Jan 3" across months', () => {
     expect(formatDateRange('2026-12-07', '2026-12-12')).toBe('Dec 7 – 12');
     expect(formatDateRange('2026-12-28', '2027-01-03')).toBe('Dec 28 – Jan 3');

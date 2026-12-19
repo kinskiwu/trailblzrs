@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import {
+  CARD_IMAGE_WIDTH,
+  COVER_IMAGE_WIDTHS,
   TRIP_CARD_IMAGE_WIDTH,
   TRIP_CARD_IMAGE_WIDTHS,
   npsImageSrcSet,
@@ -9,6 +11,7 @@ import {
   daysUntil,
   formatDateRange,
   startsInLabel,
+  todayIso,
   tripTitle,
 } from '../lib/tripLabel';
 import type { TripSummary } from '../types';
@@ -109,7 +112,7 @@ export const TodayCard = ({ summary }: { summary: TripSummary }) => {
   const dayNumber = 1 - daysUntil(summary.startDate);
   const dayCount =
     daysUntil(summary.endDate) - daysUntil(summary.startDate) + 1;
-  const photo = todayPhoto(summary, new Date().toLocaleDateString('en-CA'));
+  const photo = todayPhoto(summary, todayIso());
   return (
     <section
       aria-label='Today'
@@ -118,8 +121,8 @@ export const TodayCard = ({ summary }: { summary: TripSummary }) => {
       {photo && (
         <img
           className={styles.todayImage}
-          src={npsImageUrl(photo, TRIP_CARD_IMAGE_WIDTH)}
-          srcSet={npsImageSrcSet(photo, TRIP_CARD_IMAGE_WIDTHS)}
+          src={npsImageUrl(photo, CARD_IMAGE_WIDTH)}
+          srcSet={npsImageSrcSet(photo, COVER_IMAGE_WIDTHS)}
           sizes={TODAY_CARD_SIZES}
           alt=''
         />

@@ -44,6 +44,9 @@ export const daysUntil = (isoDate: string, today: Date = new Date()) => {
   return Math.round((parseDate(isoDate).getTime() - todayUtc) / DAY_MS);
 };
 
+export const todayIso = (today: Date = new Date()) =>
+  today.toLocaleDateString('en-CA');
+
 export const isPastTrip = (end: string, today: Date = new Date()) =>
   daysUntil(end, today) < 0;
 
