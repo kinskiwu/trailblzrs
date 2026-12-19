@@ -1424,7 +1424,9 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1?day=all', tripsApis({ getTripRoute }));
 
     expect(
-      await screen.findByRole('button', { name: 'Park a, Day 1' }),
+      await screen.findByRole('button', {
+        name: 'Stop 1: Park a, Day 1, Thu, Dec 10',
+      }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('group', { name: 'Trip totals' }),
@@ -1438,7 +1440,9 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1?day=all', apis);
 
     expect(
-      await screen.findByRole('button', { name: 'Park a, Day 1' }),
+      await screen.findByRole('button', {
+        name: 'Stop 1: Park a, Day 1, Thu, Dec 10',
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
     expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
@@ -1461,6 +1465,20 @@ describe('Trips integration', () => {
       screen.queryByRole('group', { name: 'Trip totals' }),
     ).not.toBeInTheDocument();
     expect(apis.trips.getTripRoute).not.toHaveBeenCalled();
+  });
+
+  test('a trip saved before the migration opens on the whole trip by default', async () => {
+    renderAt(
+      '/trips/trip-1',
+      tripsApis({ getTrip: jest.fn().mockResolvedValue(legacyTrip) }),
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Whole trip' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: /Stop 1: Park a/ }),
+    ).toBeInTheDocument();
   });
 
   test('New trip saves a trip with no parks and opens its page', async () => {
@@ -1654,12 +1672,13 @@ describe('Trips integration', () => {
         );
 
         const cards = stops.getAllByRole('button');
+        expect(stops.getAllByRole('listitem')).toHaveLength(5);
         expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
-          'Park a, Day 1',
-          'Park b, Day 1',
-          'Park c, Day 2',
-          'Park d, Day 2',
-          'Park e, Day 2',
+          'Stop 1: Park a, Day 1, Thu, Dec 10',
+          'Stop 2: Park b, Day 1, Thu, Dec 10',
+          'Stop 3: Park c, Day 2, Fri, Dec 11',
+          'Stop 4: Park d, Day 2, Fri, Dec 11',
+          'Stop 5: Park e, Day 2, Fri, Dec 11',
         ]);
         await waitFor(() =>
           expect(
@@ -1715,7 +1734,9 @@ describe('Trips integration', () => {
         renderWhole();
 
         fireEvent.click(
-          await screen.findByRole('button', { name: 'Park c, Day 2' }),
+          await screen.findByRole('button', {
+            name: 'Stop 3: Park c, Day 2, Fri, Dec 11',
+          }),
         );
 
         expect(await dayRegionName('Day 2')).toBeInTheDocument();
@@ -1752,7 +1773,11 @@ describe('Trips integration', () => {
         screen.getByRole('button', { name: 'Whole trip' }),
       ).toHaveAttribute('aria-pressed', 'true');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Park c, Day 2' }));
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Stop 3: Park c, Day 2, Fri, Dec 11',
+        }),
+      );
 
       expect(await dayRegionName('Day 2')).toBeInTheDocument();
       expect(screen.queryByTestId('trip-map')).toBeNull();
@@ -1810,7 +1835,11 @@ describe('Trips integration', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
       fireEvent.click(screen.getByRole('button', { name: 'Whole trip' }));
       await screen.findByTestId('trip-map');
-      fireEvent.click(screen.getByRole('button', { name: 'Park a, Day 1' }));
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Stop 1: Park a, Day 1, Thu, Dec 10',
+        }),
+      );
       fireEvent.click(
         within(await dayRegionName('Day 1')).getAllByRole('button', {
           name: 'In the park and camping',
