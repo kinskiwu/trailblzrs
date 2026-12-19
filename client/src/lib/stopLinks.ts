@@ -1,5 +1,4 @@
 import type { LatLon, Park, TripRoute } from '../types';
-import { directionsUrl } from './exportTrip';
 
 export interface NpsPoint extends LatLon {
   origin: 'nps';
@@ -23,6 +22,22 @@ export interface LegEnds {
 }
 
 const coordinates = ({ lat, lon }: LatLon) => `${lat},${lon}`;
+
+// URLSearchParams would escape the commas, which Google's own links leave bare.
+const directionsUrl = (
+  origin: LatLon,
+  waypoints: LatLon[],
+  destination: LatLon,
+) =>
+  [
+    'https://www.google.com/maps/dir/?api=1',
+    `origin=${coordinates(origin)}`,
+    `destination=${coordinates(destination)}`,
+    ...(waypoints.length
+      ? [`waypoints=${waypoints.map(coordinates).join('%7C')}`]
+      : []),
+    'travelmode=driving',
+  ].join('&');
 
 // Google's terms bar its geocoded places from non-Google maps (https://cloud.google.com/maps-platform/terms/maps-service-terms), so only NpsPoint compiles.
 const appleDirectionsUrl = (from: NpsPoint, via: NpsPoint[], to: NpsPoint) =>

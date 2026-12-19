@@ -244,13 +244,6 @@ const summary = (
   ...extras,
 });
 
-const readBlob = (blob: Blob) =>
-  new Promise<string>((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.readAsText(blob);
-  });
-
 const openShareSheet = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
   return within(await screen.findByRole('dialog', { name: 'Share trip' }));
@@ -724,87 +717,13 @@ describe('Trips integration', () => {
 
     const sheet = await openShareSheet();
     expect(
-      await sheet.findByRole('button', { name: 'Download GPX' }),
+      await sheet.findByRole('button', { name: 'Share link' }),
     ).toBeInTheDocument();
     expect(
       sheet.getByRole('button', { name: 'Add to calendar' }),
     ).toBeInTheDocument();
+    expect(sheet.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByText(/Google Sheet/)).not.toBeInTheDocument();
-  });
-
-  test('Download GPX waits only for the park list, so the file never lacks its waypoints', async () => {
-    let resolveParks: (parks: unknown[]) => void = () => {};
-    const getParksByIds = jest.fn().mockReturnValue(
-      new Promise<unknown[]>((resolve) => {
-        resolveParks = resolve;
-      }),
-    );
-    const getTripRoute = jest.fn().mockRejectedValue(new Error('offline'));
-    const apis = tripsApis({ getTripRoute });
-    apis.parks.getParksByIds = getParksByIds;
-    renderAt('/trips/trip-1', apis);
-
-    const sheet = await openShareSheet();
-    expect(
-      sheet.queryByRole('button', { name: 'Download GPX' }),
-    ).not.toBeInTheDocument();
-
-    resolveParks([parkWithCoordinates('a')]);
-
-    expect(
-      await sheet.findByRole('button', { name: 'Download GPX' }),
-    ).toBeInTheDocument();
-  });
-
-  test('the GPX file holds the trip title, start and stops in route order and no track', async () => {
-    const blobs: Blob[] = [];
-    Object.assign(URL, {
-      createObjectURL: (blob: Blob) => blobs.push(blob) && 'blob:gpx',
-      revokeObjectURL: jest.fn(),
-    });
-    jest
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => {});
-    const apis = tripsApis(
-      {},
-      {
-        getParksByIds: jest
-          .fn()
-          .mockResolvedValue([
-            parkWithCoordinates('b'),
-            parkWithCoordinates('a'),
-          ]),
-      },
-    );
-    renderAt('/trips/trip-1', apis);
-
-    const sheet = await openShareSheet();
-    fireEvent.click(await sheet.findByRole('button', { name: 'Download GPX' }));
-
-    const gpx = await readBlob(blobs[0]);
-    expect(gpx.match(/<name>(.*?)<\/name>/g)).toEqual([
-      '<name>Dec 10 – 11</name>',
-      '<name>Start: Denver, CO</name>',
-      '<name>Park a</name>',
-      '<name>Park b</name>',
-    ]);
-    expect(gpx).not.toContain('<trk');
-  });
-
-  test('Download GPX is hidden when the route parks fail to load, so no file lacks its waypoints', async () => {
-    const apis = tripsApis();
-    apis.parks.getParksByIds = jest
-      .fn()
-      .mockRejectedValue(new Error('Network Error'));
-    renderAt('/trips/trip-1', apis);
-
-    const sheet = await openShareSheet();
-    await waitFor(() => expect(apis.parks.getParksByIds).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    expect(
-      sheet.queryByRole('button', { name: 'Download GPX' }),
-    ).not.toBeInTheDocument();
   });
 
   test('a trip that loads offline says it is the last copy loaded on this device', async () => {
