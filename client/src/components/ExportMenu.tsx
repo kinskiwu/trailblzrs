@@ -1,10 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import {
-  exportFileName,
-  routeGoogleMapsUrls,
-  toGpx,
-  type ExportStop,
-} from '../lib/exportTrip';
+import { exportFileName } from '../lib/exportFileName';
 import {
   shareTrip,
   type ShareResult,
@@ -29,7 +24,6 @@ interface ExportMenuProps {
   name?: string;
   trip: DatedTripDay[];
   route?: TripRoute;
-  stops: ExportStop[];
   target?: ShareTarget;
   download?: (file: ExportFile) => void;
   loadIcs?: () => Promise<Pick<typeof import('../lib/exportIcs'), 'toIcs'>>;
@@ -90,7 +84,6 @@ const ExportMenu = ({
   name,
   trip,
   route,
-  stops,
   target = navigator,
   download = downloadFile,
   loadIcs = () => import('../lib/exportIcs'),
@@ -106,7 +99,6 @@ const ExportMenu = ({
     startDate,
     endDate: dates[dates.length - 1],
   });
-  const mapsUrls = route ? routeGoogleMapsUrls(route, stops) : [];
 
   const save = (file: ExportFile) => {
     setShareResult(undefined);
@@ -159,34 +151,6 @@ const ExportMenu = ({
             >
               Share link
             </button>
-            {stops.length > 0 && (
-              <button
-                type='button'
-                className={styles.item}
-                onClick={() =>
-                  save({
-                    name: exportFileName(name, startDate, 'gpx'),
-                    type: 'application/gpx+xml',
-                    content: toGpx({ title, stops, route }),
-                  })
-                }
-              >
-                Download GPX
-              </button>
-            )}
-            {mapsUrls.map((url, index) => (
-              <a
-                key={url}
-                href={url}
-                target='_blank'
-                rel='noopener noreferrer'
-                className={styles.item}
-              >
-                {mapsUrls.length > 1
-                  ? `Open in Google Maps, part ${index + 1} of ${mapsUrls.length}`
-                  : 'Open in Google Maps'}
-              </a>
-            ))}
             <button
               type='button'
               className={styles.item}

@@ -15,7 +15,6 @@ import TripRouteMap from '../components/TripRouteMap';
 import { IconBack, IconEdit } from '../components/icons';
 import { useExploreView } from '../hooks/useExploreView';
 import { visitOrder } from '../lib/visitOrder';
-import { toExportStops } from '../lib/exportTrip';
 import { formatDriveTime } from '../lib/formatDriveTime';
 import { evictOfflineTrip } from '../lib/evictOfflineTrip';
 import { datedDays } from '../lib/datedDays';
@@ -111,11 +110,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const parkIds = data?.route
     ? visitOrder(data.route)
     : uniqueParkIds(tripDetails);
-  const {
-    data: tripParks = [],
-    isLoading: loadingParks,
-    isError: parksFailed,
-  } = useParksByIds(parkIds);
+  const { data: tripParks = [] } = useParksByIds(parkIds);
   const days = datedDays(tripDetails);
   const dates = days.map((day) => day.date).sort();
   const title = dates.length
@@ -326,11 +321,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             name={data?.name}
             trip={days}
             route={liveRoute}
-            stops={
-              loadingParks || parksFailed
-                ? []
-                : toExportStops(parkIds, tripParks)
-            }
           />
         )}
         <AccountSheet />

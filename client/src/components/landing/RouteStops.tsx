@@ -15,7 +15,7 @@ const STOPS: readonly { title: string; text: string; cat: CatName }[] = [
   },
   {
     title: 'Keep every trip',
-    text: 'Offline reading, sharing, GPX and calendar export.',
+    text: 'Offline reading, sharing and calendar export.',
     cat: 'bed',
   },
 ];
