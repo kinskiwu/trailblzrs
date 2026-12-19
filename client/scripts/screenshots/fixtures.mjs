@@ -53,6 +53,10 @@ export const PARKS = [
 
 const imageOf = (parkId) => PARKS.find((p) => p.parkId === parkId).image;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const inDays = (days) =>
+  new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
+
 const trip = (tripId, name, startDate, endDate, parkIds, extras = {}) => ({
   tripId,
   name,
@@ -61,25 +65,28 @@ const trip = (tripId, name, startDate, endDate, parkIds, extras = {}) => ({
   parkCount: parkIds.length,
   updatedAt: '2026-12-10T00:00:00.000Z',
   coverImage: imageOf(parkIds[0]),
+  parkImages: parkIds.slice(0, 5).map(imageOf),
   ...extras,
 });
 
 export const TRIPS = [
+  trip('now', 'Zion long weekend', inDays(-1), inDays(2), [
+    'zion',
+    'arch',
+    'grca',
+  ]),
   trip(
     'utah',
     'Utah Mighty Five',
-    '2027-01-09',
-    '2027-01-13',
+    inDays(22),
+    inDays(26),
     ['zion', 'arch', 'grca', 'yose', 'romo'],
     {
       vehicleLabel: '2025 Toyota Sienna',
     },
   ),
-  trip('yose', 'Yosemite weekend', '2026-12-26', '2026-12-28', [
-    'yose',
-    'zion',
-  ]),
-  trip('acadia', 'Acadia solo', '2027-02-14', '2027-02-17', ['acad']),
+  trip('yose', 'Yosemite weekend', inDays(8), inDays(10), ['yose', 'zion']),
+  trip('acadia', 'Acadia solo', inDays(58), inDays(61), ['acad']),
 ];
 
 const ok = (data) => ({ status: 200, body: { success: true, data } });
