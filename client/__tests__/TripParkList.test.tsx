@@ -64,6 +64,35 @@ describe('TripParkList', () => {
     expect(screen.queryByText('1')).toBeNull();
   });
 
+  test('each row shows its NPS photo beside the handle', async () => {
+    const parks = [
+      { ...park('zion', 'Zion'), image: 'https://www.nps.gov/z.jpg' },
+    ];
+    render(
+      <QueryClientProvider client={newQueryClient()}>
+        <ApiProvider
+          apis={stubApis({
+            parks: { getParksByIds: jest.fn().mockResolvedValue(parks) },
+          })}
+        >
+          <TripParkList
+            parkIds={['zion']}
+            onReorder={jest.fn()}
+            onRemove={jest.fn()}
+          />
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+
+    const row = (await screen.findByText('Zion')).closest('li')!;
+    await waitFor(() =>
+      expect(row.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://www.nps.gov/z.jpg?width=96',
+      ),
+    );
+  });
+
   test('a keyboard drag reports the new order and announces the position', async () => {
     const { onReorder } = renderList(['yose', 'zion', 'arch']);
     await screen.findByText('Zion');
