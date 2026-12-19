@@ -112,6 +112,7 @@ export const stubTripModel = () => {
 
 export const fakeParksService = () => ({
   getParksByIds: jest.fn<ParksService['getParksByIds']>(),
+  getParkImages: jest.fn<ParksService['getParkImages']>(),
 });
 
 export const fakeForecastService = () => ({

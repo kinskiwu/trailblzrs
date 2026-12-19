@@ -230,6 +230,14 @@ export class ParksService {
     return this.parkModel.find({ parkId: { $in: parkIds } });
   }
 
+  async getParkImages(parkIds: string[]) {
+    return this.parkModel.find(
+      { parkId: { $in: parkIds } },
+      { parkId: 1, image: 1 },
+      { lean: true },
+    );
+  }
+
   private async assertCatalogLoaded() {
     if ((await this.parkModel.estimatedDocumentCount()) === 0) {
       throw new UpstreamUnavailableError('NPS');

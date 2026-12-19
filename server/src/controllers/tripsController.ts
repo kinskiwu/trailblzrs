@@ -4,7 +4,7 @@ import type { ParksService } from '../services/parksService.js';
 import type { TripsService } from '../services/tripsService.js';
 import type { SessionUser } from '../auth.js';
 import type { TripDay, TripSaveExtras } from '../types.js';
-import { findCoverImages } from '../services/tripCover.js';
+import { findCoverImages, findTripPhotos } from '../services/tripCover.js';
 import {
   MissingParksError,
   buildTripDetails,
@@ -34,7 +34,7 @@ export class TripsController {
       | 'getTripById'
       | 'listTrips'
     >,
-    private parksService: Pick<ParksService, 'getParksByIds'>,
+    private parksService: Pick<ParksService, 'getParksByIds' | 'getParkImages'>,
     private forecastService: Pick<ForecastService, 'getForecastByParkId'>,
     private forecastConcurrency: number,
     private logger: Pick<Console, 'warn'>,
@@ -124,10 +124,15 @@ export class TripsController {
   async listTrips(req: Request, res: Response) {
     const limit = validateTripListLimit(req.query.limit);
     if (!limit.ok) throw new ValidationError(limit.message);
-    const trips = await this.tripsService.listTrips(
+    const summaries = await this.tripsService.listTrips(
       signedInUser(res).userId,
       limit.value,
     );
+    const photos = await findTripPhotos(this.parksService, summaries);
+    const trips = summaries.map((summary, index) => ({
+      ...summary,
+      ...photos[index],
+    }));
     res.status(200).json({ success: true, data: { trips } });
   }
 

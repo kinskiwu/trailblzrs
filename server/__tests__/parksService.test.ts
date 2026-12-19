@@ -117,3 +117,25 @@ describe('ParksService.getParksByIds', () => {
     await expect(service.getParksByIds(['a'])).rejects.toBe(failure);
   });
 });
+
+describe('ParksService.getParkImages', () => {
+  test('reads only the id and image of each park, as plain objects', async () => {
+    const parkModel = stubParkModel();
+    parkModel.find.mockResolvedValue([{ parkId: 'a', image: 'a.jpg' }]);
+    const service = new ParksService(
+      stubAxios().client,
+      'test-key',
+      parkModel.model,
+      () => 0,
+    );
+
+    const images = await service.getParkImages(['a']);
+
+    expect(images).toEqual([{ parkId: 'a', image: 'a.jpg' }]);
+    expect(parkModel.find).toHaveBeenCalledWith(
+      { parkId: { $in: ['a'] } },
+      { parkId: 1, image: 1 },
+      { lean: true },
+    );
+  });
+});

@@ -195,9 +195,45 @@ describe('TripsService.listTrips', () => {
         endDate: '2026-12-07',
         parkCount: 1,
         updatedAt: '2026-12-05T10:00:00.000Z',
+        parkIds: ['a'],
+        days: [{ date: '2026-12-07', parkIds: ['a'] }],
         name: 'Fall trip',
         coverImage: 'https://img/a.jpg',
         vehicleLabel: 'Honda Odyssey',
+      },
+    ]);
+  });
+});
+
+describe('TripsService.listTrips parks', () => {
+  test('lists every park in stored order, and the dated days apart, so an undated trip keeps its parks', async () => {
+    const { tripModel, service } = buildService();
+    tripModel.query.lean.mockResolvedValue([
+      {
+        tripId: 'undated',
+        updatedAt: new Date('2026-12-05T10:00:00.000Z'),
+        tripDetails: [{ parkDetails: [{ parkId: 'a' }, { parkId: 'b' }] }],
+      },
+      {
+        tripId: 'mixed',
+        updatedAt: new Date('2026-12-04T10:00:00.000Z'),
+        tripDetails: [
+          { date: '2026-12-09', parkDetails: [{ parkId: 'c' }] },
+          { parkDetails: [{ parkId: 'd' }] },
+        ],
+      },
+    ]);
+
+    const trips = await service.listTrips('u1', 20);
+
+    expect(
+      trips.map(({ tripId, parkIds, days }) => ({ tripId, parkIds, days })),
+    ).toEqual([
+      { tripId: 'undated', parkIds: ['a', 'b'], days: [] },
+      {
+        tripId: 'mixed',
+        parkIds: ['c', 'd'],
+        days: [{ date: '2026-12-09', parkIds: ['c'] }],
       },
     ]);
   });
