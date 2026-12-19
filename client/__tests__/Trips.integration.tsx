@@ -1412,6 +1412,61 @@ describe('Trips integration', () => {
       ).toBe(true);
     });
 
+    test('on a day that is only the drive home, the header photo is the last park visited', async () => {
+      const driveHome = {
+        ...liveRoute,
+        days: [
+          ...liveRoute.days,
+          {
+            date: '2026-12-12',
+            parkIds: [],
+            driveMinutes: 30,
+            distanceMiles: 20,
+            longDrive: false,
+          },
+        ],
+        finalLeg: { driveMinutes: 30, distanceMiles: 20 },
+      };
+      renderAt(
+        '/trips/trip-1?day=3',
+        tripsApis(
+          { getTripRoute: jest.fn().mockResolvedValue(driveHome) },
+          { getParksByIds: jest.fn().mockResolvedValue(parksWithPhotos) },
+        ),
+      );
+
+      expect(
+        await screen.findByRole('img', { name: 'Park e' }),
+      ).toHaveAttribute('src', 'https://img.test/e.jpg');
+    });
+
+    test('the tapped pill keeps focus when it moves between the whole trip and a day', async () => {
+      renderDay(1);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Whole trip' }),
+      );
+
+      expect(screen.getByRole('button', { name: 'Whole trip' })).toHaveFocus();
+
+      fireEvent.click(screen.getByRole('button', { name: /^Fri/ }));
+
+      expect(screen.getByRole('button', { name: /^Fri/ })).toHaveFocus();
+    });
+
+    test('a day pill in the header leaves the scroll alone, and Next day scrolls to the day', async () => {
+      renderDay(1);
+      const scroll = Element.prototype.scrollIntoView as jest.Mock;
+      const dayTwo = await screen.findByRole('button', { name: /^Fri/ });
+      scroll.mockClear();
+      fireEvent.click(dayTwo);
+
+      expect(scroll).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+
+      expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
     test('the drive reads from the previous stop and holds its map links', async () => {
       renderDay(2);
 

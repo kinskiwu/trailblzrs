@@ -99,6 +99,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const [params, setParams] = useSearchParams();
   const { parkId: openParkId, openPark, closePark } = useExploreView();
   const contentRef = useRef<HTMLDivElement>(null);
+  const pillToFocusRef = useRef<string | undefined>(undefined);
 
   const { data, isPending, isFetching, error, refetch } = useTrip(tripId);
   const tripDetails = data?.tripDetails ?? [];
@@ -229,15 +230,19 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const dayIndex = picked ? pickedIndex : dayToOpen(dayDates, today);
   const mapShown = storedRoute !== undefined;
   const lastDayIndex = dayDates.length - 1;
+  const lastParkBefore = days
+    .slice(0, dayIndex)
+    .flatMap((day) => day.parkDetails)
+    .at(-1);
   const coverPark = parks.get(
-    days[dayIndex]?.parkDetails[0]?.parkId ?? parkIds[0]!,
+    (days[dayIndex]?.parkDetails[0] ?? lastParkBefore)?.parkId ?? parkIds[0]!,
   );
 
-  const showDay = (day: string) => {
+  const showDay = (day: string, scroll = true) => {
     setParams((previous) => mergeSearchParams(previous, { day }), {
       replace: true,
     });
-    contentRef.current?.scrollIntoView({ block: 'start' });
+    if (scroll) contentRef.current?.scrollIntoView({ block: 'start' });
   };
   const showDayIndex = (index: number) => showDay(String(index + 1));
 
@@ -258,7 +263,14 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
     </Link>
   );
 
-  const dayPills = (className: string) =>
+  const focusWhenMounted = (pill: string) => (button: HTMLElement | null) => {
+    if (button && pillToFocusRef.current === pill) {
+      pillToFocusRef.current = undefined;
+      button.focus({ preventScroll: true });
+    }
+  };
+
+  const dayPills = (className: string, scroll: boolean) =>
     dayDates.length > 0 && (
       <div
         role='group'
@@ -269,7 +281,11 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           type='button'
           className={styles.dayChip}
           aria-pressed={whole}
-          onClick={() => showDay(WHOLE_TRIP)}
+          ref={focusWhenMounted(WHOLE_TRIP)}
+          onClick={() => {
+            pillToFocusRef.current = WHOLE_TRIP;
+            showDay(WHOLE_TRIP, scroll);
+          }}
         >
           Whole trip
         </button>
@@ -279,7 +295,11 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             type='button'
             className={styles.dayPill}
             aria-pressed={!whole && index === dayIndex}
-            onClick={() => showDayIndex(index)}
+            ref={focusWhenMounted(date)}
+            onClick={() => {
+              pillToFocusRef.current = date;
+              showDay(String(index + 1), scroll);
+            }}
           >
             {formatWeekday(date)} <b>{Number(date.slice(8, 10))}</b>
           </button>
@@ -347,7 +367,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             </h1>
             <p>{subtitle}</p>
           </div>
-          {dayPills(`${styles.days} ${styles.coverDays}`)}
+          {dayPills(`${styles.days} ${styles.coverDays}`, false)}
         </header>
       )}
       {whole && storedRoute && (
@@ -375,7 +395,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           </div>
         )}
         {!online && <OfflineNotice className={styles.offlineNote} />}
-        {whole && dayPills(styles.days)}
+        {whole && dayPills(styles.days, true)}
         {days.length === 0 && (
           <p className={styles.note}>
             {parkCount
