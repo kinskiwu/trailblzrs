@@ -164,6 +164,8 @@ export interface TripRoute {
   roundTrip: boolean;
   maxDriveHours: number;
   days: PlannedDay[];
+  /** One leg into each park in visit order, then the leg to the end. */
+  legs?: RouteLeg[];
   /** The leg from the last park to the end, already counted in the last day. */
   finalLeg?: RouteLeg;
   geometry: [number, number][];

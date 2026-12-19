@@ -66,7 +66,7 @@ const renderItinerary = (trip: Trip, getForecast: jest.Mock) => {
     <QueryClientProvider client={newQueryClient()}>
       <ApiProvider apis={apis}>
         <TripDraftProvider>
-          <MemoryRouter initialEntries={['/trips/trip-1']}>
+          <MemoryRouter initialEntries={['/trips/trip-1?day=1']}>
             <App />
           </MemoryRouter>
         </TripDraftProvider>

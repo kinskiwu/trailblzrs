@@ -1,4 +1,4 @@
-import { dayToOpen, tripDayDates } from '../src/lib/tripDays';
+import { dayToOpen, isTripInProgress, tripDayDates } from '../src/lib/tripDays';
 import type { DatedTripDay, TripRoute } from '../src/types';
 
 const day = (date: string): DatedTripDay => ({
@@ -54,5 +54,23 @@ describe('dayToOpen', () => {
     { today: '2026-12-14', expected: 0, name: 'after the trip' },
   ])('opens day index $expected $name', ({ today, expected }) => {
     expect(dayToOpen(dates, today)).toBe(expected);
+  });
+});
+
+describe('isTripInProgress', () => {
+  const dates = ['2026-12-10', '2026-12-13'];
+
+  test.each([
+    { today: '2026-12-09', expected: false },
+    { today: '2026-12-10', expected: true },
+    { today: '2026-12-12', expected: true },
+    { today: '2026-12-13', expected: true },
+    { today: '2026-12-14', expected: false },
+  ])('is $expected on $today', ({ today, expected }) => {
+    expect(isTripInProgress(dates, today)).toBe(expected);
+  });
+
+  test('is false for a trip with no dates', () => {
+    expect(isTripInProgress([], '2026-12-10')).toBe(false);
   });
 });

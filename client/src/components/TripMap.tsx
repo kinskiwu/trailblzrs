@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Polyline, useMap } from '@vis.gl/react-google-maps';
 import { fitPaddingFor } from '../lib/fitPadding';
-import { extentOf } from '../lib/routeOutline';
+import { extentOf } from '../lib/extentOf';
 import type { TripRoute } from '../types';
 import {
   MINIVAN_BODY_PATH,

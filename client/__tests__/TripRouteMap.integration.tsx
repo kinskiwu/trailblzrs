@@ -69,7 +69,11 @@ const park = (parkId: string, name: string, latitude: number | null): Park => ({
   geolocation: { latitude, longitude: latitude === null ? null : -115 },
 });
 
-const renderMap = (route: TripRoute | null = ROUTE, activeDay?: string) => {
+const renderMap = (
+  route: TripRoute | null = ROUTE,
+  activeDay?: string,
+  routeLoading = false,
+) => {
   const getParksByIds = jest
     .fn()
     .mockResolvedValue([
@@ -86,6 +90,7 @@ const renderMap = (route: TripRoute | null = ROUTE, activeDay?: string) => {
           storedRoute={toStoredRoute(shown ?? ROUTE)}
           route={shown ?? undefined}
           activeDay={shownDay}
+          routeLoading={routeLoading}
         />
       </ApiProvider>
     </QueryClientProvider>
@@ -145,32 +150,28 @@ describe('TripRouteMap', () => {
     );
   });
 
-  test('offline: shows the stop dots, the park list and the connection note, with no route line', async () => {
-    act(() => onlineManager.setOnline(false));
-    renderMap();
+  test.each([
+    { name: 'offline', online: false, route: ROUTE },
+    { name: 'online with the stored route alone', online: true, route: null },
+  ])(
+    '$name: keeps the map area and says the map cannot load',
+    ({ online, route }) => {
+      act(() => onlineManager.setOnline(online));
+      renderMap(route);
+
+      expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/The map can't load right now/),
+      ).toBeInTheDocument();
+    },
+  );
+
+  test('shows a loading map, not the unavailable message, while the live route loads', () => {
+    renderMap(null, undefined, true);
 
     expect(
-      screen.getByText('Map and drive times need a connection'),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
-    const names = await screen.findAllByRole('listitem');
-    expect(names.map((item) => item.textContent)).toEqual([
-      '1. Yosemite National Park',
-      '2. Zion National Park',
-      '3. Hidden Park',
-    ]);
-    await waitFor(() =>
-      expect(document.querySelectorAll('svg circle')).toHaveLength(2),
-    );
-    expect(document.querySelector('polyline')).toBeNull();
-  });
-
-  test('online with the stored route alone: shows the outline and the note, not the map', async () => {
-    renderMap(null);
-
-    expect(
-      await screen.findByText('Map and drive times need a connection'),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId('trip-map')).not.toBeInTheDocument();
+      screen.getByRole('status', { name: 'Loading the map' }),
+    ).toBeVisible();
+    expect(screen.queryByText(/The map can't load right now/)).toBeNull();
   });
 });

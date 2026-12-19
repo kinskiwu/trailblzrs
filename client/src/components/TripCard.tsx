@@ -107,7 +107,7 @@ export const TodayCard = ({ summary }: { summary: TripSummary }) => {
         <p className={styles.todayDay}>{`Day ${dayNumber} of ${dayCount}`}</p>
       </div>
       <Link
-        to={`/trips/${summary.tripId}`}
+        to={`/trips/${summary.tripId}?day=today`}
         className={styles.openToday}
       >
         Open today
