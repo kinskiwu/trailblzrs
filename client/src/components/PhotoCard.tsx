@@ -5,6 +5,7 @@ interface PhotoCardProps {
   image?: string;
   imageSrcSet?: string;
   imageSizes?: string;
+  slices?: string[];
   imageAlt?: string;
   credit?: string;
   title: string;
@@ -24,6 +25,7 @@ const PhotoCard = ({
   image,
   imageSrcSet,
   imageSizes,
+  slices,
   imageAlt = '',
   credit,
   title,
@@ -38,7 +40,20 @@ const PhotoCard = ({
     className={styles.card}
     style={{ height }}
   >
-    {image ? (
+    {slices ? (
+      <div className={styles.slices}>
+        {slices.map((slice, index) => (
+          <img
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- two parks can share a photo, so the URL is not unique
+            key={index}
+            className={styles.slice}
+            src={slice}
+            alt=''
+            loading='lazy'
+          />
+        ))}
+      </div>
+    ) : image ? (
       <img
         className={styles.image}
         src={image}

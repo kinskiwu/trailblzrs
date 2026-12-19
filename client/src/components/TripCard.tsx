@@ -21,6 +21,18 @@ import styles from './TripCard.module.css';
 const TRIP_CARD_SIZES =
   '(min-width: 1024px) calc((min(100vw, 1200px) - 64px) / 3), (min-width: 768px) calc((100vw - 52px) / 2), calc(100vw - 40px)';
 
+const photosOf = ({ parkImages, coverImage }: TripSummary) =>
+  parkImages?.length ? parkImages : coverImage ? [coverImage] : [];
+
+/** The photo of the first park visited today, or of the last park visited before it on a drive-home day. */
+const todayPhoto = (summary: TripSummary, today: string) => {
+  const visited = (summary.dayImages ?? []).filter(({ date }) => date <= today);
+  return visited.at(-1)?.image ?? photosOf(summary)[0];
+};
+
+// The Today card spans the list column: full width on a phone, up to the 1200 px `.screen` cap.
+const TODAY_CARD_SIZES = '(min-width: 1240px) 1200px, calc(100vw - 40px)';
+
 interface TripCardProps {
   summary: TripSummary;
   height: number;
@@ -30,6 +42,8 @@ const TripCard = ({ summary, height }: TripCardProps) => {
   const startsIn = startsInLabel(summary.startDate, summary.endDate);
   const parkCount = `${summary.parkCount} ${summary.parkCount === 1 ? 'park' : 'parks'}`;
   const title = tripTitle(summary);
+  const photos = photosOf(summary);
+  const [photo] = photos;
   const dates =
     summary.name && summary.startDate
       ? formatDateRange(summary.startDate, summary.endDate)
@@ -53,14 +67,13 @@ const TripCard = ({ summary, height }: TripCardProps) => {
         aria-label={accessibleName}
       >
         <PhotoCard
-          image={
-            summary.coverImage &&
-            npsImageUrl(summary.coverImage, TRIP_CARD_IMAGE_WIDTH)
+          slices={
+            photos.length > 1
+              ? photos.map((image) => npsImageUrl(image, TRIP_CARD_IMAGE_WIDTH))
+              : undefined
           }
-          imageSrcSet={
-            summary.coverImage &&
-            npsImageSrcSet(summary.coverImage, TRIP_CARD_IMAGE_WIDTHS)
-          }
+          image={photo && npsImageUrl(photo, TRIP_CARD_IMAGE_WIDTH)}
+          imageSrcSet={photo && npsImageSrcSet(photo, TRIP_CARD_IMAGE_WIDTHS)}
           imageSizes={TRIP_CARD_SIZES}
           title={title}
           subtitle={subtitle}
@@ -96,12 +109,22 @@ export const TodayCard = ({ summary }: { summary: TripSummary }) => {
   const dayNumber = 1 - daysUntil(summary.startDate);
   const dayCount =
     daysUntil(summary.endDate) - daysUntil(summary.startDate) + 1;
+  const photo = todayPhoto(summary, new Date().toLocaleDateString('en-CA'));
   return (
     <section
       aria-label='Today'
-      className={styles.today}
+      className={photo ? `${styles.today} ${styles.todayPhoto}` : styles.today}
     >
-      <div>
+      {photo && (
+        <img
+          className={styles.todayImage}
+          src={npsImageUrl(photo, TRIP_CARD_IMAGE_WIDTH)}
+          srcSet={npsImageSrcSet(photo, TRIP_CARD_IMAGE_WIDTHS)}
+          sizes={TODAY_CARD_SIZES}
+          alt=''
+        />
+      )}
+      <div className={styles.todayText}>
         <h2>Today</h2>
         <p className={styles.todayTitle}>{tripTitle(summary)}</p>
         <p className={styles.todayDay}>{`Day ${dayNumber} of ${dayCount}`}</p>

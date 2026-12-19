@@ -432,6 +432,44 @@ describe('Trips integration', () => {
     expect(apis.parks.getParksByIds).not.toHaveBeenCalled();
   });
 
+  test('a trip card shows one photo slice per park in route order, and falls back to the cover photo when the trip lists none', async () => {
+    const start = inDays(3);
+    renderAt(
+      '/trips',
+      tripsApis({
+        listTrips: jest.fn().mockResolvedValue([
+          summary('many', start, inDays(5), 3, {
+            coverImage: 'https://img.test/a.jpg',
+            parkImages: [
+              'https://img.test/a.jpg',
+              'https://www.nps.gov/common/uploads/b.jpg',
+              'https://img.test/c.jpg',
+            ],
+          }),
+          summary('old', inDays(8), inDays(9), 1, {
+            coverImage: 'https://img.test/z.jpg',
+          }),
+        ]),
+      }),
+    );
+
+    const slices = (
+      await screen.findByRole('link', { name: /3 parks/ })
+    ).querySelectorAll('img');
+    const oldSlices = screen
+      .getByRole('link', { name: /1 park/ })
+      .querySelectorAll('img');
+
+    expect([...slices].map((slice) => slice.getAttribute('src'))).toEqual([
+      'https://img.test/a.jpg',
+      'https://www.nps.gov/common/uploads/b.jpg?width=480',
+      'https://img.test/c.jpg',
+    ]);
+    expect([...oldSlices].map((slice) => slice.getAttribute('src'))).toEqual([
+      'https://img.test/z.jpg',
+    ]);
+  });
+
   test('a trip card is titled with the trip name, else the date range, and shows the dates either way', async () => {
     const start = inDays(3);
     renderAt(
@@ -1759,6 +1797,53 @@ describe('Trips integration', () => {
           .getAllByRole('link')
           .map((link) => link.getAttribute('href')),
       ).toEqual(['/trips/later']);
+    });
+
+    test('the Today card shows the photo of the first park the day visits, the last visited park on a drive-home day, and the first photo without day photos', async () => {
+      const dayImages = [
+        { date: inDays(-2), image: 'https://img.test/a.jpg' },
+        { date: inDays(-1), image: 'https://img.test/b.jpg' },
+        { date: inDays(1), image: 'https://img.test/c.jpg' },
+      ];
+      const parkImages = ['https://img.test/a.jpg', 'https://img.test/b.jpg'];
+      renderAt(
+        '/trips',
+        tripsApis({
+          listTrips: jest.fn().mockResolvedValue([
+            summary('visiting', inDays(-2), inDays(1), 3, {
+              parkImages,
+              dayImages: [
+                ...dayImages.slice(0, 2),
+                { date: inDays(0), image: 'https://img.test/today.jpg' },
+                dayImages[2]!,
+              ],
+            }),
+            summary('drive-home', inDays(-2), inDays(0), 2, {
+              parkImages,
+              dayImages: dayImages.slice(0, 2),
+            }),
+            summary('older', inDays(-1), inDays(2), 2, { parkImages }),
+          ]),
+        }),
+      );
+
+      const [visiting, driveHome, older] = await screen.findAllByRole(
+        'region',
+        { name: 'Today' },
+      );
+
+      expect(visiting!.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://img.test/today.jpg',
+      );
+      expect(driveHome!.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://img.test/b.jpg',
+      );
+      expect(older!.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://img.test/a.jpg',
+      );
     });
 
     test('Trips counts the drive-home day in the Today card', async () => {

@@ -36,6 +36,42 @@
   color: var(--selected-ink);
 }
 
+/* The photo sits under a scrim, so text stays white in light and dark. */
+.today-photo {
+  position: relative;
+  min-height: 112px;
+  overflow: hidden;
+  background: var(--line);
+  color: white;
+}
+
+.today-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.today-photo::before {
+  content: '';
+  position: absolute;
+  z-index: var(--layer-raised);
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--scrim-heavy),
+    var(--scrim-clear) 80%
+  );
+}
+
+/* Lifts the text above the scrim. */
+.today-text {
+  position: relative;
+  z-index: var(--layer-overlay);
+}
+
 .today h2 {
   color: var(--selected-ink-muted);
   font-size: var(--text-caption);
@@ -51,7 +87,14 @@
   font-size: var(--text-caption);
 }
 
+.today-photo h2,
+.today-photo .today-day {
+  color: white;
+}
+
 .open-today {
+  position: relative;
+  z-index: var(--layer-overlay);
   flex: none;
   display: inline-flex;
   align-items: center;
