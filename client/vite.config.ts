@@ -58,7 +58,7 @@ export default defineConfig(({ command }) => ({
       },
       workbox: {
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html}', '**/*-latin-[0-9]*.woff2'],
+        globPatterns: ['**/*.{js,css,html,svg}', '**/*-latin-[0-9]*.woff2'],
         globIgnores: [EXPORT_CALENDAR_GLOB],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
