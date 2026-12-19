@@ -215,6 +215,10 @@ export interface TripSummary extends TripLabels {
   endDate: string;
   parkCount: number;
   updatedAt: string;
+  /** Every park in stored order, dated or not. */
+  parkIds: string[];
+  /** The dated days, sorted by date. */
+  days: { date: string; parkIds: string[] }[];
   vehicleLabel?: string;
 }
 

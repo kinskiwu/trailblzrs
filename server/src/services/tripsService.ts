@@ -43,7 +43,7 @@ const KEEP_UPDATED_AT = { timestamps: false };
 interface TripSummaryRow extends TripLabels {
   tripId: string;
   updatedAt: Date;
-  tripDetails: { date?: string; parkDetails: unknown[] }[];
+  tripDetails: { date?: string; parkDetails: { parkId?: string }[] }[];
   route?: { days: { date?: string }[] };
   vehicle?: Pick<VehicleSettings, 'label'>;
 }
@@ -61,6 +61,15 @@ const revisionFilter = (revision: number) => ({
 });
 
 const NEXT_REVISION = { $inc: { revision: 1 } };
+
+const datedParkDays = (tripDetails: TripSummaryRow['tripDetails']) =>
+  tripDetails
+    .flatMap(({ date, parkDetails }) =>
+      date
+        ? [{ date, parkIds: parkDetails.flatMap(({ parkId }) => parkId || []) }]
+        : [],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
 
 const summarizeTrip = ({
   tripId,
@@ -83,6 +92,10 @@ const summarizeTrip = ({
       0,
     ),
     updatedAt: updatedAt.toISOString(),
+    parkIds: tripDetails.flatMap(({ parkDetails }) =>
+      parkDetails.flatMap(({ parkId }) => parkId || []),
+    ),
+    days: datedParkDays(tripDetails),
     name,
     coverImage,
     vehicleLabel: vehicle?.label,

@@ -33,6 +33,7 @@ let modelApp: Express;
 
 beforeEach(() => {
   parks = fakeParksService();
+  parks.getParkImages.mockResolvedValue([]);
   forecast = fakeForecastService();
   trips = fakeTripsService();
   tripModel = stubTripModel();
@@ -297,7 +298,7 @@ describe('Trips API', () => {
     return { find: tripModel.find, query: tripModel.query };
   };
 
-  test('GET /api/trips lists summaries newest first with date range and park count', async () => {
+  test('GET /api/trips lists summaries newest first with date range, park count and photos filled from the park catalog, with no stored images needed', async () => {
     const { find, query } = stubTripQuery([
       {
         tripId: 'newer',
@@ -317,6 +318,13 @@ describe('Trips API', () => {
       },
     ]);
 
+    parks.getParkImages.mockResolvedValue([
+      { parkId: 'a', image: 'a.jpg' },
+      { parkId: 'b', image: 'b.jpg' },
+      { parkId: 'c', image: 'c.jpg' },
+      { parkId: 'd', image: null },
+    ] as never);
+
     const response = await request(modelApp).get('/api/trips');
 
     expect(response.status).toBe(200);
@@ -330,6 +338,16 @@ describe('Trips API', () => {
             endDate: '2026-12-09',
             parkCount: 3,
             updatedAt: '2026-12-05T10:00:00.000Z',
+            parkIds: ['a', 'b', 'c'],
+            days: [
+              { date: '2026-12-07', parkIds: ['b', 'c'] },
+              { date: '2026-12-09', parkIds: ['a'] },
+            ],
+            parkImages: ['a.jpg', 'b.jpg', 'c.jpg'],
+            dayImages: [
+              { date: '2026-12-07', image: 'b.jpg' },
+              { date: '2026-12-09', image: 'a.jpg' },
+            ],
           },
           {
             tripId: 'older',
@@ -337,6 +355,8 @@ describe('Trips API', () => {
             endDate: '2026-12-02',
             parkCount: 1,
             updatedAt: '2026-12-01T10:00:00.000Z',
+            parkIds: ['d'],
+            days: [{ date: '2026-12-02', parkIds: ['d'] }],
           },
         ],
       },
