@@ -141,3 +141,78 @@ describe('ItineraryTimeline drive links', () => {
     },
   );
 });
+
+describe('ItineraryTimeline drive per park', () => {
+  const legs = [
+    { driveMinutes: 10, distanceMiles: 5 },
+    { driveMinutes: 20, distanceMiles: 10 },
+    { driveMinutes: 30, distanceMiles: 15 },
+    { driveMinutes: 40, distanceMiles: 20 },
+    { driveMinutes: 50, distanceMiles: 25 },
+  ];
+  const renderLegs = (dayIndex: number) =>
+    render(
+      <QueryClientProvider client={newQueryClient()}>
+        <ApiProvider apis={stubApis({ forecast: { getForecast } })}>
+          <ItineraryTimeline
+            tripDetails={[
+              day('2026-06-01', 'a', 'no-coordinates', 'b'),
+              day('2026-06-02', 'c'),
+            ]}
+            route={{
+              ...ROUTE,
+              legs,
+              finalLeg: legs[4],
+            }}
+            parks={PARKS}
+            today='2026-06-01'
+            dayIndex={dayIndex}
+            onOpenPark={jest.fn()}
+          />
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+
+  test('a day shows the leg into each park, from the stop before it, each with its own map links', () => {
+    renderLegs(0);
+
+    const drive = (from: string) =>
+      screen.getByRole('group', { name: `Drive from ${from}` });
+    expect(
+      within(drive('Home'))
+        .getByText(/^From Home/)
+        .textContent?.replace(/\s/g, ' '),
+    ).toBe('From Home · 10 min · 5 mi');
+    expect(
+      within(drive('Park a'))
+        .getByText(/^From Park a/)
+        .textContent?.replace(/\s/g, ' '),
+    ).toBe('From Park a · 20 min · 10 mi');
+    expect(
+      within(drive('Park no-coordinates'))
+        .getByText(/^From Park no-coordinates/)
+        .textContent?.replace(/\s/g, ' '),
+    ).toBe('From Park no-coordinates · 30 min · 15 mi');
+    expect(within(drive('Park a')).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  test('the next day starts from the last park of the day before, and a day ends with the drive home', () => {
+    renderLegs(1);
+
+    const drive = within(
+      screen.getByRole('group', { name: 'Drive from Park b' }),
+    );
+    expect(
+      drive.getByText(/^From Park b/).textContent?.replace(/\s/g, ' '),
+    ).toBe('From Park b · 40 min · 20 mi');
+    expect(
+      drive.getByRole('link', { name: 'Apple Maps: drive to Park c' }),
+    ).toHaveAttribute(
+      'href',
+      'https://maps.apple.com/directions?source=37.3,-113&destination=38.6,-109.6&mode=driving',
+    );
+    expect(
+      screen.getByText(/Drive to Las Vegas · 50 min · 25 mi/),
+    ).toBeVisible();
+  });
+});

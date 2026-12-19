@@ -1226,9 +1226,7 @@ describe('Trips integration', () => {
     renderAt('/trips/trip-1?day=1', apis);
 
     expect(
-      await screen.findByText(
-        'Leave Denver, CO on Thu, Dec 10 · 2 h 30 min · 141 mi',
-      ),
+      await screen.findByText('From Denver, CO · 2 h 30 min · 141 mi'),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Whole trip' }));
     expect(await screen.findByTestId('trip-map')).toBeInTheDocument();
@@ -1249,7 +1247,7 @@ describe('Trips integration', () => {
     const steps = await within(lastDay).findAllByText(/ mi$/);
 
     expect(steps.map(stepText)).toEqual([
-      '1 h · 40 mi',
+      'From Park b · 1 h · 40 mi',
       'Drive home · 30 min · 20 mi',
     ]);
     expect(lastDay.lastElementChild).toHaveTextContent('Drive home');
@@ -1269,7 +1267,10 @@ describe('Trips integration', () => {
         finalLeg: { driveMinutes: 30, distanceMiles: 20 },
       },
       steps: {
-        'Day 2': ['1 h · 40 mi', 'Drive to Moab, UT · 30 min · 20 mi'],
+        'Day 2': [
+          'From Park b · 1 h · 40 mi',
+          'Drive to Moab, UT · 30 min · 20 mi',
+        ],
       },
     },
     {
@@ -1301,7 +1302,7 @@ describe('Trips integration', () => {
         finalLeg: { driveMinutes: 30, distanceMiles: 20 },
       },
       steps: {
-        'Day 1': ['1 h · 40 mi'],
+        'Day 1': ['From Denver, CO · 1 h · 40 mi'],
         'Day 2': ['Drive home · 30 min · 20 mi'],
       },
     },
@@ -1342,6 +1343,48 @@ describe('Trips integration', () => {
     expect(
       screen.getByRole('link', { name: 'Back to My trips' }),
     ).toHaveAttribute('href', '/trips');
+  });
+
+  describe('one day, with its park photo', () => {
+    const parksWithPhotos = ['a', 'b', 'c', 'd', 'e'].map((parkId) => ({
+      ...mockParks[0],
+      parkId,
+      name: `Park ${parkId}`,
+      image: `https://img.test/${parkId}.jpg`,
+      geolocation: { latitude: 38.6, longitude: -109.6 },
+    }));
+    const renderDay = (day: number) =>
+      renderAt(
+        `/trips/trip-1?day=${day}`,
+        tripsApis(
+          { getTripRoute: jest.fn().mockResolvedValue(liveRoute) },
+          { getParksByIds: jest.fn().mockResolvedValue(parksWithPhotos) },
+        ),
+      );
+
+    test('the header photo is the first park of the open day, with the day pills over it', async () => {
+      renderDay(2);
+
+      const cover = await screen.findByRole('img', { name: 'Park c' });
+      expect(cover).toHaveAttribute('src', 'https://img.test/c.jpg');
+      expect(
+        cover
+          .closest('header')
+          ?.contains(screen.getByRole('group', { name: 'Days' })),
+      ).toBe(true);
+    });
+
+    test('the drive reads from the previous stop and holds its map links', async () => {
+      renderDay(2);
+
+      const drive = within(
+        await screen.findByRole('group', { name: 'Drive from Park b' }),
+      );
+      expect(
+        drive.getByText('From Park b · 1 h 30 min · 60 mi'),
+      ).toBeInTheDocument();
+      expect(drive.getAllByRole('link')).not.toHaveLength(0);
+    });
   });
 
   test('an NPS cover photo asks nps.gov for widths that fit the cover, starting at the trip card width', async () => {

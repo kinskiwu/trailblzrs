@@ -64,6 +64,22 @@ export const linksFor = ({ from, via, to }: LegEnds): LegLinks | undefined => {
   return from && to && via.every(present) ? legLinks(from, via, to) : undefined;
 };
 
+/** The drive into each park, in visit order: from the stop before it, the trip start for the first. */
+export const parkLegEnds = (
+  route: TripRoute,
+  parks: Map<string, Park>,
+): LegEnds[] => {
+  let from: LegPoint | undefined = googlePoint(route.start);
+  return route.days
+    .flatMap((day) => day.parkIds)
+    .map((parkId) => {
+      const to = parkPoint(parks.get(parkId));
+      const ends: LegEnds = { from, via: [], to };
+      from = to;
+      return ends;
+    });
+};
+
 /** Each park day's arrival drive, keyed by date, and the final drive to the trip end. */
 export const routeLegEnds = (route: TripRoute, parks: Map<string, Park>) => {
   const arrivals = new Map<string, LegEnds>();

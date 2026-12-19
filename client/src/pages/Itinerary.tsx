@@ -216,7 +216,6 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   // eslint-disable-next-line @eslint-react/purity -- today follows the clock past midnight
   const today = new Date().toLocaleDateString('en-CA');
   const parks = new Map(tripParks.map((park) => [park.parkId, park]));
-  const coverPark = parks.get(parkIds[0]);
   const parkCount = uniqueParkIds(tripDetails).length;
   const totals = liveRoute?.days.length
     ? tripTotals(liveRoute, data?.vehicle, data?.feesAndTolls)
@@ -230,6 +229,9 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
   const dayIndex = picked ? pickedIndex : dayToOpen(dayDates, today);
   const mapShown = storedRoute !== undefined;
   const lastDayIndex = dayDates.length - 1;
+  const coverPark = parks.get(
+    days[dayIndex]?.parkDetails[0]?.parkId ?? parkIds[0]!,
+  );
 
   const showDay = (day: string) => {
     setParams((previous) => mergeSearchParams(previous, { day }), {
@@ -255,6 +257,35 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
       Edit
     </Link>
   );
+
+  const dayPills = (className: string) =>
+    dayDates.length > 0 && (
+      <div
+        role='group'
+        aria-label='Days'
+        className={className}
+      >
+        <button
+          type='button'
+          className={styles.dayChip}
+          aria-pressed={whole}
+          onClick={() => showDay(WHOLE_TRIP)}
+        >
+          Whole trip
+        </button>
+        {dayDates.map((date, index) => (
+          <button
+            key={date}
+            type='button'
+            className={styles.dayPill}
+            aria-pressed={!whole && index === dayIndex}
+            onClick={() => showDayIndex(index)}
+          >
+            {formatWeekday(date)} <b>{Number(date.slice(8, 10))}</b>
+          </button>
+        ))}
+      </div>
+    );
 
   const subtitle = `${parkCount} ${parkCount === 1 ? 'park' : 'parks'}${liveRoute ? ` · from ${liveRoute.start.label}` : ''}`;
   const actionBar = (
@@ -316,6 +347,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
             </h1>
             <p>{subtitle}</p>
           </div>
+          {dayPills(`${styles.days} ${styles.coverDays}`)}
         </header>
       )}
       {whole && storedRoute && (
@@ -343,33 +375,7 @@ const Itinerary = ({ tripId }: { tripId: string }) => {
           </div>
         )}
         {!online && <OfflineNotice className={styles.offlineNote} />}
-        {dayDates.length > 0 && (
-          <div
-            role='group'
-            aria-label='Days'
-            className={styles.days}
-          >
-            <button
-              type='button'
-              className={styles.dayChip}
-              aria-pressed={whole}
-              onClick={() => showDay(WHOLE_TRIP)}
-            >
-              Whole trip
-            </button>
-            {dayDates.map((date, index) => (
-              <button
-                key={date}
-                type='button'
-                className={styles.dayPill}
-                aria-pressed={!whole && index === dayIndex}
-                onClick={() => showDayIndex(index)}
-              >
-                {formatWeekday(date)} <b>{Number(date.slice(8, 10))}</b>
-              </button>
-            ))}
-          </div>
-        )}
+        {whole && dayPills(styles.days)}
         {days.length === 0 && (
           <p className={styles.note}>
             {parkCount
