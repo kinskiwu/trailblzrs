@@ -18,6 +18,21 @@
   object-fit: cover;
 }
 
+/* A thin gap shows the card background between the park photos. */
+.slices {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+}
+
+.slice {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
 .open {
   position: absolute;
   inset: 0;

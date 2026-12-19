@@ -94,6 +94,8 @@ export interface TripSummary {
   updatedAt: string;
   name?: string;
   coverImage?: string;
+  parkImages?: string[];
+  dayImages?: { date: string; image: string }[];
   vehicleLabel?: string;
 }
 
