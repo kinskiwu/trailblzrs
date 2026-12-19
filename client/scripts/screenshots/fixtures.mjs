@@ -201,6 +201,13 @@ const UTAH_ROUTE = {
     ...day,
     longDrive: day.driveMinutes > 360,
   })),
+  legs: [
+    { driveMinutes: 160, distanceMiles: 160 },
+    { driveMinutes: 105, distanceMiles: 86 },
+    { driveMinutes: 180, distanceMiles: 210 },
+    { driveMinutes: 420, distanceMiles: 458 },
+    { driveMinutes: 470, distanceMiles: 469 },
+  ],
   finalLeg: { driveMinutes: 470, distanceMiles: 469 },
 };
 UTAH_ROUTE.days[2] = {
