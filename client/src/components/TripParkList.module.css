@@ -72,10 +72,3 @@
   font-size: var(--text-input);
   font-weight: var(--weight-bold);
 }
-
-/* Under 400 px the photo would leave a park name one word wide; the handle and name stay. */
-@media (width < 400px) {
-  .photo {
-    display: none;
-  }
-}
