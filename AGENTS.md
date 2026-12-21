@@ -41,9 +41,9 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 
 ## Standing permissions
 
-- The owner has authorized agents to review and merge Trailblzrs PRs without asking per PR, as `docs/decisions/2026-12-06-agent-auto-merge.md` sets out. Every PR gets fresh reviewer agents, never the agent that wrote it. Merge with `gh pr merge <PR> --rebase --delete-branch` once checks are green, no blocking finding is open and the branch is rebased on `main`. This covers PRs that change gate files, `AGENTS.md` or `CLAUDE.md`, and Renovate PRs, whose reviewers check conformance against the PR title and body. Docs-only PRs merge once checks are green, with no reviewer agents. Stop for the owner on a `needs-owner` finding, a branch protection change, or `--admin`.
+- The owner has authorized agents to review and merge Trailblzrs PRs without asking per PR, as `docs/decisions/2026-12-06-agent-auto-merge.md` sets out. Every PR gets fresh reviewer agents, never the agent that wrote it. Merge with `gh pr merge <PR> --rebase --delete-branch` once checks are green, no blocking finding is open and the branch is rebased on `main`. This covers PRs that change gate files, `AGENTS.md` or `CLAUDE.md`, and Renovate PRs, whose reviewers check conformance against the PR title and body. A docs-only PR changes only Markdown files under `docs/`, none of them a protected path; it merges once checks are green with no reviewer agents. A PR that also touches `AGENTS.md`, `CLAUDE.md` or any other file is not docs-only. Stop for the owner on a `needs-owner` finding, a branch protection change, or `--admin`.
 - Agents may run plan tasks together when their file lists are disjoint, including `package-lock.json` for tasks that add packages, and when no task needs another's result. Start the next wave as soon as the current one merges, without asking. Owner approval gates, such as a new plan needing approval, and `needs-owner` findings still go to the owner.
-- Places Details calls for recent trip start points are approved, uncapped, because this is a family-use app. Each other new paid Google call type needs its own yes.
+- Places Details calls for recent trip start points are approved, uncapped. Each other new paid Google call type needs its own yes.
 
 ## Guards
 
