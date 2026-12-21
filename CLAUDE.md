@@ -16,8 +16,10 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 - Decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
 - Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says, never for the cases it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
-- Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed.
+- Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed. Persisted state (trips, saved parks, counters, snapshots, preferences) goes to a MongoDB Atlas collection; instance memory holds only disposable caches.
 - Google Maps Platform is allowed. `GOOGLE_MAPS_SERVER_KEY` stays in the server's environment file. The browser key `VITE_GOOGLE_MAPS_BROWSER_KEY` is public by design and is limited by HTTP referrer and by API. No key reaches a log, an error message or a test fixture. Trips store Google place IDs and no other Google content.
+- A feature that adds a paid Google Maps Platform call needs the owner's yes before it is built: propose it, state the added calls and cost driver, and wait. Google route data cannot be stored, so per-view calls repeat. Prefer NPS, NWS and other free data. Park cards show straight-line distance from NPS `geolocation`; drive time from the user's location is not built, and "Near me" returns only through a new decision note.
+- The coordinator session plans, briefs, checks and merges, and writes no feature code. It sends each feature to its own session on `claude-sonnet-5-5` in its own worktree, and still runs the fresh reviews and checks every fix.
 
 ## Architecture and code standards
 
