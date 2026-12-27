@@ -14,12 +14,11 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 ## Project rules
 
 - Decisions live in `docs/decisions/`. `docs/plans/` holds an agent's own short plans.
-- Agent PRs merge as `docs/decisions/2026-12-06-agent-auto-merge.md` says, never for the cases it lists under "Never auto-merged".
 - Never use `--admin` or change branch protection.
 - Trailblzrs client code stores no data in localStorage, sessionStorage or IndexedDB. The service worker's Cache Storage and Workbox's own cache metadata are allowed. Persisted state (trips, saved parks, counters, snapshots, preferences) goes to a MongoDB Atlas collection; instance memory holds only disposable caches.
 - Google Maps Platform is allowed. `GOOGLE_MAPS_SERVER_KEY` stays in the server's environment file. The browser key `VITE_GOOGLE_MAPS_BROWSER_KEY` is public by design and is limited by HTTP referrer and by API. No key reaches a log, an error message or a test fixture. Trips store Google place IDs and no other Google content.
 - A feature that adds a paid Google Maps Platform call needs the owner's yes before it is built: propose it, state the added calls and cost driver, and wait. Google route data cannot be stored, so per-view calls repeat. Prefer NPS, NWS and other free data. Park cards show straight-line distance from NPS `geolocation`; drive time from the user's location is not built, and "Near me" returns only through a new decision note.
-- The coordinator session plans, briefs, checks and merges, and writes no feature code. It sends each feature to its own session on `claude-sonnet-5-5` in its own worktree, and still runs the fresh reviews and checks every fix.
+- The tech lead session writes no feature code. It sends each feature to its own session on `claude-sonnet-5-5` in its own worktree.
 
 ## Architecture and code standards
 
@@ -43,7 +42,6 @@ National Park road-trip planner. React client in `client/` (Vite), Express and M
 
 ## Standing permissions
 
-- The owner has authorized agents to review and merge Trailblzrs PRs without asking per PR, as `docs/decisions/2026-12-06-agent-auto-merge.md` sets out. Every PR gets fresh reviewer agents, never the agent that wrote it. Merge with `gh pr merge <PR> --rebase --delete-branch` once checks are green, no blocking finding is open and the branch is rebased on `main`. This covers PRs that change gate files, `AGENTS.md` or `CLAUDE.md`, and Renovate PRs, whose reviewers check conformance against the PR title and body. A docs-only PR changes only Markdown files under `docs/`, none of them a protected path; it merges once checks are green with no reviewer agents. A PR that also touches `AGENTS.md`, `CLAUDE.md` or any other file is not docs-only. Stop for the owner on a `needs-owner` finding, a branch protection change, or `--admin`.
 - Agents may run plan tasks together when their file lists are disjoint, including `package-lock.json` for tasks that add packages, and when no task needs another's result. Start the next wave as soon as the current one merges, without asking. Owner approval gates, such as a new plan needing approval, and `needs-owner` findings still go to the owner.
 - Places Details calls for recent trip start points are approved, uncapped.
 
