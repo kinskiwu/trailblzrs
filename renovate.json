@@ -1,5 +1,6 @@
 {
   "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.17.0"],
+  "minimumReleaseAge": "14 days",
   "customManagers": [
     {
       "customType": "jsonata",
