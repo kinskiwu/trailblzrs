@@ -1,6 +1,22 @@
 {
   "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.17.0"],
+  "customManagers": [
+    {
+      "customType": "jsonata",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/^\\.claude/settings\\.json$/"],
+      "matchStrings": [
+        "extraKnownMarketplaces.`agent-safeguards`.source.{\"depName\": repo, \"currentValue\": ref}"
+      ],
+      "datasourceTemplate": "github-tags"
+    }
+  ],
   "packageRules": [
+    {
+      "groupName": "agent-safeguards",
+      "matchManagers": ["custom.jsonata"],
+      "matchDepNames": ["*/agent-safeguards"]
+    },
     {
       "matchPackageNames": [
         "@babel/core",
