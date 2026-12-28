@@ -1,5 +1,5 @@
 {
-  "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.17.0"],
+  "extends": ["github>kinskiwu/agent-safeguards//renovate/default#v0.18.0"],
   "customManagers": [
     {
       "customType": "jsonata",
