@@ -2,18 +2,31 @@ name: agentic
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, assigned, unassigned]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  # A skipped edit gets its own group, so it cancels no check in progress.
+  group: >-
+    ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
+    github.event.action == 'edited' && !github.event.changes.base
+    && github.event.pull_request.user.login == 'renovate[bot]'
+    && github.run_id || 'check' }}
   cancel-in-progress: true
 
 jobs:
   check:
-    name: check
+    # A skipped required check counts as passing, so a skipped edit must not report as `check`.
+    name: >-
+      ${{ github.event.action == 'edited' && !github.event.changes.base
+      && github.event.pull_request.user.login == 'renovate[bot]'
+      && 'skipped edit' || 'check' }}
+    # pr-evidence exempts Renovate, so an edit to its title or body needs no check.
+    if: >-
+      ${{ !(github.event.action == 'edited' && !github.event.changes.base
+      && github.event.pull_request.user.login == 'renovate[bot]') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
