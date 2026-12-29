@@ -15,7 +15,7 @@ Test on a [local copy](README.md#run-locally), not the live app. Leave real pass
 Report anything that gets past a control the app relies on, such as:
 
 - using the app without an account
-- reading or changing another person's trips
+- changing another person's trip, or reading one without an account
 - a server key or password in a response, a log or the client bundle
 
 The Google Maps browser key is public by design. Report it only if it works outside its limits.
