@@ -32,4 +32,4 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
-      - uses: kinskiwu/agent-safeguards@036ba163abc589449118ab8060c3f6b4e9e3cf2e # v0.17.0
+      - uses: kinskiwu/agent-safeguards@257e642d5e454c6ab2b59415e321096619ca4d64 # v0.18.0
