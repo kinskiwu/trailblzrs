@@ -494,6 +494,55 @@ describe('Edit trip page', () => {
     },
   );
 
+  test.each([
+    { mpg: '', leaves: false },
+    { mpg: '3', leaves: false },
+    { mpg: '151', leaves: true },
+  ])(
+    'an mpg of "$mpg" keeps the car as last saved in the next save (leaves the page: $leaves)',
+    async ({ mpg, leaves }) => {
+      const car = {
+        label: 'Your car',
+        mpg: 30,
+        passengers: 2,
+        pricePerGallon: 3.5,
+      };
+      const typeMpg = (value: string) =>
+        fireEvent.change(screen.getByLabelText('Fuel economy (mpg)'), {
+          target: { value },
+        });
+      const apis = editApis({
+        trips: {
+          getTrip: jest
+            .fn()
+            .mockResolvedValue(
+              tripOf(['yose', 'zion'], { route: STORED_ROUTE, vehicle: car }),
+            ),
+        },
+      });
+      const { unmount } = renderEditor(apis);
+      await waitUntilReady();
+      const lastSave = () =>
+        jest.mocked(apis.trips.updateTrip).mock.lastCall?.[1];
+
+      openCarPanel();
+      typeMpg('40');
+      await waitFor(() => expect(lastSave()?.vehicle?.mpg).toBe(40), SETTLED);
+
+      typeMpg(mpg);
+      fireEvent.change(screen.getByLabelText('Trip name'), {
+        target: { value: 'Desert loop' },
+      });
+      if (leaves) unmount();
+
+      await waitFor(
+        () => expect(lastSave()?.name).toBe('Desert loop'),
+        SETTLED,
+      );
+      expect(lastSave()?.vehicle).toEqual({ ...car, mpg: 40 });
+    },
+  );
+
   test('removing a park plans the shorter route once and keeps the other parks in order', async () => {
     const apis = editApis();
     renderEditor(apis);

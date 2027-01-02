@@ -1,4 +1,7 @@
+import { validateTripBody } from '../../server/src/services/requestValidation';
 import {
+  MAX_MPG,
+  MIN_MPG,
   estimateFuel,
   formatGasPrice,
   hasGallonPrice,
@@ -42,6 +45,17 @@ describe('vehicle input guards', () => {
   ])('isUsableVehicle rejects %p', (change) => {
     expect(isUsableVehicle(usable)).toBe(true);
     expect(isUsableVehicle({ ...usable, ...change })).toBe(false);
+  });
+
+  test.each([
+    { mpg: MIN_MPG, accepted: true },
+    { mpg: MAX_MPG, accepted: true },
+    { mpg: MIN_MPG - 0.1, accepted: false },
+    { mpg: MAX_MPG + 0.1, accepted: false },
+  ])('the server accepts $mpg mpg: $accepted', ({ mpg, accepted }) => {
+    const vehicle = { ...usable, label: 'Your car', mpg };
+
+    expect(validateTripBody({ parkSelections: [], vehicle }).ok).toBe(accepted);
   });
 
   test('prices liquid fuels by type and gives none for electricity', () => {

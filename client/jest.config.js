@@ -18,6 +18,7 @@ export default {
     '^nanoid$': '<rootDir>/node_modules/nanoid/index.cjs', // jsdom resolves nanoid's browser ESM build, which Jest cannot load
     '^supercluster$':
       '<rootDir>/node_modules/supercluster/dist/supercluster.js', // Jest cannot load supercluster's ESM-only entry
+    '^(\\.{1,2}/.*)\\.js$': ['$1.js', '$1'], // The server's TypeScript imports its own files as .js
     '\\.(css|less)$': 'identity-obj-proxy', // Mock CSS imports
     '\\.(svg|png|webp)$': '<rootDir>/__mocks__/svgStub.ts', // Mock image imports
   },

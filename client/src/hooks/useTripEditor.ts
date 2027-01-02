@@ -219,6 +219,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
 
   const latestFormRef = useRef(form);
   const revisionRef = useRef(trip.revision);
+  const savedVehicleRef = useRef(trip.vehicle);
   const plannedRef = useRef<PlannedRoute | null>(
     storedRoute
       ? {
@@ -297,7 +298,8 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
       : routeIsCurrent
         ? plannedRef.current
         : null;
-    const vehicle = storedVehicle(current);
+    // The server drops a car the body leaves out, so one that cannot be stored yet keeps the last.
+    const vehicle = storedVehicle(current) ?? savedVehicleRef.current;
     const name = current.name.trim();
     const body: TripBody = {
       parkSelections:
@@ -318,6 +320,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
         revision: revisionRef.current,
       });
       revisionRef.current = saved.revision;
+      savedVehicleRef.current = vehicle;
       plannedRef.current = nextPlanned;
       savedKeyRef.current = formKey({ ...current, parkIds });
       if (result)

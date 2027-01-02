@@ -70,13 +70,17 @@ export const tripCostOf = (
 ) => Math.round(fuelCost ?? 0) + Math.round(feesAndTolls);
 
 // Same bounds as the server's vehicle validation.
+export const MIN_MPG = 5;
+export const MAX_MPG = 150;
+
+export const isValidMpg = (mpg: number) => mpg >= MIN_MPG && mpg <= MAX_MPG;
+
 export const isUsableVehicle = ({
   mpg,
   passengers,
   pricePerGallon,
 }: Pick<VehicleSettings, 'mpg' | 'passengers' | 'pricePerGallon'>) =>
-  mpg >= 5 &&
-  mpg <= 150 &&
+  isValidMpg(mpg) &&
   Number.isInteger(passengers) &&
   passengers >= 1 &&
   passengers <= 15 &&

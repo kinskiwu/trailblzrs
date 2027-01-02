@@ -2,10 +2,13 @@ import { useId, useState, type ChangeEvent } from 'react';
 import {
   DEFAULT_PASSENGERS,
   MAX_FEES_AND_TOLLS,
+  MAX_MPG,
+  MIN_MPG,
   estimateFuel,
   formatGasPrice,
   isUsableVehicle,
   isValidFees,
+  isValidMpg,
   tripCostOf,
 } from '../lib/fuel';
 import { useDefaultVehicle, useFuelPrices } from '../queries/vehicles';
@@ -21,7 +24,7 @@ const FEES_ERROR = `Enter an amount from $0 to $${MAX_FEES_AND_TOLLS.toLocaleStr
 type FuelField = 'mpg' | 'pricePerGallon';
 
 const FUEL_FIELD_ERRORS: Record<FuelField, string> = {
-  mpg: 'Enter fuel economy above 0 mpg',
+  mpg: `Enter fuel economy from ${MIN_MPG} to ${MAX_MPG} mpg`,
   pricePerGallon: 'Enter a gas price above $0',
 };
 
@@ -36,6 +39,11 @@ const isLookedUp = (vehicle: VehicleSettings): vehicle is LookedUpVehicle =>
   vehicle.vehicleId !== undefined && vehicle.fuelType !== undefined;
 
 const isPositive = (value: number) => value > 0;
+
+const isValidFuelField: Record<FuelField, (value: number) => boolean> = {
+  mpg: isValidMpg,
+  pricePerGallon: isPositive,
+};
 
 const toNumber = (event: ChangeEvent<HTMLInputElement>) =>
   event.target.valueAsNumber;
@@ -110,6 +118,7 @@ const CarFields = ({
   const fuelPrices = useFuelPrices();
   const [open, setOpen] = useState(false);
   const [gasFocused, setGasFocused] = useState(false);
+  const [leftMpgInvalid, setLeftMpgInvalid] = useState(false);
   const [typedFields, setTypedFields] = useState<FuelField[]>([]);
   const [feesDraft, setFeesDraft] = useState<string | null>(null);
   const feesId = useId();
@@ -139,7 +148,9 @@ const CarFields = ({
       editVehicle({ [field]: toNumber(event) });
     };
   const fuelFieldError = (field: FuelField) =>
-    vehicle && typedFields.includes(field) && !isPositive(vehicle[field])
+    vehicle &&
+    typedFields.includes(field) &&
+    !isValidFuelField[field](vehicle[field])
       ? FUEL_FIELD_ERRORS[field]
       : null;
   const typeFees = (event: ChangeEvent<HTMLInputElement>) => {
@@ -156,7 +167,9 @@ const CarFields = ({
     feesAndTolls ?? 0,
     miles,
   );
-  const mpgError = fuelFieldError('mpg');
+  const mpgProblem = fuelFieldError('mpg');
+  // A valid mpg can start with an invalid digit, so the error waits until the user leaves the field.
+  const mpgError = leftMpgInvalid ? mpgProblem : null;
   const gasPriceError = fuelFieldError('pricePerGallon');
 
   return (
@@ -217,10 +230,12 @@ const CarFields = ({
                   <input
                     type='number'
                     aria-label='Fuel economy (mpg)'
-                    min={1}
+                    min={MIN_MPG}
+                    max={MAX_MPG}
                     value={vehicle.mpg || ''}
                     aria-invalid={mpgError ? true : undefined}
                     aria-describedby={mpgError ? mpgErrorId : undefined}
+                    onBlur={() => setLeftMpgInvalid(mpgProblem !== null)}
                     onChange={typeFuelField('mpg')}
                   />
                 ) : (
