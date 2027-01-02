@@ -28,6 +28,9 @@ const buildContext = (existingUserId: string | null = null) => {
     updatePassword: jest.fn<
       UserAdminContext['internalAdapter']['updatePassword']
     >(async () => undefined),
+    deleteUserSessions: jest.fn<
+      UserAdminContext['internalAdapter']['deleteUserSessions']
+    >(async () => undefined),
   };
   const context: UserAdminContext = {
     internalAdapter,
@@ -110,6 +113,29 @@ describe('resetPassword', () => {
     expect(internalAdapter.linkAccount).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'u1', providerId: 'credential' }),
     );
+  });
+
+  test('ends all the sessions of the user after storing the password', async () => {
+    const { context, internalAdapter } = buildContext('u1');
+    internalAdapter.findCredentialAccount.mockResolvedValue({ id: 'acc' });
+
+    await resetPassword(context, { email: 'a@b.co', password: 'new password' });
+
+    expect(internalAdapter.deleteUserSessions).toHaveBeenCalledWith('u1');
+    expect(
+      internalAdapter.updatePassword.mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      internalAdapter.deleteUserSessions.mock.invocationCallOrder[0],
+    );
+  });
+
+  test('fails when the sessions cannot be ended', async () => {
+    const { context, internalAdapter } = buildContext('u1');
+    internalAdapter.deleteUserSessions.mockRejectedValue(new Error('db down'));
+
+    await expect(
+      resetPassword(context, { email: 'a@b.co', password: 'new password' }),
+    ).rejects.toThrow('db down');
   });
 
   test('refuses an unknown email', async () => {

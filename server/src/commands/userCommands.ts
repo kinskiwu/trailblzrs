@@ -23,6 +23,7 @@ export interface UserAdminContext {
       password: string;
     }): Promise<unknown>;
     updatePassword(userId: string, password: string): Promise<void>;
+    deleteUserSessions(userId: string): Promise<void>;
   };
   password: { hash(password: string): Promise<string> };
 }
@@ -96,6 +97,7 @@ export const resetPassword = async (
   const found = await context.internalAdapter.findUserByEmail(email);
   if (!found) throw new Error(`No user with email ${email}`);
   await setPassword(context, found.user.id, input.password);
+  await context.internalAdapter.deleteUserSessions(found.user.id);
 };
 
 export const seedDevUser = async (

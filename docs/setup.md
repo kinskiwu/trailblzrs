@@ -84,7 +84,7 @@ Run these from `server/`. Each one reads `server/.env` and asks for a password w
 | Command                                              | What it does                                                                                     |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `npm run users:add -- --email <email> --name <name>` | Adds an account and asks for its password twice.                                                 |
-| `npm run users:reset-password -- --email <email>`    | Sets a new password for an existing account.                                                     |
+| `npm run users:reset-password -- --email <email>`    | Sets a new password for an existing account and signs that user out everywhere.                  |
 | `npm run seed:dev`                                   | Creates or resets the dev user `dev@roadies.test`. It refuses to run when `NODE_ENV=production`. |
 | `npm run trips:assign-owner -- --email <email>`      | Gives every trip that has no owner to that account and sets each trip's cover photo.             |
 | `npm run catalog:sync`                               | Fetches parks, campgrounds and things to do from the NPS API into MongoDB.                       |
