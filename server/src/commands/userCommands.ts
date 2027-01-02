@@ -1,4 +1,5 @@
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../auth.js';
+import { errorMessage } from '../errors.js';
 
 export const DEV_USER_EMAIL = 'dev@roadies.test';
 const DEV_USER_NAME = 'Dev User';
@@ -97,7 +98,14 @@ export const resetPassword = async (
   const found = await context.internalAdapter.findUserByEmail(email);
   if (!found) throw new Error(`No user with email ${email}`);
   await setPassword(context, found.user.id, input.password);
-  await context.internalAdapter.deleteUserSessions(found.user.id);
+  try {
+    await context.internalAdapter.deleteUserSessions(found.user.id);
+  } catch (cause) {
+    throw new Error(
+      `The password was changed, but the old sessions may still be open. Run the command again to sign the user out. Cause: ${errorMessage(cause)}`,
+      { cause },
+    );
+  }
 };
 
 export const seedDevUser = async (

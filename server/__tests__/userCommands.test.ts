@@ -135,7 +135,11 @@ describe('resetPassword', () => {
 
     await expect(
       resetPassword(context, { email: 'a@b.co', password: 'new password' }),
-    ).rejects.toThrow('db down');
+    ).rejects.toMatchObject({
+      message:
+        'The password was changed, but the old sessions may still be open. Run the command again to sign the user out. Cause: db down',
+      cause: new Error('db down'),
+    });
   });
 
   test('refuses an unknown email', async () => {
