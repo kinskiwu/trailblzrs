@@ -39,7 +39,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 | 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.                   | `Trip not found`, `Endpoint not found`                   |
 | 410    | The trip is deleted. `details` is `restorable` for its owner on a read.                                 | `Trip was deleted`                                       |
 | 412    | A `PUT` carries a stale `revision`: the trip changed since the caller read it.                          | `Trip changed on another device`                         |
-| 413    | The body is over 10 kB on auth endpoints, or 100 kB on the others.                                      | `Request body too large`                                 |
+| 413    | An auth request body is over 10 kB, or a JSON body on another endpoint is over 100 kB.                  | `Request body too large`                                 |
 | 429    | The caller exceeded a rate limit.                                                                       | `Too many requests`                                      |
 | 500    | Any other failure. The server logs it and sends no detail.                                              | `Something went wrong`                                   |
 | 503    | An upstream is down, the catalog has not synced, or a Google key is missing. `details` names the cause. | `Service unavailable`                                    |
@@ -82,7 +82,7 @@ The server does not create accounts over HTTP. `POST /api/auth/sign-up/email` an
 | POST   | `/api/auth/update-user`     | `{ name }` or `{ theme }`                               | `200`. `theme` is `system`, `light` or `dark`.                                        |
 | POST   | `/api/auth/change-password` | `{ currentPassword, newPassword, revokeOtherSessions }` | `200`. The client sends `revokeOtherSessions: true`.                                  |
 
-Better Auth answers with its own JSON, not the `success` wrapper. It serves its other endpoints under the same prefix; the app uses these five. See the [Better Auth docs](https://www.better-auth.com/docs/authentication/email-password).
+Better Auth answers with its own JSON, not the `success` wrapper. A `400` or `413` from the auth body parser does use the wrapper. It serves its other endpoints under the same prefix; the app uses these five. See the [Better Auth docs](https://www.better-auth.com/docs/authentication/email-password).
 
 Passwords are 8 to 128 characters. A session lasts 30 days.
 
