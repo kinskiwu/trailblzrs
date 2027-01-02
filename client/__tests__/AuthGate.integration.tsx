@@ -665,6 +665,33 @@ describe('AuthGate', () => {
     );
   });
 
+  test.each([
+    {
+      check: 'answers that nobody is signed in',
+      getSession: () => jest.fn().mockResolvedValue(null),
+      landsOn: () => screen.findByRole('button', { name: 'Sign in' }),
+      deleted: ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
+    },
+    {
+      check: 'cannot reach the server',
+      getSession: () => jest.fn().mockRejectedValue(networkError()),
+      landsOn: () => screen.findByText(OFFLINE_NOTE),
+      deleted: [],
+    },
+  ])(
+    'opening the app when the session check $check deletes the caches $deleted',
+    async ({ getSession, landsOn, deleted }) => {
+      const cacheStorage = stubCacheStorage();
+      renderAt('/trips', authApis({ getSession: getSession() }));
+
+      await landsOn();
+
+      expect(
+        cacheStorage.delete.mock.calls.map(([name]) => name).sort(),
+      ).toEqual(deleted);
+    },
+  );
+
   test('a session that first answers after an offline start clears the caches and the query cache', async () => {
     const cacheStorage = stubCacheStorage();
     const getSession = jest
@@ -717,6 +744,8 @@ describe('AuthGate', () => {
       authApis({ getSession: jest.fn().mockResolvedValue(null) }),
     );
     await screen.findByRole('button', { name: 'Sign in' });
+
+    cacheStorage.delete.mockClear();
 
     signInAs('ben@example.com');
 

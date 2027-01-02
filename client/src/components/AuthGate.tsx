@@ -41,6 +41,12 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   // shortcut: the saved theme arrives with the session, so each load shows System first; upgrade if the theme can ship in the page.
   useEffect(() => applyTheme(theme), [theme]);
 
+  // For a session ended elsewhere; sign-out and a 401 clear for a user seen here.
+  useEffect(() => {
+    if (user === null && typeof seenUser !== 'string')
+      void clearOfflineCachesQuietly();
+  }, [user, seenUser]);
+
   useEffect(() => {
     if (unreachable) {
       // eslint-disable-next-line @eslint-react/set-state-in-effect -- tracks the signed-in user across auth query results
