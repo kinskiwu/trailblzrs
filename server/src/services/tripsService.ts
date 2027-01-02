@@ -154,18 +154,6 @@ export class TripsService {
     tripDetails: TripDay[],
     extras: TripSaveExtras = {},
   ) {
-    return this.writeOwnedTrip(owner, tripId, revision, {
-      $set: { tripDetails, ownerName: owner.name, ...extras },
-      ...unsetOmittedExtras(extras),
-    });
-  }
-
-  private async writeOwnedTrip(
-    owner: SessionUser,
-    tripId: string,
-    revision: number,
-    change: object,
-  ) {
     const trip = await this.tripModel.findOneAndUpdate(
       {
         tripId,
@@ -173,7 +161,11 @@ export class TripsService {
         deletedAt: null,
         ...revisionFilter(revision),
       },
-      { ...change, ...NEXT_REVISION },
+      {
+        $set: { tripDetails, ownerName: owner.name, ...extras },
+        ...unsetOmittedExtras(extras),
+        ...NEXT_REVISION,
+      },
       { new: true },
     );
     if (trip) return { tripId: trip.tripId, revision: trip.revision as number };
