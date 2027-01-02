@@ -39,7 +39,14 @@ export const createApp = ({
   app.use(compression());
 
   if (corsOrigin) app.use(cors({ origin: [corsOrigin] }));
-  // Better Auth reads the raw body, so it mounts before express.json()
+  // A bodiless sign-out has no content type; parsing it to {} makes Better Auth answer 415.
+  app.use(
+    '/api/auth',
+    express.json({
+      limit: '10kb',
+      type: (req) => 'content-type' in req.headers,
+    }),
+  );
   app.all('/api/auth/*splat', toNodeHandler(auth));
   app.use(express.json());
 
