@@ -291,7 +291,7 @@ Brings back a deleted trip the caller owns. `200` with `{ "tripId": "uuid" }`, a
 
 #### GET /api/trips
 
-Lists the caller's trips, most recently updated first. Deleted trips are left out.
+Lists the caller's trips, most recently updated first. Deleted trips are left out, and so is a trip with no parks, name or route that no write has changed since it was created.
 
 | Query   | Notes                                           |
 | ------- | ----------------------------------------------- |

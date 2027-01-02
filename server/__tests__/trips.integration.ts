@@ -362,7 +362,7 @@ describe('Trips API', () => {
       },
     });
     expect(find).toHaveBeenCalledWith(
-      { ownerId: 'test-user', deletedAt: null },
+      { ownerId: 'test-user', deletedAt: null, $nor: [expect.any(Object)] },
       'tripId tripDetails.date tripDetails.parkDetails.parkId route.days.date updatedAt name coverImage vehicle.label',
     );
     expect(query.sort).toHaveBeenCalledWith({ updatedAt: -1 });
@@ -555,6 +555,29 @@ describe('Trips API ownership against MongoDB', () => {
     });
     expect(other.body.data).not.toHaveProperty('ownerId');
     expect(own.body.data.isOwner).toBe(true);
+  });
+
+  const listedTripIds = async () =>
+    (await request(asAna).get('/api/trips')).body.data.trips.map(
+      (t: { tripId: string }) => t.tripId,
+    );
+
+  test('an empty trip nobody edited is off the list, and stays stored', async () => {
+    const { tripId } = (await save(asAna, { parkSelections: [] })).body.data;
+
+    expect(await listedTripIds()).toEqual([]);
+    expect(await Trip.findOne({ tripId, deletedAt: null })).not.toBeNull();
+  });
+
+  test.each<[string, object]>([
+    ['parks', { tripDetails: [{ parkDetails: [{ parkId: 'park-a' }] }] }],
+    ['a name', { name: 'Fall trip' }],
+    ['a route', { route: { startPlaceId: 'S', days: [] } }],
+    ['an edit', { revision: 2 }],
+  ])('a trip with %s stays on the list', async (_, extras) => {
+    await Trip.create({ tripId: 'kept', ownerId: ana.userId, ...extras });
+
+    expect(await listedTripIds()).toEqual(['kept']);
   });
 
   test('a deleted trip is 410 and off the list until it is restored', async () => {

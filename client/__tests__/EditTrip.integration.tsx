@@ -399,6 +399,20 @@ describe('Edit trip page', () => {
     );
   });
 
+  // The list hides a trip by its revision, so opening a new one must not save it.
+  test('opening an empty trip and leaving saves nothing', async () => {
+    const apis = editApis({
+      trips: { getTrip: jest.fn().mockResolvedValue(tripOf([])) },
+    });
+    const { unmount } = renderEditor(apis);
+    await waitUntilReady();
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS * 2));
+
+    unmount();
+
+    expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+  });
+
   test('leaving the page with a change still saves it', async () => {
     const apis = editApis();
     const { unmount } = renderEditor(apis);

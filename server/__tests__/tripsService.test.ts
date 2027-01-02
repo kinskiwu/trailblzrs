@@ -185,7 +185,7 @@ describe('TripsService.listTrips', () => {
     const trips = await service.listTrips('u1', 20);
 
     expect(tripModel.find).toHaveBeenCalledWith(
-      { ownerId: 'u1', deletedAt: null },
+      { ownerId: 'u1', deletedAt: null, $nor: [expect.any(Object)] },
       'tripId tripDetails.date tripDetails.parkDetails.parkId route.days.date updatedAt name coverImage vehicle.label',
     );
     expect(trips).toEqual([
