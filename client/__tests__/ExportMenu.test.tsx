@@ -11,7 +11,6 @@ import {
 import ExportMenu from '../src/components/ExportMenu';
 import { toIcs } from '../src/lib/exportIcs';
 import type { DatedTripDay, TripRoute } from '../src/types';
-import { freezeClockAt } from './support/freezeClockAt';
 
 const trip: DatedTripDay[] = [
   {
@@ -80,8 +79,6 @@ const openShareSheet = () => {
 };
 
 describe('ExportMenu', () => {
-  afterEach(() => jest.useRealTimers());
-
   const copies = { writeText: jest.fn().mockResolvedValue(undefined) };
   const refuses = {
     writeText: jest
@@ -177,7 +174,7 @@ describe('ExportMenu', () => {
   ])(
     'the calendar file for $trip is named for it and carries its title',
     async ({ name, title, prefix }) => {
-      freezeClockAt(new Date(2026, 11, 13, 12));
+      jest.setSystemTime(new Date(2026, 11, 13, 12));
       const { download } = setup({ name });
 
       fireEvent.click(

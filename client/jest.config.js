@@ -1,6 +1,12 @@
 export default {
   testEnvironment: 'jsdom',
+  fakeTimers: {
+    enableGlobally: true,
+    advanceTimers: true,
+    doNotFake: ['queueMicrotask', 'nextTick'],
+  },
   testMatch: ['<rootDir>/__tests__/**/*.{test,integration}.{ts,tsx}'],
+  setupFiles: ['<rootDir>/__tests__/setupScheduler.ts'],
   setupFilesAfterEnv: ['<rootDir>/__tests__/setup.ts'], // Run setup script after environment setup
   transform: {
     '^.+\\.(ts|tsx|js|jsx|mjs)$': 'babel-jest', // Use Babel to transform TS, TSX, JS, JSX and MJS files

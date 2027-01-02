@@ -19,7 +19,6 @@ import GoogleMapsProvider from '../src/components/GoogleMapsProvider';
 import { TripDraftProvider } from '../src/contexts/TripDraftContext';
 import Explore from '../src/pages/Explore';
 import type { Park, ParkPin } from '../src/types';
-import { freezeClockAt } from './support/freezeClockAt';
 import { newQueryClient, stubApis } from './support/stubApis';
 
 jest.mock('../src/lib/sessionToken', () => ({
@@ -176,8 +175,7 @@ const openCard = async (name: string) => {
   return screen.getByRole('region', { name });
 };
 
-beforeEach(() => freezeClockAt(new Date(2026, 5, 13, 12)));
-afterEach(() => jest.useRealTimers());
+beforeEach(() => jest.setSystemTime(new Date(2026, 5, 13, 12)));
 
 const addFavorite = jest.fn().mockResolvedValue(undefined);
 

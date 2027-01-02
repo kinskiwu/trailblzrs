@@ -30,8 +30,7 @@ const typeDate = (value: string) =>
   fireEvent.change(input(), { target: { value } });
 
 describe('LeaveOnField', () => {
-  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 5, 15, 12) }));
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => jest.setSystemTime(new Date(2026, 5, 15, 12)));
 
   test('keeps each partial year as typed and reports an in-range date', () => {
     const onChange = renderField();
