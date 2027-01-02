@@ -149,13 +149,9 @@ const TripList = () => {
     />
   );
 
-  // The key remounts the heading, so usePageHeading refocuses it once a retry succeeds.
   if (error && !data) {
     return (
-      <div
-        key='load-error'
-        className={styles.screen}
-      >
+      <div className={styles.screen}>
         <TripsHeader
           headingRef={headingRef}
           onNewTrip={newTrip}

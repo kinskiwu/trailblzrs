@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import ErrorNotice from '../src/components/ErrorNotice';
 
 const axiosFailure = (message: string, response?: { status: number }) =>
@@ -42,5 +42,28 @@ describe('ErrorNotice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves focus alone when the user moved elsewhere before it closes', async () => {
+    const page = (failed: boolean) => (
+      <>
+        <h1 tabIndex={-1}>Explore parks</h1>
+        <input aria-label='Search' />
+        {failed && (
+          <ErrorNotice
+            subject='parks'
+            error={new Error('down')}
+            onRetry={jest.fn()}
+          />
+        )}
+      </>
+    );
+    const { rerender } = render(page(true));
+    const search = screen.getByRole('textbox', { name: 'Search' });
+    search.focus();
+
+    await act(async () => rerender(page(false)));
+
+    expect(search).toHaveFocus();
   });
 });

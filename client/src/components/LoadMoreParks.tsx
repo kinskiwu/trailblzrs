@@ -79,6 +79,7 @@ const LoadMoreParks = ({
             error={error}
             onRetry={loadOnPress}
             retryDisabled={isFetchingNextPage}
+            ownsRetryFocus={false}
           />
         </div>
       ) : hasNextPage && loadsItself ? (
