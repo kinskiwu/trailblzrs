@@ -7,6 +7,8 @@ export const requireSession =
   async (req, res, next) => {
     const session = await auth.api.getSession({
       headers: fromNodeHeaders(req.headers),
+      // A renewal here would drop the new cookie; the client's get-session renews and delivers it.
+      query: { disableRefresh: true },
     });
     if (!session) {
       res.status(401).json({
