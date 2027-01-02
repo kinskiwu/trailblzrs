@@ -1,5 +1,5 @@
 // Captures the README screens and frames them into docs/design/images/readme-*.webp.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mockApi, openChrome, sleep } from './chrome.mjs';
@@ -58,9 +58,10 @@ const gallery = (shots) => ({
 });
 
 const IMAGES = {
+  // The phone and tablet end above the map's Google logo and credit, which must stay readable.
   'readme-devices': {
     width: 1800,
-    height: 967,
+    height: 860,
     frames: [
       {
         shot: 'map-desktop',
@@ -71,8 +72,8 @@ const IMAGES = {
         top: 28,
         radius: 14,
       },
-      { shot: 'tablet', x: 1264, y: 258, screen: 493, bezel: 10, radius: 28 },
-      { shot: 'day', x: 23, y: 290, screen: 291, bezel: 8, radius: 40 },
+      { shot: 'tablet', x: 1264, y: 88, screen: 493, bezel: 10, radius: 28 },
+      { shot: 'day', x: 23, y: 119, screen: 291, bezel: 8, radius: 40 },
     ],
   },
   'readme-phones-find': gallery([
@@ -118,6 +119,9 @@ div { box-sizing: border-box; background: #151a2b; border: 1px solid #3a4157; bo
 i { top: 9px; width: 10px; height: 10px; border-radius: 50%; }
 p { margin: 0; font: 700 30px/44px Jakarta; text-align: center; color: #868d99; }
 </style>${frames.map(frameHtml).join('')}`;
+
+const unknown = picked.filter((name) => !Object.hasOwn(SHOTS, name));
+if (unknown.length) throw new Error(`unknown shot: ${unknown.join(', ')}`);
 
 mkdirSync(shotsDir, { recursive: true });
 const chrome = await openChrome();
@@ -179,13 +183,25 @@ for (const name of picked.length ? picked : Object.keys(SHOTS)) {
     (mapError ||
       (await evaluate(`!!document.querySelector('.gm-err-container')`)));
   if (!found || mapBroke) {
-    console.error(`${name} failed: ${mapError ?? 'the screen did not load'}`);
+    const reason = shot.map
+      ? 'no map drew; check VITE_GOOGLE_MAPS_BROWSER_KEY and VITE_GOOGLE_MAPS_MAP_ID'
+      : 'the screen did not load';
+    console.error(`${name} failed: ${mapError ?? reason}`);
     chrome.close();
     process.exit(1);
   }
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(join(shotsDir, `${name}.png`), Buffer.from(data, 'base64'));
   console.log(name);
+}
+
+const missing = Object.values(IMAGES)
+  .flatMap(({ frames }) => frames.map((frame) => `${frame.shot}.png`))
+  .filter((file) => !existsSync(join(shotsDir, file)));
+if (missing.length) {
+  console.error(`missing shots in ${shotsDir}: ${missing.join(', ')}`);
+  chrome.close();
+  process.exit(1);
 }
 
 const outDir = new URL('../../../docs/design/images/', import.meta.url);
