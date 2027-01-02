@@ -535,6 +535,9 @@ describe('Explore Page Integration', () => {
   });
 
   describe('typing', () => {
+    beforeEach(() => jest.useFakeTimers({ advanceTimers: false }));
+    afterEach(() => jest.useFakeTimers());
+
     test('typing asks for nothing until the search settles, then for page 1 of it', async () => {
       const getParks = jest
         .fn()
@@ -546,10 +549,10 @@ describe('Explore Page Integration', () => {
       fireEvent.change(screen.getByRole('searchbox'), {
         target: { value: 'zion' },
       });
-      await act(() => jest.advanceTimersByTimeAsync(200));
+      await act(() => jest.advanceTimersByTimeAsync(249));
       expect(getParks).not.toHaveBeenCalled();
 
-      await act(() => jest.advanceTimersByTimeAsync(50));
+      await act(() => jest.advanceTimersByTimeAsync(1));
       expect(getParks).toHaveBeenCalledTimes(1);
       expect(getParks).toHaveBeenCalledWith({
         ...NO_PARK_FILTERS,
