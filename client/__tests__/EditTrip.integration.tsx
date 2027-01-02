@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -370,10 +371,11 @@ describe('Edit trip page', () => {
         getTrip: jest.fn().mockResolvedValue(
           tripOf(['yose', 'zion'], {
             route: STORED_ROUTE,
-            vehicle: { ...SIENNA, pricePerGallon: Number.NaN },
+            vehicle: { ...SIENNA, pricePerGallon: 0 },
           }),
         ),
       },
+      vehicles: { getFuelPrices: jest.fn().mockRejectedValue(failure(503)) },
     });
     renderEditor(apis);
     await waitUntilReady();
@@ -428,6 +430,26 @@ describe('Edit trip page', () => {
           target: { value: '' },
         }),
       vehicle: { ...SIENNA, pricePerGallon: 0 },
+    },
+    {
+      edit: 'a default car the trip already had, with its price out of range',
+      saved: { ...SIENNA, passengers: 1 },
+      lookup: () => Promise.resolve(SIENNA_SPEC),
+      change: () =>
+        fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+          target: { value: '25' },
+        }),
+      vehicle: { ...SIENNA, passengers: 1, pricePerGallon: 0 },
+    },
+    {
+      edit: 'a car without a price that goes back to one traveler',
+      saved: { ...SIENNA, passengers: 2, pricePerGallon: 0 },
+      lookup: () => Promise.resolve(SIENNA_SPEC),
+      change: () =>
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Fewer travelers' }),
+        ),
+      vehicle: { ...SIENNA, passengers: 1, pricePerGallon: 0 },
     },
     {
       edit: 'no car for an untouched default car',
@@ -499,6 +521,87 @@ describe('Edit trip page', () => {
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS * 2));
 
     unmount();
+
+    expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { trip: 'an empty trip with no car', saved: tripOf([]) },
+    {
+      trip: 'a trip whose car has no price',
+      saved: tripOf(['yose', 'zion'], {
+        route: STORED_ROUTE,
+        vehicle: { ...SIENNA, pricePerGallon: 0 },
+      }),
+    },
+  ])(
+    'gas prices that come back fill in the price of $trip without saving it',
+    async ({ saved }) => {
+      const getFuelPrices = jest
+        .fn()
+        .mockResolvedValue({
+          regular: 3.5,
+          midgrade: 4,
+          premium: 4.5,
+          diesel: 4,
+        })
+        .mockRejectedValueOnce(failure(503))
+        .mockRejectedValueOnce(failure(503));
+      const apis = editApis({
+        trips: { getTrip: jest.fn().mockResolvedValue(saved) },
+        vehicles: {
+          getVehicle: jest.fn().mockResolvedValue(SIENNA_SPEC),
+          getFuelPrices,
+        },
+      });
+      renderEditor(apis);
+      await waitUntilReady();
+      openCarPanel();
+      const gasPrice = screen.getByLabelText('Gas price per gallon');
+      expect(gasPrice).toHaveDisplayValue('');
+
+      // The default car and the price field each ask once more on focus.
+      await waitFor(() => {
+        fireEvent(window, new Event('visibilitychange'));
+        expect(gasPrice).toHaveDisplayValue('3.50');
+      });
+      await act(() => jest.advanceTimersByTimeAsync(SETTLE_MS * 2));
+
+      expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+    },
+  );
+
+  test('a saved car without a price says gas prices are unavailable while they are down', async () => {
+    const apis = editApis({
+      trips: {
+        getTrip: jest.fn().mockResolvedValue(
+          tripOf(['yose', 'zion'], {
+            route: STORED_ROUTE,
+            vehicle: { ...SIENNA, pricePerGallon: 0 },
+          }),
+        ),
+      },
+      vehicles: { getFuelPrices: jest.fn().mockRejectedValue(failure(503)) },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    expect(
+      await screen.findAllByText(/^Gas prices are unavailable right now/),
+    ).not.toHaveLength(0);
+  });
+
+  test('more travelers in a hand-entered car with no mpg saves nothing', async () => {
+    const apis = editApis({
+      trips: { getTrip: jest.fn().mockResolvedValue(tripOf([])) },
+      vehicles: { getVehicle: jest.fn().mockRejectedValue(failure(503)) },
+    });
+    renderEditor(apis);
+    await waitUntilReady();
+
+    openCarPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'More travelers' }));
+    await act(() => jest.advanceTimersByTimeAsync(SETTLE_MS * 2));
 
     expect(apis.trips.updateTrip).not.toHaveBeenCalled();
   });

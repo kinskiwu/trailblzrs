@@ -11,10 +11,15 @@ import {
   DEFAULT_VEHICLE_ID,
   pricePerGallonFor,
 } from '../lib/fuel';
-import type { VehicleSettings } from '../types';
+import type { FuelPrices, VehicleSettings } from '../types';
 
 const VEHICLE_DATA_STALE_MS = 24 * 60 * 60 * 1000;
 const UNKNOWN_PRICE = Number.NaN;
+
+const currentPrice = (
+  fuelType: string,
+  prices: FuelPrices | null | undefined,
+) => (prices ? pricePerGallonFor(fuelType, prices) : UNKNOWN_PRICE);
 
 const lookupOptions = {
   staleTime: VEHICLE_DATA_STALE_MS,
@@ -52,15 +57,23 @@ const loadVehicleSettings = async (
     mpg: spec.mpg,
     fuelType: spec.fuelType,
     passengers,
-    pricePerGallon: prices
-      ? pricePerGallonFor(spec.fuelType, prices)
-      : UNKNOWN_PRICE,
+    pricePerGallon: currentPrice(spec.fuelType, prices),
   };
 };
 
 export const useFuelPrices = () => {
   const { vehicles } = useApi();
   return useQuery(fuelPricesOptions(vehicles));
+};
+
+/** A trip's car, with the current gas price where the trip stores none. */
+export const useTripVehicle = (vehicle: VehicleSettings | undefined) => {
+  const { data: prices } = useFuelPrices();
+  if (vehicle?.pricePerGallon !== 0) return vehicle;
+  return {
+    ...vehicle,
+    pricePerGallon: currentPrice(vehicle.fuelType ?? 'Regular', prices),
+  };
 };
 
 export const useVehicleSpec = (vehicleId: number) => {
