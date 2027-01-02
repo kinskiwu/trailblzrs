@@ -42,7 +42,7 @@ const buildApp = async () => {
   return server;
 };
 
-type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+type Method = 'get' | 'post' | 'put' | 'delete';
 
 /** Reuses one connection, so the many calls below open one socket, not dozens. */
 const caller =
