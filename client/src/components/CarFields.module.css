@@ -141,6 +141,30 @@
   cursor: not-allowed;
 }
 
+.invalid {
+  background: var(--alert-soft);
+}
+
+/* The error covers the longer hint, so showing it on blur moves nothing under a click. */
+.help {
+  display: grid;
+}
+
+.help > * {
+  grid-area: 1 / 1;
+}
+
+.invalid .help small {
+  visibility: hidden;
+}
+
+.help p {
+  align-self: center;
+  color: var(--alert-text);
+  font-size: var(--text-caption-sm);
+  font-weight: var(--weight-bold);
+}
+
 .error {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--r-sm);

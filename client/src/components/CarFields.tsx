@@ -206,12 +206,24 @@ const CarFields = ({
                 onChange={onChange}
               />
             ) : (
-              <div className={styles.card}>
-                <small>
-                  {defaultVehicle.isError
-                    ? "The car lookup is down. Enter your car's fuel economy in miles per gallon (mpg)."
-                    : "Enter your car's fuel economy in miles per gallon (mpg)."}
-                </small>
+              <div
+                className={`${styles.card} ${mpgError ? styles.invalid : ''}`}
+              >
+                <div className={styles.help}>
+                  <small>
+                    {defaultVehicle.isError
+                      ? "The car lookup is down. Enter your car's fuel economy in miles per gallon (mpg)."
+                      : "Enter your car's fuel economy in miles per gallon (mpg)."}
+                  </small>
+                  {mpgError && (
+                    <p
+                      id={mpgErrorId}
+                      role='alert'
+                    >
+                      {mpgError}
+                    </p>
+                  )}
+                </div>
                 {defaultVehicle.data && (
                   <button
                     type='button'
@@ -300,15 +312,6 @@ const CarFields = ({
         )}
         {vehicle && (
           <>
-            {mpgError && (
-              <p
-                id={mpgErrorId}
-                role='alert'
-                className={styles.error}
-              >
-                {mpgError}
-              </p>
-            )}
             {gasPriceError && (
               <p
                 id={gasPriceErrorId}
