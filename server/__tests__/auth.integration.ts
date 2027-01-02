@@ -170,6 +170,51 @@ describe('real Better Auth against MongoDB', () => {
       expect((await sessionUser(cookie)).theme).not.toBe('purple');
     });
 
+    test.each([
+      ['blank', '   '],
+      ['61 characters', 'x'.repeat(61)],
+      ['a number', 42],
+      ['null', null],
+    ])('update-user refuses a name that is %s', async (_case, name) => {
+      const cookie = await cookieFor();
+      const before = (await sessionUser(cookie)).name;
+
+      const response = await post('/api/auth/update-user', cookie, { name });
+
+      expect(response.status).toBe(400);
+      expect((await sessionUser(cookie)).name).toBe(before);
+    });
+
+    test('update-user trims a name, and a theme change alone keeps it', async () => {
+      const cookie = await cookieFor();
+      const longest = 'x'.repeat(60);
+
+      const renamed = await post('/api/auth/update-user', cookie, {
+        name: `  ${longest}  `,
+      });
+      const themed = await post('/api/auth/update-user', cookie, {
+        theme: 'light',
+      });
+
+      expect([renamed.status, themed.status]).toEqual([200, 200]);
+      expect(await sessionUser(cookie)).toMatchObject({
+        name: longest,
+        theme: 'light',
+      });
+    });
+
+    test('verify-password is not served', async () => {
+      const response = await post(
+        '/api/auth/verify-password',
+        await cookieFor(),
+        {
+          password: PASSWORD,
+        },
+      );
+
+      expect(response.status).toBe(404);
+    });
+
     test('change-password needs the current password', async () => {
       const cookie = await cookieFor();
 

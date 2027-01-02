@@ -1,4 +1,4 @@
-import { betterAuth } from 'better-auth';
+import { APIError, betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
@@ -22,6 +22,17 @@ const themeSchema = {
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
+// Match NAME_MAX_LENGTH in client/src/components/NameEditor.tsx.
+const MAX_USER_NAME_LENGTH = 60;
+
+const trimmedName = (value: unknown): string => {
+  const name = typeof value === 'string' ? value.trim() : '';
+  if (!name || name.length > MAX_USER_NAME_LENGTH)
+    throw new APIError('BAD_REQUEST', {
+      message: `name must be 1 to ${MAX_USER_NAME_LENGTH} characters`,
+    });
+  return name;
+};
 
 export interface AuthOptions {
   db: Parameters<typeof mongodbAdapter>[0];
@@ -48,6 +59,18 @@ export const createAuth = ({
       maxPasswordLength: MAX_PASSWORD_LENGTH,
     },
     session: { expiresIn: SESSION_LIFETIME_SECONDS },
+    disabledPaths: ['/verify-password'],
+    databaseHooks: {
+      user: {
+        update: {
+          // A theme change passes name as undefined.
+          before: async (user) =>
+            user.name === undefined
+              ? undefined
+              : { data: { name: trimmedName(user.name) } },
+        },
+      },
+    },
     user: {
       additionalFields: {
         theme: {

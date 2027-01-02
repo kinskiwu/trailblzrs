@@ -162,6 +162,10 @@ describe('account menu', () => {
     await openMenu();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute(
+      'maxlength',
+      '60',
+    );
     type('Name', 'Bea Wu');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 

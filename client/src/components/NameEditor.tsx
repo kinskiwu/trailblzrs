@@ -3,6 +3,8 @@ import { useUpdateName } from '../queries/auth';
 import styles from './AccountSheet.module.css';
 
 const NAME_FAILED = "Couldn't save the name. Try again.";
+// Match MAX_USER_NAME_LENGTH in server/src/auth.ts.
+const NAME_MAX_LENGTH = 60;
 
 const NameEditor = ({ name }: { name: string }) => {
   const updateName = useUpdateName();
@@ -42,6 +44,7 @@ const NameEditor = ({ name }: { name: string }) => {
           name='name'
           autoComplete='name'
           required
+          maxLength={NAME_MAX_LENGTH}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
