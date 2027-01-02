@@ -165,6 +165,28 @@ describe('validateStoredRoute', () => {
     });
   });
 
+  test('accepts parks spread over several days', () => {
+    const days = [...stored.days, { date: '2026-12-31', parkIds: ['blca'] }];
+
+    expect(validateStoredRoute({ ...stored, days })).toEqual({
+      ok: true,
+      value: { ...stored, days },
+    });
+  });
+
+  test.each([
+    ['within a day', [{ date: '2026-12-30', parkIds: ['romo', 'romo'] }]],
+    [
+      'across days',
+      [...stored.days, { date: '2026-12-31', parkIds: ['romo'] }],
+    ],
+  ])('rejects a park repeated %s', (_, days) => {
+    expect(validateStoredRoute({ ...stored, days })).toEqual({
+      ok: false,
+      message: 'Each park can appear only once in route.days',
+    });
+  });
+
   test.each([
     ['a missing startPlaceId', { startPlaceId: undefined }],
     ['an empty endPlaceId', { endPlaceId: '' }],

@@ -179,6 +179,10 @@ export function validateStoredRoute(input: unknown): Validation<StoredRoute> {
     if (!validDay.ok) return validDay;
     validDays.push(validDay.value);
   }
+  const routeIds = validDays.flatMap((day) => day.parkIds);
+  if (new Set(routeIds).size !== routeIds.length) {
+    return fail('Each park can appear only once in route.days');
+  }
   return pass({
     startPlaceId,
     endPlaceId,
