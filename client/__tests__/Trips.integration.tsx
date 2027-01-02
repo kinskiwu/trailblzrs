@@ -795,8 +795,9 @@ describe('Trips integration', () => {
       );
     renderAt('/trips/missing', tripsApis({ getTrip }));
 
+    const heading = await screen.findByText("We can't find this trip.");
     expect(
-      await screen.findByText("We can't find this trip."),
+      heading.parentElement?.querySelector('[data-cat="lost"]'),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Go to My trips' }),

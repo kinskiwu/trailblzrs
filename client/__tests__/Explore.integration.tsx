@@ -80,6 +80,13 @@ const PINS: ParkPin[] = [
 
 const fiveParkIds = Array.from({ length: 5 }, (_, i) => `park-${i}`);
 
+const expectSearchCat = (heading: HTMLElement) => {
+  expect(heading).toBeVisible();
+  expect(
+    heading.parentElement?.querySelector('[data-cat="search"]'),
+  ).toBeInTheDocument();
+};
+
 const TripPage = () => {
   const { tripId } = useParams();
   return <div>trip {tripId} opened</div>;
@@ -519,9 +526,7 @@ describe('Explore Page Integration', () => {
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'zzz' },
     });
-    expect(
-      await screen.findByText('No parks match that search.'),
-    ).toBeVisible();
+    expectSearchCat(await screen.findByText('No parks match that search.'));
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'dayton' },
@@ -596,9 +601,7 @@ describe('Explore Page Integration', () => {
     fireEvent.change(await screen.findByRole('searchbox'), {
       target: { value: 'zzz' },
     });
-    expect(
-      await screen.findByText('No parks match that search.'),
-    ).toBeVisible();
+    expectSearchCat(await screen.findByText('No parks match that search.'));
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'dayton' },
@@ -691,9 +694,7 @@ describe('Explore Page Integration', () => {
           .mockResolvedValue({ parks: [], pageCount: 0, total: 0 }),
       },
     });
-    expect(
-      await screen.findByText('No parks match these filters.'),
-    ).toBeVisible();
+    expectSearchCat(await screen.findByText('No parks match these filters.'));
     expect(
       screen.queryByText('No parks match that search.'),
     ).not.toBeInTheDocument();

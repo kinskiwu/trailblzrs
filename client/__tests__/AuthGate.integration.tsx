@@ -358,6 +358,9 @@ describe('AuthGate', () => {
     const backLink = screen.getByRole('link', { name: 'Go home' });
 
     expect(heading).toHaveFocus();
+    expect(
+      heading.parentElement?.querySelector('[data-cat="lost"]'),
+    ).toBeInTheDocument();
     expect(document.title).toMatch(/^Page not found/);
 
     expect(backLink).toHaveAttribute('href', '/');
