@@ -59,8 +59,11 @@ describe('tripTotals', () => {
     });
   });
 
-  test('leaves the fuel cost out without a vehicle or with one the server would reject', () => {
+  test('leaves the fuel cost out without a vehicle, a usable mpg or a gas price', () => {
     expect(tripTotals(route).fuelCost).toBeUndefined();
     expect(tripTotals(route, { ...vehicle, mpg: 0 }).fuelCost).toBeUndefined();
+    expect(
+      tripTotals(route, { ...vehicle, pricePerGallon: 0 }).fuelCost,
+    ).toBeUndefined();
   });
 });

@@ -22,6 +22,7 @@ import type {
   Trip,
   TripRoute,
   VehicleSettings,
+  VehicleSpec,
 } from '../src/types';
 import { dragWithKeyboard, stackRowRects } from './support/reorderParks';
 import { newQueryClient, stubApis } from './support/stubApis';
@@ -56,6 +57,17 @@ const SIENNA: VehicleSettings = {
   fuelType: 'Regular Gasoline',
   passengers: 7,
   pricePerGallon: 3.64,
+};
+
+const SIENNA_SPEC: VehicleSpec = {
+  vehicleId: SIENNA.vehicleId!,
+  label: SIENNA.label,
+  mpg: SIENNA.mpg,
+  cityMpg: 36,
+  highwayMpg: 36,
+  fuelType: SIENNA.fuelType!,
+  vehicleClass: 'Minivan - 2WD',
+  bodyType: 'minivan',
 };
 
 const NULL_FORECAST = {
@@ -151,9 +163,11 @@ const failure = (status: number) =>
 const editApis = ({
   trips = {},
   plan = {},
+  vehicles = {},
 }: {
   trips?: Partial<Apis['trips']>;
   plan?: Partial<Apis['plan']>;
+  vehicles?: Partial<Apis['vehicles']>;
 } = {}) => {
   let revision = 0;
   return stubApis({
@@ -174,6 +188,7 @@ const editApis = ({
       ),
       ...trips,
     },
+    vehicles,
   });
 };
 
@@ -218,10 +233,13 @@ const setDriveHours = (hours: number) =>
     target: { value: String(hours) },
   });
 
-const setGasPrice = (price: string) => {
+const openCarPanel = () =>
   fireEvent.click(
     screen.getByRole('button', { name: /Car and gas|mpg|Change/ }),
   );
+
+const setGasPrice = (price: string) => {
+  openCarPanel();
   fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
     target: { value: price },
   });
@@ -378,9 +396,81 @@ describe('Edit trip page', () => {
       0,
     );
     expect(
-      jest.mocked(apis.trips.updateTrip).mock.lastCall?.[1],
-    ).not.toHaveProperty('vehicle');
+      jest.mocked(apis.trips.updateTrip).mock.lastCall?.[1].vehicle,
+    ).toEqual({ ...SIENNA, pricePerGallon: 0 });
   });
+
+  test.each([
+    {
+      edit: 'a typed mpg with the car lookup down',
+      saved: undefined,
+      lookup: () => Promise.reject(failure(503)),
+      change: () =>
+        fireEvent.change(screen.getByLabelText('Fuel economy (mpg)'), {
+          target: { value: '30' },
+        }),
+      vehicle: { label: 'Your car', mpg: 30, passengers: 1, pricePerGallon: 0 },
+    },
+    {
+      edit: 'more travelers in the default car',
+      saved: undefined,
+      lookup: () => Promise.resolve(SIENNA_SPEC),
+      change: () =>
+        fireEvent.click(screen.getByRole('button', { name: 'More travelers' })),
+      vehicle: { ...SIENNA, passengers: 2, pricePerGallon: 0 },
+    },
+    {
+      edit: 'a cleared gas price on a saved car',
+      saved: SIENNA,
+      lookup: () => Promise.resolve(SIENNA_SPEC),
+      change: () =>
+        fireEvent.change(screen.getByLabelText('Gas price per gallon'), {
+          target: { value: '' },
+        }),
+      vehicle: { ...SIENNA, pricePerGallon: 0 },
+    },
+    {
+      edit: 'no car for an untouched default car',
+      saved: undefined,
+      lookup: () => Promise.resolve(SIENNA_SPEC),
+      change: () =>
+        fireEvent.change(
+          screen.getByLabelText('Entrance fees and tolls (optional)'),
+          { target: { value: '35' } },
+        ),
+      vehicle: undefined,
+    },
+  ])(
+    'leaving the page with gas prices down saves $edit',
+    async ({ saved, lookup, change, vehicle }) => {
+      const apis = editApis({
+        trips: {
+          getTrip: jest
+            .fn()
+            .mockResolvedValue(
+              tripOf(['yose', 'zion'], { route: STORED_ROUTE, vehicle: saved }),
+            ),
+        },
+        vehicles: {
+          getVehicle: jest.fn(lookup),
+          getFuelPrices: jest.fn().mockRejectedValue(failure(503)),
+        },
+      });
+      const { unmount } = renderEditor(apis);
+      await waitUntilReady();
+
+      openCarPanel();
+      change();
+      unmount();
+
+      await waitFor(() =>
+        expect(apis.trips.updateTrip).toHaveBeenCalledTimes(1),
+      );
+      expect(
+        jest.mocked(apis.trips.updateTrip).mock.lastCall?.[1].vehicle,
+      ).toEqual(vehicle);
+    },
+  );
 
   test('removing a park plans the shorter route once and keeps the other parks in order', async () => {
     const apis = editApis();

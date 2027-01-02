@@ -82,3 +82,6 @@ export const isUsableVehicle = ({
   passengers <= 15 &&
   pricePerGallon >= 0 &&
   pricePerGallon <= 20;
+
+export const canPriceFuel = (vehicle: Parameters<typeof isUsableVehicle>[0]) =>
+  isUsableVehicle(vehicle) && vehicle.pricePerGallon > 0;
