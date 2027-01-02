@@ -19,6 +19,13 @@ const SIENNA: VehicleSettings = {
   pricePerGallon: 3.64,
 };
 
+const HAND_ENTERED: VehicleSettings = {
+  label: 'Your car',
+  mpg: 30,
+  passengers: 2,
+  pricePerGallon: 3.5,
+};
+
 const OUTAGE = new Error('503 Service Unavailable');
 const COST_LINE = 'Fuel cost ≈ $89 for 884 mi';
 
@@ -134,6 +141,36 @@ describe('CarFields', () => {
 
     expect(screen.getAllByText(COST_LINE)).toHaveLength(2);
   });
+});
+
+describe('a hand-entered mpg', () => {
+  const MPG_LABEL = 'Fuel economy (mpg)';
+
+  test.each(['', '4', '151'])(
+    'of "%s" shows the allowed range on leaving the field, until it is fixed',
+    (value) => {
+      renderFields(HAND_ENTERED, 884);
+      openPanel();
+      const input = screen.getByLabelText(MPG_LABEL);
+
+      type(MPG_LABEL, value);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      fireEvent.blur(input);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Enter fuel economy from 5 to 150 mpg',
+      );
+      expect(input).toBeInvalid();
+      expect(input).toHaveAccessibleDescription(
+        'Enter fuel economy from 5 to 150 mpg',
+      );
+
+      type(MPG_LABEL, '40');
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(input).toBeValid();
+    },
+  );
 });
 
 describe('entrance fees and tolls', () => {
