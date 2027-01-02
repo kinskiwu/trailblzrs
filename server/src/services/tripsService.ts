@@ -62,6 +62,14 @@ const revisionFilter = (revision: number) => ({
 
 const NEXT_REVISION = { $inc: { revision: 1 } };
 
+// "New trip" saves at once, so an empty trip nobody edited since is left over.
+const ABANDONED_TRIP = {
+  'tripDetails.parkDetails.0': { $exists: false },
+  name: null,
+  route: null,
+  ...revisionFilter(0),
+};
+
 const datedParkDays = (tripDetails: TripSummaryRow['tripDetails']) =>
   tripDetails
     .flatMap(({ date, parkDetails }) =>
@@ -235,7 +243,10 @@ export class TripsService {
 
   async listTrips(ownerId: string, limit: number): Promise<TripSummary[]> {
     const rows = await this.tripModel
-      .find({ ownerId, deletedAt: null }, SUMMARY_FIELDS)
+      .find(
+        { ownerId, deletedAt: null, $nor: [ABANDONED_TRIP] },
+        SUMMARY_FIELDS,
+      )
       .sort({ updatedAt: -1 })
       .limit(limit)
       .lean();
