@@ -16,8 +16,6 @@ export const createTripsRouter = (
 
   tripsRouter.put('/:tripId', limits.tripWrites, tripsController.updateTrip);
 
-  tripsRouter.patch('/:tripId', limits.tripWrites, tripsController.renameTrip);
-
   tripsRouter.delete('/:tripId', limits.tripWrites, tripsController.deleteTrip);
 
   tripsRouter.post(

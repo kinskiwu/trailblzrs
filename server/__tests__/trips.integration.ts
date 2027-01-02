@@ -579,101 +579,73 @@ describe('Trips API ownership against MongoDB', () => {
     expect(await listedIds()).toEqual([tripId]);
   });
 
-  test('revisions count writes: POST starts at 0, PUT and PATCH add 1, and a rename keeps the parks, and a trip saved before revisions counts as 0', async () => {
+  test('revisions count writes: POST starts at 0, each PUT adds 1, and a trip saved before revisions counts as 0', async () => {
     const { tripId } = (await save(asAna, { revision: 9 })).body.data;
     const revisionOf = async () =>
       (await request(asAna).get(`/api/trips/${tripId}`)).body.data.revision;
+    const rename = (id: string, name: string, revision: number) =>
+      request(asAna)
+        .put(`/api/trips/${id}`)
+        .send({ parkSelections: selections, name, revision });
     expect(await revisionOf()).toBe(0);
 
-    const replaced = await request(asAna)
-      .put(`/api/trips/${tripId}`)
-      .send({ parkSelections: selections, revision: 0 });
-    const renamed = await request(asAna)
-      .patch(`/api/trips/${tripId}`)
-      .send({ name: ' Fall trip ', revision: 1 });
-    const cleared = await request(asAna)
-      .patch(`/api/trips/${tripId}`)
-      .send({ name: '  ', revision: 2 });
+    const renamed = await rename(tripId, ' Fall trip ', 0);
+    const cleared = await rename(tripId, '  ', 1);
 
-    expect(replaced.body.data).toEqual({ tripId, revision: 1 });
     expect(renamed.body).toEqual({
       success: true,
-      data: { tripId, revision: 2 },
+      data: { tripId, revision: 1 },
     });
-    expect(cleared.body.data.revision).toBe(3);
-    expect(await revisionOf()).toBe(3);
-    const stored = await Trip.findOne({ tripId });
-    expect(stored?.name).toBeUndefined();
-    expect(stored?.tripDetails).toHaveLength(2);
-    expect(forecast.getForecastByParkId).toHaveBeenCalledTimes(4);
+    expect(cleared.body.data.revision).toBe(2);
+    expect(await revisionOf()).toBe(2);
+    expect((await Trip.findOne({ tripId }))?.name).toBeUndefined();
 
     const legacy = (await save(asAna)).body.data.tripId;
     await Trip.collection.updateOne(
       { tripId: legacy },
       { $unset: { revision: '' } },
     );
-    const patchLegacy = () =>
-      request(asAna)
-        .patch(`/api/trips/${legacy}`)
-        .send({ name: 'Old trip', revision: 0 });
-    expect((await patchLegacy()).body.data.revision).toBe(1);
-    expect((await patchLegacy()).status).toBe(412);
+    expect((await rename(legacy, 'Old trip', 0)).body.data.revision).toBe(1);
+    expect((await rename(legacy, 'Old trip', 0)).status).toBe(412);
   });
 
   const withCallers = { ana: () => asAna, ben: () => asBen };
 
-  type WriteCase = [
-    string,
-    'put' | 'patch',
-    'ana' | 'ben',
-    object | undefined,
-    number,
-  ];
   const BODY = { parkSelections: selections };
 
-  test.each<WriteCase>([
-    ['stale PATCH', 'patch', 'ana', { name: 'x', revision: 4 }, 412],
-    ['stale PUT', 'put', 'ana', { ...BODY, revision: 4 }, 412],
-    ['PATCH without revision', 'patch', 'ana', { name: 'x' }, 400],
-    ['PUT without revision', 'put', 'ana', BODY, 400],
-    ['string revision', 'patch', 'ana', { name: 'x', revision: '0' }, 400],
-    ['negative revision', 'patch', 'ana', { name: 'x', revision: -1 }, 400],
-    ['fractional revision', 'put', 'ana', { ...BODY, revision: 0.5 }, 400],
-    ['object revision', 'put', 'ana', { ...BODY, revision: {} }, 400],
-    ['PATCH without a name', 'patch', 'ana', { revision: 0 }, 400],
+  test.each<[string, 'ana' | 'ben', object, number]>([
+    ['stale PUT', 'ana', { ...BODY, revision: 4 }, 412],
+    ['PUT without revision', 'ana', BODY, 400],
+    ['string revision', 'ana', { ...BODY, revision: '0' }, 400],
+    ['negative revision', 'ana', { ...BODY, revision: -1 }, 400],
+    ['fractional revision', 'ana', { ...BODY, revision: 0.5 }, 400],
+    ['object revision', 'ana', { ...BODY, revision: {} }, 400],
     [
-      'PATCH with a 61-character name',
-      'patch',
+      'PUT with a 61-character name',
       'ana',
-      { name: 'a'.repeat(61), revision: 0 },
+      { ...BODY, name: 'a'.repeat(61), revision: 0 },
       400,
     ],
-    ['PATCH by another user', 'patch', 'ben', { name: 'x', revision: 0 }, 403],
-    [
-      'PATCH at the current revision',
-      'patch',
-      'ana',
-      { name: 'x', revision: 0 },
-      200,
-    ],
-  ])('%s', async (_label, method, caller, body, status) => {
+    ['PUT by another user', 'ben', { ...BODY, revision: 0 }, 403],
+    ['PUT at the current revision', 'ana', { ...BODY, revision: 0 }, 200],
+  ])('%s', async (_label, caller, body, status) => {
     const { tripId } = (await save(asAna)).body.data;
 
     const response = await request(withCallers[caller]())
-      [method](`/api/trips/${tripId}`)
+      .put(`/api/trips/${tripId}`)
       .send(body);
 
     expect(response.status).toBe(status);
   });
 
-  test('two PATCH requests on one revision: exactly one wins', async () => {
+  test('two PUT requests on one revision: exactly one wins', async () => {
     const { tripId } = (await save(asAna)).body.data;
 
     const responses = await Promise.all(
       ['First name', 'Second name'].map((name) =>
         request(asAna)
-          .patch(`/api/trips/${tripId}`)
-          .send({ name, revision: 0 }),
+          .put(`/api/trips/${tripId}`)
+          .send({ ...BODY, name, revision: 0 }),
       ),
     );
 
@@ -703,8 +675,7 @@ describe('Trips API ownership against MongoDB', () => {
     ['DELETE past retention', 'purged', 'ana', 'delete', '', 404, null],
     ['GET past retention', 'purged', 'ana', 'get', '', 404, null],
     ['PUT on a deleted trip', 'deleted', 'ana', 'put', '', 410, null],
-    ['PATCH on a deleted trip', 'deleted', 'ana', 'patch', '', 410, null],
-    ['PATCH of a missing trip', MISSING, 'ana', 'patch', '', 404, null],
+    ['PUT of a missing trip', MISSING, 'ana', 'put', '', 404, null],
     [
       'PUT on a deleted trip by another user',
       'deleted',
@@ -753,12 +724,7 @@ describe('Trips API ownership against MongoDB', () => {
 
     const response = await request(withCallers[caller]())
       [method as 'get'](`/api/trips/${id}${suffix}`)
-      .send(
-        {
-          put: { parkSelections: selections, revision: 0 },
-          patch: { name: 'x', revision: 0 },
-        }[method as 'put' | 'patch'],
-      );
+      .send(method === 'put' ? { ...BODY, revision: 0 } : undefined);
 
     expect(response.status).toBe(status);
     if (status === 410) expect(response.body.details).toBe(details);
