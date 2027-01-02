@@ -56,7 +56,7 @@
   position: absolute;
   inset: var(--space-1) 0;
   border-radius: var(--r-pill);
-  background: var(--accent-ink);
+  background: var(--action-strong);
 }
 
 .toggle[aria-pressed='true']::before {
@@ -80,12 +80,12 @@
 .credit {
   padding: 0 var(--gutter);
   margin-top: var(--space-1);
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
 .description {
-  color: var(--ink-2);
+  color: var(--secondary-text);
 }
 
 .facts {
@@ -95,7 +95,7 @@
 }
 
 .facts dt {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
   font-weight: var(--weight-bold);
 }

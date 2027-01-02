@@ -24,7 +24,7 @@
   padding: 0 var(--space-4);
   border-radius: var(--r-pill);
   background: var(--line);
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -57,7 +57,7 @@
 }
 
 .label {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -65,12 +65,12 @@
   display: grid;
   min-height: 64px;
   place-items: center;
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-body);
 }
 
 .sample {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 

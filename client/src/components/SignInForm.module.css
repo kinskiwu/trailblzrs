@@ -7,7 +7,7 @@
 .field {
   display: grid;
   gap: var(--space-1);
-  color: var(--ink-2);
+  color: var(--secondary-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -22,7 +22,7 @@
 }
 
 .error {
-  color: var(--alert-ink);
+  color: var(--alert-text);
   font-size: var(--text-body);
 }
 

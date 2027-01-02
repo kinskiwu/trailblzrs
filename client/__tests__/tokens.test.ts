@@ -9,23 +9,6 @@ type Rgba = [number, number, number, number];
 const BODY_TEXT = 4.5;
 const STATE = 3;
 
-const ROLE_OF_ALIAS: Record<string, string> = {
-  '--accent': '--action',
-  '--accent-ink': '--action-strong',
-  '--accent-text': '--action-text',
-  '--accent-soft': '--action-soft',
-  '--accent-soft-ink': '--on-action-soft',
-  '--alert-ink': '--alert-text',
-  '--dark': '--inverse-bg',
-  '--on-dark': '--on-inverse',
-  '--on-dark-muted': '--on-inverse-muted',
-  '--selected-ink': '--on-selected',
-  '--selected-ink-muted': '--on-selected-muted',
-  '--ink': '--primary-text',
-  '--ink-2': '--secondary-text',
-  '--muted': '--muted-text',
-};
-
 const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['--primary-text', '--bg', BODY_TEXT],
   ['--primary-text', '--surface', BODY_TEXT],
@@ -201,17 +184,6 @@ describe('tokens.css', () => {
     expect(declared).toHaveLength(AVATAR_COLOURS * 2);
   });
 
-  test.each(
-    MODES.flatMap((mode) =>
-      Object.entries(ROLE_OF_ALIAS).map(
-        ([alias, role]) => [alias, role, mode] as const,
-      ),
-    ),
-  )('alias %s resolves to %s in %s mode', (alias, role, mode) => {
-    expect(lightDeclarations[alias]).toBe(`var(${role})`);
-    expect(resolve(alias, mode)).toBe(resolve(role, mode));
-  });
-
   test('the global bottom clearance leaves out the tray and chip', () => {
     const clearance = lightDeclarations['--bar-clearance-bottom'];
     expect(clearance).toContain('var(--tray-extra, 0px)');
@@ -242,13 +214,6 @@ describe('tokens.css', () => {
 
   test('choosing Dark overrides the same tokens as the system dark scheme', () => {
     expect(chosenDarkOverrides).toEqual(darkOverrides);
-  });
-
-  test('dark mode overrides role tokens only', () => {
-    const aliasesInDark = Object.keys(darkOverrides).filter(
-      (name) => name in ROLE_OF_ALIAS,
-    );
-    expect(aliasesInDark).toEqual([]);
   });
 
   test('the disabled docked action on the trip page fills solid', () => {
@@ -282,12 +247,16 @@ describe('tokens.css', () => {
     ],
     ['the 500 and 600 font files', /plus-jakarta-sans\/[56]00/],
     [
-      '--accent on a slider thumb or fill',
-      /\.slider::[\w-]+\s*\{[^}]*var\(--accent\)/,
+      '--action on a slider thumb or fill',
+      /\.slider::[\w-]+\s*\{[^}]*var\(--action\)/,
     ],
     [
-      'an --accent colour on a picked-park rule',
-      /\.(picked|picked-dot|on|order)\s*\{[^}]*var\(--accent[\w-]*\)/,
+      'an --action colour on a picked-park rule',
+      /\.(picked|picked-dot|on|order)\s*\{[^}]*var\(--action[\w-]*\)/,
+    ],
+    [
+      'an old look name',
+      /--(ink(-2)?|muted|accent[\w-]*|alert-ink|dark|on-dark[\w-]*|selected-ink[\w-]*)(?![\w-])/,
     ],
   ])('no file outside tokens.css uses %s', (_name, pattern) => {
     const offenders = readdirSync(join(process.cwd(), 'src'), {

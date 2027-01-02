@@ -15,7 +15,7 @@
   height: 40px;
   border-radius: var(--r-sm);
   background: var(--bg);
-  color: var(--ink-2);
+  color: var(--secondary-text);
 }
 
 .text {
@@ -25,7 +25,7 @@
 }
 
 .text small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -55,7 +55,7 @@
 }
 
 .card small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -64,7 +64,7 @@
   min-height: 44px;
   padding: 0;
   background: none;
-  color: var(--accent-text);
+  color: var(--action-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -85,7 +85,7 @@
 }
 
 .spec small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -131,7 +131,7 @@
   height: 44px;
   border-radius: var(--r-pill);
   background: var(--bg);
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-section);
   font-weight: var(--weight-bold);
 }
@@ -145,7 +145,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--r-sm);
   background: var(--alert-soft);
-  color: var(--alert-ink);
+  color: var(--alert-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -159,7 +159,7 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--r-md);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--primary-text);
   text-align: start;
 }
 
@@ -171,19 +171,19 @@
 }
 
 .change {
-  color: var(--accent-text);
+  color: var(--action-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
 
 .note {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
 }
 
 .cost {
   display: block;
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
   font-weight: var(--weight-regular);
 }
@@ -196,7 +196,7 @@
 }
 
 .fees label {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 

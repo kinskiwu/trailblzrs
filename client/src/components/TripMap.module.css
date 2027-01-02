@@ -38,7 +38,7 @@
 }
 
 .minivan-body {
-  fill: var(--accent);
+  fill: var(--action);
 }
 
 .minivan-window {
@@ -46,7 +46,7 @@
 }
 
 .minivan-wheel {
-  fill: var(--ink);
+  fill: var(--primary-text);
   stroke: var(--surface);
   stroke-width: 1;
 }

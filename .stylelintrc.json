@@ -3,6 +3,14 @@
   "referenceFiles": ["client/src/styles/tokens.css"],
   "rules": {
     "color-no-hex": true,
+    "property-disallowed-list": [
+      "/^--(ink|ink-2|muted|accent[a-z-]*|alert-ink|dark|on-dark[a-z-]*|selected-ink[a-z-]*)$/"
+    ],
+    "declaration-property-value-disallowed-list": {
+      "/.+/": [
+        "/var\\(--(ink|ink-2|muted|accent[a-z-]*|alert-ink|dark|on-dark[a-z-]*|selected-ink[a-z-]*)(?![\\w-])/"
+      ]
+    },
     "no-unknown-custom-properties": true,
     "property-no-vendor-prefix": [
       true,
@@ -33,7 +41,10 @@
           "font-weight": ["/^var\\(--weight-/"]
         },
         "declaration-property-value-disallowed-list": {
-          "/.+/": ["/var\\(--palette-/"]
+          "/.+/": [
+            "/var\\(--palette-/",
+            "/var\\(--(ink|ink-2|muted|accent[a-z-]*|alert-ink|dark|on-dark[a-z-]*|selected-ink[a-z-]*)(?![\\w-])/"
+          ]
         },
         "media-feature-name-disallowed-list": ["prefers-color-scheme"]
       }

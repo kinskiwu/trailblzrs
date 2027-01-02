@@ -1,6 +1,6 @@
 .message {
   margin-top: var(--space-6);
-  color: var(--muted);
+  color: var(--muted-text);
 }
 
 .error-notice {
@@ -67,7 +67,7 @@
   display: flex;
   gap: var(--space-1);
   padding: 0 var(--space-1);
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
 }
 
@@ -77,7 +77,7 @@
 
 .distance:not(:first-child)::before {
   content: '· ';
-  color: var(--muted);
+  color: var(--muted-text);
   font-weight: var(--weight-regular);
 }
 

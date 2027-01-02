@@ -28,7 +28,7 @@
 
 .dot {
   padding-inline: var(--space-1);
-  color: var(--muted);
+  color: var(--muted-text);
 }
 
 .clear {

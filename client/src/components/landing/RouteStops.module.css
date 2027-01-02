@@ -36,7 +36,7 @@
 }
 
 .text {
-  color: var(--ink-2);
+  color: var(--secondary-text);
   font-size: var(--text-body);
   line-height: 1.5;
 }

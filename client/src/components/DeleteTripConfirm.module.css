@@ -9,11 +9,11 @@
 }
 
 .hint {
-  color: var(--ink-2);
+  color: var(--secondary-text);
 }
 
 .error {
-  color: var(--alert-ink);
+  color: var(--alert-text);
   font-weight: var(--weight-bold);
 }
 

@@ -13,6 +13,6 @@
 }
 
 .copy {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
 }

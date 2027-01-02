@@ -4,7 +4,7 @@
   place-items: center;
   border-radius: var(--r-pill);
   background: white;
-  color: var(--dark);
+  color: var(--inverse-bg);
   pointer-events: auto;
 }
 
@@ -13,7 +13,7 @@
 }
 
 .solid {
-  background: var(--accent-ink);
+  background: var(--action-strong);
   color: white;
 }
 
