@@ -208,22 +208,8 @@ const GET_ANSWERS = {
   [`/api/vehicles/${VEHICLE.vehicleId}`]: () => ({
     vehicle: { ...VEHICLE, bodyType: 'minivan' },
   }),
-  '/api/geocode/recent-starts': () => ({ places: [] }),
   '/api/parks': parksFor,
   '/api/parks/pins': () => ({ pins: PINS }),
-  '/api/parks/filters': () => ({
-    total: 475,
-    options: {
-      type: [],
-      state: [],
-      act: [],
-      scene: [],
-      free: [],
-      camp: [],
-      pets: [],
-      winter: [],
-    },
-  }),
   '/api/parks/care/alerts': () => ({ alerts: alertsFor(4) }),
   '/api/parks/zion/facilities': () => ({
     restrooms: [],
