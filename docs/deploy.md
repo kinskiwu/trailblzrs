@@ -1,6 +1,6 @@
 # Deploy your own
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kinskiwu/trailblzrs)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kinskiwu/roadies)
 
 The button runs a free Render web service from [`render.yaml`](../render.yaml). A copy made from this repository redeploys whenever its `main` changes. To control your own updates, fork the repository and open `https://render.com/deploy?repo=` followed by your fork's URL.
 
@@ -12,7 +12,7 @@ The button runs a free Render web service from [`render.yaml`](../render.yaml). 
 
    Press the button. Paste the connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
 
-6. After the first deploy, add your first account from `server/`. Copy `MONGODB_URI`, `NPS_API_KEY` and `BETTER_AUTH_SECRET` from your service's **Environment** page. Put them in a temporary file outside the repository, such as `~/trailblzrs-prod.env`, with your `onrender.com` address. Run `umask 077` first so only you can read the file:
+6. After the first deploy, add your first account from `server/`. Copy `MONGODB_URI`, `NPS_API_KEY` and `BETTER_AUTH_SECRET` from your service's **Environment** page. Put them in a temporary file outside the repository, such as `~/roadies-prod.env`, with your `onrender.com` address. Run `umask 077` first so only you can read the file:
 
    ```bash
    NODE_ENV='production'
@@ -25,13 +25,13 @@ The button runs a free Render web service from [`render.yaml`](../render.yaml). 
    Load the file in a bash or zsh subshell and add the account:
 
    ```bash
-   (set -a && . ~/trailblzrs-prod.env && set +a && npm run users:add -- --email <email> --name <name>)
+   (set -a && . ~/roadies-prod.env && set +a && npm run users:add -- --email <email> --name <name>)
    ```
 
    Then delete the file:
 
    ```bash
-   rm ~/trailblzrs-prod.env
+   rm ~/roadies-prod.env
    ```
 
    The values stay out of your shell history. Each variable in the file wins over `server/.env`, and any variable it leaves out comes from `server/.env`. `NODE_ENV='production'` makes `npm run seed:dev` refuse to run. Keep `server/.env` on your development database.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
-const APP_NAME = 'Trailblzrs';
+const APP_NAME = 'Roadies';
 
 const focusHasFallen = () =>
   document.activeElement === null || document.activeElement === document.body;

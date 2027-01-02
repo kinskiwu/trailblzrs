@@ -19,7 +19,7 @@ const TOO_MANY_TRIES = 'Too many tries. Wait a few seconds, then try again.';
 const TOO_MANY_REQUESTS = 429;
 const UNAVAILABLE = "Couldn't change the password. Try again in a moment.";
 const UNREACHABLE =
-  "Couldn't reach Trailblzrs. Check your connection and try again.";
+  "Couldn't reach Roadies. Check your connection and try again.";
 
 const codeOf = (error: unknown): string =>
   (error as { response?: { data?: { code?: string } } } | null)?.response?.data

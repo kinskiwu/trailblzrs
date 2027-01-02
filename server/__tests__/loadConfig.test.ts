@@ -70,8 +70,8 @@ describe('loadConfig', () => {
   });
 
   test.each([
-    [undefined, 'https://trailblzrs.onrender.com'],
-    ['', 'https://trailblzrs.onrender.com'],
+    [undefined, 'https://example.onrender.com'],
+    ['', 'https://example.onrender.com'],
     ['https://trips.example', 'https://trips.example'],
   ])(
     'with BETTER_AUTH_URL=%s on Render, uses %s',
@@ -79,7 +79,7 @@ describe('loadConfig', () => {
       const config = loadConfig({
         ...required,
         BETTER_AUTH_URL: betterAuthUrl,
-        RENDER_EXTERNAL_URL: 'https://trailblzrs.onrender.com',
+        RENDER_EXTERNAL_URL: 'https://example.onrender.com',
       });
 
       expect(config.betterAuthUrl).toBe(expected);

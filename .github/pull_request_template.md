@@ -12,4 +12,4 @@
 
 | Before | After |
 | --- | --- |
-| ![before](https://github.com/kinskiwu/Trailblzrs/blob/<sha>/docs/screenshots/<issue>/before.png?raw=true) | ![after](https://github.com/kinskiwu/Trailblzrs/blob/<sha>/docs/screenshots/<issue>/after.png?raw=true) |
+| ![before](https://github.com/kinskiwu/roadies/blob/<sha>/docs/screenshots/<issue>/before.png?raw=true) | ![after](https://github.com/kinskiwu/roadies/blob/<sha>/docs/screenshots/<issue>/after.png?raw=true) |

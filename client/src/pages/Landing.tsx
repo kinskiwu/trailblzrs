@@ -11,7 +11,7 @@ import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { usePageHeading } from '../lib/usePageHeading';
 import styles from './Landing.module.css';
 
-const NAME = 'Trailblzrs';
+const NAME = 'Roadies';
 const LEDE =
   "Pick parks, set how far you'll drive each day, and get a day-by-day route with weather and fuel cost.";
 
@@ -58,7 +58,7 @@ const Landing = () => {
       <div className={styles.hero}>
         <div>
           <h2 className={styles.headline}>
-            Pack the van. <em>The cats</em> are coming.
+            Your personal collection of <em>adventures.</em>
           </h2>
           <p className={styles.lede}>{LEDE}</p>
         </div>

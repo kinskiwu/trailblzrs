@@ -1,10 +1,10 @@
-<img src="docs/design/images/readme-hero-cat-crew-scenery.png" alt="Trailblzrs: two adults and three cats inside a sage-green camper van surrounded by national park scenery" width="100%">
+<img src="docs/design/images/readme-hero-cat-crew-scenery.png" alt="Roadies: two adults and three cats inside a sage-green camper van surrounded by national park scenery" width="100%">
 
-# Trailblzrs
+# Roadies
 
 A road trip planner for US National Parks. Pick parks, create a trip, and read it one day at a time with weather and fuel cost.
 
-The app runs at [trailblzrs.onrender.com](https://trailblzrs.onrender.com). The owner adds each account, and the free host can take about a minute to wake up.
+The app runs at [roadiesapp.com](https://roadiesapp.com). The owner adds each account, and the free host can take about a minute to wake up.
 
 <img src="docs/design/images/readme-devices.webp" alt="The app on three screens in dark mode. A desktop browser shows the map of Utah's national parks with the Capitol Reef card open. A tablet shows the Your trip page for Utah Mighty Five with drag handles on five parks and the route from Las Vegas to Moab. A phone shows day 2 of the trip at Bryce Canyon with the drive and the forecast." width="100%">
 

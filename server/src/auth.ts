@@ -11,7 +11,7 @@ const isTheme = (value: unknown): value is Theme =>
 const themeSchema = {
   '~standard': {
     version: 1 as const,
-    vendor: 'trailblzrs',
+    vendor: 'roadies',
     validate: (value: unknown) =>
       isTheme(value)
         ? { value }

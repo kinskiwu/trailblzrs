@@ -7,8 +7,8 @@ You need Node.js 22 or later. CI and Render run Node.js 26. You also need a Mong
 ## Install
 
 ```bash
-git clone https://github.com/kinskiwu/trailblzrs.git
-cd trailblzrs
+git clone https://github.com/kinskiwu/roadies.git
+cd roadies
 npm ci
 (cd client && npm ci)
 (cd server && npm ci)
@@ -40,7 +40,7 @@ Put the client values in `client/.env.local`, which git ignores:
 | `VITE_GOOGLE_MAPS_BROWSER_KEY` | No       | A Google Maps Platform key limited by HTTP referrer to the Maps JavaScript API. Without it, the map does not draw. |
 | `VITE_GOOGLE_MAPS_MAP_ID`      | No       | A Map ID from the Google Cloud console. Without it, the map does not draw.                                         |
 
-These values are for local development. Create a separate Atlas cluster for them, such as `trailblzrs-dev`, and name its database `app`. Production sets its own variables on the host.
+These values are for local development. Create a separate Atlas cluster for them, such as `roadies-dev`, and name its database `app`. Production sets its own variables on the host.
 
 The server key stays on the server and never reaches the client. The browser key is public by design, so limit it by HTTP referrer and by API.
 
@@ -70,7 +70,7 @@ The server and client tests need no environment variables.
 
 ## Accounts
 
-Trailblzrs is sign-in only. The sign-in screen has no sign-up link, and the server turns sign-up requests down. An admin adds each account with the user commands below.
+Roadies is sign-in only. The sign-in screen has no sign-up link, and the server turns sign-up requests down. An admin adds each account with the user commands below.
 
 - **Sessions.** Better Auth signs a person in with an email and a password of 8 to 128 characters. A session lasts 30 days.
 - **Trips.** Each trip belongs to the person who saved it. Anyone signed in can open a shared trip link, and only its owner can edit it.
@@ -81,17 +81,17 @@ Trailblzrs is sign-in only. The sign-in screen has no sign-up link, and the serv
 
 Run these from `server/`. Each one reads `server/.env` and asks for a password where it needs one. Variables already set in the shell win over `server/.env`. The [deploy guide](deploy.md) shows how to run them against production.
 
-| Command                                              | What it does                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `npm run users:add -- --email <email> --name <name>` | Adds an account and asks for its password twice.                                                    |
-| `npm run users:reset-password -- --email <email>`    | Sets a new password for an existing account.                                                        |
-| `npm run seed:dev`                                   | Creates or resets the dev user `dev@trailblzrs.test`. It refuses to run when `NODE_ENV=production`. |
-| `npm run trips:assign-owner -- --email <email>`      | Gives every trip that has no owner to that account and sets each trip's cover photo.                |
-| `npm run catalog:sync`                               | Fetches parks, campgrounds and things to do from the NPS API into MongoDB.                          |
+| Command                                              | What it does                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run users:add -- --email <email> --name <name>` | Adds an account and asks for its password twice.                                                 |
+| `npm run users:reset-password -- --email <email>`    | Sets a new password for an existing account.                                                     |
+| `npm run seed:dev`                                   | Creates or resets the dev user `dev@roadies.test`. It refuses to run when `NODE_ENV=production`. |
+| `npm run trips:assign-owner -- --email <email>`      | Gives every trip that has no owner to that account and sets each trip's cover photo.             |
+| `npm run catalog:sync`                               | Fetches parks, campgrounds and things to do from the NPS API into MongoDB.                       |
 
 ## Install as an app
 
-Trailblzrs is a progressive web app. Open the site in your phone's browser first.
+Roadies is a progressive web app. Open the site in your phone's browser first.
 
 **iPhone or iPad (Safari):**
 

@@ -2,7 +2,7 @@
 
 Date: 2026-12-16. Decided by: repo owner (Render and Atlas); the deploy trigger follows from the repo's CI.
 
-Trailblzrs runs as one free Render web service, defined in [`render.yaml`](../../render.yaml), with its data in a MongoDB Atlas free cluster. Render has no MongoDB, so Atlas holds the data.
+Roadies runs as one free Render web service, defined in [`render.yaml`](../../render.yaml), with its data in a MongoDB Atlas free cluster. Render has no MongoDB, so Atlas holds the data.
 
 ## How a deploy happens
 

@@ -114,7 +114,7 @@ describe('real Better Auth against MongoDB', () => {
       password: 'dev password',
     });
 
-    const response = await signIn('dev@trailblzrs.test', 'dev password');
+    const response = await signIn('dev@roadies.test', 'dev password');
 
     expect(response.status).toBe(200);
   });

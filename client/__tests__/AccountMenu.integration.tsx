@@ -208,11 +208,11 @@ describe('account menu', () => {
       getSession: jest.fn().mockResolvedValue({ ...ana, theme }),
     });
 
-    expect(await screen.findByAltText('Trailblzrs')).toHaveAttribute(
+    expect(await screen.findByAltText('Roadies')).toHaveAttribute(
       'src',
       `/icons/${file}`,
     );
-    expect(screen.getAllByRole('img', { name: 'Trailblzrs' })).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: 'Roadies' })).toHaveLength(1);
   });
 
   test('a saved theme applies when the session loads', async () => {

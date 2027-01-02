@@ -42,7 +42,7 @@ const ADMIN_COPY = "Invite only. Reach out to your family's admin.";
 const OFFLINE_NOTE =
   "You're offline. Anything you've opened before still works.";
 const SERVER_NOTE =
-  "Trailblzrs can't be reached right now. Anything you've opened before still works.";
+  "Roadies can't be reached right now. Anything you've opened before still works.";
 const SIGN_OUT_FAILED = "Couldn't sign out. Try again when you're online.";
 
 const NO_FORECAST = {
@@ -246,7 +246,7 @@ describe('AuthGate', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: 'Trailblzrs' }),
+      await screen.findByRole('heading', { name: 'Roadies' }),
     ).toBeInTheDocument();
     for (const name of [
       'Welcome back',
@@ -328,8 +328,7 @@ describe('AuthGate', () => {
     {
       failure: 'a network failure',
       error: networkError,
-      message:
-        "Couldn't reach Trailblzrs. Check your connection and try again.",
+      message: "Couldn't reach Roadies. Check your connection and try again.",
     },
   ])(
     'a sign-in refused for $failure says so and stays on sign-in',
@@ -540,7 +539,7 @@ describe('AuthGate', () => {
     signInAs('ana@example.com');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't reach Trailblzrs. Check your connection and try again.",
+      "Couldn't reach Roadies. Check your connection and try again.",
     );
   });
 
@@ -867,7 +866,7 @@ describe('AuthGate', () => {
       expect(
         screen.getByRole('heading', { name: 'Welcome back' }),
       ).toBeVisible();
-      expect(document.title).toBe('Trailblzrs');
+      expect(document.title).toBe('Roadies');
 
       setPhone(true);
 

@@ -39,8 +39,8 @@ export default defineConfig(({ command }) => ({
         'icons/logo-dark-96.png',
       ],
       manifest: {
-        name: 'Trailblzrs',
-        short_name: 'Trailblzrs',
+        name: 'Roadies',
+        short_name: 'Roadies',
         display: 'standalone',
         start_url: '/',
         theme_color: THEME_COLOR,

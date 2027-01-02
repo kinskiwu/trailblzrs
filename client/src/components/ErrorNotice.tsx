@@ -19,7 +19,7 @@ const COPY: Record<
   }),
   server: (subject) => ({
     title: `${capitalized(subject)} won't load right now`,
-    body: 'Trailblzrs is having trouble. Try again in a minute.',
+    body: 'Roadies is having trouble. Try again in a minute.',
   }),
   unknown: (subject) => ({
     title: `Couldn't load ${subject}`,

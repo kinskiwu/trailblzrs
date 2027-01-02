@@ -11,7 +11,7 @@ const tokens = read('src/styles/tokens.css');
 
 describe('LoadingSkeleton', () => {
   test.each<[SkeletonVariant, string]>([
-    ['app', 'Opening Trailblzrs'],
+    ['app', 'Opening Roadies'],
     ['trip-card', 'Loading your trips'],
     ['park-card', 'Loading parks'],
     ['map', 'Loading the map'],

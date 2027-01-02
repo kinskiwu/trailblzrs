@@ -1,4 +1,4 @@
-# Decision: palette C and the owner's trailblzrs app icon
+# Decision: palette C and the owner's roadies app icon
 
 Date: 2026-12-13. Decided by: repo owner.
 
@@ -8,7 +8,7 @@ The owner turned down Flash Roll, Riso Passport and Night Poster in the words "i
 
 In palette C, cobalt `#2747f5` marks the main action and the original orange `#ff6b2c` marks picked parks. Mint `#7be3c3` highlights the current place. The base is `#f4f6fa` in light mode and `#0b1020` in dark mode. A paw marks the Explore tab and picked-park tags, because the owner likes cat elements.
 
-The app icon is the owner's own trailblzrs icon, a cat-eared van in a circle. It replaces the Flaticon hiking icon, whose licence was never cleared. The owner supplied light and dark versions on 2026-12-15, and the licence question is closed.
+The app icon is the owner's own roadies icon, a cat-eared van in a circle. It replaces the Flaticon hiking icon, whose licence was never cleared. The owner supplied light and dark versions on 2026-12-15, and the licence question is closed.
 
 The owner decided to keep the icon's own colours: a green van with a light-blue windscreen on a cream ground. The icon is not recoloured to palette C, and the windscreen is not cobalt.
 

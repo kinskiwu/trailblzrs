@@ -1,4 +1,4 @@
-# Trailblzrs API design
+# Roadies API design
 
 The server is an Express 5 app that serves JSON under `/api`. It stores parks, trips, favourites and accounts in MongoDB. It calls NPS, NWS, fueleconomy.gov and Google Maps Platform.
 
@@ -547,13 +547,13 @@ A missing menu parameter gets `400` with `Query parameters required: ...`. A veh
 
 ## Upstreams
 
-| Upstream                     | Used for                                               | Timeout | Credential               |
-| ---------------------------- | ------------------------------------------------------ | ------- | ------------------------ |
-| NPS developer API            | The park catalog sync, park alerts and facilities.     | 8 s     | `NPS_API_KEY`            |
-| NWS `api.weather.gov`        | Forecasts. The server sends a Trailblzrs `User-Agent`. | 8 s     | None                     |
-| fueleconomy.gov web services | Vehicle menus, vehicle records and fuel prices.        | 8 s     | None                     |
-| Google Places (New)          | Place search and place details.                        | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
-| Google Geocoding             | Reverse lookup.                                        | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
-| Google Routes                | Stop order, legs and route geometry.                   | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
+| Upstream                     | Used for                                            | Timeout | Credential               |
+| ---------------------------- | --------------------------------------------------- | ------- | ------------------------ |
+| NPS developer API            | The park catalog sync, park alerts and facilities.  | 8 s     | `NPS_API_KEY`            |
+| NWS `api.weather.gov`        | Forecasts. The server sends a Roadies `User-Agent`. | 8 s     | None                     |
+| fueleconomy.gov web services | Vehicle menus, vehicle records and fuel prices.     | 8 s     | None                     |
+| Google Places (New)          | Place search and place details.                     | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
+| Google Geocoding             | Reverse lookup.                                     | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
+| Google Routes                | Stop order, legs and route geometry.                | 8 s     | `GOOGLE_MAPS_SERVER_KEY` |
 
 The server never sends a key to the client or writes one to a log.

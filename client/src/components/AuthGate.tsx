@@ -79,7 +79,7 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
       <div className={styles.loading}>
         <LoadingSkeleton
           variant='app'
-          label='Opening Trailblzrs'
+          label='Opening Roadies'
         />
       </div>
     );

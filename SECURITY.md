@@ -1,6 +1,6 @@
 # Security
 
-**Report vulnerabilities privately with [GitHub's report form](https://github.com/kinskiwu/trailblzrs/security/advisories/new).**
+**Report vulnerabilities privately with [GitHub's report form](https://github.com/kinskiwu/roadies/security/advisories/new).**
 
 Do not open a public issue or pull request. Include:
 

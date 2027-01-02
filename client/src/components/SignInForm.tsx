@@ -11,7 +11,7 @@ const FAILURE_BY_STATUS: Partial<Record<number, string>> = {
 };
 const UNAVAILABLE = "Couldn't sign in. Try again in a moment.";
 const UNREACHABLE =
-  "Couldn't reach Trailblzrs. Check your connection and try again.";
+  "Couldn't reach Roadies. Check your connection and try again.";
 
 const failureMessage = (error: unknown) =>
   FAILURE_BY_STATUS[httpStatusOf(error) ?? 0] ??
