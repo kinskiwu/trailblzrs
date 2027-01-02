@@ -4,7 +4,12 @@ import { useDebounce } from 'use-debounce';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import type { TripBody } from '../api/TripsApi';
 import { datedDays } from '../lib/datedDays';
-import { isUsableVehicle } from '../lib/fuel';
+import {
+  DEFAULT_PASSENGERS,
+  DEFAULT_VEHICLE_ID,
+  canPriceFuel,
+  isUsableVehicle,
+} from '../lib/fuel';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import {
   MAX_PLAN_PARKS,
@@ -107,15 +112,24 @@ const isReorder = (before: string[], after: string[]) =>
   before.join() !== after.join() &&
   before.every((parkId) => after.includes(parkId));
 
-export const usableVehicle = (vehicle: VehicleSettings | null) =>
-  vehicle && isUsableVehicle(vehicle) && vehicle.pricePerGallon > 0
-    ? vehicle
+const isDefaultCar = ({ vehicleId, passengers }: VehicleSettings) =>
+  vehicleId === DEFAULT_VEHICLE_ID && passengers === DEFAULT_PASSENGERS;
+
+/** The car as the trip stores it, where a price of 0 means the price is unknown. */
+const storedVehicle = (vehicle: VehicleSettings | null) => {
+  if (!vehicle) return undefined;
+  if (canPriceFuel(vehicle)) return vehicle;
+  const unpriced = { ...vehicle, pricePerGallon: 0 };
+  // Left out, the default car comes back with a current price on the next visit.
+  return isUsableVehicle(unpriced) && !isDefaultCar(vehicle)
+    ? unpriced
     : undefined;
+};
 
 const formKey = (form: TripForm) =>
   JSON.stringify([
     routeKeyOf(form),
-    usableVehicle(form.vehicle),
+    storedVehicle(form.vehicle),
     form.feesAndTolls,
     form.name.trim(),
   ]);
@@ -281,7 +295,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
       : routeIsCurrent
         ? plannedRef.current
         : null;
-    const vehicle = usableVehicle(current.vehicle);
+    const vehicle = storedVehicle(current.vehicle);
     const name = current.name.trim();
     const body: TripBody = {
       parkSelections:

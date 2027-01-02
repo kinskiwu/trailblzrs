@@ -265,7 +265,7 @@ A trip belongs to the user who saved it. The server copies park details and fore
 | `parkSelections` | Required. 0 to 30 items, each a stored `parkId` once. A `visitDate` is optional; when sent it is a real `YYYY-MM-DD` date.        |
 | `name`           | Optional text of up to 60 characters. Blank text means no name.                                                                   |
 | `route`          | Optional. `roundTrip` needs `endPlaceId` equal to `startPlaceId`. `maxDriveHours` is 1 to 12. Each day lists only selected parks. |
-| `vehicle`        | Optional. `mpg` 5 to 150, `passengers` 1 to 15, `pricePerGallon` 0 to 20, `vehicleId` a positive integer.                         |
+| `vehicle`        | Optional. `mpg` 5 to 150, `passengers` 1 to 15, `pricePerGallon` 0 to 20, where 0 means unknown, `vehicleId` a positive integer.  |
 
 `POST` ignores a `revision` in the body and stores revision 0. A bad field gets `400` with a message naming it. A `parkId` not in the catalog gets `400` with `Unknown park IDs` and the IDs in `details`.
 
