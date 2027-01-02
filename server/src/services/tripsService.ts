@@ -67,6 +67,8 @@ const ABANDONED_TRIP = {
   'tripDetails.parkDetails.0': { $exists: false },
   name: null,
   route: null,
+  vehicle: null,
+  feesAndTolls: null,
   ...revisionFilter(0),
 };
 

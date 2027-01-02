@@ -573,6 +573,8 @@ describe('Trips API ownership against MongoDB', () => {
     ['parks', { tripDetails: [{ parkDetails: [{ parkId: 'park-a' }] }] }],
     ['a name', { name: 'Fall trip' }],
     ['a route', { route: { startPlaceId: 'S', days: [] } }],
+    ['a car', { vehicle: { label: '2025 Toyota Sienna' } }],
+    ['fees and tolls', { feesAndTolls: 35 }],
     ['an edit', { revision: 2 }],
   ])('a trip with %s stays on the list', async (_, extras) => {
     await Trip.create({ tripId: 'kept', ownerId: ana.userId, ...extras });
