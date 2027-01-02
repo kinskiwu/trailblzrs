@@ -4,12 +4,7 @@ import { useDebounce } from 'use-debounce';
 import { RoutePlanningUnavailableError } from '../api/PlanApi';
 import type { TripBody } from '../api/TripsApi';
 import { datedDays } from '../lib/datedDays';
-import {
-  DEFAULT_PASSENGERS,
-  DEFAULT_VEHICLE_ID,
-  canPriceFuel,
-  isUsableVehicle,
-} from '../lib/fuel';
+import { canPriceFuel, isUsableVehicle } from '../lib/fuel';
 import { httpStatusOf } from '../lib/httpStatusOf';
 import {
   MAX_PLAN_PARKS,
@@ -24,7 +19,7 @@ import {
 } from '../lib/visitDate';
 import { usePlanTrip, useSavedPlace } from '../queries/plan';
 import { tripKeys, useTripRoute, useUpdateTrip } from '../queries/trips';
-import { useDefaultVehicle } from '../queries/vehicles';
+import { useDefaultVehicle, useTripVehicle } from '../queries/vehicles';
 import type {
   ParkSelection,
   Place,
@@ -55,6 +50,7 @@ export interface TripForm {
   roundTrip: boolean;
   maxDriveHours: number;
   vehicle: VehicleSettings | null;
+  vehicleSource: 'default' | 'trip' | 'edit';
   feesAndTolls?: number;
   name: string;
 }
@@ -112,24 +108,24 @@ const isReorder = (before: string[], after: string[]) =>
   before.join() !== after.join() &&
   before.every((parkId) => after.includes(parkId));
 
-const isDefaultCar = ({ vehicleId, passengers }: VehicleSettings) =>
-  vehicleId === DEFAULT_VEHICLE_ID && passengers === DEFAULT_PASSENGERS;
-
 /** The car as the trip stores it, where a price of 0 means the price is unknown. */
-const storedVehicle = (vehicle: VehicleSettings | null) => {
+const storedVehicle = ({
+  vehicle,
+  vehicleSource,
+}: Pick<TripForm, 'vehicle' | 'vehicleSource'>) => {
   if (!vehicle) return undefined;
   if (canPriceFuel(vehicle)) return vehicle;
-  const unpriced = { ...vehicle, pricePerGallon: 0 };
   // Left out, the default car comes back with a current price on the next visit.
-  return isUsableVehicle(unpriced) && !isDefaultCar(vehicle)
-    ? unpriced
-    : undefined;
+  if (vehicleSource === 'default') return undefined;
+  const unpriced = { ...vehicle, pricePerGallon: 0 };
+  return isUsableVehicle(unpriced) ? unpriced : undefined;
 };
 
 const formKey = (form: TripForm) =>
   JSON.stringify([
     routeKeyOf(form),
-    storedVehicle(form.vehicle),
+    // The default car and a filled-in price change with no edit, so neither triggers a save.
+    form.vehicleSource === 'edit' ? storedVehicle(form) : undefined,
     form.feesAndTolls,
     form.name.trim(),
   ]);
@@ -163,6 +159,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
   const planTrip = usePlanTrip();
   const updateTrip = useUpdateTrip(tripId);
   const defaultVehicle = useDefaultVehicle();
+  const tripVehicle = useTripVehicle(trip.vehicle);
   const storedRoute = isStoredRoute(trip.route) ? trip.route : undefined;
   const routeQuery = useTripRoute(tripId, storedRoute !== undefined);
   const liveRoute = routeQuery.data;
@@ -196,7 +193,8 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
     end: savedEnd.data ?? null,
     roundTrip: storedRoute?.roundTrip ?? true,
     maxDriveHours: storedRoute?.maxDriveHours ?? DEFAULT_DRIVE_HOURS,
-    vehicle: trip.vehicle ?? defaultVehicle.data ?? null,
+    vehicle: tripVehicle ?? defaultVehicle.data ?? null,
+    vehicleSource: tripVehicle ? 'trip' : 'default',
     feesAndTolls: trip.feesAndTolls,
     name: trip.name ?? '',
   };
@@ -204,7 +202,11 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
   const edit = (changes: Partial<TripForm>) => {
     if (changes.parkIds && isReorder(form.parkIds, changes.parkIds))
       manualOrderRef.current = true;
-    setEdits((current) => ({ ...current, ...changes }));
+    setEdits((current) => ({
+      ...current,
+      ...changes,
+      ...(changes.vehicle && { vehicleSource: 'edit' }),
+    }));
   };
 
   const lookupFailed = savedStart.isError || savedEnd.isError;
@@ -295,7 +297,7 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
       : routeIsCurrent
         ? plannedRef.current
         : null;
-    const vehicle = storedVehicle(current.vehicle);
+    const vehicle = storedVehicle(current);
     const name = current.name.trim();
     const body: TripBody = {
       parkSelections:
