@@ -145,10 +145,6 @@ const openSheet = () =>
 const checkbox = (name: RegExp) => screen.findByRole('checkbox', { name });
 
 describe('Explore filters sheet and summary', () => {
-  // findBy and waitFor count fake time here, so a process stall cannot expire them.
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
   test('three sheet choices filter the list, and Back undoes the last change', async () => {
     const { getParks } = renderExplore();
 

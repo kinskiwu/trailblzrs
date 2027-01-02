@@ -317,11 +317,6 @@ describe('Sheet', () => {
   });
 
   describe('swipe down', () => {
-    beforeEach(() => {
-      jest.useFakeTimers();
-    });
-    afterEach(() => jest.useRealTimers());
-
     const swipe = (target: Element, distance: number, durationMs: number) => {
       const pointer = { pointerId: 1, clientY: 300 };
       fireEvent.pointerDown(target, pointer);

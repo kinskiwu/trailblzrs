@@ -256,7 +256,6 @@ describe('Trips integration', () => {
 
   afterEach(() => {
     onlineManager.setOnline(true);
-    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 

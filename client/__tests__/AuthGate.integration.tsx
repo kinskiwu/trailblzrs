@@ -763,23 +763,18 @@ describe('AuthGate', () => {
   test('signing in goes on after the timeout when clearing the caches never settles', async () => {
     const cacheStorage = stubCacheStorage();
     cacheStorage.delete.mockReturnValue(new Promise(() => {}));
-    jest.useFakeTimers();
-    try {
-      renderAt(
-        '/trips',
-        authApis({ getSession: jest.fn().mockResolvedValue(null) }),
-      );
-      await screen.findByRole('button', { name: 'Sign in' });
+    renderAt(
+      '/trips',
+      authApis({ getSession: jest.fn().mockResolvedValue(null) }),
+    );
+    await screen.findByRole('button', { name: 'Sign in' });
 
-      signInAs('ben@example.com');
-      await act(() => jest.advanceTimersByTimeAsync(10_000));
+    signInAs('ben@example.com');
+    await act(() => jest.advanceTimersByTimeAsync(10_000));
 
-      expect(
-        await screen.findByRole('heading', { name: 'My trips' }),
-      ).toBeInTheDocument();
-    } finally {
-      jest.useRealTimers();
-    }
+    expect(
+      await screen.findByRole('heading', { name: 'My trips' }),
+    ).toBeInTheDocument();
   });
 
   describe('on a phone', () => {

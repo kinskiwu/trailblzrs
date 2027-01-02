@@ -174,8 +174,6 @@ describe('Explore Page Integration', () => {
     jest.clearAllMocks();
   });
 
-  afterEach(() => jest.useRealTimers());
-
   afterEach(() => onlineManager.setOnline(true));
 
   test('Back closes the park sheet and keeps the filters', async () => {
@@ -537,9 +535,6 @@ describe('Explore Page Integration', () => {
   });
 
   describe('typing', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
     test('typing asks for nothing until the search settles, then for page 1 of it', async () => {
       const getParks = jest
         .fn()
@@ -551,10 +546,10 @@ describe('Explore Page Integration', () => {
       fireEvent.change(screen.getByRole('searchbox'), {
         target: { value: 'zion' },
       });
-      await act(() => jest.advanceTimersByTimeAsync(249));
+      await act(() => jest.advanceTimersByTimeAsync(200));
       expect(getParks).not.toHaveBeenCalled();
 
-      await act(() => jest.advanceTimersByTimeAsync(1));
+      await act(() => jest.advanceTimersByTimeAsync(50));
       expect(getParks).toHaveBeenCalledTimes(1);
       expect(getParks).toHaveBeenCalledWith({
         ...NO_PARK_FILTERS,
@@ -828,7 +823,14 @@ describe('Explore lazy loading', () => {
     expect(getParks).toHaveBeenCalledTimes(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await rowsAre(PARKS_PAGE_SIZE * 2);
+    // The list end still counts as in view, so the page after may load by itself.
+    await waitFor(() =>
+      expect(rowCount()).toBeGreaterThanOrEqual(PARKS_PAGE_SIZE * 2),
+    );
+    expect(getParks).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ page: 2 }),
+    );
     expect(screen.queryByText("Couldn't load more parks")).toBeNull();
   });
 

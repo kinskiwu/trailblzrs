@@ -151,9 +151,8 @@ describe('Favourites on Explore', () => {
   test('a saved park starts pressed', async () => {
     renderExplore({ list: jest.fn().mockResolvedValue(['arches']) });
 
-    await waitFor(async () =>
-      expect(await heartFor('Arches')).toHaveAttribute('aria-pressed', 'true'),
-    );
+    const arches = await heartFor('Arches');
+    await waitFor(() => expect(arches).toHaveAttribute('aria-pressed', 'true'));
     expect(await heartFor('Zion')).toHaveAttribute('aria-pressed', 'false');
   });
 
