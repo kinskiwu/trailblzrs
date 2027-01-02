@@ -717,6 +717,23 @@ describe('AuthGate', () => {
     expect(screen.queryByText(OFFLINE_NOTE)).toBeNull();
   });
 
+  test('an offline start that later finds nobody signed in deletes the caches', async () => {
+    const cacheStorage = stubCacheStorage();
+    const getSession = jest
+      .fn()
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValue(null);
+    const queryClient = renderAt('/trips', authApis({ getSession }));
+    await screen.findByText(OFFLINE_NOTE);
+
+    await queryClient.refetchQueries({ queryKey: ['session'] });
+
+    await screen.findByRole('button', { name: 'Sign in' });
+    expect(cacheStorage.delete.mock.calls.map(([name]) => name).sort()).toEqual(
+      ['export-calendar', 'nps-images', 'park-facilities', 'trips'],
+    );
+  });
+
   test('a 401 on a mutation clears the offline caches', async () => {
     const cacheStorage = stubCacheStorage();
     renderAt(
