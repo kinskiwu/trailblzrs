@@ -5,8 +5,8 @@
   align-items: center;
   margin: 0 0 0 21px;
   padding: 0 0 var(--space-3) var(--space-4);
-  border-left: 2px dashed var(--muted);
-  color: var(--muted);
+  border-left: 2px dashed var(--muted-text);
+  color: var(--muted-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-regular);
 }

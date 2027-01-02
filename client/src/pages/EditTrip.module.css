@@ -3,7 +3,7 @@
   max-width: 1920px;
   margin: 0 auto;
   padding: var(--space-2) var(--gutter) var(--bar-clearance-bottom);
-  color: var(--ink);
+  color: var(--primary-text);
 }
 
 .header {
@@ -22,7 +22,7 @@
   border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: var(--shadow);
-  color: var(--ink);
+  color: var(--primary-text);
 }
 
 .title {
@@ -46,7 +46,7 @@
 
 .label {
   margin: var(--space-4) 0 0;
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
   letter-spacing: 0;
@@ -88,7 +88,7 @@
   height: 40px;
   border-radius: var(--r-sm);
   background: var(--bg);
-  color: var(--ink-2);
+  color: var(--secondary-text);
 }
 
 .text {
@@ -98,7 +98,7 @@
 }
 
 .text small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -128,7 +128,7 @@
 }
 
 .card small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -140,7 +140,7 @@
 }
 
 .row label {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -161,7 +161,7 @@
   height: 44px;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -237,8 +237,8 @@
   width: 100%;
   height: 56px;
   border-radius: var(--r-md);
-  background: var(--accent-ink);
-  color: var(--on-dark);
+  background: var(--action-strong);
+  color: var(--on-inverse);
   font-size: var(--text-input);
   font-weight: var(--weight-bold);
 }
@@ -253,7 +253,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--r-sm);
   background: var(--alert-soft);
-  color: var(--alert-ink);
+  color: var(--alert-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -310,7 +310,7 @@
 .retry {
   padding: 0;
   background: none;
-  color: var(--accent-text);
+  color: var(--action-text);
   font-weight: var(--weight-bold);
   text-decoration: underline;
 }
@@ -320,7 +320,7 @@
   align-items: center;
   align-self: start;
   min-height: 44px;
-  color: var(--accent-text);
+  color: var(--action-text);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
 }

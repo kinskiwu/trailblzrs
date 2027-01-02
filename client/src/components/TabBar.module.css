@@ -8,7 +8,7 @@
   height: var(--bar-height);
   padding: 0 var(--space-2);
   border-radius: var(--r-pill);
-  background: var(--dark);
+  background: var(--inverse-bg);
   box-shadow: var(--shadow-float);
 }
 
@@ -20,7 +20,7 @@
   align-content: center;
   height: 54px;
   border-radius: var(--r-pill);
-  color: var(--on-dark-muted);
+  color: var(--on-inverse-muted);
 }
 
 .tab:focus-visible {

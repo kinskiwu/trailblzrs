@@ -31,14 +31,14 @@
 }
 
 .name small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
 .change {
   padding: 0 var(--space-2);
   background: none;
-  color: var(--accent-text);
+  color: var(--action-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -56,7 +56,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -67,6 +67,6 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--bg);
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-input);
 }

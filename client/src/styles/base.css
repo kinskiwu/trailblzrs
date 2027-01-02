@@ -37,7 +37,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: var(--bg);
-    color: var(--ink);
+    color: var(--primary-text);
     font-family: var(--font);
     font-size: var(--text-body);
     font-weight: var(--weight-regular);
@@ -77,7 +77,7 @@
   a {
     display: inline-flex;
     align-items: center;
-    color: var(--accent-text);
+    color: var(--action-text);
     font-weight: var(--weight-bold);
     text-decoration: none;
   }
@@ -89,7 +89,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--action-text);
     outline-offset: 2px;
   }
 

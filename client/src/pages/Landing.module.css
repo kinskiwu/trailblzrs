@@ -64,7 +64,7 @@
 
 .lede {
   margin-top: var(--space-3);
-  color: var(--ink-2);
+  color: var(--secondary-text);
   font-size: clamp(16px, 1vw + 12px, 20px);
   line-height: 1.5;
 }
@@ -110,5 +110,5 @@
 .ghost {
   border: 1px solid var(--line);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--primary-text);
 }

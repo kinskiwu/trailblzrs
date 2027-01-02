@@ -18,7 +18,7 @@
   height: 40px;
   border-radius: var(--r-sm);
   background: var(--bg);
-  color: var(--ink-2);
+  color: var(--secondary-text);
 }
 
 .text {
@@ -28,7 +28,7 @@
 }
 
 .text label {
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -44,7 +44,7 @@
 }
 
 .text input::placeholder {
-  color: var(--muted);
+  color: var(--muted-text);
   font-weight: var(--weight-regular);
 }
 
@@ -61,7 +61,7 @@
   padding: 0 var(--space-4);
   border-top: 1px solid var(--line);
   background: none;
-  color: var(--accent-text);
+  color: var(--action-text);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   text-align: left;
@@ -69,7 +69,7 @@
 
 .notice {
   padding: 0 var(--space-4) var(--space-3);
-  color: var(--ink-2);
+  color: var(--secondary-text);
   font-size: var(--text-caption);
 }
 
@@ -95,7 +95,7 @@
   width: 100%;
   padding: 0 var(--space-2);
   background: none;
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-body);
   text-align: left;
 }
@@ -103,12 +103,12 @@
 .attribution {
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-3);
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
 .attribution a {
   display: inline;
   min-height: 0;
-  color: var(--accent-text);
+  color: var(--action-text);
 }

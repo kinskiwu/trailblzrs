@@ -76,7 +76,7 @@ const RouteLayer = ({ route, parks, activeDay }: TripMapProps) => {
     <>
       <Polyline
         path={route.geometry.map(([lng, lat]) => ({ lat, lng }))}
-        strokeColor={tokenColor('--accent')}
+        strokeColor={tokenColor('--action')}
         strokeWeight={ROUTE_LINE_WIDTH}
       />
       {parks.map((park, index) => (

@@ -23,7 +23,7 @@
   padding: 0 var(--space-4);
   border-radius: var(--r-md);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   text-align: left;
@@ -31,7 +31,7 @@
 
 .notice {
   margin: var(--space-3) 0 0;
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption);
 }
 
@@ -47,7 +47,7 @@
   display: grid;
   gap: var(--space-1);
   margin: var(--space-3) 0;
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
@@ -59,11 +59,11 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--text-body);
 }
 
 .manual small {
-  color: var(--muted);
+  color: var(--muted-text);
   font-weight: var(--weight-regular);
 }

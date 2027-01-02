@@ -13,8 +13,8 @@
   align-items: center;
   margin-left: 21px;
   padding: var(--space-3) 0 var(--space-3) var(--space-4);
-  border-left: 2px dashed var(--muted);
-  color: var(--muted);
+  border-left: 2px dashed var(--muted-text);
+  color: var(--muted-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-regular);
 }
@@ -53,7 +53,7 @@
 
 .meta {
   margin-top: 2px;
-  color: var(--muted);
+  color: var(--muted-text);
   font-size: var(--text-caption-sm);
 }
 
@@ -64,13 +64,13 @@
   gap: var(--space-2) 10px;
   align-items: center;
   margin-top: var(--space-2);
-  color: var(--ink-2);
+  color: var(--secondary-text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
 }
 
 .no-forecast {
-  color: var(--muted);
+  color: var(--muted-text);
   font-weight: var(--weight-regular);
 }
 
@@ -96,7 +96,7 @@
 }
 
 .details {
-  color: var(--ink-2);
+  color: var(--secondary-text);
   font-size: var(--text-caption);
 }
 
@@ -134,7 +134,7 @@
 .alert {
   display: block;
   background: var(--alert-soft);
-  color: var(--alert-ink);
+  color: var(--alert-text);
 }
 
 .alert summary {
@@ -169,8 +169,8 @@
 }
 
 .tip {
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
+  background: var(--action-soft);
+  color: var(--on-action-soft);
 }
 
 .leg-note {

@@ -12,9 +12,9 @@
   gap: var(--space-3);
   padding: 10px 10px 10px var(--space-4);
   border-radius: var(--r-lg);
-  background: var(--dark);
+  background: var(--inverse-bg);
   box-shadow: var(--shadow-float);
-  color: var(--on-dark);
+  color: var(--on-inverse);
 }
 
 .text {
@@ -39,7 +39,7 @@
 
 .names {
   overflow: hidden;
-  color: var(--on-dark-muted);
+  color: var(--on-inverse-muted);
   font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -49,7 +49,7 @@
   height: 48px;
   padding: 0 var(--space-4);
   border-radius: var(--r-md);
-  background: var(--accent-ink);
+  background: var(--action-strong);
   color: white;
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
