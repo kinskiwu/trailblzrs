@@ -362,8 +362,8 @@ export const useTripEditor = (trip: Trip, addedParkIds: string[]) => {
   useEffect(() => {
     if (!ready || settledKey !== currentKey) return;
     if (hasUnsavedChanges()) void saveLatest();
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- runs when the form settles, not when helpers change identity
-  }, [settledKey]);
+    // eslint-disable-next-line @eslint-react/exhaustive-deps -- runs when the form settles or the trip finishes loading, not when helpers change identity
+  }, [settledKey, ready]);
 
   useEffect(() => {
     const savePending = () => {

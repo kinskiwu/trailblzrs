@@ -606,6 +606,62 @@ describe('Edit trip page', () => {
     expect(apis.trips.updateTrip).not.toHaveBeenCalled();
   });
 
+  const rename = () =>
+    fireEvent.change(screen.getByLabelText('Trip name'), {
+      target: { value: 'Desert loop' },
+    });
+
+  test.each([
+    {
+      change: 'parks added from Explore are',
+      addedParkIds: ['bryce'],
+      saves: [{ parkSelections: [{ parkId: 'bryce' }] }],
+    },
+    { change: 'a new name is', edit: rename, saves: [{ name: 'Desert loop' }] },
+    {
+      change: 'a new name, with the lookup failing, is',
+      edit: rename,
+      lookupFails: true,
+      saves: [{ name: 'Desert loop' }],
+    },
+    { change: 'no change is', saves: [] },
+  ])(
+    '$change saved once the car lookup ends',
+    async ({ addedParkIds, edit, lookupFails = false, saves }) => {
+      const apis = editApis({
+        trips: { getTrip: jest.fn().mockResolvedValue(tripOf([])) },
+        vehicles: {
+          getVehicle: jest.fn(
+            () =>
+              new Promise<VehicleSpec>((resolve, reject) => {
+                setTimeout(
+                  () =>
+                    lookupFails ? reject(failure(503)) : resolve(SIENNA_SPEC),
+                  SETTLE_MS * 2,
+                );
+              }),
+          ),
+        },
+      });
+      renderEditor(apis, {
+        pathname: '/trips/trip-1/edit',
+        state: { addedParkIds },
+      });
+      await screen.findByRole('heading', { name: 'Your trip' });
+      edit?.();
+      await act(() => jest.advanceTimersByTimeAsync(SETTLE_MS * 1.5));
+      expect(doneButton()).toBeDisabled();
+      expect(apis.trips.updateTrip).not.toHaveBeenCalled();
+
+      await act(() => jest.advanceTimersByTimeAsync(SETTLE_MS * 2));
+
+      expect(doneButton()).toBeEnabled();
+      expect(
+        jest.mocked(apis.trips.updateTrip).mock.calls.map(([, body]) => body),
+      ).toEqual(saves.map((body) => expect.objectContaining(body)));
+    },
+  );
+
   test('leaving the page with a change still saves it', async () => {
     const apis = editApis();
     const { unmount } = renderEditor(apis);
