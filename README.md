@@ -6,7 +6,7 @@ A road trip planner for US National Parks. Pick parks, create a trip, and read i
 
 The app runs at [trailblzrs.onrender.com](https://trailblzrs.onrender.com). The owner adds each account, and the free host can take about a minute to wake up.
 
-<img src="docs/design/images/readme-devices.webp" alt="The app on three screens in dark mode. A desktop browser shows the map of Utah's national parks with the Capitol Reef card open. A tablet shows the Create trip page for Utah Mighty Five with five parks in order and the route from Las Vegas to Moab. A phone shows day 2 of the trip at Bryce Canyon with the drive and the forecast." width="100%">
+<img src="docs/design/images/readme-devices.webp" alt="The app on three screens in dark mode. A desktop browser shows the map of Utah's national parks with the Capitol Reef card open. A tablet shows the Your trip page for Utah Mighty Five with drag handles on five parks and the route from Las Vegas to Moab. A phone shows day 2 of the trip at Bryce Canyon with the drive and the forecast." width="100%">
 
 ## Features
 
@@ -18,9 +18,9 @@ The app runs at [trailblzrs.onrender.com](https://trailblzrs.onrender.com). The 
 - Open drives in Google or Apple Maps, share trips, export to GPX or a calendar, and read offline.
 - Install it as a PWA on a phone or computer, and pick a light, dark or system look.
 
-<p align="center"><img src="docs/design/images/readme-phones-find.webp" alt="Three phone screens in dark mode: the landing page with the cat crew illustration, Sign in and Take the tour buttons, and a sample Utah loop, Explore sorted by Nearest to me with park photos and miles, and the Zion National Park sheet with a large photo, description and Add to trip button." width="75%"></p>
+<p align="center"><img src="docs/design/images/readme-phones-find.webp" alt="Three phone screens in dark mode: the landing page with the cat crew illustration, Sign in and Take the tour buttons, and a sample Utah loop, Explore sorted by Nearest to me with large park photos, miles and a Map button, and the Zion National Park sheet led by a photo with an Add to trip button above the description." width="75%"></p>
 
-<p align="center"><img src="docs/design/images/readme-phones-plan.webp" alt="Three phone screens in dark mode: the map of Utah's national parks with the Capitol Reef card open, the Create trip page with five Utah parks in order, and My trips with the Today card for Utah Mighty Five above trip cards with cover photos." width="75%"></p>
+<p align="center"><img src="docs/design/images/readme-phones-plan.webp" alt="Three phone screens in dark mode: the map of Utah's national parks with a List button and the Capitol Reef card open, the Your trip page with drag handles on five Utah parks, and My trips with the Today card for Utah Mighty Five above trip cards with park photos." width="75%"></p>
 
 ## Under the hood
 
