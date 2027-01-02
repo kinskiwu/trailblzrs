@@ -9,7 +9,6 @@ describe('TripsApi', () => {
         .mockResolvedValue({ data: { success: true, data: { route } } }),
       post: jest.fn(),
       put: jest.fn(),
-      patch: jest.fn(),
       delete: jest.fn(),
     };
 

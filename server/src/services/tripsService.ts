@@ -160,24 +160,6 @@ export class TripsService {
     });
   }
 
-  /**
-   * Renames a trip the user owns at the given revision; a blank name clears it
-   * @throws the same errors as updateTrip
-   */
-  async renameTrip(
-    owner: SessionUser,
-    tripId: string,
-    revision: number,
-    name: string | undefined,
-  ) {
-    return this.writeOwnedTrip(
-      owner,
-      tripId,
-      revision,
-      name ? { $set: { name } } : { $unset: { name: '' } },
-    );
-  }
-
   private async writeOwnedTrip(
     owner: SessionUser,
     tripId: string,

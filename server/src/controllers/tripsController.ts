@@ -14,10 +14,7 @@ import {
   validateTripListLimit,
   type TripBody,
 } from '../services/requestValidation.js';
-import {
-  validateTripRename,
-  validateTripReplace,
-} from '../validation/trips.js';
+import { validateTripReplace } from '../validation/trips.js';
 import { NotFoundError, ValidationError } from '../errors.js';
 
 const signedInUser = (res: Response): SessionUser => res.locals.user;
@@ -28,7 +25,6 @@ export class TripsController {
       TripsService,
       | 'createTrip'
       | 'updateTrip'
-      | 'renameTrip'
       | 'deleteTrip'
       | 'restoreTrip'
       | 'getTripById'
@@ -41,7 +37,6 @@ export class TripsController {
   ) {
     this.createTrip = this.createTrip.bind(this);
     this.updateTrip = this.updateTrip.bind(this);
-    this.renameTrip = this.renameTrip.bind(this);
     this.deleteTrip = this.deleteTrip.bind(this);
     this.restoreTrip = this.restoreTrip.bind(this);
     this.getTripById = this.getTripById.bind(this);
@@ -75,18 +70,6 @@ export class TripsController {
       extras,
     );
     res.status(200).json({ success: true, data: saved });
-  }
-
-  async renameTrip(req: Request<{ tripId: string }>, res: Response) {
-    const body = validateTripRename(req.body);
-    if (!body.ok) throw new ValidationError(body.message);
-    const renamed = await this.tripsService.renameTrip(
-      signedInUser(res),
-      req.params.tripId,
-      body.value.revision,
-      body.value.name,
-    );
-    res.status(200).json({ success: true, data: renamed });
   }
 
   async deleteTrip(req: Request<{ tripId: string }>, res: Response) {

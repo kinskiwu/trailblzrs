@@ -1,14 +1,8 @@
 import {
   validateTripBody,
-  validateTripName,
   type TripBody,
   type Validation,
 } from '../services/requestValidation.js';
-
-export interface TripRename {
-  name: string | undefined;
-  revision: number;
-}
 
 export interface TripReplace {
   trip: TripBody;
@@ -24,17 +18,6 @@ const bodyField = (body: unknown, field: string): unknown =>
   typeof body === 'object' && body !== null
     ? (body as Record<string, unknown>)[field]
     : undefined;
-
-export const validateTripRename = (body: unknown): Validation<TripRename> => {
-  const name = validateTripName(bodyField(body, 'name'));
-  if (!name.ok) return name;
-  const revision = validateRevision(bodyField(body, 'revision'));
-  if (!revision.ok) return revision;
-  return {
-    ok: true,
-    value: { name: name.value, revision: revision.value },
-  };
-};
 
 export const validateTripReplace = (body: unknown): Validation<TripReplace> => {
   const trip = validateTripBody(body);
