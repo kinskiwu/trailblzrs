@@ -875,6 +875,20 @@ describe('Trips integration', () => {
         screen.getByRole('heading', { level: 1, name: 'My trips' }),
       ).toHaveFocus();
     });
+
+    test('on a trip moves focus to its title once a retry loads it', async () => {
+      const getTrip = jest
+        .fn()
+        .mockRejectedValueOnce(failure)
+        .mockResolvedValue(savedTrip);
+      renderAt('/trips/trip-1', tripsApis({ getTrip }));
+
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      retry.focus();
+      fireEvent.click(retry);
+
+      expect(await findItineraryTitle()).toHaveFocus();
+    });
   });
 
   test('a trip the server failed to send offers a retry until it loads', async () => {
