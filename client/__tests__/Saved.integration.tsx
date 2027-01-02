@@ -82,7 +82,10 @@ describe('Saved page', () => {
   test('with no favourites it says so and links to Explore', async () => {
     renderSaved({ list: jest.fn().mockResolvedValue([]) });
 
-    expect(await screen.findByText('Nothing saved yet.')).toBeInTheDocument();
+    const heading = await screen.findByText('Nothing saved yet.');
+    expect(
+      heading.parentElement?.querySelector('[data-cat="hug"]'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore parks' })).toHaveAttribute(
       'href',
       '/',
