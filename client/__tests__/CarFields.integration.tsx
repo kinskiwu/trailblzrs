@@ -226,4 +226,32 @@ describe('entrance fees and tolls', () => {
     );
     expect(screen.getAllByText('Trip cost ≈ $124')).toHaveLength(2);
   });
+
+  test.each(['-5', '100001'])(
+    'an amount of %s stays with its error on leaving the field, and is not used until it is fixed',
+    (value) => {
+      renderFields(SIENNA, 884, undefined, 35);
+      openPanel();
+      const input = screen.getByLabelText(FEES_LABEL);
+
+      type(FEES_LABEL, value);
+      fireEvent.blur(input);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Enter an amount from $0 to $100,000',
+      );
+      expect(input).toHaveDisplayValue(value);
+      expect(input).toBeInvalid();
+      expect(input).toHaveAccessibleDescription(
+        'Enter an amount from $0 to $100,000',
+      );
+      expect(screen.getAllByText('Trip cost ≈ $124')).toHaveLength(2);
+
+      type(FEES_LABEL, '40');
+      fireEvent.blur(input);
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Trip cost ≈ $129')).toHaveLength(2);
+    },
+  );
 });

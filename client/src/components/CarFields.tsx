@@ -295,7 +295,7 @@ const CarFields = ({
               aria-invalid={feesInvalid ? true : undefined}
               aria-describedby={feesInvalid ? feesErrorId : undefined}
               onFocus={(event) => event.target.select()}
-              onBlur={() => setFeesDraft(null)}
+              onBlur={() => !feesInvalid && setFeesDraft(null)}
               onChange={typeFees}
             />
           </span>
