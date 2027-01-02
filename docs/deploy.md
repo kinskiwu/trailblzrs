@@ -8,7 +8,10 @@ The button runs a free Render web service from [`render.yaml`](../render.yaml). 
 2. In Atlas **Network Access**, allow `0.0.0.0/0`. Free Render services have no fixed outbound IP.
 3. Get an API key from the [NPS developer site](https://www.nps.gov/subjects/developer/get-started.htm).
 4. Optionally, create the Google Maps keys described in the [setup guide](setup.md). Leave them blank to skip routing and the map. Add your `onrender.com` address to the browser key's allowed referrers.
-5. Press the button. Paste the Atlas connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
+5. Add a database name, such as `app`, to the Atlas connection string. It goes after the host and before any `?`, as in `mongodb+srv://<user>:<password>@<host>/app?<options>`. Without a name, MongoDB stores your data in a database called `test`.
+
+   Press the button. Paste the connection string as `MONGODB_URI` and the NPS key as `NPS_API_KEY`.
+
 6. After the first deploy, add your first account from `server/`. Copy `MONGODB_URI`, `NPS_API_KEY` and `BETTER_AUTH_SECRET` from your service's **Environment** page. Put them in a temporary file outside the repository, such as `~/trailblzrs-prod.env`, with your `onrender.com` address. Run `umask 077` first so only you can read the file:
 
    ```bash
