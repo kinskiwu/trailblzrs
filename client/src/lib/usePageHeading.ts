@@ -9,6 +9,12 @@ const focusHasFallen = () =>
 const wasReplaced = (heading: HTMLElement | null) =>
   heading !== null && !heading.isConnected && focusHasFallen();
 
+export const focusHeadingIfFocusFell = () => {
+  if (focusHasFallen()) {
+    document.querySelector('h1')?.focus({ preventScroll: true });
+  }
+};
+
 /** Titles the page and returns a ref for its main heading, focused on each new path. */
 export const usePageHeading = (title: string) => {
   const { pathname } = useLocation();

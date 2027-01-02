@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { loadFailureKind, type LoadFailureKind } from '../lib/loadFailureKind';
 import { useSessionUnreachable } from '../contexts/SessionUnreachableContext';
 import { useIsOnline } from '../lib/useIsOnline';
+import { focusHeadingIfFocusFell } from '../lib/usePageHeading';
 import CatArt, { type CatArtName } from './CatArt';
 import styles from './ErrorNotice.module.css';
 
@@ -42,6 +43,7 @@ interface ErrorNoticeProps {
   retryDisabled?: boolean;
   className?: string;
   children?: ReactNode;
+  ownsRetryFocus?: boolean;
 }
 
 const ErrorNotice = ({
@@ -51,14 +53,27 @@ const ErrorNotice = ({
   retryDisabled,
   className,
   children,
+  ownsRetryFocus = true,
 }: ErrorNoticeProps) => {
   const online = useIsOnline();
   const sessionUnreachable = useSessionUnreachable();
   const kind = loadFailureKind(error, online && !sessionUnreachable);
   const { title, body } = COPY[kind](subject);
+  const noticeRef = useRef<HTMLDivElement>(null);
+
+  // A retry removes the notice and its focused button; the page heading takes over.
+  useLayoutEffect(() => {
+    const notice = noticeRef.current;
+    return () => {
+      if (ownsRetryFocus && notice?.contains(document.activeElement)) {
+        queueMicrotask(focusHeadingIfFocusFell);
+      }
+    };
+  }, [ownsRetryFocus]);
 
   return (
     <div
+      ref={noticeRef}
       role={announceRole(kind)}
       className={[
         styles.notice,

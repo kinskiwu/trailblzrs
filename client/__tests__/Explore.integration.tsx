@@ -1177,3 +1177,40 @@ describe('Explore nearest sort', () => {
     expect(screen.getByLabelText('Sort by')).toHaveValue('name');
   });
 });
+
+describe('Explore retry focus', () => {
+  const failingOnce = <T,>(value: T) =>
+    jest
+      .fn<Promise<T>, []>()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue(value);
+
+  test.each([
+    [
+      'list',
+      '/',
+      () => ({
+        getParks: failingOnce({ parks: mockParks, pageCount: 1, total: 12 }),
+      }),
+      () => screen.findByText(mockParks[0].name as string),
+    ],
+    [
+      'map',
+      '/?view=map',
+      () => ({ getPins: failingOnce(PINS) }),
+      () => screen.findByTestId('parks-map'),
+    ],
+  ])(
+    'a retry that loads the %s moves focus to the page heading',
+    async (_view, path, apis, loaded) => {
+      renderExplorePage({ apis: apis(), path });
+
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      retry.focus();
+      fireEvent.click(retry);
+
+      await loaded();
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    },
+  );
+});
