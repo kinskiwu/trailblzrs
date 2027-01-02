@@ -22,8 +22,9 @@ const allDayEvent = (
     start,
     end: nextDay(start),
     title,
+    // Calendar apps match events by this ID, so changing it would duplicate events already imported.
     uid: `${tripId}-${date.replaceAll('-', '')}@trailblzrs`,
-    productId: '-//Trailblzrs//EN',
+    productId: '-//Roadies//EN',
   };
 };
 

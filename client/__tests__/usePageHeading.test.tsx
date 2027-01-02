@@ -75,7 +75,7 @@ describe('usePageHeading', () => {
   test('titles the first page and focuses its heading', () => {
     renderAt('/');
 
-    expect(document.title).toBe('Start · Trailblzrs');
+    expect(document.title).toBe('Start · Roadies');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Start heading' }),
     ).toHaveFocus();
@@ -98,7 +98,7 @@ describe('usePageHeading', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Next' }));
 
-    expect(document.title).toBe('Next · Trailblzrs');
+    expect(document.title).toBe('Next · Roadies');
     expect(screen.getByText('Loading...')).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'Finish loading' }));
@@ -109,7 +109,7 @@ describe('usePageHeading', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-    expect(document.title).toBe('Start · Trailblzrs');
+    expect(document.title).toBe('Start · Roadies');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Start heading' }),
     ).toHaveFocus();

@@ -88,7 +88,7 @@ const Explore = () => {
             }
             width={48}
             height={48}
-            alt='Trailblzrs'
+            alt='Roadies'
           />
           <Greeting headingRef={headingRef} />
         </div>

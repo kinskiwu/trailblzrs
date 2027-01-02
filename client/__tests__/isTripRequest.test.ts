@@ -1,7 +1,7 @@
 import { isTripRequest } from '../src/pwa/isTripRequest';
 
 const requestFor = (path: string) => ({
-  url: new URL(path, 'https://trailblzrs.test'),
+  url: new URL(path, 'https://roadies.test'),
 });
 
 const TRIP_ID = '65f1c2d3e4a5b6c7d8e9f0a1';

@@ -1,7 +1,7 @@
 import { isParkFacilitiesRequest } from '../src/pwa/isParkFacilitiesRequest';
 
 const requestFor = (path: string) => ({
-  url: new URL(path, 'https://trailblzrs.test'),
+  url: new URL(path, 'https://roadies.test'),
 });
 
 const PATHS: [string, boolean][] = [

@@ -15,7 +15,7 @@ describe('ErrorNotice', () => {
     [
       axiosFailure('Request failed with status code 500', { status: 500 }),
       "Your trips won't load right now",
-      'Trailblzrs is having trouble. Try again in a minute.',
+      'Roadies is having trouble. Try again in a minute.',
       'fixing',
     ],
     [

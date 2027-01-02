@@ -11,7 +11,7 @@ The look is "modern, simple yet pop" (`docs/decisions/2026-12-13-visual-directio
 2. **Errors say what happened, then what to do.** One short sentence each.
    Example: `Couldn't load your trips. Check your connection, then try again.`
 3. **Never show raw errors.** No status codes, no `error.message`, no "failed to". Every failure maps to one of three kinds: offline, server, or unknown.
-   Example: `Failed to load trips: Request failed with status code 500` becomes `Your trips won't load right now. Trailblzrs is having trouble. Try again in a minute.`
+   Example: `Failed to load trips: Request failed with status code 500` becomes `Your trips won't load right now. Roadies is having trouble. Try again in a minute.`
 4. **Ban "please", "successfully", exclamation marks and "oops".** Success is a fact, not a cheer.
    Example: `Trip saved`, never `Trip saved successfully!`
 5. **Use the user's words, one word per thing.** A trip is a trip, a park is a park. "Try again" is always the retry label, never "Retry".
@@ -31,7 +31,7 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 
 | # | File:line | Today | Proposed |
 | --- | --- | --- | --- |
-| L1 | `components/AuthGate.tsx:79` | `Loading...` | App skeleton, label `Opening Trailblzrs` |
+| L1 | `components/AuthGate.tsx:79` | `Loading...` | App skeleton, label `Opening Roadies` |
 | L2 | `components/ParksList.tsx:75` | `Loading...` | Park-card skeleton, label `Loading parks` |
 | L3 | `components/ParksList.tsx:178` | `Loading...` (between pages) | The previous page stays on screen while the next one loads. The park-card skeleton, label `Loading parks`, shows only when that page was empty. |
 | L4 | `components/ParksMapView.tsx:45` | `Loading...` | Map skeleton, label `Loading the map` |
@@ -59,7 +59,7 @@ Each plain "Loading..." becomes a skeleton shaped like the content. The new text
 | Kind | Title | Body |
 | --- | --- | --- |
 | offline | `Not saved on this phone yet` | `Connect to load {subject}.` |
-| server (5xx) | `{Subject} won't load right now` | `Trailblzrs is having trouble. Try again in a minute.` |
+| server (5xx) | `{Subject} won't load right now` | `Roadies is having trouble. Try again in a minute.` |
 | unknown | `Couldn't load {subject}` | `Check your connection, then try again.` |
 
 Each kind ends with a `Try again` button.
@@ -88,7 +88,7 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 | # | File:line | Today | Proposed |
 | --- | --- | --- | --- |
 | **C1** | `components/AuthGate.tsx:14` | `Offline: showing the last copy loaded on this device` | `You're offline. Anything you've opened before still works.` |
-| **C2** | `components/AuthGate.tsx:16` | `Server unavailable: showing the last copy loaded on this device` | `Trailblzrs can't be reached right now. Anything you've opened before still works.` |
+| **C2** | `components/AuthGate.tsx:16` | `Server unavailable: showing the last copy loaded on this device` | `Roadies can't be reached right now. Anything you've opened before still works.` |
 | C3 | `pages/TripList.tsx:191`, `pages/Itinerary.tsx:405` | The C1 text, repeated | `OfflineNotice` with the C1 text |
 
 ### The 404 and 410 pages (4 sites)
@@ -104,7 +104,7 @@ Today the banner reads "Server unavailable: showing the last copy loaded on this
 
 | # | File:line | Today | Proposed |
 | --- | --- | --- | --- |
-| S1 | `components/SignInForm.tsx` | `Couldn't sign in. Try again in a moment.` for every failure except 401 and 429 | Network failure: `Couldn't reach Trailblzrs. Check your connection and try again.` Other: unchanged |
+| S1 | `components/SignInForm.tsx` | `Couldn't sign in. Try again in a moment.` for every failure except 401 and 429 | Network failure: `Couldn't reach Roadies. Check your connection and try again.` Other: unchanged |
 
 ### Success notices and labels (5 sites)
 

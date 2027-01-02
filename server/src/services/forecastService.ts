@@ -14,8 +14,7 @@ import { UPSTREAM_TIMEOUT_MS } from './upstream.js';
 
 const BASE_URL = 'https://api.weather.gov/points';
 
-export const NWS_USER_AGENT =
-  '(Trailblzrs, https://github.com/kinskiwu/Trailblzrs)';
+export const NWS_USER_AGENT = '(Roadies, https://github.com/kinskiwu/roadies)';
 
 export interface NwsPoints {
   forecast: string;

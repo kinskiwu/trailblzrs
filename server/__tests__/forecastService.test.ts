@@ -145,7 +145,7 @@ describe('ForecastService', () => {
     ).rejects.toMatchObject({ cause });
   });
 
-  test('sends the 8 s timeout and the Trailblzrs user agent on every NWS call', async () => {
+  test('sends the 8 s timeout and the Roadies user agent on every NWS call', async () => {
     const { stub, client } = stubApiClient(async (url) => {
       if (POINTS_URL_PATTERN.test(url)) return { data: pointsBody };
       return { data: url === FORECAST_URL ? forecastBody : gridBody };
@@ -159,7 +159,7 @@ describe('ForecastService', () => {
     await service.getForecastByParkId('yose', '2026-12-06');
 
     expect(NWS_USER_AGENT).toBe(
-      '(Trailblzrs, https://github.com/kinskiwu/Trailblzrs)',
+      '(Roadies, https://github.com/kinskiwu/roadies)',
     );
     expect(stub).toHaveBeenCalledTimes(3);
     for (const [, config] of stub.mock.calls as unknown as [

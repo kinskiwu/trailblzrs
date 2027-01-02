@@ -4,7 +4,7 @@ Date: 2026-12-16. Status: approved by the owner. The build plan is [`docs/plans/
 
 ## Intent
 
-Make Trailblzrs feel personal for the people on one deployment, with a small set of account features:
+Make Roadies feel personal for the people on one deployment, with a small set of account features:
 
 1. A light, dark or system theme that follows the account.
 2. Joining by invite link instead of the `users:add` CLI.

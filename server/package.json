@@ -22,7 +22,7 @@
   "keywords": [],
   "author": "Kinski Wu",
   "license": "MIT",
-  "description": "Express backend for Trailblzrs",
+  "description": "Express backend for Roadies",
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
     "@inquirer/password": "^7.0.0",

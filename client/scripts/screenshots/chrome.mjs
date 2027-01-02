@@ -16,7 +16,7 @@ export const openChrome = async () => {
     [
       '--headless=new',
       `--remote-debugging-port=${DEBUG_PORT}`,
-      `--user-data-dir=${mkdtempSync(join(tmpdir(), 'trailblzrs-shots-'))}`,
+      `--user-data-dir=${mkdtempSync(join(tmpdir(), 'roadies-shots-'))}`,
       '--hide-scrollbars',
       'about:blank',
     ],

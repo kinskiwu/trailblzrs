@@ -31,7 +31,7 @@ export const shareTrip = async (
   if (!target.share) return copyLink(url, target.clipboard);
 
   try {
-    await target.share({ title: `${tripTitle} · Trailblzrs`, url });
+    await target.share({ title: `${tripTitle} · Roadies`, url });
     return undefined;
   } catch (error) {
     return isCancelled(error) ? undefined : copyLink(url, target.clipboard);

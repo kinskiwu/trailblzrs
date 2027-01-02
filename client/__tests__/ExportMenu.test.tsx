@@ -246,7 +246,7 @@ describe('ExportMenu', () => {
     await act(async () => {});
 
     expect(share).toHaveBeenCalledWith({
-      title: 'Yosemite loop · Trailblzrs',
+      title: 'Yosemite loop · Roadies',
       url: TRIP_LINK,
     });
   });

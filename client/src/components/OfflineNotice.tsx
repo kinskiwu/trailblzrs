@@ -4,7 +4,7 @@ import styles from './OfflineNotice.module.css';
 const NOTES = {
   offline: "You're offline. Anything you've opened before still works.",
   server:
-    "Trailblzrs can't be reached right now. Anything you've opened before still works.",
+    "Roadies can't be reached right now. Anything you've opened before still works.",
 };
 
 const OfflineNotice = ({

@@ -1,10 +1,16 @@
 # Changelog
 
-Each release of Trailblzrs is listed here, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Each release of Roadies is listed here, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- Trailblzrs is now Roadies, at [roadiesapp.com](https://roadiesapp.com).
 
 ## [1.1.0] - 2026-12-17
 
-Trailblzrs now starts from your trip. You pick parks, create a trip on one page, and read it one day at a time. Explore loads as you scroll and can sort parks by distance from you.
+Roadies now starts from your trip. You pick parks, create a trip on one page, and read it one day at a time. Explore loads as you scroll and can sort parks by distance from you.
 
 ### Added
 
@@ -49,7 +55,7 @@ Trailblzrs now starts from your trip. You pick parks, create a trip on one page,
 
 ## [1.0.0] - 2026-12-16
 
-The first release of Trailblzrs, a road-trip planner for US National Parks.
+The first release of Roadies, a road-trip planner for US National Parks.
 
 ### Find parks
 
@@ -83,7 +89,7 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 
 - Save a trip and find it under My trips.
 - Rename, edit or delete a trip, and undo a delete.
-- Share a trip link with anyone who has a Trailblzrs account.
+- Share a trip link with anyone who has a Roadies account.
 
 ### Offline reading
 
@@ -96,7 +102,7 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 
 ### Install as an app
 
-- Add Trailblzrs to your phone or computer home screen and open it like an app.
+- Add Roadies to your phone or computer home screen and open it like an app.
 - See a banner when a new version is ready to load.
 - The app follows your device's light or dark setting.
 
@@ -104,5 +110,5 @@ The first release of Trailblzrs, a road-trip planner for US National Parks.
 
 - Sign in with your email and password; the owner creates each account.
 
-[1.1.0]: https://github.com/kinskiwu/trailblzrs/releases/tag/v1.1.0
-[1.0.0]: https://github.com/kinskiwu/trailblzrs/releases/tag/v1.0.0
+[1.1.0]: https://github.com/kinskiwu/roadies/releases/tag/v1.1.0
+[1.0.0]: https://github.com/kinskiwu/roadies/releases/tag/v1.0.0

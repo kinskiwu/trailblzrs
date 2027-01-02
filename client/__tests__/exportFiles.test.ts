@@ -130,7 +130,7 @@ describe('toIcs', () => {
     const ics = toIcs({ tripId: 'trip-1', title: 'Sierra', days });
 
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
-    expect(ics).toContain('PRODID:-//Trailblzrs//EN');
+    expect(ics).toContain('PRODID:-//Roadies//EN');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261206\r\n');
     expect(ics).toContain('DTEND;VALUE=DATE:20261207\r\n');
     expect(summaries(ics)).toEqual(['Sierra: Yosemite\\, Sequoia', 'Sierra']);
