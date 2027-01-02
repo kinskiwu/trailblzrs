@@ -17,7 +17,7 @@ Every service and controller takes its dependencies through its constructor.
 
 ### Auth
 
-Better Auth owns `/api/auth/*`. It reads the raw body, so `app.ts` mounts it before `express.json()`. Everything else under `/api` except `GET /api/health` goes through `requireSession` (`server/src/middleware/requireSession.ts`).
+Better Auth owns `/api/auth/*`. Auth requests pass through their own JSON parser with a 10 kB limit before Better Auth. Everything else under `/api` except `GET /api/health` goes through `requireSession` (`server/src/middleware/requireSession.ts`).
 
 A request without a valid session cookie gets `401` with the message `Sign in required`. With a session, `res.locals.user` holds `{ userId, name }`.
 
@@ -39,7 +39,7 @@ A success is `{ "success": true, "data": ... }`. A success with no body is `204`
 | 404    | A trip, park, route, place or vehicle does not exist, or the path is not an endpoint.                   | `Trip not found`, `Endpoint not found`                   |
 | 410    | The trip is deleted. `details` is `restorable` for its owner on a read.                                 | `Trip was deleted`                                       |
 | 412    | A `PUT` carries a stale `revision`: the trip changed since the caller read it.                          | `Trip changed on another device`                         |
-| 413    | The JSON body is over the default 100 kB limit.                                                         | `Request body too large`                                 |
+| 413    | The body is over 10 kB on auth endpoints, or 100 kB on the others.                                      | `Request body too large`                                 |
 | 429    | The caller exceeded a rate limit.                                                                       | `Too many requests`                                      |
 | 500    | Any other failure. The server logs it and sends no detail.                                              | `Something went wrong`                                   |
 | 503    | An upstream is down, the catalog has not synced, or a Google key is missing. `details` names the cause. | `Service unavailable`                                    |
