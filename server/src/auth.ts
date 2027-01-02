@@ -34,6 +34,16 @@ const trimmedName = (value: unknown): string => {
   return name;
 };
 
+const checkedUserUpdate = async (user: { name?: unknown; image?: unknown }) => {
+  // No form sends a photo.
+  if (user.image !== undefined)
+    throw new APIError('BAD_REQUEST', { message: 'image cannot be changed' });
+  // A theme change passes name as undefined.
+  return user.name === undefined
+    ? undefined
+    : { data: { name: trimmedName(user.name) } };
+};
+
 export interface AuthOptions {
   db: Parameters<typeof mongodbAdapter>[0];
   secret: string;
@@ -63,11 +73,7 @@ export const createAuth = ({
     databaseHooks: {
       user: {
         update: {
-          // A theme change passes name as undefined.
-          before: async (user) =>
-            user.name === undefined
-              ? undefined
-              : { data: { name: trimmedName(user.name) } },
+          before: checkedUserUpdate,
         },
       },
     },

@@ -170,19 +170,24 @@ describe('real Better Auth against MongoDB', () => {
       expect((await sessionUser(cookie)).theme).not.toBe('purple');
     });
 
-    test.each([
-      ['blank', '   '],
-      ['61 characters', 'x'.repeat(61)],
-      ['a number', 42],
-      ['null', null],
-    ])('update-user refuses a name that is %s', async (_case, name) => {
-      const cookie = await cookieFor();
-      const before = (await sessionUser(cookie)).name;
+    const PHOTO = 'https://example.com/me.png';
 
-      const response = await post('/api/auth/update-user', cookie, { name });
+    test.each([
+      ['a blank name', { name: '   ' }],
+      ['a name of 61 characters', { name: 'x'.repeat(61) }],
+      ['a number as the name', { name: 42 }],
+      ['a null name', { name: null }],
+      ['a photo', { name: 'Ben P', image: PHOTO }],
+      ['a null photo', { image: null }],
+    ])('update-user refuses %s', async (_case, update) => {
+      const cookie = await cookieFor();
+      const { name, image } = await sessionUser(cookie);
+
+      const response = await post('/api/auth/update-user', cookie, update);
 
       expect(response.status).toBe(400);
-      expect((await sessionUser(cookie)).name).toBe(before);
+      const after = await sessionUser(cookie);
+      expect([after.name, after.image]).toEqual([name, image]);
     });
 
     test('update-user trims a name, and a theme change alone keeps it', async () => {
@@ -191,6 +196,11 @@ describe('real Better Auth against MongoDB', () => {
 
       const renamed = await post('/api/auth/update-user', cookie, {
         name: `  ${longest}  `,
+        theme: 'dark',
+      });
+      expect(await sessionUser(cookie)).toMatchObject({
+        name: longest,
+        theme: 'dark',
       });
       const themed = await post('/api/auth/update-user', cookie, {
         theme: 'light',
